@@ -4,7 +4,8 @@
 
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
-import { ContactSheetDialog, FolderDialog } from "../../shared/exportdialog.js";
+import { ContactSheetDialog } from "../../shared/contact_sheet.js";
+import { FolderDialog } from "../../shared/exportdialog.js";
 import { RemoveAssets } from "./remove_assets.js";
 import { AssignDialog, assignedLine } from "../../shared/assign_dialog.js";
 import { BuildSheet } from "../../shared/handoff.js";
@@ -12,6 +13,7 @@ import { MakeDialog, fromLibrary, fromRenders } from "../../shared/make_dialog.j
 import { ImportSheet } from "../build/framesource.js";
 import { CompareView } from "../../shared/compare_view.js";
 import { MatchSizeDialog } from "../../shared/match_size.js";
+import { assetWhat } from "../../shared/asset_tile.js";
 import { t, tn } from "../../lib/i18n.js";
 import { asRender } from "./use_handoffs.js";
 import { holdDecoded } from "./pick_from_clip.js";
@@ -28,8 +30,8 @@ function ChosenDialogs({ list, states, handoffs }: AssetsDialogsProps): JSX.Elem
   const { removing } = states;
   return (
     <>
-      {contactFor && <ContactSheetDialog count={contactFor.length} onClose={() => handoffs.close("contactFor")}
-        onContact={(knobs) => handoffs.exportContact(contactFor, knobs)} />}
+      {contactFor && <ContactSheetDialog onClose={() => handoffs.close("contactFor")} onContact={(knobs) => handoffs.exportContact(contactFor, knobs)}
+        pictures={contactFor.map((item) => ({ id: item.id, render: item.render_id || "", name: item.label || assetWhat(item) }))} />}
       {folderFor && <FolderDialog count={folderFor.length} onClose={() => handoffs.close("folderFor")}
         onFolder={(to) => handoffs.exportFolder(folderFor, to)} />}
       {comparing && <CompareView items={all.filter((item) => comparing.includes(item.id)).map((item) => ({ ...item, src: api.library.imageUrl(item.id) }))}

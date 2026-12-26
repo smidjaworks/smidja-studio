@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 import re
 
-from PIL import Image
+from conftest import get_json
+from PIL import Image, ImageDraw
 from playwright.sync_api import expect
 
 from e2e.conftest import open_assets, rendered
@@ -49,3 +50,59 @@ def test_the_selection_downloads_as_one_contact_sheet_with_its_manifest_inside_a
     dialog.get_by_label("columns").fill("40")
     expect(dialog.get_by_role("button", name="download the sheet")).to_be_disabled()
     expect(dialog.get_by_text("from 1 to 12", exact=True)).to_be_visible()
+
+
+def _cut_out(workbench, highs):
+    """The renders' files made cut-out figures, each as many rows tall as ``highs`` says."""
+    entries = get_json(workbench.base, "/renders")["entries"][: len(highs)]
+    for entry, high in zip(entries, highs):
+        image = Image.new("RGBA", (64, 100), (0, 0, 0, 0))
+        ImageDraw.Draw(image).rectangle((20, 90 - high, 43, 89), fill=(120, 40, 160, 255))
+        image.save(entry["file"])
+
+
+def test_at_one_scale_the_figures_stand_as_tall_as_they_are_said_to_be(workbench, page, tmp_path):
+    rendered(workbench)
+    _cut_out(workbench, [80] * 8)
+    open_assets(page, workbench)
+    tiles = page.locator(".gallery-tile")
+    expect(tiles).to_have_count(8)
+    for i in (0, 1):
+        tiles.nth(i).locator(".thumb img").click(modifiers=["Control"])
+    page.get_by_role("button", name="export 2", exact=True).click()
+    page.get_by_role("menuitem", name=re.compile(r"^contact sheet…")).click()
+    dialog = page.get_by_role("dialog", name="contact sheet of 2 images")
+    dialog.get_by_role("group", name="layout").get_by_role("button", name="one scale").click()
+
+    rows = dialog.get_by_role("table", name="the pictures").locator("tbody tr")
+    expect(rows).to_have_count(2)
+    # What was found on each: the rows it stands between; the first is the measure.
+    expect(rows.nth(1).get_by_label("top of the head")).to_have_value("10")
+    expect(rows.nth(1).get_by_label("soles")).to_have_value("90")
+    expect(rows.nth(1).get_by_label("how tall")).to_have_value("100")
+    expect(rows.nth(0).get_by_label("how tall")).to_be_disabled()
+    # A hat of twenty rows is no part of it: as large as it was drawn, it is shorter then.
+    rows.nth(1).get_by_label("top of the head").fill("30")
+    expect(rows.nth(1).get_by_label("how tall")).to_have_value("75")
+    rows.nth(1).get_by_label("how tall").fill("125")
+    with page.expect_download() as download:
+        dialog.get_by_role("button", name="download the sheet").click()
+    saved = tmp_path / "line-up.png"
+    download.value.save_as(saved)
+    with Image.open(saved) as sheet:
+        sheet.load()
+        settings = json.loads(sheet.text["manifest"])["settings"]
+    assert settings["layout"] == "one-scale"
+    assert sorted(settings["tall"].values()) == [100.0, 125.0]
+
+
+def test_a_picture_with_its_background_is_refused_in_the_dialog(workbench, page):
+    rendered(workbench)
+    open_assets(page, workbench)
+    page.locator(".gallery-tile").first.locator(".thumb img").click(modifiers=["Control"])
+    page.get_by_role("button", name="export 1", exact=True).click()
+    page.get_by_role("menuitem", name=re.compile(r"^contact sheet…")).click()
+    dialog = page.get_by_role("dialog", name="contact sheet of 1 image")
+    dialog.get_by_role("group", name="layout").get_by_role("button", name="one scale").click()
+    dialog.get_by_role("button", name="download the sheet").click()
+    expect(dialog).to_contain_text("has its background still; cut it out before it is lined up")

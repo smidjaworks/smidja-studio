@@ -2302,6 +2302,26 @@ RemoveBackgroundInput:
         Read one backdrop colour for the whole set instead of one for each frame, so every frame
         is cut alike; it is answered as `color`, for clean_frames' `background`. Not needed with
         `color`.
+    sample_from:
+      type: string
+      enum: [all, top]
+      description: >-
+        Which edges a colour left out is read from: `all` when left out, `top` for a picture that
+        stands on the lower edge.
+    halo_width:
+      type: integer
+      minimum: 0
+      maximum: 64
+      description: >-
+        With `halo`: how many rows of pixels along the cut may be repainted; 2 when left out. More
+        where a coloured rim stays, less where the outline breaks up.
+    halo_tolerance:
+      type: integer
+      minimum: 0
+      maximum: 255
+      description: >-
+        With `halo`: how near the background's colour one of them has to be to count as its rim;
+        128 when left out.
   required: [set]
 
 BackgroundRemoved:
@@ -2983,6 +3003,31 @@ FilesRemoveBackgroundInput:
       type: boolean
       description: Remove matching pixels anywhere, enclosed ones too, not only those reached from
         the edge.
+    border:
+      type: integer
+      minimum: 1
+      maximum: 256
+      description: How many pixels deep the background's colour is read from; 1 when left out.
+    sample_from:
+      type: string
+      enum: [all, top]
+      description: >-
+        Which edges a colour left out is read from: `all` when left out, `top` for a picture that
+        stands on the lower edge.
+    halo_width:
+      type: integer
+      minimum: 0
+      maximum: 64
+      description: >-
+        With `halo`: how many rows of pixels along the cut may be repainted; 2 when left out. More
+        where a coloured rim stays, less where the outline breaks up.
+    halo_tolerance:
+      type: integer
+      minimum: 0
+      maximum: 255
+      description: >-
+        With `halo`: how near the background's colour one of them has to be to count as its rim;
+        128 when left out.
     recursive:
       type: boolean
       description: Read the images in subfolders too.
@@ -3497,16 +3542,52 @@ FilesContactSheetInput:
     output:
       $ref: '#/FilesPath'
       description: The sheet's image file, by its whole path.
+    layout:
+      type: string
+      enum:
+        - grid
+        - one-scale
+      description: '`grid` (when left out) fits each image into its square; `one-scale` stands
+        cut-out figures on a line, all at one scale.'
+    against:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: 'With `one-scale`: the picture the others are measured against, by its file''s
+        name; the first when left out. It stands first, and its height is a line through every row.'
+    heights:
+      type: object
+      additionalProperties:
+        type: object
+        additionalProperties: false
+        properties:
+          head:
+            type: integer
+            minimum: 0
+            maximum: 65536
+          soles:
+            type: integer
+            minimum: 1
+            maximum: 65536
+          tall:
+            type: number
+            exclusiveMinimum: 0
+            maximum: 2000
+      description: 'With `one-scale`, by the pictures'' names, what is not to be found on them:
+        `{"emperor": {"head": 103, "tall": 125}}`. `head` and `soles` are the picture''s rows
+        the figure ends at, when a crown or a blade reaches further; `tall` is its height in percent
+        of the first one''s, as large as it was drawn when left out.'
     columns:
       type: integer
       minimum: 1
-      maximum: 64
+      maximum: 12
       description: Images a row; 4 when left out.
     tile:
       type: integer
-      minimum: 16
-      maximum: 2048
-      description: Each image's square in pixels; 256 when left out.
+      minimum: 64
+      maximum: 1024
+      description: Each image's square in pixels; 256 when left out. With `one-scale`, how tall the
+        first figure is drawn.
     caption:
       type: string
       enum:
@@ -3528,6 +3609,111 @@ FilesContactSheetInput:
   required:
     - input
     - output
+
+FilesCutListInput:
+  type: object
+  additionalProperties: false
+  properties:
+    input:
+      $ref: '#/FilesPath'
+      description: The list, a JSON file, by its whole path.
+    output:
+      $ref: '#/FilesPath'
+      description: The folder the pieces go into instead of the one the list names, by its whole
+        path.
+    only:
+      type: array
+      minItems: 1
+      maxItems: 1000
+      items:
+        type: string
+        minLength: 1
+        maxLength: 200
+      description: Only these pieces, by name; every piece when left out.
+    keep_steps:
+      $ref: '#/FilesPath'
+      description: A folder that keeps what each step made of each piece, by its whole path, to find
+        a fault.
+    dry_run:
+      type: boolean
+      description: Do the work and say what came of it, and write nothing.
+    force:
+      type: boolean
+      description: Write over pieces already there; not needed when the list says `overwrite`. Only
+        when the person agrees.
+  required:
+    - input
+
+FilesCutListDone:
+  type: object
+  description: What became of a list of pictures.
+  properties:
+    command:
+      type: string
+      description: The command as it is typed in a terminal.
+    written:
+      type: boolean
+      description: Whether it wrote anything; false for a dry run.
+    output:
+      type: string
+      description: The folder the pieces went into.
+    said:
+      type: string
+      description: What the command said, a line per piece.
+    pieces:
+      type: array
+      items:
+        $ref: '#/FilesPieceDone'
+    refused:
+      type: array
+      items:
+        type: string
+      description: The pieces that could not be made; their `error` says why.
+    left:
+      type: array
+      items:
+        type: string
+      description: The pieces not begun when the call's time was up; call again with `only` set to
+        them.
+  required:
+    - command
+    - written
+    - said
+    - pieces
+    - refused
+    - left
+
+FilesPieceDone:
+  type: object
+  properties:
+    name:
+      type: string
+    file:
+      type: string
+      description: Its file, seen from the output folder.
+    size:
+      type: array
+      items:
+        type: integer
+      description: Its width and height.
+    color:
+      type:
+        - string
+        - 'null'
+      description: The background's colour that was taken out; null when nothing was cut.
+    shadows:
+      type: integer
+      description: How many shadow colours were taken out.
+    trimmed:
+      type: boolean
+    note:
+      type: string
+      description: What looks wrong although it was made.
+    error:
+      type: string
+      description: Why it was not made.
+  required:
+    - name
 
 FilesExtractPaletteInput:
   type: object

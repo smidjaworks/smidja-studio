@@ -4175,6 +4175,26 @@
           "one_color": {
             "type": "boolean",
             "description": "Read one backdrop colour for the whole set instead of one for each frame, so every frame is cut alike; it is answered as `color`, for clean_frames' `background`. Not needed with `color`."
+          },
+          "sample_from": {
+            "type": "string",
+            "enum": [
+              "all",
+              "top"
+            ],
+            "description": "Which edges a colour left out is read from: `all` when left out, `top` for a picture that stands on the lower edge."
+          },
+          "halo_width": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 64,
+            "description": "With `halo`: how many rows of pixels along the cut may be repainted; 2 when left out. More where a coloured rim stays, less where the outline breaks up."
+          },
+          "halo_tolerance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255,
+            "description": "With `halo`: how near the background's colour one of them has to be to count as its rim; 128 when left out."
           }
         },
         "required": [
@@ -6778,6 +6798,32 @@
             "type": "boolean",
             "description": "Remove matching pixels anywhere, enclosed ones too, not only those reached from the edge."
           },
+          "border": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 256,
+            "description": "How many pixels deep the background's colour is read from; 1 when left out."
+          },
+          "sample_from": {
+            "type": "string",
+            "enum": [
+              "all",
+              "top"
+            ],
+            "description": "Which edges a colour left out is read from: `all` when left out, `top` for a picture that stands on the lower edge."
+          },
+          "halo_width": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 64,
+            "description": "With `halo`: how many rows of pixels along the cut may be repainted; 2 when left out. More where a coloured rim stays, less where the outline breaks up."
+          },
+          "halo_tolerance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255,
+            "description": "With `halo`: how near the background's colour one of them has to be to count as its rim; 128 when left out."
+          },
           "recursive": {
             "type": "boolean",
             "description": "Read the images in subfolders too."
@@ -7922,7 +7968,7 @@
     },
     {
       "name": "files_contact_sheet",
-      "description": "Lay a folder of images out on one captioned sheet to look over at once (the `contact-sheet` command). It is an image file to look at, not a sprite sheet for a game.",
+      "description": "Lay a folder of images out on one captioned sheet to look over at once (the `contact-sheet` command). It is an image file to look at, not a sprite sheet for a game. With `layout` `one-scale` it stands cut-out figures on a line at one scale instead, beside the one `against` names, to see who is taller.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -7941,17 +7987,56 @@
             "maxLength": 1024,
             "description": "The sheet's image file, by its whole path."
           },
+          "layout": {
+            "type": "string",
+            "enum": [
+              "grid",
+              "one-scale"
+            ],
+            "description": "`grid` (when left out) fits each image into its square; `one-scale` stands cut-out figures on a line, all at one scale."
+          },
+          "against": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "With `one-scale`: the picture the others are measured against, by its file's name; the first when left out. It stands first, and its height is a line through every row."
+          },
+          "heights": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "head": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 65536
+                },
+                "soles": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 65536
+                },
+                "tall": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 2000
+                }
+              }
+            },
+            "description": "With `one-scale`, by the pictures' names, what is not to be found on them: `{\"emperor\": {\"head\": 103, \"tall\": 125}}`. `head` and `soles` are the picture's rows the figure ends at, when a crown or a blade reaches further; `tall` is its height in percent of the first one's, as large as it was drawn when left out."
+          },
           "columns": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 64,
+            "maximum": 12,
             "description": "Images a row; 4 when left out."
           },
           "tile": {
             "type": "integer",
-            "minimum": 16,
-            "maximum": 2048,
-            "description": "Each image's square in pixels; 256 when left out."
+            "minimum": 64,
+            "maximum": 1024,
+            "description": "Each image's square in pixels; 256 when left out. With `one-scale`, how tall the first figure is drawn."
           },
           "caption": {
             "type": "string",
@@ -8028,6 +8113,174 @@
         "lines": [
           {
             "say": "lay {input} out on a contact sheet"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "files_cut_list",
+      "description": "Cut a whole list of pictures into game pieces in one call, each by the same steps, as a JSON file says (the `cut-list` command): the background out, what is left of it inside and along the edge, drawn shadows, trimmed, brought to its size. Write the file first, then call this with it; one piece that fails does not stop the others.\n\nThe file: `{\"pictures\": \"pictures\", \"output\": \"art/inn\", \"overwrite\": true, \"cut\": {\"tolerance\": 60}, \"pieces\": [{\"name\": \"counter\", \"picture\": \"80ad.png\", \"size\": \"304x208\"}, {\"name\": \"sacks\", \"size\": 151, \"trim\": true, \"shadows\": [\"#017401\"]}, {\"name\": \"night\", \"size\": \"1216x832\", \"cut\": false}]}`. Its folders are read from where it lies. Each setting may stand at the top, for every piece, or in a piece, for it alone: `cut` (`color`, `sample_from`, `method`, `tolerance`, `halo_width`, `halo_tolerance`, `everywhere`, or false to cut nothing), `inside` and `edge` (`tolerance`, `leftover_size`, or false), `shadows` (colours, or `{\"color\": \"#480c60\", \"tolerance\": 22}`), `speck_size`, `trim`, `inset`, `size` (`\"230x26\"`, a width, or `\"x300\"` for a height), `resample`.\n\nLook at a piece or two with your own eyes before going on: `refused` names the ones that failed and `keep_steps` keeps what each step made. When it answers names in `left` its time was up: call it again with `only` set to them.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "input": {
+            "type": "string",
+            "pattern": "^([A-Za-z]:[\\\\/]|/(?![\\\\/]))",
+            "minLength": 2,
+            "maxLength": 1024,
+            "description": "The list, a JSON file, by its whole path."
+          },
+          "output": {
+            "type": "string",
+            "pattern": "^([A-Za-z]:[\\\\/]|/(?![\\\\/]))",
+            "minLength": 2,
+            "maxLength": 1024,
+            "description": "The folder the pieces go into instead of the one the list names, by its whole path."
+          },
+          "only": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1000,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": "Only these pieces, by name; every piece when left out."
+          },
+          "keep_steps": {
+            "type": "string",
+            "pattern": "^([A-Za-z]:[\\\\/]|/(?![\\\\/]))",
+            "minLength": 2,
+            "maxLength": 1024,
+            "description": "A folder that keeps what each step made of each piece, by its whole path, to find a fault."
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Do the work and say what came of it, and write nothing."
+          },
+          "force": {
+            "type": "boolean",
+            "description": "Write over pieces already there; not needed when the list says `overwrite`. Only when the person agrees."
+          }
+        },
+        "required": [
+          "input"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "What became of a list of pictures.",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The command as it is typed in a terminal."
+          },
+          "written": {
+            "type": "boolean",
+            "description": "Whether it wrote anything; false for a dry run."
+          },
+          "output": {
+            "type": "string",
+            "description": "The folder the pieces went into."
+          },
+          "said": {
+            "type": "string",
+            "description": "What the command said, a line per piece."
+          },
+          "pieces": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "file": {
+                  "type": "string",
+                  "description": "Its file, seen from the output folder."
+                },
+                "size": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "description": "Its width and height."
+                },
+                "color": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The background's colour that was taken out; null when nothing was cut."
+                },
+                "shadows": {
+                  "type": "integer",
+                  "description": "How many shadow colours were taken out."
+                },
+                "trimmed": {
+                  "type": "boolean"
+                },
+                "note": {
+                  "type": "string",
+                  "description": "What looks wrong although it was made."
+                },
+                "error": {
+                  "type": "string",
+                  "description": "Why it was not made."
+                }
+              },
+              "required": [
+                "name"
+              ]
+            }
+          },
+          "refused": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The pieces that could not be made; their `error` says why."
+          },
+          "left": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The pieces not begun when the call's time was up; call again with `only` set to them."
+          }
+        },
+        "required": [
+          "command",
+          "written",
+          "said",
+          "pieces",
+          "refused",
+          "left"
+        ]
+      },
+      "annotations": {
+        "title": "Files cut list",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "paths": [
+        "input",
+        "output",
+        "keep_steps"
+      ],
+      "groups": [
+        "files"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "cut the pictures of {input}"
           }
         ],
         "fills": {}

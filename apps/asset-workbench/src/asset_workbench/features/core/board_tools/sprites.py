@@ -252,7 +252,10 @@ def sequence_frames(args: JsonObject, caller: Caller) -> Answer:
 def remove_background(args: JsonObject, caller: Caller) -> Answer:
     _live(caller)
     key: dict[str, object] = {"method": _text(args.get("method")) or "smooth"}
-    for knob in ("tolerance", "color", "everywhere", "one_color"):
+    for knob in (
+        *("tolerance", "color", "everywhere", "one_color"),
+        *("sample_from", "halo_width", "halo_tolerance"),
+    ):
         if args.get(knob) is not None:
             key[knob] = args[knob]
     made = _maker(caller).remove_background(_set(args), key)

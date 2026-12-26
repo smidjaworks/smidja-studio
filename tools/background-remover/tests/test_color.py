@@ -37,6 +37,14 @@ def test_the_subject_does_not_win_by_covering_the_middle():
     assert sample_background(image) == (255, 0, 255)
 
 
+def test_the_top_alone_is_sampled_when_the_picture_stands_on_the_other_edges():
+    image = Image.new("RGBA", (32, 32), (10, 20, 30, 255))
+    image.paste((0, 255, 0, 255), (0, 0, 32, 6))
+
+    assert sample_background(image) == (10, 20, 30)
+    assert sample_background(image, sample_from="top") == (0, 255, 0)
+
+
 def test_a_transparent_border_has_nothing_to_sample():
     with pytest.raises(ValueError):
         sample_background(Image.new("RGBA", (8, 8), (255, 255, 255, 0)))

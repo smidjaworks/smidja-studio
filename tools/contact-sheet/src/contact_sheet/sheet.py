@@ -65,7 +65,7 @@ def resolve_caption(caption: str, tiles: list[Tile]) -> str:
     return "prompt" if any(t.prompt for t in tiles) else "name"
 
 
-def _fonts(tile: int):
+def fonts(tile: int):
     size = max(11, tile // 20)
     return (
         ImageFont.load_default(size=size),
@@ -80,7 +80,7 @@ def _text_rows(caption: str) -> int:
 
 def _cell_height(tile: int, caption: str) -> int:
     """A tile and the caption lines under it."""
-    _, _, line = _fonts(tile)
+    _, _, line = fonts(tile)
     rows_text = _text_rows(caption)
     return tile + (8 + rows_text * line if rows_text else 0)
 
@@ -109,7 +109,7 @@ def wrapped(text: str, font, width: int, lines: int) -> list[str]:
             out.append(line)
         line = word
         if font.getlength(word) > width:
-            out.append(_cut(word, font, width))
+            out.append(cut_short(word, font, width))
             line = ""
             if len(out) > lines or (len(out) == lines and count + 1 < len(words)):
                 return _ran_on(out[:lines], font, width)
@@ -123,11 +123,11 @@ def wrapped(text: str, font, width: int, lines: int) -> list[str]:
 def _ran_on(out: list[str], font, width: int) -> list[str]:
     """``out`` with its last line ending in an ellipsis: there was more to say."""
     if not out[-1].endswith("…"):
-        out[-1] = _cut(out[-1] + "…", font, width)
+        out[-1] = cut_short(out[-1] + "…", font, width)
     return out
 
 
-def _cut(text: str, font, width: int) -> str:
+def cut_short(text: str, font, width: int) -> str:
     """``text`` as it is when it fits ``width``, else shortened to end in an ellipsis."""
     if font.getlength(text) <= width:
         return text
@@ -168,7 +168,7 @@ def compose(
     if not tiles:
         raise ValueError("there are no images to lay out")
     caption = resolve_caption(caption, tiles)
-    font, small, line = _fonts(tile)
+    font, small, line = fonts(tile)
     width, height = sheet_size(len(tiles), columns=columns, tile=tile, caption=caption)
     cols = min(columns, len(tiles))
     cell_h = _cell_height(tile, caption)
@@ -288,7 +288,7 @@ def write_contact_sheet(
         skipped,
         sheet_file=output.name,
         size=size,
-        source=_seen_from(Path(folder), output.parent),
+        source=seen_from(Path(folder), output.parent),
         settings={
             "columns": columns,
             "tile": tile,
@@ -310,11 +310,11 @@ def write_contact_sheet(
 
 def _captions_from(sources: list[Path], here: Path) -> str | list[str] | None:
     """The manifest the captions came from, or a list when several folders have one each."""
-    seen = [_seen_from(source, here) for source in sources]
+    seen = [seen_from(source, here) for source in sources]
     return seen if len(seen) > 1 else seen[0] if seen else None
 
 
-def _seen_from(path: Path, here: Path) -> str:
+def seen_from(path: Path, here: Path) -> str:
     """``path`` as a ``/``-separated path from ``here`` (the manifest's folder): relative, or
     absolute when no relative path reaches it (another drive). The same as sprite-packer's
     ``paths.folder_seen_from``, kept here since tools stand alone."""

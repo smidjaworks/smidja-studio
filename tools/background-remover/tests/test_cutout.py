@@ -437,6 +437,8 @@ def test_cli_says_when_no_grid_was_found(tmp_path, cli):
         (["-m", "outline", "--everywhere"], "drop --everywhere"),
         (["-m", "outline", "--outline-dark", "300"], "between 0 and 255"),
         (["-m", "halo", "--halo-width", "-1"], "--halo-width must be >= 0"),
+        (["#00ff00", "--sample-from", "top"], "--sample-from is for a colour that is sampled"),
+        (["-m", "outline", "--sample-from", "top"], "--sample-from"),
     ],
 )
 def test_cli_refuses_a_setting_it_cannot_honour(cli, argv, complaint):

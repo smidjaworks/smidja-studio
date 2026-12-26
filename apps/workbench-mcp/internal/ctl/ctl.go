@@ -183,6 +183,9 @@ func (t Terminal) call(ctx context.Context, wb Workbench, tools []agenttools.Too
 	if given.wait {
 		return t.follow(ctx, wb, tool, answer, given)
 	}
+	if worksThroughAList(tool, takes) {
+		return t.finish(ctx, wb, tool, answer, given)
+	}
 	return t.show(answer, given)
 }
 

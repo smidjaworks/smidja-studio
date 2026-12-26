@@ -1033,9 +1033,51 @@ ContactBody:
       description: >
         What goes under each picture: its prompt (up to three lines) and seed, the seed
         alone, the file name, nothing, or `auto` (the prompt when any picture has one,
-        else the name).
+        else the name). The names always stand under figures at `one-scale`.
+    layout:
+      type: string
+      enum: [grid, one-scale]
+      default: grid
+      description: >
+        `grid` fits each picture into its tile; `one-scale` stands cut-out figures on a line, all
+        at one scale, `tile` the height of the first.
+    against:
+      type: [string, 'null']
+      description: >
+        With `one-scale`, the id of the picture the others are measured against, the first when
+        left out. It stands first, and its height is a dashed line through every row.
+    figures:
+      type: object
+      description: With `one-scale`, what is told of some pictures, by id.
+      additionalProperties:
+        $ref: '#/ContactFigure'
   required:
     - ids
+
+ContactFigure:
+  type: object
+  description: What is told of a picture that stands in a line-up; what is left out is found on it.
+  properties:
+    name:
+      type: [string, 'null']
+      description: What stands under it.
+    head:
+      type: [integer, 'null']
+      minimum: 0
+      description: >
+        The picture's row the head begins at; the highest one anything shows in when left out.
+    soles:
+      type: [integer, 'null']
+      minimum: 1
+      description: >
+        The row under the soles; the one under the lowest anything shows in when left out.
+    tall:
+      type: [number, 'null']
+      exclusiveMinimum: 0
+      maximum: 2000
+      description: >
+        How tall it is, in percent of the one measured against; as large as it was drawn when
+        left out.
 
 Peaks:
   type: object

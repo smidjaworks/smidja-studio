@@ -195,6 +195,60 @@ def test_pictures_are_laid_on_a_floor_and_pulled_to_corners_below_nought(
     assert "from -9,-4 on: 29x48" in done["said"]
 
 
+def _list_file(folder, *pieces, **settings):
+    file = folder / "list.json"
+    told = {"pictures": "my frames", "output": "art", "pieces": list(pieces), **settings}
+    file.write_text(json.dumps(told), encoding="utf-8")
+    return file
+
+
+def test_a_list_of_pictures_is_cut_in_one_call_and_a_piece_that_fails_is_named(
+    workbench, frames, tmp_path
+):
+    listed = _list_file(tmp_path, {"name": "f0", "size": "x46"}, {"name": "gone"}, trim=True)
+    done = _run(workbench.base, "files_cut_list", {"input": str(listed)})
+    assert done["command"].startswith("cut-list ")
+    assert (done["written"], done["refused"], done["left"]) == (True, ["gone"], [])
+    assert done["output"] == str(tmp_path / "art")
+    whole, gone = done["pieces"]
+    assert (whole["color"], whole["size"]) == ("#00c800", [22, 46])
+    assert "is not there" in gone["error"]
+    assert "1 of 2 pieces written" in done["said"]
+    assert Image.open(tmp_path / "art" / "f0.png").size == (22, 46)
+
+    status, refused = post_json(
+        workbench.base, "/files/files_cut_list", {"input": str(listed), "only": ["f0"]}
+    )
+    assert (status, refused["code"]) == (400, "agent.command_refused")
+    assert "would be written over" in refused["message"]
+    again = {"input": str(listed), "only": ["f0"], "force": True}
+    again["keep_steps"] = str(tmp_path / "steps")
+    assert _run(workbench.base, "files_cut_list", again)["refused"] == []
+    assert (tmp_path / "steps" / "f0" / "1-cut.png").is_file()
+
+
+def test_a_list_told_wrongly_is_refused_in_words(workbench, frames, tmp_path):
+    listed = _list_file(tmp_path, {"name": "f0", "cut": {"tolerence": 4}})
+    status, refused = post_json(workbench.base, "/files/files_cut_list", {"input": str(listed)})
+    assert (status, refused["code"]) == (400, "agent.command_refused")
+    assert "has no tolerence" in refused["message"]
+
+
+def test_figures_are_lined_up_at_one_scale(workbench, frames, tmp_path):
+    cut, out = tmp_path / "cut", tmp_path / "people.png"
+    _run(workbench.base, "files_remove_background", {"input": str(frames), "output": str(cut)})
+    asked = {"input": str(cut), "output": str(out), "layout": "one-scale", "against": "f1"}
+    asked["heights"] = {"f2": {"tall": 125}}
+    done = _run(workbench.base, "files_contact_sheet", asked)
+    assert "at one scale beside f1.png" in done["said"]
+    stood = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))["images"]
+    assert [(one["file"], one["tall"]) for one in stood] == [
+        ("f1.png", 100.0),
+        ("f0.png", 100.0),
+        ("f2.png", 125.0),
+    ]
+
+
 def test_a_dry_run_writes_nothing(workbench, frames, tmp_path):
     out = tmp_path / "palette.json"
     done = _run(

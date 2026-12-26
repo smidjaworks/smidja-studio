@@ -100,6 +100,53 @@ def test_clips_and_missing_or_broken_files_are_left_out_and_named(tmp_path):
         contact_sheet([clip], source="p")
 
 
+def _figure(folder, name, high):
+    """A cut-out figure ``high`` rows tall, on a see-through canvas."""
+    from PIL import Image, ImageDraw
+
+    file = folder / f"{name}.png"
+    image = Image.new("RGBA", (40, 120), (0, 0, 0, 0))
+    ImageDraw.Draw(image).rectangle((10, 110 - high, 29, 109), fill=(200, 80, 40, 255))
+    image.save(file)
+    return {"id": name, "file": str(file), "prompt": "", "seed": 1}
+
+
+def test_figures_are_lined_up_beside_the_one_named_as_tall_as_told(tmp_path):
+    from PIL import Image
+
+    from asset_workbench.exports.bundle import line_up_sheet
+
+    items = [_figure(tmp_path, "r1", 50), _figure(tmp_path, "r2", 100)]
+    told = {"r1": {"name": "guest", "tall": 80}, "r2": {"name": "sora"}}
+    png, manifest = line_up_sheet(items, source="p", figures=told, against="r2", tile=100)
+    assert manifest["settings"]["tall"] == {"sora": 100.0, "guest": 80.0}
+    assert [one["file"] for one in manifest["images"]] == ["sora", "guest"]
+    sheet = Image.open(io.BytesIO(png))
+    sheet.load()
+    assert json.loads(sheet.text["manifest"]) == manifest
+
+
+@pytest.mark.parametrize(
+    "told, code",
+    [({"head": 200}, "export.sheet_height"), ({"tall": 1}, "export.sheet_height")],
+)
+def test_a_figure_that_cannot_stand_so_is_refused_by_name(tmp_path, told, code):
+    from asset_workbench.exports.bundle import line_up_sheet
+
+    items = [_figure(tmp_path, "r1", 50), _figure(tmp_path, "r2", 100)]
+    with pytest.raises(ValueError, match="guest") as refused:
+        line_up_sheet(items, source="p", figures={"r2": {"name": "guest", **told}})
+    assert refused.value.code == code
+
+
+def test_a_figure_with_its_background_is_refused(tmp_path):
+    from asset_workbench.exports.bundle import line_up_sheet
+
+    with pytest.raises(ValueError, match="has its background still") as refused:
+        line_up_sheet([_picture(tmp_path, "a.png")], source="p", figures={})
+    assert refused.value.code == "export.sheet_uncut"
+
+
 @pytest.mark.parametrize(
     "bad, message",
     [({"columns": 0}, "columns"), ({"tile": 10}, "tile"), ({"caption": "all"}, "caption")],

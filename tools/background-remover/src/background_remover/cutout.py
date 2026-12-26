@@ -279,8 +279,10 @@ def sample_key(
     *,
     color: RGB | None = None,
     border: int = 1,
+    sample_from: str = "all",
 ) -> Key:
-    """The key ``method`` wants for ``image``: the named colour, or one read off the border.
+    """The key ``method`` wants for ``image``: the named colour, or one read off the border
+    (``sample_from``: all of it, or its top alone).
 
     checker samples its two colours and outline keys none, so a named colour is
     refused for both rather than dropped.
@@ -289,7 +291,9 @@ def sample_key(
         if color is not None:
             raise ValueError(f"the {method} method takes no colour; leave it out")
         return sample_checker(image, border=max(2, border)) if method == "checker" else None
-    return color if color is not None else sample_background(image, border=border)
+    if color is not None:
+        return color
+    return sample_background(image, border=border, sample_from=sample_from)
 
 
 def plan(
@@ -348,6 +352,7 @@ def _cut_one(
     target: Path,
     color: RGB | None,
     border: int,
+    sample_from: str,
     dry_run: bool,
     options: dict,
 ) -> Cutout:
@@ -356,11 +361,12 @@ def _cut_one(
         image = opened.convert("RGBA")
 
     method = options.get("method", DEFAULT_METHOD)
-    key = sample_key(image, method, color=color, border=border)
+    key = sample_key(image, method, color=color, border=border, sample_from=sample_from)
     cutout = remove_background(image, key, **options)
     # A busy border is news for a key sampled off it; outline samples nothing.
     if color is None and method in ("smooth", "pixel", "halo"):
-        cutout.border_off = round(1 - border_flatness(image, border=max(2, border))[0], 3)
+        flat, _ = border_flatness(image, border=max(2, border), sample_from=sample_from)
+        cutout.border_off = round(1 - flat, 3)
     if method == "smooth":
         found = detect_grid(np.asarray(image))
         cutout.blocky = found.cell if found else None
@@ -379,6 +385,7 @@ def cut_out(
     *,
     color: RGB | None = None,
     border: int = 1,
+    sample_from: str = "all",
     recursive: bool = False,
     dry_run: bool = False,
     force: bool = False,
@@ -404,7 +411,7 @@ def cut_out(
 
     results = []
     for path, target in pairs:
-        cutout = _cut_one(path, target, color, border, dry_run, options)
+        cutout = _cut_one(path, target, color, border, sample_from, dry_run, options)
         results.append(cutout)
         if on_done is not None:
             on_done(cutout)

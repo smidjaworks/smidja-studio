@@ -69,6 +69,7 @@ ErrorCode:
     - internal
     - edit.grid_unknown
     - edit.method_unknown
+    - edit.sample_from_unknown
     - edit.outline_dark_range
     - edit.not_a_checkerboard
     - edit.edge_clear
@@ -841,6 +842,9 @@ ErrorCode:
     - catalog.view_unknown
     - export.sheet_no_pictures
     - export.sheet_settings
+    - export.sheet_uncut
+    - export.sheet_empty
+    - export.sheet_height
     - export.images_gone
     - export.engine_unknown
     - export.which_unknown

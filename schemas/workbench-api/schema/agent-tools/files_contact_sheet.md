@@ -1,1 +1,1 @@
-Lay a folder of images out on one captioned sheet to look over at once (the `contact-sheet` command). It is an image file to look at, not a sprite sheet for a game.
+Lay a folder of images out on one captioned sheet to look over at once (the `contact-sheet` command). It is an image file to look at, not a sprite sheet for a game. With `layout` `one-scale` it stands cut-out figures on a line at one scale instead, beside the one `against` names, to see who is taller.

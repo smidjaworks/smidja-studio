@@ -40,12 +40,16 @@ COMMANDS = {
     "files_colour_groups": ("recolour-sprites", "sprite_packer.recolour_cli"),
     "files_recolour_sprites": ("recolour-sprites", "sprite_packer.recolour_cli"),
     "files_contact_sheet": ("contact-sheet", "contact_sheet"),
+    "files_cut_list": ("cut-list", "sprite_workbench.cut_list_cli"),
     "files_extract_palette": ("extract-palette", "palette_extractor"),
 }
 # What a command takes as a word of its own after the input, not as a flag.
 POSITIONAL = {"files_remove_background": ("color",)}
 # How long a command may run; workbench-mcp waits a little longer for the answer.
 MOST_MINUTES = 10
+# A list of pictures begins no further piece after this long and names the ones left, so the caller
+# asks again for those instead of losing the call.
+LIST_MINUTES = 7
 # A folder's command says a line per image: past this many lines the middle is left out.
 MOST_LINES = 60
 
@@ -75,8 +79,11 @@ def flags_of(args: JsonObject, folder: Path) -> list[str]:
     return said
 
 
-def _run(name: str, args: JsonObject, extra: Sequence[str] = ()) -> tuple[str, str, str]:
-    """Run ``name``'s command: the line as typed, what it printed and what it said beside."""
+def _run(
+    name: str, args: JsonObject, extra: Sequence[str] = (), *, part_done: bool = False
+) -> tuple[str, str, str]:
+    """Run ``name``'s command: the line as typed, what it printed and what it said beside. One
+    that failed is refused, unless ``part_done`` and it printed what it did all the same."""
     command, module = COMMANDS[name]
     after = [word for word in POSITIONAL.get(name, ()) if args.get(word)]
     flags = {key: value for key, value in args.items() if key not in after}
@@ -102,7 +109,7 @@ def _run(name: str, args: JsonObject, extra: Sequence[str] = ()) -> tuple[str, s
                 tool=name,
                 minutes=MOST_MINUTES,
             ) from None
-    if done.returncode != 0:
+    if done.returncode != 0 and not (part_done and done.stdout.strip()):
         why = shortened(done.stderr).removeprefix("error: ") or f"it ended with {done.returncode}"
         raise Invalid("agent.command_refused", "{tool}: {why}", tool=name, why=why)
     return subprocess.list2cmdline([command, *words]), done.stdout, done.stderr
@@ -139,7 +146,24 @@ def files_colour_groups(args: JsonObject, caller: Caller) -> Answer:
     return Answer({"command": line, "said": said, "table": table}, text=f"{said}\n{printed}")
 
 
+def files_cut_list(args: JsonObject, caller: Caller) -> Answer:
+    """A list with a piece that failed is answered, not refused: the others are cut."""
+    budget = ["--json", f"--minutes={LIST_MINUTES}"]
+    line, printed, beside = _run("files_cut_list", args, budget, part_done=True)
+    made = cast("JsonObject", json.loads(printed))
+    said = shortened(beside)
+    done: JsonObject = {
+        "command": line,
+        "written": bool(made["written"]),
+        "output": made["output"],
+        "said": said,
+        **{key: made[key] for key in ("pieces", "refused", "left")},
+    }
+    return Answer(done, text=said)
+
+
 HANDLERS: dict[str, Callable[[JsonObject, Caller], Answer]] = {
     **{name: _command(name) for name in COMMANDS},
     "files_colour_groups": files_colour_groups,
+    "files_cut_list": files_cut_list,
 }

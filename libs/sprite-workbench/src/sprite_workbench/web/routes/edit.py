@@ -38,6 +38,7 @@ def _knobs(
     halo_tolerance: int = Query(default=128),
     outline_dark: int = Query(default=60),
     outline_gap: int = Query(default=1),
+    sample_from: str = Query(default="all"),
 ) -> dict:
     """The page's key knobs off the query string; the stage checks their values."""
     return {
@@ -54,6 +55,7 @@ def _knobs(
         "halo_tolerance": halo_tolerance,
         "outline_dark": outline_dark,
         "outline_gap": outline_gap,
+        "sample_from": sample_from,
     }
 
 

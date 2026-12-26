@@ -178,6 +178,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "internal": ("type",),
     "edit.grid_unknown": ("value",),
     "edit.method_unknown": ("allowed", "value"),
+    "edit.sample_from_unknown": ("allowed", "value"),
     "edit.outline_dark_range": ("max",),
     "edit.not_a_checkerboard": (),
     "edit.edge_clear": (),

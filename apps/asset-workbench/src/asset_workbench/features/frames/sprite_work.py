@@ -379,16 +379,19 @@ def _taken(name: str, built: Mapping[str, object]) -> Taken:
     }
 
 
-def one_background(studio: Studio, name: str, every: int = EDGE_EVERY) -> str | None:
+def one_background(
+    studio: Studio, name: str, every: int = EDGE_EVERY, *, sample_from: str = "all"
+) -> str | None:
     """The one colour a whole set stands on: the median of what lies along the top and the bottom
-    of all its frames, at every ``every``-th pixel. A clip's background drifts a little from frame
-    to frame, and a cut and its cleaning on one colour treat every frame alike. None when nothing
-    is left of it there."""
+    (or the ``top`` alone) of all its frames, at every ``every``-th pixel. A clip's background
+    drifts a little from frame to frame, and a cut and its cleaning on one colour treat every
+    frame alike. None when nothing is left of it there."""
     seen: list[np.ndarray] = []
     for path in _bench(studio, name).edit.paths:
         with Image.open(path) as opened:
             pixels = np.asarray(opened.convert("RGBA"))
-        rows = pixels[[min(EDGE_IN, len(pixels) - 1), max(len(pixels) - 1 - EDGE_IN, 0)]]
+        top, bottom = min(EDGE_IN, len(pixels) - 1), max(len(pixels) - 1 - EDGE_IN, 0)
+        rows = pixels[[top] if sample_from == "top" else [top, bottom]]
         across = rows[:, min(EDGE_IN, rows.shape[1] - 1) :: every].reshape(-1, 4)
         seen.append(across[across[:, 3] > 0][:, :3])
     found = np.concatenate(seen)
@@ -412,7 +415,9 @@ def keyed(studio: Studio, name: str, key: Mapping[str, object]) -> Keyed:
     knobs = {knob: key[knob] for knob in key if knob not in ("one_color", "every")}
     color = knobs.get("color")
     if not color and key.get("one_color"):
-        color = one_background(studio, name, int(cast("int", key.get("every") or EDGE_EVERY)))
+        every = int(cast("int", key.get("every") or EDGE_EVERY))
+        side = str(key.get("sample_from") or "all")
+        color = one_background(studio, name, every, sample_from=side)
         knobs["color"] = color
     made = _taken(
         name, _derived(studio, name, "remove-background", key={**knobs, "method": method})
@@ -489,10 +494,21 @@ def resized(studio: Studio, name: str, size: Mapping[str, object]) -> Celled:
     return _celled(studio, name, _derived(studio, name, "resize", size=dict(size)))
 
 
-def widened(studio: Studio, name: str, width: int, *, resample: str = "nearest") -> Celled:
-    """The whole set brought to one ``width``, its height following the frames' own shape."""
-    cell = _bench(studio, name).edit.cell(None) or [width, width]
-    height = max(1, round(cell[1] * width / cell[0]))
+def followed(
+    studio: Studio,
+    name: str,
+    *,
+    width: int | None = None,
+    height: int | None = None,
+    resample: str = "nearest",
+) -> Celled:
+    """The whole set brought to one ``width`` or one ``height``, the other side following the
+    frames' own shape."""
+    cell = _bench(studio, name).edit.cell(None) or [1, 1]
+    if width is None:
+        width = max(1, round(cell[0] * (height or cell[1]) / cell[1]))
+    if height is None:
+        height = max(1, round(cell[1] * width / cell[0]))
     knobs = {"width": width, "height": height, "trim": False, "fit": "stretch"}
     return resized(studio, name, {**knobs, "resample": resample})
 

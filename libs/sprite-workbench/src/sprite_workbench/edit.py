@@ -41,6 +41,7 @@ from PIL import Image
 
 from background_remover import (
     METHODS,
+    SAMPLE_FROM,
     Cutout,
     remove_background,
     sample_background,
@@ -108,6 +109,7 @@ class EditSettings:
     halo_tolerance: int = DEFAULT_HALO_TOLERANCE
     outline_dark: int = DEFAULT_OUTLINE_DARK
     outline_gap: int = DEFAULT_OUTLINE_GAP
+    sample_from: str = "all"  # the edges a sampled colour is read off: all, or the top alone
 
     @property
     def key(self) -> tuple:
@@ -126,6 +128,7 @@ class EditSettings:
             self.halo_tolerance,
             self.outline_dark,
             self.outline_gap,
+            self.sample_from,
         )
 
     def as_knobs(self) -> dict:
@@ -144,6 +147,7 @@ class EditSettings:
             "halo_tolerance": self.halo_tolerance,
             "outline_dark": self.outline_dark,
             "outline_gap": self.outline_gap,
+            "sample_from": self.sample_from,
         }
 
 
@@ -164,6 +168,19 @@ def _grid_knob(raw: object) -> int | str | None:
             ) from None
     cell = whole(raw, "grid", minimum=1)
     return None if cell == 1 else cell
+
+
+def _sample_from(raw: object) -> str:
+    if raw in (None, ""):
+        return SAMPLE_FROM[0]
+    if raw not in SAMPLE_FROM:
+        raise Invalid(
+            "edit.sample_from_unknown",
+            "sample_from must be one of {allowed}, not {value!r}",
+            allowed=", ".join(SAMPLE_FROM),
+            value=raw,
+        )
+    return str(raw)
 
 
 def edit_settings(knobs: dict) -> EditSettings:
@@ -212,7 +229,7 @@ def edit_settings(knobs: dict) -> EditSettings:
         settings["color"] = None
     if method == "outline":
         settings["edges"] = True
-    return EditSettings(**settings)
+    return EditSettings(sample_from=_sample_from(knobs.get("sample_from")), **settings)
 
 
 @dataclass(frozen=True)
@@ -238,7 +255,13 @@ def _sampled_key(image: Image.Image, settings: EditSettings) -> Key:
     checkerboard, and a colour sampled off a border already clear (a frame cut before) has
     nothing to sample. A named colour, or outline's no colour, samples nothing."""
     try:
-        return sample_key(image, settings.method, color=settings.color, border=settings.border)
+        return sample_key(
+            image,
+            settings.method,
+            color=settings.color,
+            border=settings.border,
+            sample_from=settings.sample_from,
+        )
     except ValueError as exc:
         if isinstance(exc, Invalid):
             raise

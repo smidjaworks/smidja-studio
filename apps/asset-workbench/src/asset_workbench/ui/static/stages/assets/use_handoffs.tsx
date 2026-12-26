@@ -13,7 +13,8 @@ import { saveBlob } from "../../lib/download.js";
 import { isPicture, mediaOf } from "../../shared/pipeline_kind.js";
 import { countText } from "../../shared/assets_search.js";
 import { pickExportFolder } from "../../shared/exportdialog.js";
-import type { ContactSheet, ExportWay } from "../../shared/exportdialog.js";
+import type { ContactSheet } from "../../shared/contact_model.js";
+import type { ExportWay } from "../../shared/exportdialog.js";
 import type { ItemAction } from "../../shared/item_menu.js";
 import { makeActions } from "../../shared/make_list.js";
 import type { MakeAgain, MakeContext } from "../../shared/make_list.js";
@@ -145,20 +146,16 @@ function useExports(list: AssetsList, only: ReturnType<typeof useTakes>["only"])
   const exportFolder = (chosen: Entry[], to: string) => api.library.exportFolder(chosen.map((item) => item.id), to)
     .then((r) => { showBanner.done(t("copied {what} to {folder}", { what: countText(r.written), folder: r.folder })); return true; })
     .catch((e) => { fail(e); return false; });
-  // A contact sheet is drawn from this project's rendered pictures; the rest is left out.
-  const exportContact = (chosen: Entry[], knobs: ContactSheet) => {
-    const pictures = only(only(chosen, isHere, t("a contact sheet takes this project's renders")), isPicture, t("a contact sheet takes pictures"));
-    if (!pictures.length) return Promise.resolve(false);
-    // The dialog's captions are the server's (auto, name, prompt, seed, none).
-    return api.generate.exportContact(pictures.map((item) => item.render_id || ""), knobs as Omit<BodyOf<"exportContactSheet">, "ids">)
-      .then((blob) => {
-        saveBlob(blob, "contact-sheet.png");
-        showBanner.done(t("saved contact-sheet.png with {what}", { what: tn(pictures.length, "{n} image", "{n} images") }));
-        return true;
-      })
-      .catch((e) => { fail(e); return false; });
-  };
-  return { exportZip, exportFolder, exportContact };
+  // A contact sheet is drawn from this project's rendered pictures; the rest is left out before its
+  // dialog opens. A refusal is the dialog's to say.
+  const toContact = (chosen: Entry[]) =>
+    only(only(chosen, isHere, t("a contact sheet takes this project's renders")), isPicture, t("a contact sheet takes pictures"));
+  const exportContact = (pictures: Entry[], knobs: ContactSheet) => api.generate.exportContact(pictures.map((item) => item.render_id || ""), knobs)
+    .then((blob) => {
+      saveBlob(blob, "contact-sheet.png");
+      showBanner.done(t("saved contact-sheet.png with {what}", { what: tn(pictures.length, "{n} image", "{n} images") }));
+    });
+  return { exportZip, exportFolder, toContact, exportContact };
 }
 
 // Export's menu (shared/exportdialog.tsx): a zip at once, a folder from the system's window (typed in
@@ -166,7 +163,11 @@ function useExports(list: AssetsList, only: ReturnType<typeof useTakes>["only"])
 function useExportWays(exports: ReturnType<typeof useExports>, dialogs: Dialogs) {
   const exportAs = (way: ExportWay, chosen: Entry[]) => {
     if (way === "zip") { void exports.exportZip(chosen); return; }
-    if (way === "contact") { dialogs.open("contactFor", chosen); return; }
+    if (way === "contact") {
+      const pictures = exports.toContact(chosen);
+      if (pictures.length) dialogs.open("contactFor", pictures);
+      return;
+    }
     const picked = pickExportFolder();
     if (!picked) { dialogs.open("folderFor", chosen); return; }
     void picked.then((folder) => (folder ? exports.exportFolder(chosen, folder) : null));

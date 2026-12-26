@@ -24,6 +24,7 @@ type fake struct {
 	gone    error // why it is not reached, when it is not
 	sent    map[string]string
 	answers map[string]agenttools.Answer
+	rounds  []agenttools.Answer // what each call answers in turn, before the table is asked
 	refuses map[string]error
 	looks   []string // what the line's route answers, one a look; the last one stays
 	route   string
@@ -43,6 +44,11 @@ func (f *fake) Call(_ context.Context, name string, args json.RawMessage) (agent
 		f.sent = map[string]string{}
 	}
 	f.sent[name] = string(args)
+	if len(f.rounds) > 0 {
+		answer := f.rounds[0]
+		f.rounds = f.rounds[1:]
+		return answer, nil
+	}
 	return f.answers[name], f.refuses[name]
 }
 
@@ -196,6 +202,55 @@ func TestWhatIsAskedForWronglyIsSaidAndNothingIsSent(t *testing.T) {
 		if got.code != 2 || !strings.HasPrefix(got.err, "error: "+wrong.said) || got.out != "" || len(wb.sent) != 0 {
 			t.Errorf("%q: %+v, sent %v; not %q", wrong.args, got, wb.sent, wrong.said)
 		}
+	}
+}
+
+func TestWhatACommandWorksOnNeedsNoFlag(t *testing.T) {
+	wb := &fake{}
+	here, _ := filepath.Abs("list.json")
+	want, _ := json.Marshal(map[string]any{"input": here, "only": []string{"sacks"}})
+	if got := run(t, wb, "files-cut-list", "list.json", "--only", "sacks"); got.code != 0 || wb.sent["files_cut_list"] != string(want) {
+		t.Fatalf("%+v sent %s", got, wb.sent["files_cut_list"])
+	}
+	for _, wrong := range [][]string{{"files-cut-list", "one.json", "two.json"}, {"files-cut-list", "--input", "one.json", "two.json"}, {"list-boards", "one"}} {
+		if got := run(t, wb, wrong...); got.code != 2 || !strings.Contains(got.err, "belongs to no flag") {
+			t.Errorf("%v: %+v", wrong, got)
+		}
+	}
+}
+
+func TestAListIsAskedForAgainUntilNothingIsLeft(t *testing.T) {
+	rounds := func() []agenttools.Answer {
+		return []agenttools.Answer{
+			answered(`{"pieces":[{"name":"a"}],"refused":[],"left":["b","c"],"written":true}`, "a cut"),
+			answered(`{"pieces":[{"name":"b"}],"refused":["b"],"left":["c"],"written":true}`, "b refused"),
+			answered(`{"pieces":[{"name":"c"}],"refused":[],"left":[],"written":true}`, "c cut"),
+		}
+	}
+	wb := &fake{rounds: rounds()}
+	got := run(t, wb, "files-cut-list", "list.json")
+	if got.code != 1 || got.out != "a cut\nb refused\nc cut\n" || !strings.Contains(got.err, "1 of the list could not be made: b") {
+		t.Fatalf("%+v", got)
+	}
+	if !strings.Contains(wb.sent["files_cut_list"], `"only":["c"]`) {
+		t.Fatalf("sent %s", wb.sent["files_cut_list"])
+	}
+	wb.rounds = rounds()
+	got = run(t, wb, "files-cut-list", "list.json", "--json", "--quiet")
+	var whole struct {
+		Pieces        []struct{ Name string }
+		Refused, Left []string
+	}
+	if err := json.Unmarshal([]byte(got.out), &whole); err != nil || len(whole.Pieces) != 3 || len(whole.Refused) != 1 || len(whole.Left) != 0 {
+		t.Fatalf("%v %+v", err, got)
+	}
+}
+
+func TestAListThatGetsNoFurtherIsNotAskedForForEver(t *testing.T) {
+	stuck := answered(`{"pieces":[],"refused":[],"left":["a"]}`, "nothing cut")
+	wb := &fake{answers: map[string]agenttools.Answer{"files_cut_list": stuck}}
+	if got := run(t, wb, "files-cut-list", "list.json"); got.code != 1 || !strings.Contains(got.err, "got no further") {
+		t.Fatalf("%+v", got)
 	}
 }
 

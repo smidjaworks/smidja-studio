@@ -39,17 +39,27 @@ def parse_color(value: str) -> RGB:
     return rgba[0], rgba[1], rgba[2]
 
 
-def border_pixels(rgba: np.ndarray, width: int = 1) -> np.ndarray:
-    """Every pixel within ``width`` of an edge, as an ``(n, 4)`` array."""
+# The edges a background is read from: all four, or the top alone, for a picture whose subject
+# stands on the lower edge and would be taken for the background there.
+SAMPLE_FROM = ("all", "top")
+
+
+def border_pixels(rgba: np.ndarray, width: int = 1, *, sample_from: str = "all") -> np.ndarray:
+    """Every pixel within ``width`` of an edge (or of the ``top`` one alone), as an ``(n, 4)``
+    array."""
     if width < 1:
         raise ValueError("border width must be at least 1")
+    if sample_from not in SAMPLE_FROM:
+        raise ValueError(f"sample_from must be one of {', '.join(SAMPLE_FROM)}")
     width = min(width, min(rgba.shape[0], rgba.shape[1]))
+    if sample_from == "top":
+        return rgba[:width].reshape(-1, 4)
     sides = (rgba[:width], rgba[-width:], rgba[:, :width], rgba[:, -width:])
     return np.concatenate([side.reshape(-1, 4) for side in sides])
 
 
-def sample_background(image: Image.Image, *, border: int = 1) -> RGB:
-    """The most common opaque colour around the edge of ``image``.
+def sample_background(image: Image.Image, *, border: int = 1, sample_from: str = "all") -> RGB:
+    """The most common opaque colour around the edge of ``image`` (or along its top alone).
 
     A picture that needs its background removed is, almost by definition,
     surrounded by that background -- so the commonest border colour is a good
@@ -57,7 +67,7 @@ def sample_background(image: Image.Image, *, border: int = 1) -> RGB:
     colour worth counting, and whatever is behind them is already gone.
     """
     rgba = np.asarray(image.convert("RGBA"), dtype=np.uint8)
-    edge = border_pixels(rgba, border)
+    edge = border_pixels(rgba, border, sample_from=sample_from)
     opaque = edge[edge[:, 3] > 0]
     if opaque.shape[0] == 0:
         raise ValueError(
@@ -86,9 +96,13 @@ FLAT_TOLERANCE = 48
 
 
 def border_flatness(
-    image: Image.Image, *, border: int = 2, tolerance: int = FLAT_TOLERANCE
+    image: Image.Image,
+    *,
+    border: int = 2,
+    tolerance: int = FLAT_TOLERANCE,
+    sample_from: str = "all",
 ) -> tuple[float, RGB | None]:
-    """How much of the border is one colour, and which colour.
+    """How much of the border (or of its top alone) is one colour, and which colour.
 
     Returns the share of the opaque border pixels within ``tolerance`` of the
     main colour (1.0 is perfectly flat) and that colour, the mean of the
@@ -96,7 +110,7 @@ def border_flatness(
     as flat, with no colour: there is nothing left to key.
     """
     rgba = np.asarray(image.convert("RGBA"), dtype=np.uint8)
-    edge = border_pixels(rgba, border)
+    edge = border_pixels(rgba, border, sample_from=sample_from)
     opaque = edge[edge[:, 3] > 0][:, :3].astype(np.int32)
     if opaque.shape[0] == 0:
         return 1.0, None

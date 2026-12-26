@@ -1,6 +1,7 @@
 """Remove a flat background colour from an image."""
 
 from .color import (
+    SAMPLE_FROM,
     border_flatness,
     border_pixels,
     is_busy,
@@ -31,6 +32,7 @@ from .mask import (
 
 __all__ = [
     "METHODS",
+    "SAMPLE_FROM",
     "Cutout",
     "Grid",
     "background_mask",

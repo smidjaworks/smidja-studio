@@ -96,6 +96,7 @@ def test_the_folder_arrives_as_frames_in_order(stage):
         ({"soft": "x"}, "soft must be a whole number"),
         ({"defringe": -1}, "defringe must be >= 0"),
         ({"method": "magic"}, "method must be one of"),
+        ({"sample_from": "left"}, "sample_from must be one of all, top"),
         ({"method": "pixel", "grid": "huge"}, "grid must be off, auto or a cell size"),
         ({"method": "pixel", "grid": 0}, "grid must be >= 1"),
     ],

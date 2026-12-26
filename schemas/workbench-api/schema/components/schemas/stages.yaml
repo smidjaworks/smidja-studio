@@ -466,7 +466,7 @@ FrameEditsV1:
       description: >
         The background key's knobs for this frame (`method`, `color`, `tolerance`, `soft`,
         `despill`, `defringe`, `everywhere`, `border`, `grid`, `halo_width`, `halo_tolerance`,
-        `outline_dark`, `outline_gap`, as `GET /build/edit/frame/{index}` takes them); null
+        `outline_dark`, `outline_gap`, `sample_from`, as `GET /build/edit/frame/{index}` takes them); null
         for the page's base key.
     mask:
       type: [string, 'null']

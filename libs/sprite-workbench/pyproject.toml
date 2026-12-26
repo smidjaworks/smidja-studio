@@ -38,6 +38,9 @@ dependencies = [
     "workbench-fs>=1.0.0",
 ]
 
+[project.scripts]
+cut-list = "sprite_workbench.cut_list_cli:main"
+
 [dependency-groups]
 dev = [
     # The routes are driven through FastAPI's TestClient.

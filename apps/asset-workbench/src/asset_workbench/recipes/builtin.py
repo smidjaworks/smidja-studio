@@ -226,7 +226,9 @@ PICTURE_TO_GAME_PIECE = {
                 "crop": "character",
                 "room": 0,
                 "width": None,
+                "height": None,
                 "to": None,
+                "fit": None,
             },
         },
         {

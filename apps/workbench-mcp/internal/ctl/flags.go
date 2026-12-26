@@ -96,6 +96,9 @@ func parse(tool agenttools.Tool, takes schema, args []string, in io.Reader) (fla
 	for len(args) > 0 {
 		arg := args[0]
 		args = args[1:]
+		if _, isThere := given.args["input"]; !isThere && !strings.HasPrefix(arg, "-") && takesInput(tool, takes) {
+			arg = "--input=" + arg // what a command works on needs no flag
+		}
 		if !strings.HasPrefix(arg, "-") || arg == "-" {
 			return given, misuse("%s: %q belongs to no flag; every value follows its own, and one with spaces or commas may need quotes", command, arg)
 		}
@@ -133,6 +136,11 @@ func parse(tool agenttools.Tool, takes schema, args []string, in io.Reader) (fla
 		}
 	}
 	return given, nil
+}
+
+// takesInput is whether a tool works on a file or folder it calls its input.
+func takesInput(tool agenttools.Tool, takes schema) bool {
+	return takes.has("input") && slices.Contains(tool.Paths, "input")
 }
 
 func unknownFlag(command, name string, takes schema) error {

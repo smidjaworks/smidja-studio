@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
@@ -16,7 +16,13 @@ from workbench_fs import current
 
 from .... import model_prompts
 from ....backdrops import hex_of
-from ....exports.bundle import contact_sheet, export_folder, export_zip
+from ....exports.bundle import (
+    FigureTold,
+    contact_sheet,
+    export_folder,
+    export_zip,
+    line_up_sheet,
+)
 from ....services.comfy_service import SEED_LIMIT, ComfyService
 from ....services.gallery_service import GalleryService
 from ....services.media_knobs import media_knobs
@@ -459,11 +465,23 @@ def export(
     return zip_response(export_zip(chosen, source=registry.name_of(studio)), "renders.zip")
 
 
+class FigureBody(BaseModel):
+    """What is told of a picture that stands in a line-up; what is left out is found."""
+
+    name: str | None = None
+    head: int | None = Field(None, ge=0)
+    soles: int | None = Field(None, ge=1)
+    tall: float | None = Field(None, gt=0, le=2000)
+
+
 class ContactBody(BaseModel):
     ids: list[str] = Field(min_length=1)
+    layout: Literal["grid", "one-scale"] = "grid"
     columns: int = 4
     tile: int = 256
     caption: str = "prompt"
+    against: str | None = None
+    figures: dict[str, FigureBody] = Field(default_factory=dict)
 
 
 @router.post("/generate/export-contact")
@@ -472,15 +490,24 @@ def export_contact(
     studio: Studio = Depends(get_studio),
     registry: Registry = Depends(get_registry),
 ) -> Response:
-    """The chosen pictures on one PNG, each with its prompt and seed under it."""
+    """The chosen pictures on one PNG, each with its prompt and seed under it, or cut-out figures
+    on one line and at one scale."""
     chosen = studio.generate.with_tags([studio.generate.image(i) for i in body.ids])
-    png, _ = contact_sheet(
-        chosen,
-        source=registry.name_of(studio),
-        columns=body.columns,
-        tile=body.tile,
-        caption=body.caption,
-    )
+    source = registry.name_of(studio)
+    if body.layout == "one-scale":
+        told = {name: cast("FigureTold", one.model_dump()) for name, one in body.figures.items()}
+        png, _ = line_up_sheet(
+            chosen,
+            source=source,
+            figures=told,
+            against=body.against,
+            columns=body.columns,
+            tile=body.tile,
+        )
+    else:
+        png, _ = contact_sheet(
+            chosen, source=source, columns=body.columns, tile=body.tile, caption=body.caption
+        )
     return attachment(png, "image/png", "contact-sheet.png")
 
 

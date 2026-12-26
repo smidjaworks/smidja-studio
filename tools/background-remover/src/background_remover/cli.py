@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .color import BUSY_SHARE, parse_color
+from .color import BUSY_SHARE, SAMPLE_FROM, parse_color
 from .cutout import DEFAULT_DEFRINGE, DEFAULT_DIR, DEFAULT_METHOD, METHODS, Cutout, cut_out, plan
 from .mask import (
     DEFAULT_HALO_TOLERANCE,
@@ -32,7 +32,9 @@ how it decides
 
 colour
   #2b8a3e, a name like white, or 43,138,62. Left out, it is sampled from the
-  border of each image: the commonest colour around the edge.
+  border of each image: the commonest colour around the edge. For a picture
+  whose subject stands on the lower edge, --sample-from top reads it along the
+  top alone.
 
 methods
   smooth (the default) is the key above, for anti-aliased pictures and video
@@ -195,6 +197,15 @@ def _add_key_arguments(parser: argparse.ArgumentParser) -> None:
         default=1,
         help="how many pixels deep to sample the background from (default: 1)",
     )
+    parser.add_argument(
+        "--sample-from",
+        choices=SAMPLE_FROM,
+        default=SAMPLE_FROM[0],
+        help=(
+            "which edges to sample the background from: all of them, or the top alone, for a "
+            "subject that stands on the lower edge (default: all)"
+        ),
+    )
 
 
 def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
@@ -233,6 +244,7 @@ def main(argv: list[str] | None = None) -> int:
             args.output,
             color=color,
             border=args.border,
+            sample_from=args.sample_from,
             recursive=args.recursive,
             dry_run=args.dry_run,
             force=args.force,
@@ -295,6 +307,8 @@ def _validate(args: argparse.Namespace) -> None:
         raise UsageError("--outline-dark must be between 0 and 255")
     if args.border < 1:
         raise UsageError("--border must be >= 1")
+    if args.sample_from != "all" and args.color:
+        raise UsageError("--sample-from is for a colour that is sampled; leave the colour out")
     _validate_method(args)
 
 
@@ -321,6 +335,8 @@ def _validate_method(args: argparse.Namespace) -> None:
     if method in ("checker", "outline") and args.color:
         what = "samples both its colours" if method == "checker" else "keys no colour"
         raise UsageError(f"--method {method} {what}; leave the colour out")
+    if method in ("checker", "outline") and args.sample_from != "all":
+        raise UsageError(f"--sample-from is not for --method {method}")
     if method == "outline" and not args.edges:
         raise UsageError("--method outline always works from the edge; drop --everywhere")
 

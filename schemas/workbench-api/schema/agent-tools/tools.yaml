@@ -624,6 +624,15 @@
   paths: [input, output]
   says:
     - say: lay {input} out on a contact sheet
+- name: files_cut_list
+  groups: [files]
+  input: FilesCutListInput
+  output: FilesCutListDone
+  mcp_only: true
+  destructive: true
+  paths: [input, output, keep_steps]
+  says:
+    - say: cut the pictures of {input}
 - name: files_extract_palette
   groups: [files]
   input: FilesExtractPaletteInput

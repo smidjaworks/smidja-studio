@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import cast
 
+from background_remover import SAMPLE_FROM
 from sprite_workbench.web.errors import Invalid
 
 from ...recipes.steps import StepContext, Stopped, step
@@ -222,6 +223,33 @@ def pick(ctx: StepContext, args: dict) -> dict:
                 "default": sprite_work.EDGE_EVERY,
                 "description": "That one colour is read at every so many pixels of the edge.",
             },
+            "sample_from": {
+                "type": "string",
+                "enum": list(SAMPLE_FROM),
+                "default": SAMPLE_FROM[0],
+                "description": (
+                    "The edges a colour that is not named is read from: all, or the top alone, "
+                    "for a picture that stands on the lower edge."
+                ),
+            },
+            "halo_width": {
+                "type": ["integer", "null"],
+                "minimum": 0,
+                "maximum": 64,
+                "description": (
+                    "With halo: how many rows of pixels along the cut may be repainted; 2 when "
+                    "left out."
+                ),
+            },
+            "halo_tolerance": {
+                "type": ["integer", "null"],
+                "minimum": 0,
+                "maximum": 255,
+                "description": (
+                    "With halo: how near the background's colour one of them has to be to count "
+                    "as its rim; 128 when left out."
+                ),
+            },
         },
     },
 )
@@ -232,7 +260,10 @@ def remove_bg(ctx: StepContext, args: dict) -> dict:
         raise Invalid("recipe.no_frameset", "there is no frame set to key")
     ctx.check()
     key = {"method": args.get("method") or "smooth", "everywhere": bool(args.get("everywhere"))}
-    more = ("tolerance", "color", "one_color", "every")
+    more = (
+        *("tolerance", "color", "one_color", "every"),
+        *("sample_from", "halo_width", "halo_tolerance"),
+    )
     named = {knob: args[knob] for knob in more if args.get(knob) is not None}
     return dict(sprite_work.keyed(ctx.studio, name, key | named))
 
@@ -457,6 +488,20 @@ def size(ctx: StepContext, args: dict[str, object]) -> dict[str, object]:
                 "maximum": 4096,
                 "description": "Instead of a size, a width; the height follows.",
             },
+            "height": {
+                "type": ["integer", "null"],
+                "minimum": 1,
+                "maximum": 4096,
+                "description": "Or a height; the width follows.",
+            },
+            "fit": {
+                "type": ["string", "null"],
+                "enum": ["pad", "crop", "stretch", None],
+                "description": (
+                    "How the frames meet a size of another shape: held inside it (pad), filling "
+                    "it and cut (crop), or stretched to it (stretch); pad when left out."
+                ),
+            },
             "resample": _RESAMPLE,
         },
     },
@@ -467,18 +512,22 @@ def cell(ctx: StepContext, args: dict[str, object]) -> dict[str, object]:
     name = _set_of(args)
     if not name:
         raise Invalid("recipe.no_frameset", "there is no frame set to size")
-    width = _whole(args.get("width"))
-    if width and args.get("to"):
-        raise Invalid("recipe.cell_twice", "give the frames' size or their width, not both")
+    width, height = _whole(args.get("width")), _whole(args.get("height"))
+    if sum(bool(way) for way in (args.get("to"), width, height)) > 1:
+        raise Invalid(
+            "recipe.cell_twice", "give the frames' size, their width or their height, one of them"
+        )
     ctx.check()
     resample = str(args.get("resample") or "nearest")
     done: Mapping[str, object] = sprite_work.as_it_stands(ctx.studio, name)
     if args.get("crop"):
         done = sprite_work.cropped(ctx.studio, name, crop_knobs(args))
-    if width:
-        done = sprite_work.widened(ctx.studio, name, width, resample=resample)
+    if width or height:
+        done = sprite_work.followed(ctx.studio, name, width=width, height=height, resample=resample)
     elif args.get("to"):
-        knobs = resize_knobs({"to": args["to"], "no_trim": True, "resample": resample})
+        knobs = resize_knobs(
+            {"to": args["to"], "no_trim": True, "resample": resample, "fit": args.get("fit")}
+        )
         done = sprite_work.resized(ctx.studio, name, knobs)
     return dict(done)
 

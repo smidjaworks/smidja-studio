@@ -113,6 +113,16 @@ get:
       type: integer
       default: 1
       minimum: 0
+  - name: sample_from
+    in: query
+    required: false
+    description: >
+      Which edges a colour that is not named is read from: all of them, or the `top` alone, for a
+      picture that stands on the lower edge.
+    schema:
+      type: string
+      enum: [all, top]
+      default: all
   - $ref: ../components/parameters/parameters.yaml#/EditRevision
   responses:
     '200':

@@ -218,6 +218,25 @@ def test_picture_to_game_piece_cuts_a_picture_out_and_brings_it_to_its_width(wor
 
     whole = _run(workbench, "picture-to-game-piece", on=on, name="stool")
     assert whole["size"]["cell"] == [80, 44]  # its own size, the shadow still on it
+    for size, cell in (({"height": 22}, [40, 22]), ({"to": "50x50", "fit": "stretch"}, [50, 50])):
+        made = _run(workbench, "picture-to-game-piece", on=on, name="stool", knobs={"size": size})
+        assert made["size"]["cell"] == cell
+
+
+def test_picture_to_game_piece_reads_the_colour_off_the_top_alone(workbench):
+    """A hill standing on the lower edge and the sides: only the sky over it is background."""
+    first = render(workbench, count=1)[0]
+    picture = Image.new("RGBA", (120, 90), RED)
+    ImageDraw.Draw(picture).rectangle((0, 0, 119, 29), fill=GREEN)
+    picture.save(first["file"])
+    answers = _run(
+        workbench,
+        "picture-to-game-piece",
+        on={"render": first["id"]},
+        name="hill",
+        knobs={"key": {"sample_from": "top", "halo_width": 1, "halo_tolerance": 90}},
+    )
+    assert answers["size"]["cell"] == [120, 60]
 
 
 def test_picture_to_game_piece_lays_a_flat_drawing_in_the_room(workbench):
