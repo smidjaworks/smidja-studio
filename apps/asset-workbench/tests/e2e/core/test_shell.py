@@ -897,7 +897,9 @@ def test_the_connection_test_asks_the_connection_in_use_and_says_it_connected(wo
     editing = page.get_by_role("dialog", name="edit Local")
     expect(editing.locator(".set-providers")).to_contain_text("works")
 
-    # An empty model is caught before anything is sent.
+    # An empty model is caught before anything is sent. The dialog takes the focus to its name a
+    # moment after it opens: emptying a field before that would press delete in the name.
+    expect(editing.get_by_label("name", exact=True)).to_be_focused()
     editing.get_by_label("model", exact=True).fill("")
     editing.get_by_role("button", name="test connection").click()
     expect(editing.locator(".dialog-error")).to_contain_text("no LLM model set")
