@@ -35,8 +35,8 @@ the H3 card note); `THIRD_PARTY_NOTICES.md` and the vendored Preact's licence.
 5. **First start**: `npx --yes esbuild@0.28.2` has no lockfile or integrity check
    (`ui/pagebuild.py`), and an offline or proxied first start fails with npm's error. Pin it
    (`package-lock.json`), and print a troubleshooting line.
-6. **workbench-mcp from a checkout**: the CLI start (`task run:dev`) writes no `desktop.lock`, so
-   the relay finds no app without `--url` (`task run` does write it).
+6. **workbench-mcp and smidjactl from a checkout**: the CLI start (`task run:dev`) writes no
+   `desktop.lock`, so they find no app without `--url` (`task run` does write it).
    `apps/workbench-mcp/Taskfile.yml` builds amd64 only.
 7. **A per-run token** for the routes that start programs (`/editors/{id}/path`, `/editors/open`)
    and the agent tools. Today the `LocalOnly` Host/Origin check is the only guard. Limit the
@@ -720,4 +720,6 @@ underlined breadcrumb; ♪ ▣ and 🔊 as icons.
   controlled. Never: settings and keys, opening or closing games, updates, quit, the disk prune, a
   catalog restore.
 - **workbench-mcp:** the outside-change toast could name the writer from the batch's `client` (a
-  canvas first); the binary is not in the installer (mcp.md).
+  canvas first); neither it nor smidjactl is in the installer (mcp.md, ctl.md).
+- **smidjactl** (ctl.md), left out on purpose: a command for each of the app's own routes, starting
+  the app, shell completion.

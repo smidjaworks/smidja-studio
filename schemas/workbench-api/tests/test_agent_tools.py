@@ -161,6 +161,30 @@ def test_a_flag_that_is_not_true_or_false_or_not_a_flag_is_refused(bad):
         agent_tools.checked(tool)
 
 
+def test_a_terminal_is_told_which_arguments_are_files_and_which_answers_are_pictures():
+    tools = {t["name"]: t for t in agent_tools.tools()}
+    assert {n for n, t in tools.items() if t.get("picture")} == {
+        "view_picture",
+        "view_frames",
+        "add_web_picture",
+    }
+    assert tools["add_picture"]["paths"] == ["file"] and tools["import_files"]["paths"] == ["files"]
+    # A command on files reads a path and most write one; no argument that says it is one is left out.
+    for name, tool in tools.items():
+        taken = tool["inputSchema"].get("properties", {})
+        whole = {arg for arg, said in taken.items() if "whole path" in said.get("description", "")}
+        assert whole <= set(tool.get("paths", [])), name
+        if name.startswith("files_"):
+            assert whole and "input" in whole, name
+
+
+def test_a_path_that_is_no_text_the_tool_takes_is_refused():
+    components = {"I": {"type": "object", "properties": {"count": {"type": "integer"}}}}
+    for name in ("count", "file"):
+        with pytest.raises(ValueError, match="paths names"):
+            agent_tools.paths({"name": "x", "input": "I", "paths": [name]}, components)
+
+
 def test_every_tool_is_in_the_groups_an_mcp_client_picks_from():
     groups = {t["name"]: t["groups"] for t in agent_tools.tools()}
     board = {n for n, g in groups.items() if "board" in g}

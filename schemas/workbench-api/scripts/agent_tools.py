@@ -7,7 +7,9 @@ Each tool is ``{name, description, inputSchema, outputSchema, annotations}`` (an
 schema. A ``$ref``'s sibling keys (a description, a tighter limit) are laid over what it names.
 Beside those, ``says`` is what a call is called where a person watches (tools.yaml says how),
 ``chatOnly`` marks a tool only the board's chat is offered, so workbench-mcp's built-in copy of
-this file leaves it out, ``mcpOnly`` one only an agent from outside is, and ``groups`` are the sets workbench-mcp's ``--tools`` picks from.
+this file leaves it out, ``mcpOnly`` one only an agent from outside is, and ``groups`` are the sets
+workbench-mcp's ``--tools`` picks from. For smidjactl, ``paths`` names the arguments that are files or
+folders on this computer and ``picture`` marks a tool that answers a picture.
 
 The file is tracked, as ``tokens.json`` is: the server reads it at start, and the installed app has
 no ``schemas/``. ``tests/test_agent_tools.py`` fails while it is stale.
@@ -80,6 +82,8 @@ def tools() -> list[dict]:
                 "annotations": annotations(tool),
                 **({"chatOnly": True} if flag(tool, "chat_only") else {}),
                 **({"mcpOnly": True} if flag(tool, "mcp_only") else {}),
+                **({"picture": True} if flag(tool, "picture") else {}),
+                **({"paths": paths(tool, components)} if "paths" in tool else {}),
                 "groups": tool["groups"],
                 "says": says(tool),
             }
@@ -87,7 +91,17 @@ def tools() -> list[dict]:
     return out
 
 
-FLAGS = ("reads", "chat_only", "mcp_only", "destructive", "open_world")
+def paths(tool: dict, components: dict) -> list[str]:
+    """The arguments of ``tool`` that name files or folders here, each one it takes as text."""
+    taken = resolve(components[tool["input"]], COMPONENTS)["properties"]
+    for name in tool["paths"]:
+        asked = taken.get(name, {})
+        if "string" not in (asked.get("type"), asked.get("items", {}).get("type")):
+            raise ValueError(f"{tool['name']}: paths names {name}, which is no text it takes")
+    return tool["paths"]
+
+
+FLAGS = ("reads", "chat_only", "mcp_only", "destructive", "open_world", "picture")
 
 
 def flag(tool: dict, name: str) -> bool:
@@ -100,7 +114,7 @@ def flag(tool: dict, name: str) -> bool:
     return value
 
 
-KEYS = ("name", "groups", "input", "output", "says", "fills", "detail", *FLAGS)
+KEYS = ("name", "groups", "input", "output", "says", "fills", "detail", "paths", *FLAGS)
 # The sets an MCP client may ask for (workbench-mcp --tools); a chat-only tool is in `web` alone.
 GROUPS = ("board", "catalog", "tags", "recipes", "renders", "sprites", "library", "files", "web")
 

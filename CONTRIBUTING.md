@@ -188,7 +188,7 @@ A release is Smidja Studio's Windows setup on a GitHub release, tagged
 3. `task release -- 1.1.0 --notes notes.md --dry-run` builds the setup, writes the notes to
    `apps/asset-workbench/installer/build/release-notes-1.1.0.md` and puts every file back.
 4. `task release -- 1.1.0 --notes notes.md` on a clean `main` even with `origin`. It raises the version in every
-   project at the app's version and in workbench-mcp (a lib that keeps its own version, such as
+   project at the app's version and in workbench-mcp and smidjactl (a lib that keeps its own version, such as
    workbench-agent, is left alone). It writes the same into each `uv.lock` and checks it with
    `uv lock --check`. It packs the source of the setup's GPL parts (`scripts/release-sources.py`, about
    240 MB, downloaded once), without which it stops, builds the setup (`installer/build.ps1`: the secret scan, the smoke test, the `.sha256`) and

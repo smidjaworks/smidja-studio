@@ -562,7 +562,10 @@ The app's side:
   `names`, `count`). `reads: true` is a tool that changes nothing, `destructive: true` one that
   may undo what was made (`remove`, `tidy_tags`), `open_world: true` one that reaches the web (the
   chat's three: `web_search`, `web_read`, `add_web_picture`); they are listed as MCP's `annotations` (`readOnlyHint`, `idempotentHint` for a read,
-  `destructiveHint`, `openWorldHint`, and a `title`), which the relay passes to an agent. A flag
+  `destructiveHint`, `openWorldHint`, and a `title`), which the relay passes to an agent. Two
+  more keys are for a terminal ([ctl](ctl.md)), listed beside the tool and no part of the MCP one:
+  `paths` names the arguments that are files or folders on this computer, which smidjactl makes
+  whole, and `picture: true` a tool that answers a picture, which its `--out` saves. A flag
   that is not true or false, or a key no tool takes, stops the generator. No input has a
   top-level `oneOf` (some model backends refuse one): `add_picture` says *exactly one* in words
   and its handler refuses otherwise (`agent.picture.choose_one`); so do `view_picture` and
@@ -570,7 +573,7 @@ The app's side:
   from these (`lib/agent_tools.ts`, the Czech in `lib/locales/cs/`), so a new tool needs no page
   code; `says` is not a part of the MCP tool and the relay leaves it out.
 
-A new tool is: its line in `tools.yaml` (with `says`, `groups`, and `mcp_only` when the chat is not to have it), its words in `<name>.md`, its input and
+A new tool is: its line in `tools.yaml` (with `says`, `groups`, `paths` when it takes a file here, and `mcp_only` when the chat is not to have it), its words in `<name>.md`, its input and
 answer in `agent-tools.yaml`, `scripts/agent_tools.py`, a handler registered with its part, and
 the Czech of its sentence.
 

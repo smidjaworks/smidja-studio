@@ -54,6 +54,21 @@ func Game(ctx context.Context, base, given string, fromApp bool) (string, error)
 		"): name one with --game <id> (or WORKBENCH_GAME)")
 }
 
+// Scope is the address of the game a call goes to: the workbench's (Base, for the address url
+// given, or none), and in it the game named, or the one it shows in a window (Game). Found again
+// for every call.
+func Scope(ctx context.Context, url, game string) (string, error) {
+	base, err := Base(ctx, url)
+	if err != nil {
+		return "", err
+	}
+	named, err := Game(ctx, base, game, url == "" && os.Getenv("WORKBENCH_URL") == "")
+	if err != nil {
+		return "", err
+	}
+	return Scoped(base, named), nil
+}
+
 // Scoped is the address the relay calls for game under base: the game's own prefix
 // (/games/<id>/, ADR 0009), or base itself for no game.
 func Scoped(base, game string) string {

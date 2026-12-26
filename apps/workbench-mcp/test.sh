@@ -1,7 +1,8 @@
 #!/bin/sh
 
-# workbench-mcp's tests: the workbench's tool list copied in first (internal/relay/tools.json, which
-# the binary embeds; not tracked), then `go test` with the arguments given (default ./...). The
+# The tests of workbench-mcp and smidjactl: the workbench's tool list copied in first
+# (internal/agenttools/tools.json, which the binaries embed; not tracked), then `go test` with the
+# arguments given (default ./...). The
 # Docker runner (scripts/docker_tests.py) calls this for a project with a go.mod; there
 # WORKBENCH_MCP_E2E=1 runs the tests against a real workbench too.
 
@@ -9,7 +10,7 @@ set -e
 
 cd "$(dirname "$0")"
 
-cp ../asset-workbench/src/asset_workbench/agent_tools.json internal/relay/tools.json
+cp ../asset-workbench/src/asset_workbench/agent_tools.json internal/agenttools/tools.json
 # In the runner each uv project keeps its venv under /venvs/<project>: asset-workbench's starts it.
 if [ -n "$UV_PROJECT_ENVIRONMENT" ]; then
   venvs=$(dirname "$(dirname "$UV_PROJECT_ENVIRONMENT")")

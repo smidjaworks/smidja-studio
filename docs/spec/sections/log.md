@@ -60,7 +60,8 @@ MCP did) and **usage** (the tokens every model used, and about what they cost).
 - **Sessions** (`panels/log/sessions.tsx`, 2B): a row per session, newest first, dense like the
   trail's: when it was last active, a mark (a speech bubble for a chat, a plug for an agent), its
   title (the chat's first line, or the agent's client), where and on what (the board and the model;
-  an agent's "an agent through MCP, for 14 min"), turns, calls, tokens in · out (an agent's are
+  an agent's "an agent through MCP, for 14 min", smidjactl's "from a terminal, for 3 min": its
+  commands share one client, `smidjactl`, so those of a while are one session), turns, calls, tokens in · out (an agent's are
   *its own*) and the cost estimate. The bar holds *all / chats / agents*, *this game / all* and a
   search over the title, client and model.
   - A row unfolds under itself (one at a time) to a line per turn: its time, what was said, the

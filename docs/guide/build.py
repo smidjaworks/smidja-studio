@@ -157,17 +157,22 @@ GROUPS = [
                 "an AI agent such as Claude Code at work in the app over MCP, while you watch",
             ),
             ("agent-tools", "Its tools", "every tool an agent may use, by the groups you choose"),
+            (
+                "terminal",
+                "From a terminal",
+                "the same tools as commands, for a batch or a script of your own",
+            ),
         ],
     ),
 ]
 
 # Sections that live inside another in the app: the frame places, disk and Godot, tabs of game,
-# and the agent's tools, a page of working with an agent.
+# and the agent's tools and the terminal, pages of working with an agent.
 # The side list nests them under it, and the map shows only the section they live in.
 NESTED = {
     "build": ("pick", "edit", "pack", "animate", "compose"),
     "game": ("disk", "godot"),
-    "agents": ("agent-tools",),
+    "agents": ("agent-tools", "terminal"),
 }
 INSIDE = {child for children in NESTED.values() for child in children}
 

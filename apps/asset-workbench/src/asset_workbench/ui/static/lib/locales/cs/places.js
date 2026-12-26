@@ -144,6 +144,7 @@ export default {
   "search the sessions": "hledat v sezeních",
   "search a line, a client, a model": "hledat řádek, klienta, model",
   "an agent through MCP, for {span}": "agent přes MCP, {span}",
+  "from a terminal, for {span}": "z terminálu, {span}",
   "board {id}": "nástěnka {id}",
   "an agent": "agent",
   "a board chat": "chat nástěnky",

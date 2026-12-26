@@ -25,9 +25,13 @@ ROOT = Path(__file__).resolve().parent.parent
 INSTALLER = ROOT / "apps" / "asset-workbench" / "installer"
 BUILD = INSTALLER / "build"
 TAG_PREFIX = "asset-workbench-v"
-# The workbench-mcp binary names its own version. The projects at the app's version move with it;
-# a lib that keeps its own (workbench-agent, workbench-llm, workbench-websearch) is left alone.
-GO_VERSION = Path("apps/workbench-mcp/cmd/workbench-mcp/main.go")
+# workbench-mcp and smidjactl each name their own version. The projects at the app's version move
+# with it; a lib that keeps its own (workbench-agent, workbench-llm, workbench-websearch) is left
+# alone.
+GO_VERSIONS = (
+    Path("apps/workbench-mcp/cmd/workbench-mcp/main.go"),
+    Path("apps/workbench-mcp/cmd/smidjactl/main.go"),
+)
 PROJECT_GLOBS = (
     "apps/*/pyproject.toml",
     "libs/*/pyproject.toml",
@@ -112,8 +116,8 @@ def version_of(path: Path, pattern: str = "version") -> str:
 def in_step(root: Path, current: str) -> list[Path]:
     """The files that carry the app's version and move with it: projects and the MCP binary."""
     projects = [path for path in project_files(root) if version_of(path) == current]
-    go = root / GO_VERSION
-    return [*projects, *([go] if version_of(go, "const Version") == current else [])]
+    programs = [root / path for path in GO_VERSIONS]
+    return [*projects, *(go for go in programs if version_of(go, "const Version") == current)]
 
 
 def bump(root: Path, version: str, current: str) -> list[Path]:

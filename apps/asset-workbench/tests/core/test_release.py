@@ -83,14 +83,16 @@ def test_bump_moves_what_is_in_step_and_leaves_a_lib_with_its_own_version(tmp_pa
     app = _project(tmp_path, "apps/asset-workbench")
     tool = _project(tmp_path, "tools/a")
     own = _project(tmp_path, "libs/b", version="2.1.0")
-    go = tmp_path / release.GO_VERSION
-    go.parent.mkdir(parents=True)
-    go.write_text('package main\n\nconst Version = "1.0.0"\n')
-    assert set(release.bump(tmp_path, "1.1.0", "1.0.0")) == {app, tool, go}
+    programs = [tmp_path / path for path in release.GO_VERSIONS]
+    for go in programs:
+        go.parent.mkdir(parents=True)
+        go.write_text('package main\n\nconst Version = "1.0.0"\n')
+    assert set(release.bump(tmp_path, "1.1.0", "1.0.0")) == {app, tool, *programs}
     for path in (app, tool):
         assert 'version = "1.1.0"' in path.read_text() and 'version = "9"' in path.read_text()
     assert 'version = "2.1.0"' in own.read_text()
-    assert 'const Version = "1.1.0"' in go.read_text()
+    for go in programs:
+        assert 'const Version = "1.1.0"' in go.read_text()
 
 
 def test_a_project_without_a_version_is_refused_not_skipped(tmp_path: Path):
@@ -126,11 +128,11 @@ def test_a_lock_raises_only_the_local_projects_that_move():
     assert 'name = "workbench-llm"\nversion = "1.0.0"' in text
 
 
-def test_the_repo_moves_most_projects_and_the_mcp_binary_with_the_app():
+def test_the_repo_moves_most_projects_and_the_go_programs_with_the_app():
     current = release.current_version(REPO)
     moving = release.in_step(REPO, current)
     assert REPO / "apps" / "asset-workbench" / "pyproject.toml" in moving
-    assert REPO / release.GO_VERSION in moving
+    assert {REPO / path for path in release.GO_VERSIONS} <= set(moving)
     assert len(moving) > 20
 
 

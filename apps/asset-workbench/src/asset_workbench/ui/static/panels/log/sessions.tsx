@@ -52,8 +52,13 @@ function SessionControls({ filters, project, kind, onKind, typed, onTyped }: Con
   );
 }
 
-// Where a session was, and on what: "ideas · deepseek-chat", "an agent through MCP, for 14 min".
+// What smidjactl's calls name themselves (apps/workbench-mcp, api.Terminal).
+const TERMINAL = "smidjactl";
+
+// Where a session was, and on what: "ideas · deepseek-chat", "an agent through MCP, for 14 min",
+// "from a terminal, for 3 min".
 function whereText(session: AgentSession, boards: Record<string, string>): string {
+  if (session.client === TERMINAL) return t("from a terminal, for {span}", { span: spanText(session) });
   if (session.kind === "mcp") return t("an agent through MCP, for {span}", { span: spanText(session) });
   const board = boards[session.board] || t("board {id}", { id: session.board });
   return session.model ? `${board} · ${session.model}` : board;

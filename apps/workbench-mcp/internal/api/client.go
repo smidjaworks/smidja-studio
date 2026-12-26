@@ -1,6 +1,7 @@
 // Package api calls the workbench's agent tools (GET /agent/tools, POST /agent/tools/{name}).
-// Every call that changes a board is one batch the workbench sends as this process's client
-// (X-Agent-Client: mcp-…), so the page shows it as another writer's change, one undo each.
+// Every call that changes a board is one batch the workbench sends as the client named
+// (X-Agent-Client: mcp-… for an agent, smidjactl for a terminal), so the page shows it as another
+// writer's change, one undo each, and the log keeps a client's calls as one session.
 //
 // A call is not sent again when its answer is lost: a tool's call is not a batch the workbench
 // could know it had seen (each makes new ids), so the agent reads the board instead.
@@ -20,7 +21,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/relay"
+	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/agenttools"
 )
 
 // Refusal is the workbench saying no, in its one error shape.
@@ -79,30 +80,82 @@ const (
 	listWait = time.Minute
 )
 
-// New is a client of the workbench: base answers the address of the game it calls, root the
-// workbench's own, where the tools on files are called with no game open.
-func New(base, root func(context.Context) (string, error)) *Client {
+// Terminal is the name every smidjactl calls by: each command is a process of its own, and one
+// name makes the commands of a while one session in the log. The workbench numbers a client's
+// batches itself, so two of them at once are told apart.
+const Terminal = "smidjactl"
+
+// Agent is a new name for one agent's process, as one workbench-mcp calls by.
+func Agent() string {
 	id := make([]byte, 4)
 	rand.Read(id)
-	return &Client{base: base, root: root, http: &http.Client{}, client: "mcp-" + hex.EncodeToString(id), wait: callWait}
+	return "mcp-" + hex.EncodeToString(id)
+}
+
+// New is a client of the workbench named client (Agent, Terminal): base answers the address of the
+// game it calls, root the workbench's own, where the tools on files are called with no game open.
+func New(client string, base, root func(context.Context) (string, error)) *Client {
+	return &Client{base: base, root: root, http: &http.Client{}, client: client, wait: callWait}
 }
 
 // Tools answers the tools the workbench offers, in the order a model sees them. The list is the
 // workbench's own, the same for every game, so it is asked for with no game open too.
-func (c *Client) Tools(ctx context.Context) ([]relay.Tool, error) {
+func (c *Client) Tools(ctx context.Context) ([]agenttools.Tool, error) {
 	var listed struct {
-		Tools []relay.Tool `json:"tools"`
+		Tools []agenttools.Tool `json:"tools"`
 	}
 	return listed.Tools, c.call(ctx, c.root, listWait, http.MethodGet, "agent/tools", nil, &listed)
 }
 
 // Call runs one tool with args (a JSON object) and answers what it answered.
-func (c *Client) Call(ctx context.Context, name string, args json.RawMessage) (relay.Answer, error) {
-	var answer relay.Answer
+func (c *Client) Call(ctx context.Context, name string, args json.RawMessage) (agenttools.Answer, error) {
+	var answer agenttools.Answer
 	if strings.HasPrefix(name, filesTool) {
 		return answer, c.call(ctx, c.root, c.wait, http.MethodPost, "files/"+url.PathEscape(name), args, &answer)
 	}
 	return answer, c.call(ctx, c.base, c.wait, http.MethodPost, "agent/tools/"+url.PathEscape(name), args, &answer)
+}
+
+// Read reads the game's route path (GET) into answer.
+func (c *Client) Read(ctx context.Context, path string, answer any) error {
+	return c.call(ctx, c.base, listWait, http.MethodGet, path, nil, answer)
+}
+
+// unnamedGame is the code a route that needs a game refuses with when none is named.
+const unnamedGame = "game.unnamed"
+
+// Open answers what the route path answers (GET), as it comes, and its content type. It is asked
+// of the workbench itself first, and of the game when the route turns out to need one. The caller
+// closes it.
+func (c *Client) Open(ctx context.Context, path string) (io.ReadCloser, string, error) {
+	body, kind, err := c.open(ctx, c.root, path)
+	var refused *Refusal
+	if errors.As(err, &refused) && refused.Code == unnamedGame {
+		return c.open(ctx, c.base, path)
+	}
+	return body, kind, err
+}
+
+func (c *Client) open(ctx context.Context, at func(context.Context) (string, error), path string) (io.ReadCloser, string, error) {
+	base, err := at(ctx)
+	if err != nil {
+		return nil, "", err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+path, nil)
+	if err != nil {
+		return nil, "", err
+	}
+	req.Header.Set("X-Agent-Client", c.client)
+	res, err := c.http.Do(req)
+	if err != nil {
+		return nil, "", err
+	}
+	if res.StatusCode >= 400 {
+		defer res.Body.Close()
+		data, _ := io.ReadAll(res.Body)
+		return nil, "", refusal(res.StatusCode, data)
+	}
+	return res.Body, res.Header.Get("Content-Type"), nil
 }
 
 // call sends body (JSON, when not nil) to path under the address at answers, and reads the JSON

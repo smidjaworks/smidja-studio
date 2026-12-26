@@ -4,6 +4,8 @@ An AI agent on your computer, such as Claude Code, can work in the workbench whi
 
 Everything it does shows in the app as it happens, as if you had done it yourself, and it lands in the game whose window you have open.
 
+You can use the same tools yourself, without an agent: [From a terminal](app-terminal.md) tells how to run them as commands and put them in a script.
+
 ## Setting it up
 
 The agent talks to the workbench through a small program named `workbench-mcp`. The desktop app does not include it yet: build it from the project's source, where `task mcp:install` builds it and puts it on your path. Then tell your agent about it once; for Claude Code that is one command:

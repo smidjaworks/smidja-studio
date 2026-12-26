@@ -886,6 +886,9 @@
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "paths": [
+        "file"
+      ],
       "groups": [
         "board"
       ],
@@ -2507,6 +2510,7 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
+      "picture": true,
       "groups": [
         "board",
         "library",
@@ -3785,6 +3789,9 @@
         "idempotentHint": false,
         "openWorldHint": false
       },
+      "paths": [
+        "folder"
+      ],
       "groups": [
         "sprites"
       ],
@@ -3885,6 +3892,7 @@
         "openWorldHint": false
       },
       "mcpOnly": true,
+      "picture": true,
       "groups": [
         "sprites"
       ],
@@ -5593,6 +5601,9 @@
         "openWorldHint": false
       },
       "mcpOnly": true,
+      "paths": [
+        "folder"
+      ],
       "groups": [
         "catalog"
       ],
@@ -6238,6 +6249,9 @@
         "openWorldHint": false
       },
       "mcpOnly": true,
+      "paths": [
+        "files"
+      ],
       "groups": [
         "library"
       ],
@@ -6446,6 +6460,10 @@
         "openWorldHint": false
       },
       "mcpOnly": true,
+      "paths": [
+        "input",
+        "output"
+      ],
       "groups": [
         "files"
       ],
@@ -6583,6 +6601,10 @@
         "openWorldHint": false
       },
       "mcpOnly": true,
+      "paths": [
+        "input",
+        "output"
+      ],
       "groups": [
         "files"
       ],
@@ -6672,6 +6694,10 @@
         "openWorldHint": false
       },
       "mcpOnly": true,
+      "paths": [
+        "input",
+        "output"
+      ],
       "groups": [
         "files"
       ],
@@ -6805,6 +6831,10 @@
         "openWorldHint": false
       },
       "mcpOnly": true,
+      "paths": [
+        "input",
+        "output"
+      ],
       "groups": [
         "files"
       ],
@@ -6926,6 +6956,10 @@
         "openWorldHint": false
       },
       "mcpOnly": true,
+      "paths": [
+        "input",
+        "output"
+      ],
       "groups": [
         "files"
       ],
@@ -7025,6 +7059,10 @@
         "openWorldHint": false
       },
       "mcpOnly": true,
+      "paths": [
+        "input",
+        "output"
+      ],
       "groups": [
         "files"
       ],
@@ -7199,6 +7237,10 @@
         "openWorldHint": false
       },
       "mcpOnly": true,
+      "paths": [
+        "input",
+        "output"
+      ],
       "groups": [
         "files"
       ],
@@ -7345,6 +7387,10 @@
         "openWorldHint": false
       },
       "mcpOnly": true,
+      "paths": [
+        "input",
+        "output"
+      ],
       "groups": [
         "files"
       ],
@@ -7531,6 +7577,10 @@
         "openWorldHint": false
       },
       "mcpOnly": true,
+      "paths": [
+        "input",
+        "output"
+      ],
       "groups": [
         "files"
       ],
@@ -7679,6 +7729,10 @@
         "openWorldHint": false
       },
       "mcpOnly": true,
+      "paths": [
+        "input",
+        "output"
+      ],
       "groups": [
         "files"
       ],
@@ -7743,6 +7797,9 @@
         "openWorldHint": false
       },
       "mcpOnly": true,
+      "paths": [
+        "input"
+      ],
       "groups": [
         "files"
       ],
@@ -7847,6 +7904,10 @@
         "openWorldHint": false
       },
       "mcpOnly": true,
+      "paths": [
+        "input",
+        "output"
+      ],
       "groups": [
         "files"
       ],
@@ -7956,6 +8017,10 @@
         "openWorldHint": false
       },
       "mcpOnly": true,
+      "paths": [
+        "input",
+        "output"
+      ],
       "groups": [
         "files"
       ],
@@ -8080,6 +8145,10 @@
         "openWorldHint": false
       },
       "mcpOnly": true,
+      "paths": [
+        "input",
+        "output"
+      ],
       "groups": [
         "files"
       ],
@@ -8429,6 +8498,7 @@
         "openWorldHint": true
       },
       "chatOnly": true,
+      "picture": true,
       "groups": [
         "web"
       ],

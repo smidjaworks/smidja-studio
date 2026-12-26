@@ -16,6 +16,10 @@
 # copy leaves it out too. `mcp_only: true` is its opposite: a tool only an agent from outside is
 # offered (workbench-mcp), never the board's chat; it is `mcpOnly` in the list.
 #
+# `paths` names the arguments that are files or folders on this computer: smidjactl makes a relative
+# one whole from the terminal's folder, which the workbench does not run in. `picture: true` is a
+# tool that answers a picture beside its result (smidjactl's `--out` saves it).
+#
 # `groups` are the sets an MCP client may ask for (`workbench-mcp --tools board,tags`): `board`
 # (the boards and what goes on them), `catalog` (characters written), `tags`, `recipes`, `renders`
 # (the render line: a render queued, the line read), `sprites` (frame sets made into sheets) and
@@ -87,6 +91,7 @@
   groups: [board]
   input: AddPictureInput
   output: Added
+  paths: [file]
   says:
     - when: name
       say: add picture “{name}”
@@ -221,6 +226,7 @@
   input: ViewPictureInput
   output: PictureSeen
   reads: true
+  picture: true
   says:
     - when: library_id
       say: look at a kept picture
@@ -310,6 +316,7 @@
   groups: [sprites]
   input: MakeFrameSetInput
   output: FrameSetMade
+  paths: [folder]
   says:
     - when: name
       say: make frame set “{name}”
@@ -320,6 +327,7 @@
   output: FramesSeen
   reads: true
   mcp_only: true
+  picture: true
   says:
     - say: look at the frames of {set}
 - name: set_frame_version
@@ -428,6 +436,7 @@
   output: ExportGameAnswer
   mcp_only: true
   destructive: true
+  paths: [folder]
   says:
     - say: 'export the game into {folder}'
 - name: list_saved
@@ -487,6 +496,7 @@
   input: ImportFilesInput
   output: ImportFilesAnswer
   mcp_only: true
+  paths: [files]
   says:
     - say: 'bring files into the assets'
 - name: change_frame_set
@@ -503,6 +513,7 @@
   output: FilesDone
   mcp_only: true
   destructive: true
+  paths: [input, output]
   says:
     - say: extract the frames of {input}
 - name: files_pick_frames
@@ -511,6 +522,7 @@
   output: FilesDone
   mcp_only: true
   destructive: true
+  paths: [input, output]
   says:
     - say: pick frames from {input}
 - name: files_sequence_frames
@@ -519,6 +531,7 @@
   output: FilesDone
   mcp_only: true
   destructive: true
+  paths: [input, output]
   says:
     - say: put frames of {input} in order
 - name: files_remove_background
@@ -527,6 +540,7 @@
   output: FilesDone
   mcp_only: true
   destructive: true
+  paths: [input, output]
   says:
     - say: remove the background of {input}
 - name: files_clean_sprites
@@ -535,6 +549,7 @@
   output: FilesDone
   mcp_only: true
   destructive: true
+  paths: [input, output]
   says:
     - say: clean the stray pixels of {input}
 - name: files_place_frames
@@ -543,6 +558,7 @@
   output: FilesDone
   mcp_only: true
   destructive: true
+  paths: [input, output]
   says:
     - say: cut each frame of {input} at its own place
 - name: files_size_frames
@@ -551,6 +567,7 @@
   output: FilesDone
   mcp_only: true
   destructive: true
+  paths: [input, output]
   says:
     - say: bring {input} to one size
 - name: files_warp_frames
@@ -559,6 +576,7 @@
   output: FilesDone
   mcp_only: true
   destructive: true
+  paths: [input, output]
   says:
     - say: put {input} in perspective
 - name: files_pack_sprites
@@ -567,6 +585,7 @@
   output: FilesDone
   mcp_only: true
   destructive: true
+  paths: [input, output]
   says:
     - say: pack {input} into a sheet
 - name: files_build_animation
@@ -575,6 +594,7 @@
   output: FilesDone
   mcp_only: true
   destructive: true
+  paths: [input, output]
   says:
     - say: build an animation from {input}
 - name: files_colour_groups
@@ -583,6 +603,7 @@
   output: FilesColourGroups
   mcp_only: true
   reads: true
+  paths: [input]
   says:
     - say: read the colour groups of {input}
 - name: files_recolour_sprites
@@ -591,6 +612,7 @@
   output: FilesDone
   mcp_only: true
   destructive: true
+  paths: [input, output]
   says:
     - say: recolour {input}
 - name: files_contact_sheet
@@ -599,6 +621,7 @@
   output: FilesDone
   mcp_only: true
   destructive: true
+  paths: [input, output]
   says:
     - say: lay {input} out on a contact sheet
 - name: files_extract_palette
@@ -607,6 +630,7 @@
   output: FilesDone
   mcp_only: true
   destructive: true
+  paths: [input, output]
   says:
     - say: read the palette of {input}
 - name: web_search
@@ -633,6 +657,7 @@
   output: WebPictureAdded
   chat_only: true
   open_world: true
+  picture: true
   says:
     - when: name
       say: add picture “{name}” from the web

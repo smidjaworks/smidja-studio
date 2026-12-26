@@ -1,0 +1,111 @@
+# smidjactl: the agent tools from a terminal
+
+A command-line program (`apps/workbench-mcp`, `cmd/smidjactl`, Go) that works in the running app
+for a person or a script. Every tool an agent is offered ([mcp](mcp.md),
+[agent-tools](agent-tools.md)) is a command, and the workbench runs it: nothing here knows a tool by
+name. Why the tools and not the routes, and why beside the MCP server:
+[ADR 0013](../adr/0013-a-terminal-program-beside-the-mcp-server.md). For whoever uses it, the guide's
+page: `docs/guide/src/app-terminal.md`.
+
+Code:
+- `cmd/smidjactl`: where it runs (stdin, stdout, stderr, ctrl+c) and its version, the app's.
+- `internal/ctl`: the commands. `ctl.go` (one run, the exit code, `--yes`), `flags.go` (a flag to an
+  argument), `schema.go` (what a tool takes), `show.go` (the answer, `--out`, `api`), `wait.go`
+  (`--wait`), `help.go` (`tools`, `--help`).
+- Shared with workbench-mcp: `internal/find` (the app and the game), `internal/api` (the calls),
+  `internal/agenttools` (the list, and the copy built in).
+
+## A command
+
+`smidjactl [--url ADDRESS] [--game ID] COMMAND [flags]`
+
+- **The command is the tool's name**, with `-` or `_` between its words: `list-renders`. One it does
+  not know is refused naming those that hold the word.
+- **The app and the game** are found as workbench-mcp finds them
+  ([mcp](mcp.md#finding-the-workbench)). `--url` and `--game` go before the command, since some tools
+  take a `url`; after it they are refused saying so. `WORKBENCH_URL` and `WORKBENCH_GAME` work too.
+- **The list is asked of the app** with every command. When the app does not answer, the list built
+  in serves `tools`, `--help` and what is wrong with the flags; the call itself then says the app is
+  not running (1).
+- **Its own commands** are `tools` (`--group`, `--json`), `help` and `api`. No tool may have one of
+  these names.
+
+## Flags
+
+| the argument is | the flag                                                                                   |
+|-----------------|--------------------------------------------------------------------------------------------|
+| text            | as it is written                                                                           |
+| a number        | `--count 4`; not a number is refused here                                                  |
+| true or false   | `--write`, or `--write=false`                                                              |
+| a list          | the flag once for each; numbers also together, `--indices 0,4,8`                           |
+| an object       | JSON, `@file.json`, or `-` for stdin; a list of them takes one or a JSON list              |
+| a file, folder  | made whole from the terminal's folder, `~` too: the tool's `paths` in `tools.yaml` name it |
+
+- Both `--name value` and `--name=value`. No value stands without its flag: a word left over is
+  refused, which is what an unquoted prompt makes.
+- Only what the flag's type and the needed arguments call for is checked here (2). Lengths, ranges
+  and choices are the workbench's to refuse, in its own words (1).
+- **smidjactl's own flags** come after the command: `--json`, `--wait`, `--out FILE`, `-y/--yes`,
+  `-q/--quiet`, `-h/--help`. No tool may take an argument of these names.
+
+## The answer
+
+- **stdout** has the answer alone: the tool's `text`, or its `result` as JSON with `--json` (and when
+  it has no text). Everything else, notes and errors, is on **stderr**; `--quiet` leaves the notes out.
+- **Exit codes**, the tools' own ([CONTRIBUTING.md](../../CONTRIBUTING.md)): 0 done; 1 refused by the
+  workbench, failed, or the app not running; 2 asked for wrongly, nothing sent; 130 ctrl+c.
+- **A refusal** is `error: message (code)`, with each problem of its `errors`.
+- **`--out FILE`** saves the picture of a tool that answers one (`picture: true` in `tools.yaml`).
+  Without it a note says there was one. A file that is there already is refused before anything is
+  sent, unless `--yes`.
+- **`--yes`** is needed by a tool that is `destructiveHint`, with two exceptions that say it
+  themselves: a tool with a `force` argument (the `files-…` writers write over nothing without it),
+  and one with a `write` argument, which only plans until `--write` (`export-game`).
+
+## Waiting for a job
+
+`--wait` is for the tools that put a job on a line: those whose result has `paused` and a `job_id`
+(the render line: `generate`, `queue-render`, `retry-render`) or a `run_id` (the recipes line:
+`run-recipe`).
+
+- The line's plain route (`GET /renders`, `GET /recipe-runs`) is read every 2 seconds. It is not a
+  tool call, so the log keeps nothing of the waiting. Each change is one line on stderr (*waiting, 2
+  ahead*, *running, 1 of 4*).
+- When the job has ended it is read once with `list_renders` or `list_runs`, and its own row is the
+  answer: what it made, by the ids other commands take. A job that failed or was stopped is 1.
+- What would need the person ends the wait (1), and leaves the job: a paused line while the job is
+  not the one running, and a run that is parked. So does a workbench that has not answered for 30
+  seconds.
+- Ctrl+c stops the waiting, not the job, and says so. `stop-render` stops a job.
+
+## Reading a route
+
+`smidjactl api ROUTE` writes what a `GET` of the app answers, for what no tool reads. JSON is laid
+out over lines; what is not text needs `--out`. A slash before the route may be left out (Git Bash
+rewrites a leading one). The route is asked of the app first and, when refused with `game.unnamed`,
+of the game. There is no way to send another method.
+
+## In the log
+
+Every command calls as the client `smidjactl`, so the commands of a while (30 minutes idle) are one
+session on the log's sessions tab, *from a terminal, for 3 min* ([log](sections/log.md)). Commands
+run at once share it safely: the workbench numbers a client's batches itself.
+
+## Tests
+
+- **`internal/ctl/ctl_test.go`**: flags, answers, exit codes, the waiting and the help against a
+  stand-in for the workbench that has the real list. One test goes through every tool: its command
+  reads, explains itself, is listed once, and takes no argument that is a flag of smidjactl's own.
+- **`cmd/smidjactl/smidjactl_test.go`** (Linux, only in the Docker runner): the binary against a real
+  asset-workbench with a stand-in for ComfyUI. A batch is rendered with `--wait`, looked at, kept and
+  put on the board from a terminal's folder.
+- Both run with workbench-mcp's (`test.sh`, `task mcp:test`).
+
+## Decisions
+
+- 2026-12-26. The user asked whether a program for all of the API's functions, with the MCP server
+  on top of it, makes sense, and took the plan: the agent tools as commands, beside the MCP server
+  ([ADR 0013](../adr/0013-a-terminal-program-beside-the-mcp-server.md)). The `files-…` commands stay
+  in, though the repository's own command-line tools do the same: they need no Python where only the
+  app is installed. Not in the installer yet. Left out: a command for each route, starting the app,
+  shell completion.

@@ -8,8 +8,11 @@ knows no board. What an agent does lands on the open board as a change from else
 
 Code:
 - `apps/workbench-mcp`: `cmd/workbench-mcp` (stdio), `internal/find` (where the workbench is),
-  `internal/api` (the two tool routes), `internal/relay` (each listed tool registered, each call
-  forwarded, the answer mapped to MCP content).
+  `internal/api` (the two tool routes), `internal/agenttools` (the list and its groups, and the copy
+  built in), `internal/relay` (each listed tool registered, each call forwarded, the answer mapped
+  to MCP content).
+- `cmd/smidjactl` in the same project offers the same tools as commands of a terminal
+  ([ctl](ctl.md)); the two share `find`, `api` and `agenttools`.
 - The tools themselves: asset-workbench's `features/core/board_tools/`, registered in
   `agent_tools.py`'s registry (`libs/workbench-agent`), described in workbench-api's
   `schema/agent-tools/`.
@@ -24,7 +27,7 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
   agent without rebuilding Go. What the workbench lists beside those (`says`, the page's words
   for a call) is left out.
 - **When the workbench is not running at start,** the list built in is offered:
-  `internal/relay/tools.json`, a copy of asset-workbench's `agent_tools.json` made by `test.sh`
+  `internal/agenttools/tools.json`, a copy of asset-workbench's `agent_tools.json` made by `test.sh`
   and `task mcp:tools` (untracked) and embedded, less the tools marked `chatOnly` (`web_search`,
   `web_read`, `add_web_picture`: the server offers them only to the board's chat, and never lists
   them for an agent). A call then says the workbench is not running.
@@ -204,8 +207,8 @@ All of these are the tool's error text, which a model can act on.
   over the SDK's in-memory pipes (a call forwarded, the answer mapped, the embedded list without
   the chat's tools, the workbench's list replacing it, a tool it stops listing removed).
 - **`cmd/workbench-mcp/workbench_test.go`** (Linux, `WORKBENCH_MCP_E2E=1`, so only in the Docker
-  runner) builds the binary, starts asset-workbench on a new game, and drives the binary over
-  stdio. It did not change when the tools moved into the workbench, as the proof that an agent
+  runner) builds the binary, starts asset-workbench on a new game (`internal/workbenchtest`), and
+  drives the binary over stdio. It did not change when the tools moved into the workbench, as the proof that an agent
   sees nothing different.
 - **Running them:** `test.sh` copies the tool list in and runs `go test` (against a real workbench
   with `-count=1`: Go's kept results know nothing of the workbench's Python). The runner

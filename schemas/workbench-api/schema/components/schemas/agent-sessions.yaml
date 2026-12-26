@@ -18,7 +18,7 @@ AgentSession:
       description: The chat's board; empty for an agent's session.
     client:
       type: string
-      description: Who called the tools (`chat-3`, the agent's `X-Agent-Client`).
+      description: Who called the tools (`chat-3`, the agent's `X-Agent-Client`, `smidjactl` for a terminal).
     title:
       type: string
       description: The chat's first line, or the agent's client.

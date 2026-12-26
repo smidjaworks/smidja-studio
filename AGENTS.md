@@ -7,7 +7,8 @@ environment and no shared package.
 ```
 apps/
   asset-workbench/        browser app that drives everything below (FastAPI + Preact)
-  workbench-mcp/          MCP server for the boards (Go): relays the running app's agent tools
+  workbench-mcp/          MCP server for the boards (Go): relays the running app's agent tools; and
+                          smidjactl, the same tools as commands of a terminal
   desktop-shell/          the installed app's window (Go, Wails v3): starts the server, shows its page
 tools/                    command-line tools, each importable and runnable
   frame-extractor -> frame-picker -> background-remover -> cutouts/ -> frame-sizer -> sized/
@@ -163,7 +164,8 @@ asset-workbench, the server:
 - the web search, or another search provider: [workbench-websearch](libs/workbench-websearch/README.md)
 - agent tools and the board chat: [agent-tools](docs/spec/agent-tools.md),
   [workbench-agent](libs/workbench-agent/README.md), [ADR 0001](docs/adr/0001-agent-loop-on-pydantic-ai.md)
-- the MCP server: [mcp](docs/spec/mcp.md), [workbench-mcp](apps/workbench-mcp/README.md)
+- the MCP server: [mcp](docs/spec/mcp.md), [workbench-mcp](apps/workbench-mcp/README.md); the same
+  tools from a terminal, `smidjactl`: [ctl](docs/spec/ctl.md)
 - a recipe, a step, a run or the recipes planner: [recipes](docs/spec/sections/recipes.md);
   a line of long jobs (the render line, the recipes line): `jobs/line.py`
 - the board, or any document two writers change: [sync](docs/spec/sync.md),

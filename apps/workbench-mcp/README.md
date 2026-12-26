@@ -1,4 +1,9 @@
-# workbench-mcp
+# workbench-mcp and smidjactl
+
+Two small programs that hand the running app's agent tools to something outside it: workbench-mcp
+to an AI agent, over MCP, and [smidjactl](#smidjactl) to a person or a script in a terminal.
+
+## workbench-mcp
 
 An MCP server for Smidja Studio's boards. An agent such as Claude Code uses it to read a game's
 boards and work on them while the person watches.
@@ -12,7 +17,7 @@ about 13 MB.
 
 The spec is `docs/spec/mcp.md`.
 
-## Tools
+### Tools
 
 The list is the workbench's, so it is not repeated here. In plain words, by group:
 [Its tools](../../docs/guide/src/app-agent-tools.md). As the agent is told them, one file each:
@@ -22,7 +27,7 @@ The agent never names coordinates: the workbench works out placement and group m
 way the page reckons them. The tools are described in workbench-api (`schema/agent-tools/`) and
 run in asset-workbench (`features/core/board_tools/`); this relay knows no board.
 
-## Use
+### Use
 
 ```sh
 task mcp:install                # builds it into Go's bin folder, on PATH, as workbench-mcp
@@ -57,13 +62,36 @@ command-line tools on files and folders, run by the app at `/files/{name}` with 
 `workbench-mcp --tools board` is a board-only agent. A group the list does not have stops the
 server, naming the ones it has.
 
+## smidjactl
+
+Every tool as a command, its arguments as flags:
+
+```sh
+task ctl:install                # builds it into Go's bin folder, on PATH, as smidjactl
+smidjactl tools                 # the commands, by group
+smidjactl generate --help       # what one takes
+smidjactl generate --prompt "a red fox, side view" --count 4 --wait
+smidjactl view-picture --render-id RENDER --out fox.png
+```
+
+It answers in words, or in JSON with `--json`; the answer goes to stdout, everything else to
+stderr, and it ends with 0 (done), 1 (refused or failed), 2 (asked for wrongly) or 130 (stopped
+with ctrl+c). `--wait` follows a job to its end. A command that takes something away needs `--yes`.
+`smidjactl api ROUTE` reads any route of the app.
+
+It finds the app and the game as workbench-mcp does; `--url` and `--game` (or `WORKBENCH_URL` and
+`WORKBENCH_GAME`) go before the command. The spec is `docs/spec/ctl.md`, why it is beside the MCP
+server and not under it [ADR 0013](../../docs/adr/0013-a-terminal-program-beside-the-mcp-server.md).
+
 ## The tool list built in
 
 When the workbench is not running at start, the relay offers the list built into it,
-`internal/relay/tools.json`: a copy of asset-workbench's `agent_tools.json`, made by `test.sh` and
+`internal/agenttools/tools.json`: a copy of asset-workbench's `agent_tools.json`, made by `test.sh` and
 `task mcp:tools` (not tracked), less the tools marked `chatOnly` (`web_search`, `web_read` and
 `add_web_picture`, which only the board's chat is offered). The relay asks the workbench for its list every 5 seconds: a tool added
 there is offered, one it no longer lists is taken away, so a new tool arrives without a rebuild.
+smidjactl asks for the list with every command, and answers `tools` and `--help` from the one built
+in while the app is closed.
 
 ## Tests
 
@@ -72,10 +100,11 @@ sh test.sh                      # copy the tool list in, then go test ./...
 python ../../scripts/docker_tests.py apps/workbench-mcp      # in Docker, against a real workbench too
 ```
 
-- **On this machine** the unit tests run: the client, and the relay over the SDK's in-memory
-  pipes. The tools' own tests are asset-workbench's (`tests/core/test_board_tools.py`).
-- **In the Docker runner** (`WORKBENCH_MCP_E2E=1`) the binary is built, asset-workbench is started
-  on a new game, and the binary is driven over stdio.
+- **On this machine** the unit tests run: the client, the relay over the SDK's in-memory pipes, and
+  smidjactl against a stand-in for the workbench. The tools' own tests are asset-workbench's (`tests/core/test_board_tools.py`).
+- **In the Docker runner** (`WORKBENCH_MCP_E2E=1`) each binary is built, asset-workbench is started
+  on a new game, and the binary is driven: workbench-mcp over stdio, smidjactl as a script runs it,
+  rendering on a stand-in for ComfyUI.
 
 Build with `GOARCH=amd64`: the Go installed here is the 32-bit build, and `test.sh` and the tasks
 set it.

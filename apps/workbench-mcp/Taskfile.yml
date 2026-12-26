@@ -1,4 +1,6 @@
 # workbench-mcp, the MCP server for the boards (Go); run from the root as `task mcp:<name>`.
+# smidjactl, the same tools from a terminal, is built by the same tasks with PROGRAM named: the
+# root's `task ctl:build` and `task ctl:install`.
 # The scripts need sh, on Windows the one Git brings (found beside `git --exec-path`).
 
 version: "3"
@@ -6,28 +8,30 @@ version: "3"
 vars:
   SH:
     sh: '{{if eq OS "windows"}}echo "$(git --exec-path)/../../../bin/sh.exe"{{else}}echo sh{{end}}'
-  EXE: '{{if eq OS "windows"}}workbench-mcp.exe{{else}}workbench-mcp{{end}}'
 
 tasks:
   tools:
-    desc: Copy the workbench's tool list into internal/relay/tools.json, which the binary embeds
+    desc: Copy the workbench's tool list into internal/agenttools/tools.json, which the binaries embed
     sources: [../asset-workbench/src/asset_workbench/agent_tools.json]
-    generates: [internal/relay/tools.json]
+    generates: [internal/agenttools/tools.json]
     cmds:
-      - '"{{.SH}}" -c "cp ../asset-workbench/src/asset_workbench/agent_tools.json internal/relay/tools.json"'
+      - '"{{.SH}}" -c "cp ../asset-workbench/src/asset_workbench/agent_tools.json internal/agenttools/tools.json"'
 
   build:
     desc: Build workbench-mcp (64-bit) into this folder
     deps: [tools]
+    vars:
+      PROGRAM: '{{.PROGRAM | default "workbench-mcp"}}'
     env:
       GOARCH: amd64
     cmds:
-      - go build -o {{.EXE}} ./cmd/workbench-mcp
+      - go build -o {{.PROGRAM}}{{exeExt}} ./cmd/{{.PROGRAM}}
 
   install:
     desc: Build workbench-mcp into Go's bin folder (on PATH), so an agent starts it as `workbench-mcp`
     deps: [tools]
     vars:
+      PROGRAM: '{{.PROGRAM | default "workbench-mcp"}}'
       # GOBIN when set, else GOPATH/bin. Not `go install`: the host's Go may be 32-bit, and Go
       # refuses to install a binary built for another architecture into GOBIN.
       BIN:
@@ -37,9 +41,9 @@ tasks:
     env:
       GOARCH: amd64
     cmds:
-      - go build -o "{{if .BIN}}{{.BIN}}{{else}}{{.GOPATH}}/bin{{end}}/{{.EXE}}" ./cmd/workbench-mcp
+      - go build -o "{{if .BIN}}{{.BIN}}{{else}}{{.GOPATH}}/bin{{end}}/{{.PROGRAM}}{{exeExt}}" ./cmd/{{.PROGRAM}}
 
   test:
-    desc: Copy the tool list and run go test (against a real workbench only in Docker)
+    desc: Copy the tool list and run go test, smidjactl's too (against a real workbench only in Docker)
     cmds:
       - '"{{.SH}}" ./test.sh {{.CLI_ARGS}}'

@@ -21,6 +21,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/agenttools"
 	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/api"
 	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/find"
 	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/relay"
@@ -45,7 +46,8 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	client := api.New(
-		func(ctx context.Context) (string, error) { return scoped(ctx, *url, *game) },
+		api.Agent(),
+		func(ctx context.Context) (string, error) { return find.Scope(ctx, *url, *game) },
 		func(ctx context.Context) (string, error) { return find.Base(ctx, *url) },
 	)
 	server := mcp.NewServer(&mcp.Implementation{Name: "workbench-mcp", Title: "Smidja Studio boards", Version: Version}, &mcp.ServerOptions{
@@ -59,15 +61,15 @@ func main() {
 	tools, err := client.Tools(asking)
 	cancel()
 	if err != nil {
-		if tools, err = relay.Embedded(); err != nil {
+		if tools, err = agenttools.Embedded(); err != nil {
 			log.Fatal(err)
 		}
 	}
-	known, err := relay.Known(tools)
+	known, err := agenttools.Known(tools)
 	if err != nil {
 		log.Fatal(err)
 	}
-	pick, err := relay.ParsePick(*picked, known)
+	pick, err := agenttools.ParsePick(*picked, known)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -77,18 +79,4 @@ func main() {
 	if err := server.Run(ctx, &mcp.StdioTransport{}); err != nil && ctx.Err() == nil {
 		log.Fatal(err)
 	}
-}
-
-// scoped is the address of the game the relay calls, found again for every call.
-func scoped(ctx context.Context, url, game string) (string, error) {
-	base, err := find.Base(ctx, url)
-	if err != nil {
-		return "", err
-	}
-	fromApp := url == "" && os.Getenv("WORKBENCH_URL") == ""
-	named, err := find.Game(ctx, base, game, fromApp)
-	if err != nil {
-		return "", err
-	}
-	return find.Scoped(base, named), nil
 }

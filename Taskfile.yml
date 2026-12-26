@@ -161,6 +161,18 @@ tasks:
     cmds:
       - "{{.PY}} scripts/docker_tests.py tools/{{.TOOL}} {{.CLI_ARGS}}"
 
+  ctl:build:
+    desc: Build smidjactl, the agent tools as commands of a terminal, into apps/workbench-mcp
+    cmds:
+      - task: mcp:build
+        vars: { PROGRAM: smidjactl }
+
+  ctl:install:
+    desc: Build smidjactl into Go's bin folder (on PATH), so a terminal finds it
+    cmds:
+      - task: mcp:install
+        vars: { PROGRAM: smidjactl }
+
   gen:
     desc: Regenerate every generated file, in the order they feed each other; after a merge or a rebase
     cmds:

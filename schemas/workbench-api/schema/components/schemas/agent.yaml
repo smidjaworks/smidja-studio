@@ -49,6 +49,20 @@ AgentTool:
       description: >-
         Set on a tool only an agent from outside is offered (over workbench-mcp), never the board's
         chat. Not a part of the MCP tool.
+    picture:
+      type: boolean
+      description: >-
+        Set on a tool that answers a picture beside its result, which smidjactl's `--out` saves.
+        Not a part of the MCP tool.
+    paths:
+      type: array
+      minItems: 1
+      items:
+        type: string
+      description: >-
+        The arguments that name a file or folder on this computer. smidjactl makes a relative one
+        whole from the terminal's folder; the workbench takes whole paths. Not a part of the MCP
+        tool.
     groups:
       type: array
       minItems: 1
