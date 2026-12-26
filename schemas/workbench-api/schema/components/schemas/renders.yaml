@@ -240,6 +240,8 @@ AgainBody:
       type: integer
       minimum: 0
       maximum: 4294967295
+    host:
+      $ref: './render-queue.yaml#/HostAsked'
   required:
     - seed
 

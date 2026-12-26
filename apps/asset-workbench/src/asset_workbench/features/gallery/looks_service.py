@@ -51,7 +51,7 @@ def describe_renders(
     ]
     described = describe_each(
         describe,
-        describer(studio, comfy, board, watch, job),
+        describer(studio, comfy, board, watch, job, pipeline=chosen["ref"]),
         graph,
         pictures,
         job,

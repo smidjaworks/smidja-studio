@@ -445,7 +445,7 @@ def likeness(
         pictures = [(None, lambda i=index: pick.frame_bytes(i)) for index in indices]
         described = describe_each(
             describe,
-            describer(studio, comfy, board, watch, job),
+            describer(studio, comfy, board, watch, job, pipeline=chosen["ref"]),
             graph,
             pictures,
             job,

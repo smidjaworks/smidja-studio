@@ -404,7 +404,7 @@ def _split(
     gallery = gallery.pinned(game)
     graph = load_workflow(comfy.resolve_workflow(body.workflow, game))
     data, filename, parent_id, shown = _split_picture(body, studio, gallery)
-    comfy.require_reachable()
+    comfy.require_reachable(comfy.host_for(body.workflow, game))
 
     def run_split(client, job) -> dict:
         answered = level_layers.split(

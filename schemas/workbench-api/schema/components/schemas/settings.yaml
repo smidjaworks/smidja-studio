@@ -29,6 +29,15 @@ Settings:
     comfy_host_id:
       type: string
       description: The saved host in use, as `ComfyHost.id` names it.
+    pipeline_hosts:
+      type: object
+      additionalProperties:
+        type: string
+      description: >-
+        The saved host (`ComfyHost.id`) of each preset that runs on one whichever is in use, by the
+        preset's `ref` (a game's own under the game's id too). Empty at first: every preset runs on
+        the host in use. Changed only through `PUT /generate/workflows/host`; a host removed takes
+        its presets out of it.
     llm_connections:
       type: array
       description: >-
@@ -228,6 +237,7 @@ Settings:
     - comfy_key_set
     - comfy_hosts
     - comfy_host_id
+    - pipeline_hosts
     - llm_connections
     - llm_connection_id
     - llm_provider

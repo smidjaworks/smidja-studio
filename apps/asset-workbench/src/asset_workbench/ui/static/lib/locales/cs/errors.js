@@ -13,6 +13,7 @@ export default {
   "catalog.unreadable": null,
   "comfy.key_needed": "tohle ComfyUI chce API klíč a žádný není uložený; ulož ho v nastavení › ComfyUI",
   "comfy.key_refused": "ComfyUI odmítlo API klíč; ulož platný v nastavení › ComfyUI",
+  "comfy.host_gone": "hostitel ComfyUI, pro kterého to bylo zařazeno, už není uložený",
   "comfy.prompt_gone": "ComfyUI už tenhle render nezná: restartovalo se, nebo byl render odebrán z jeho fronty",
   "comfy.unreachable": "ComfyUI přestalo odpovídat a už se neozvalo",
   "conflict": null,

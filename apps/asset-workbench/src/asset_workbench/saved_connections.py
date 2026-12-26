@@ -9,6 +9,9 @@ the truth for the entry in use. So a file written before the lists, or a flat se
 through ``POST /settings``, is read as the entry in use (:func:`settle`): a flat value another
 entry already holds puts that one in use, any other is written into the one in use.
 
+``pipeline_hosts`` names the saved host a pipeline runs on when that is not simply the one in
+use (:func:`pipeline_host`); a pipeline it does not name follows the host in use, as all did.
+
 Keys stay where they were: a host's in the keyring under ``comfy:<url>``, a provider's under
 ``llm:<provider>``. Two connections of one provider share its key; a second account of one
 provider is a connection of ``custom`` at that provider's address, whose key is kept for that
@@ -31,6 +34,7 @@ from . import providers
 
 HOSTS = "comfy_hosts"
 HOST_IN_USE = "comfy_host_id"
+PIPELINE_HOSTS = "pipeline_hosts"
 CONNECTIONS = "llm_connections"
 CONNECTION_IN_USE = "llm_connection_id"
 # The id of the host a file written before the list had; a connection seeded from such a file is
@@ -128,6 +132,7 @@ def settle(settings: dict[str, object], data: Mapping[str, object]) -> None:
     settings[HOSTS] = found_hosts or [{"id": FIRST_HOST, "name": host_name(url), "url": url}]
     settings[HOST_IN_USE] = _in_use(settings[HOSTS], data.get(HOST_IN_USE))
     _follow_host(settings)
+    _settle_pipeline_hosts(settings)
     found = _entries(data.get(CONNECTIONS), CONNECTION_FIELDS)
     settings[CONNECTIONS] = found or _seed_connections(settings)
     settings[CONNECTION_IN_USE] = _in_use(settings[CONNECTIONS], data.get(CONNECTION_IN_USE))
@@ -137,6 +142,17 @@ def settle(settings: dict[str, object], data: Mapping[str, object]) -> None:
 def _in_use(entries: object, chosen: object) -> str:
     listed = cast("list[dict[str, str]]", entries)
     return chosen if any(e["id"] == chosen for e in listed) else listed[0]["id"]  # type: ignore[return-value] -- a str when listed
+
+
+def _settle_pipeline_hosts(settings: dict[str, object]) -> None:
+    """Only pipelines named by a text, each on a host that is saved."""
+    saved = {h["id"] for h in hosts(settings)}
+    held = settings.get(PIPELINE_HOSTS)
+    settings[PIPELINE_HOSTS] = {
+        key: host_id
+        for key, host_id in (held.items() if isinstance(held, Mapping) else ())
+        if isinstance(key, str) and host_id in saved
+    }
 
 
 def _follow_host(settings: dict[str, object]) -> None:
@@ -192,6 +208,13 @@ def host(settings: Mapping[str, object], host_id: str) -> ComfyHost:
     return found
 
 
+def host_called(settings: Mapping[str, object], said: str) -> ComfyHost:
+    """The saved host ``said`` names, by its id or by its name in any case."""
+    name = said.strip().casefold()
+    named = next((h for h in hosts(settings) if h["name"].casefold() == name), None)
+    return named or host(settings, said.strip())
+
+
 def connection(settings: Mapping[str, object], connection_id: str) -> LlmConnection:
     found = next((c for c in connections(settings) if c["id"] == connection_id), None)
     if found is None:
@@ -237,7 +260,24 @@ def remove_host(settings: dict[str, object], host_id: str) -> ComfyHost:
             name=gone["name"],
         )
     settings[HOSTS] = [h for h in hosts(settings) if h["id"] != host_id]
+    # A pipeline that ran on it follows the host in use again.
+    _settle_pipeline_hosts(settings)
     return gone
+
+
+def pipeline_host(settings: Mapping[str, object], pipeline: str) -> str | None:
+    """The saved host the pipeline named ``pipeline`` runs on; None for the one in use."""
+    return cast("Mapping[str, str]", settings.get(PIPELINE_HOSTS) or {}).get(pipeline)
+
+
+def run_pipeline_on(settings: dict[str, object], pipeline: str, host_id: str | None) -> None:
+    """The pipeline named ``pipeline`` runs on a saved host from now on, or, with None, on the
+    one in use."""
+    kept = dict(cast("Mapping[str, str]", settings.get(PIPELINE_HOSTS) or {}))
+    kept.pop(pipeline, None)
+    if host_id is not None:
+        kept[pipeline] = host(settings, host_id)["id"]
+    settings[PIPELINE_HOSTS] = kept
 
 
 def use_host(settings: dict[str, object], host_id: str) -> ComfyHost:

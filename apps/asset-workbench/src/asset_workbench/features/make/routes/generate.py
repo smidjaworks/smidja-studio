@@ -58,7 +58,7 @@ from ....web.wire import (
 from ...catalog.catalog_service import CatalogService
 from ..backgrounds import BackgroundCheck
 from ..character_use import CharacterUse, resolved_body
-from ..flows import render_and_wait
+from ..flows import render_and_wait, render_host
 from ..generate_stage import RenderPage
 from ..made_with import MadeAnswer, backdrop_of, written_of
 from ..more_like import FROM_ASSET
@@ -86,6 +86,12 @@ class ImportBody(BaseModel):
 class KindBody(BaseModel):
     ref: str
     kind: str | None = None
+
+
+class HostBody(BaseModel):
+    ref: str
+    # The saved ComfyUI host's id; None follows the one in use.
+    host: str | None = Field(None, min_length=1, max_length=80)
 
 
 class ChoiceBody(BaseModel):
@@ -128,6 +134,17 @@ def set_workflow_kind(
 ) -> dict:
     """Correct a preset's guessed kind (image, video, audio, text); a null kind clears it."""
     entry = comfy.set_kind(body.ref, body.kind, studio.folder)
+    return {"workflow": entry, "workflows": comfy.workflows(studio.folder)}
+
+
+@router.put("/generate/workflows/host")
+def set_workflow_host(
+    body: HostBody,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+) -> dict[str, object]:
+    """Say which saved ComfyUI host a preset runs on; a null host follows the one in use."""
+    entry = comfy.set_host(body.ref, body.host, studio.folder)
     return {"workflow": entry, "workflows": comfy.workflows(studio.folder)}
 
 
@@ -181,7 +198,8 @@ def params(
     workflow_path = comfy.resolve_workflow(workflow, studio.folder)
     # Asked after the short health check, so a host that is not there does not hold the
     # panel; None (never an error) when ComfyUI cannot be asked.
-    object_info = comfy.object_info()
+    with comfy.on(comfy.host_for(workflow, studio.folder)):
+        object_info = comfy.object_info()
     return {
         "fields": studio.generate.params(workflow_path, object_info),
         "live": object_info is not None,
@@ -202,7 +220,8 @@ def knobs(
     asked for its node info for the aspect ratios it offers; offline, only the saved one is.
     """
     workflow_path = comfy.resolve_workflow(workflow, studio.folder)
-    object_info = comfy.object_info()  # None while ComfyUI cannot be asked
+    with comfy.on(comfy.host_for(workflow, studio.folder)):
+        object_info = comfy.object_info()  # None while ComfyUI cannot be asked
     return {
         **media_knobs(load_workflow(workflow_path), object_info),
         "live": object_info is not None,
@@ -274,6 +293,8 @@ class AgainBody(BaseModel):
     prompt: str | None = Field(None, min_length=1, max_length=4000)
     lyrics: str | None = Field(None, max_length=8000)
     seed: int = Field(ge=0, lt=SEED_LIMIT)
+    # A saved ComfyUI host (its id) to render on instead of the one its pipeline runs on.
+    host: str | None = Field(None, min_length=1, max_length=80)
 
 
 @router.post("/generate/again")
@@ -295,9 +316,9 @@ def again(
         prompt=body.prompt,
         lyrics=body.lyrics,
     )
-    comfy.require_reachable()
+    filed = render_host(studio, comfy, asked["kind"], asked["body"], body.host)
     entry = studio.renders.submit(
-        asked["kind"], asked["body"], asked["label"], filed=asked["filed"]
+        asked["kind"], asked["body"], asked["label"], filed={**asked["filed"], **filed}
     )
     return {"render": entry}
 

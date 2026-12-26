@@ -336,8 +336,38 @@ per setup, shown on every generate step.
   split from the catalog) there is no line and the work runs at once. A describe or split in a
   tab does not keep the tab from closing.
 
+### Which ComfyUI a render goes to
+
+More than one ComfyUI may be saved (settings › ComfyUI, [shell](shell.md)). What goes to one takes
+the first of these that says one:
+
+1. the host asked for: `host` (a saved host's id) on `POST /renders`, `/renders/sweep` and
+   `/generate/again`;
+2. the host its pipeline runs on: `PUT /generate/workflows/host` `{ref, host}`, kept in
+   settings.json as `pipeline_hosts` (`{ref: host id}`; a game's own pipeline under the game's id
+   too, so a folder opened elsewhere brings no host with it), said as a pipeline's `host`. A
+   describe, a split and a prompt written by an enhancer go by their pipeline too;
+3. the host in use, as everything did before there was a choice.
+
+- 1 and 2 are written on the job as it is put in line (the entry's `host`) and hold whichever host
+  is in use by its turn. With 3 the entry says no host, and the job goes to the host in use when
+  its turn comes.
+- A job never goes to another host instead: its host is asked before it is put in line (502 when it
+  does not answer), and a job whose host was removed while it waited fails (`comfy.host_gone`). A
+  host that is not saved is 404 `settings.host_unknown`.
+- There is one line: a job on one host waits for the one before it on another. A host that stops
+  answering pauses the whole line, as it always did.
+- What a pipeline lacks (`GET /generate/compat`), its fields and its knobs are read from the ComfyUI
+  it runs on. `live` says whether the host in use answered.
+- `GET /comfy/hosts` lists the saved hosts: which is in use, whether each answers, the pipelines
+  that run on it. `GET /comfy/health?host=` asks one.
+- In code: `ComfyService.on(host)` sends what is asked inside it to that host, `host_for` says a
+  pipeline's, and the render line runs each job inside `on` (`RenderQueue.around`). Health and node
+  info are kept per host.
+- The page does not offer the choice yet ([next steps](../../next-steps.md)).
+
 ## Routes
-`features/make/routes/`: `tabs.py` (list, new, active, rename, close, reopen, copy prompts), `generate.py` (workflows, compat, import, pipeline, params, knobs, sources,
+`features/make/routes/`: `tabs.py` (list, new, active, rename, close, reopen, copy prompts), `generate.py` (workflows, a workflow's kind and host, compat, import, pipeline, params, knobs, sources,
 images.json, backgrounds.json, mark, delete, export*, queue, retry, more, prompts, coverage,
 thumb, image, palette/extract, sources/keep, sources/to-gallery, made-with, again), `written.py`
 (written-prompt), `renders.py` (list, add, sweep, get, delete, pause, resume, stop, stop one,

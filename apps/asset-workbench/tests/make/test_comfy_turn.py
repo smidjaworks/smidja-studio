@@ -5,6 +5,7 @@ its id, taken off like a render, its answer kept on the job, and dropped by a re
 import base64
 import json
 import threading
+from contextlib import nullcontext
 
 import pytest
 from conftest import FakeCompleter, PNG_1x1, get_json, post_json, render, until
@@ -39,6 +40,12 @@ class Client:
 class Comfy:
     def __init__(self):
         self.clients = []
+
+    def host_for(self, ref, project=None):
+        return None
+
+    def on(self, host):
+        return nullcontext()
 
     def stoppable(self):
         client = Client()

@@ -23,7 +23,8 @@ post:
   description: >-
     Answers at once with the render's entry; it starts when the ones before it end. A
     render that could not run (no prompts, no such preset) is refused now, and so is any
-    render while ComfyUI does not answer (502), so nothing is put in line to fail.
+    render while the ComfyUI it goes to does not answer (502), so nothing is put in line to fail.
+    It goes to the `host` asked for, else the one its pipeline runs on, else the one in use.
   operationId: submitRender
   requestBody:
     required: true

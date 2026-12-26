@@ -80,13 +80,24 @@ class PipelineRow(TypedDict):
     needs: list[str]
     slots: NotRequired[list[PictureSlot]]
     model: NotRequired[str]
+    host: NotRequired[str]
     missing: NotRequired[list[str]]
+
+
+class HostRow(TypedDict):
+    """A saved ComfyUI host as ``list_pipelines`` says it, where a person has more than one."""
+
+    id: str
+    name: str
+    in_use: bool
+    answers: bool
 
 
 class PipelinesListed(TypedDict):
     live: bool
     pipelines: list[PipelineRow]
     chosen: NotRequired[str]
+    hosts: NotRequired[list[HostRow]]
 
 
 class Again(TypedDict):
@@ -238,15 +249,21 @@ class RenderAsks:
         self.backdrop = backdrop
 
     def again(
-        self, *, render: str | None, library: str | None, prompt: str | None, seed: int | None
+        self,
+        *,
+        render: str | None,
+        library: str | None,
+        prompt: str | None,
+        seed: int | None,
+        host: str | None = None,
     ) -> dict[str, object]:
         chosen = seed if seed is not None else secrets.randbelow(SEED_LIMIT)
         asked = again_asked(
             self.studio, self.gallery, render=render, library=library, seed=chosen, prompt=prompt
         )
-        self._answers()
+        filed: Filed = {**asked["filed"], **self._host(asked["kind"], asked["body"], host)}
         line = self.studio.renders
-        return line.submit(asked["kind"], asked["body"], asked["label"], filed=asked["filed"])
+        return line.submit(asked["kind"], asked["body"], asked["label"], filed=filed)
 
     def edit(
         self,
@@ -261,13 +278,14 @@ class RenderAsks:
         slots: Mapping[str, str] | None = None,
         canvas: Mapping[str, object] | None = None,
         seconds: float | None = None,
+        host: str | None = None,
     ) -> dict[str, object]:
         """A picture changed by a pipeline that edits pictures, or made a clip by one that makes
         clips. ``slots`` says what else the pipeline is given (a held render per node),
         ``canvas`` what the picture is laid on first, ``seconds`` how long a clip is."""
         workflow = self._pipeline(pipeline)
         own_seed, name = self._picture(render, library)
-        self._answers()
+        filed = self._host("edit", {"workflow": workflow["ref"]}, host)
         image = render if render is not None else self._held_id(library or "")
         asked = {
             "workflow": workflow["ref"],
@@ -288,7 +306,9 @@ class RenderAsks:
                 "backdrop": backdrop,
                 **self._seed(seed, own_seed, count),
             }
-            return self.studio.renders.submit("edit", body, f"clip: {name}"[:MAX_LABEL])
+            return self.studio.renders.submit(
+                "edit", body, f"clip: {name}"[:MAX_LABEL], filed=filed
+            )
         count = (
             seeds if seeds is not None else self._pref("picture_edit.seeds", SEEDS, SEED_CHOICES)
         )
@@ -304,7 +324,7 @@ class RenderAsks:
         }
         if workflow.get("enhancer") and self._pref("frame_edit.skip_enhancer", True, (True, False)):
             body["skip_enhancer"] = True
-        return self.studio.renders.submit("edit", body, f"edit: {name}"[:MAX_LABEL])
+        return self.studio.renders.submit("edit", body, f"edit: {name}"[:MAX_LABEL], filed=filed)
 
     def fresh(
         self,
@@ -316,6 +336,7 @@ class RenderAsks:
         size: str | None,
         lyrics: str | None,
         backdrop: str | None = None,
+        host: str | None = None,
     ) -> dict[str, object]:
         """Something new from a prompt: exact images of the words given, apart from the project's
         prompts and its last run, and filed in no tab, as an asset asked again is."""
@@ -335,7 +356,7 @@ class RenderAsks:
                 things="images",
                 highest=SEED_LIMIT - count,
             )
-        self._answers()
+        filed: Filed = {"tab": None, **self._host("items", {"workflow": workflow["ref"]}, host)}
         words = prompt.strip()
         if not words:
             raise Invalid("again.no_words", "the words it was made with are not known; write some")
@@ -353,11 +374,12 @@ class RenderAsks:
         if workflow["type"] == "image" or backdrop:
             body["backdrop"] = backdrop or self.backdrop
         label = f"new: {words}"[:MAX_LABEL]
-        return self.studio.renders.submit("items", body, label, filed={"tab": None})
+        return self.studio.renders.submit("items", body, label, filed=filed)
 
-    def retry(self, job_id: str) -> dict[str, object]:
+    def retry(self, job_id: str, host: str | None = None) -> dict[str, object]:
         """What an ended job did not make, in line again: the same words and seeds, the images it
-        made left out. One whose images were never planned is put in line again as it was asked."""
+        made left out. One whose images were never planned is put in line again as it was asked.
+        It goes to the ComfyUI host it was asked for, or to another one named."""
         line = self.studio.renders
         entry = line.get(job_id)
         if entry["state"] in ("waiting", "running"):
@@ -385,13 +407,25 @@ class RenderAsks:
             raise Invalid(
                 "render.retry_on_page", "job {id} was asked on the page; retry it there", id=job_id
             )
-        self._answers()
+        asked_of = cast("str | None", entry.get("host"))
+        filed = {**filed, **self._host(kind, body, host or asked_of)}
         return line.submit(kind, body, label, filed=filed)
 
     def pipelines(self) -> PipelinesListed:
         """Every pipeline here that makes a picture, a clip or a track, what each needs a picture
-        for, what this ComfyUI lacks to run it, and the one :meth:`fresh` chooses."""
+        for, what its ComfyUI lacks to run it, and the one :meth:`fresh` chooses; and, where more
+        than one ComfyUI host is saved, the hosts and which of them a pipeline runs on."""
         compat = self.comfy.compatibility(self.studio.folder)
+        hosts: list[HostRow] = [
+            {
+                "id": host["id"],
+                "name": host["name"],
+                "in_use": host["in_use"],
+                "answers": bool(host["health"]["ok"]),
+            }
+            for host in self.comfy.hosts(self.studio.folder)
+        ]
+        names = {host["id"]: host["name"] for host in hosts}
         rows: list[PipelineRow] = []
         listed = self._makers()
         for workflow in listed:
@@ -406,6 +440,8 @@ class RenderAsks:
                 row["slots"] = self._slots(workflow)
             if workflow.get("model"):
                 row["model"] = str(workflow["model"])
+            if workflow.get("host"):
+                row["host"] = names[str(workflow["host"])]
             if compat["missing"].get(ref):
                 row["missing"] = [str(node) for node in compat["missing"][ref]]
             rows.append(row)
@@ -413,6 +449,8 @@ class RenderAsks:
         chosen = self._chosen(listed)
         if chosen is not None:
             answer["chosen"] = str(chosen["ref"])
+        if len(hosts) > 1:
+            answer["hosts"] = hosts
         return answer
 
     def _makers(self) -> list[Workflow]:
@@ -587,16 +625,22 @@ class RenderAsks:
             knobs["max_side"] = side
         return knobs
 
-    def _answers(self) -> None:
-        """ComfyUI asked before anything is put in line, which it could only fail; one that does
-        not answer is refused with ComfyUI's own reason (not set up, down, a key refused)."""
-        health = self.comfy.health()
+    def _host(self, kind: str, body: Mapping[str, object], asked: str | None) -> Filed:
+        """Where a render goes, as the line files it: the saved ComfyUI host ``asked`` for (by its
+        name or its id), else the one its pipeline runs on, else the one in use (nothing said).
+
+        It is asked before anything is put in line, which it could only fail; one that does not
+        answer is refused with ComfyUI's own reason (not set up, down, a key refused)."""
+        host = self.comfy.host_called(asked) if asked else self.studio.renders.host_of(kind, body)
+        with self.comfy.on(host):
+            health = self.comfy.health()
         if not health["ok"]:
             raise Conflict(
                 "render.comfy_down",
                 "ComfyUI is not answering, so nothing was put in line: {why}",
                 why=health["error"]["message"],
             )
+        return {"host": host} if host else {}
 
 
 def _is_named(workflow: Workflow, asked: str) -> bool:

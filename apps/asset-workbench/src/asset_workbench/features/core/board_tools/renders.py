@@ -51,7 +51,13 @@ class RenderAsker(Protocol):
     entry for it."""
 
     def again(
-        self, *, render: str | None, library: str | None, prompt: str | None, seed: int | None
+        self,
+        *,
+        render: str | None,
+        library: str | None,
+        prompt: str | None,
+        seed: int | None,
+        host: str | None = None,
     ) -> dict[str, object]: ...
 
     def edit(
@@ -67,6 +73,7 @@ class RenderAsker(Protocol):
         slots: Mapping[str, str] | None = None,
         canvas: Mapping[str, object] | None = None,
         seconds: float | None = None,
+        host: str | None = None,
     ) -> dict[str, object]: ...
 
     def fresh(
@@ -79,11 +86,12 @@ class RenderAsker(Protocol):
         size: str | None,
         lyrics: str | None,
         backdrop: str | None = None,
+        host: str | None = None,
     ) -> dict[str, object]: ...
 
     def pipelines(self) -> Mapping[str, object]: ...
 
-    def retry(self, job_id: str) -> dict[str, object]: ...
+    def retry(self, job_id: str, host: str | None = None) -> dict[str, object]: ...
 
 
 class Made(TypedDict):
@@ -169,10 +177,10 @@ def _checked(args: JsonObject) -> str:
 
 def _asked(asker: RenderAsker, way: str, args: JsonObject) -> dict[str, object]:
     render, library = _text(args.get("render_id")), _text(args.get("library_id"))
-    seed = _number(args.get("seed"))
+    seed, host = _number(args.get("seed")), _text(args.get("host"))
     if way == "again":
         prompt = _text(args.get("prompt"))
-        return asker.again(render=render, library=library, prompt=prompt, seed=seed)
+        return asker.again(render=render, library=library, prompt=prompt, seed=seed, host=host)
     return asker.edit(
         render=render,
         library=library,
@@ -184,6 +192,7 @@ def _asked(asker: RenderAsker, way: str, args: JsonObject) -> dict[str, object]:
         slots=cast("Mapping[str, str] | None", _object(args.get("slots"))),
         canvas=_object(args.get("canvas")),
         seconds=cast("float | None", args.get("seconds")),
+        host=host,
     )
 
 

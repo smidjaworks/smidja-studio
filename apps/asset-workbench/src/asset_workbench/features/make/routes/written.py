@@ -61,7 +61,7 @@ async def written_prompt(
             slots=body.slots,
             max_side=body.max_side,
         )
-        comfy.require_reachable()
+        comfy.require_reachable(comfy.host_for(body.workflow, studio.folder))
         answer = in_turn(
             studio,
             comfy,

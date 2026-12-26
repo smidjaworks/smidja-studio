@@ -16,6 +16,7 @@ from __future__ import annotations
 import random
 import secrets
 from collections.abc import Callable, Mapping
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Annotated, Any, Literal, TypedDict, cast
 
@@ -529,6 +530,19 @@ class RenderJobs:
     def validate(self, kind: str, body: dict) -> None:
         """Raise a ValueError now for a render that could not run when its turn came."""
         self._prepare(kind, self.parse(kind, body), dry=True)
+
+    def host_of(self, kind: str, body: Mapping[str, object]) -> str | None:
+        """The saved ComfyUI host the pipeline of a job runs on, None for the one in use. More
+        like one image and some of the prompts name no pipeline: theirs is the tab's, as
+        :func:`reused_recipe` has it."""
+        ref = body.get("workflow")
+        if ref is None and kind in ("more", "prompts"):
+            ref = self.studio.pipeline or (self.studio.generate.recipe or {}).get("workflow")
+        return self.comfy.host_for(ref, self.studio.folder) if isinstance(ref, str) else None
+
+    def on_host(self, host: str | None) -> AbstractContextManager[None]:
+        """What is asked of ComfyUI inside goes to the saved ``host``, or to the one in use."""
+        return self.comfy.on(host)
 
     # ---- running --------------------------------------------------------------------
 

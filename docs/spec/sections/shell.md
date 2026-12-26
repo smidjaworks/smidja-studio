@@ -236,8 +236,9 @@ another branch.
   hints without accents or case, counts the hits per section in the list and shows the matching
   settings themselves, live, under a crumb ("library ›"); Enter goes to the first hit's section,
   Esc clears, `/` focuses it. ComfyUI and the LLM keep several of each and use one at a time (canvas
-  Fn4GGNfo, H1; `saved_connections.py`, `host_list.tsx`, `connection_list.tsx`): there is no
-  choice per render. **ComfyUI** (`ComfyPage`): a group *ComfyUI hosts*, a `SettingRow` per saved
+  Fn4GGNfo, H1; `saved_connections.py`, `host_list.tsx`, `connection_list.tsx`). The page offers
+  no choice per render; the server takes one, and one per pipeline
+  ([generate](generate.md#which-comfyui-a-render-goes-to)). **ComfyUI** (`ComfyPage`): a group *ComfyUI hosts*, a `SettingRow` per saved
   host (`comfy_hosts: [{id, name, url}]`, the one in use `comfy_host_id`): its name, its address in
   mono, its `Status` (the one in use from its health: ok with the version, not reachable, *key
   refused*; another from its last *test* here, *responds* or *not reachable*, else *not tested*),
@@ -294,7 +295,8 @@ another branch.
   `PUT|DELETE /settings/llm-connections/{id}`, `POST /settings/llm-connections/{id}/use`; each
   answers the settings. Refusals: `settings.name_empty`, `settings.host_unknown`,
   `settings.host_exists`, `settings.host_in_use`, `settings.connection_unknown`,
-  `settings.connection_in_use`. Putting another one in use drops what was asked of the one before
+  `settings.connection_in_use`. Removing a host lets go of the pipelines that ran on it (they
+  follow the one in use). Putting another one in use drops what was asked of the one before
   (ComfyUI's health and node info, the connection check's answer). A provider speaks OpenAI's API or Anthropic's (`providers.json`'s
   `api`; Anthropic's base URL has no `/v1`, and a failure's hint names `/v1` only for an
   OpenAI-style one). What a model can do (tools, pictures, temperature, thinking, window) is

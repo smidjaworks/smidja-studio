@@ -43,6 +43,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "catalog.unreadable": (),
     "upstream.comfy": ("host",),
     # A job that waited on ComfyUI and lost it: forgotten by a restart, or never back.
+    "comfy.host_gone": (),
     "comfy.prompt_gone": (),
     "comfy.unreachable": (),
     # A hosted ComfyUI (Comfy Cloud) that would not take the key: a wrong one, or none stored.

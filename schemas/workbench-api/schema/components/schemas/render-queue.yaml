@@ -135,6 +135,12 @@ RenderEntry:
         asset is under, and in none (null) when that asset is under no prompt of this game.
     again:
       $ref: '#/AgainOf'
+    host:
+      type: string
+      description: >-
+        The saved ComfyUI host it was put in line for (`ComfyHost.id`): the one asked for, or the
+        one its pipeline runs on. It goes there when its turn comes, whichever host is in use by
+        then. Absent when neither said one: it goes to the host in use when its turn comes.
     label:
       type: string
       maxLength: 80
@@ -176,7 +182,8 @@ RenderEntry:
         `comfy.prompt_gone` (ComfyUI forgot the prompt it waited on: it restarted, or the
         prompt was taken off its queue there), `comfy.unreachable` (ComfyUI stopped answering
         and did not come back within 10 minutes), `comfy.key_refused` or `comfy.key_needed`
-        (a hosted ComfyUI would not take the key). Null otherwise; `error` has the words.
+        (a hosted ComfyUI would not take the key), `comfy.host_gone` (the host it was put in line
+        for is no longer saved). Null otherwise; `error` has the words.
       oneOf:
         - type: 'null'
         - $ref: './common.yaml#/Error'
@@ -275,9 +282,21 @@ RenderBody:
       minLength: 1
       maxLength: 80
       description: The page's own id for it, to follow it before the answer arrives; asked again, the same render.
+    host:
+      $ref: '#/HostAsked'
   required:
     - kind
     - body
+
+HostAsked:
+  type: [string, 'null']
+  minLength: 1
+  maxLength: 80
+  description: >-
+    The saved ComfyUI host to render on (`GET /comfy/hosts` lists them, by `id`), for this once.
+    Left out or null, the host its pipeline runs on (`Workflow.host`), else the one in use. One
+    that is not saved is refused (404, `settings.host_unknown`), one that does not answer too
+    (502); it never goes to another host instead.
 
 FrameEditBody:
   type: object
@@ -549,6 +568,8 @@ SweepBody:
       maxItems: 2
       items:
         $ref: '#/SweepAxis'
+    host:
+      $ref: '#/HostAsked'
   required:
     - body
     - axes

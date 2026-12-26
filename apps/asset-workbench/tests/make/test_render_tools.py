@@ -98,7 +98,10 @@ def test_an_again_hands_its_words_on_and_answers_the_job_and_what_is_ahead():
     )
 
     assert asker.asked == [
-        ("again", {"render": "r1", "library": None, "prompt": "a red fox", "seed": 7})
+        (
+            "again",
+            {"render": "r1", "library": None, "prompt": "a red fox", "seed": 7, "host": None},
+        )
     ]
     assert answer.result == {
         "job_id": "rq-b",
@@ -171,6 +174,7 @@ def test_an_edit_hands_its_instruction_pipeline_and_seeds_on():
                 "slots": None,
                 "canvas": None,
                 "seconds": None,
+                "host": None,
             },
         )
     ]

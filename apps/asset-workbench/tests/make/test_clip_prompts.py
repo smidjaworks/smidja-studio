@@ -96,7 +96,7 @@ def test_a_render_that_is_not_held_is_not_found_and_choosing_none_is_refused(
 # renders always have one), so it is set up here rather than through a server.
 
 
-def _now(run, name):
+def _now(run, name, pipeline):
     """The describe's turn on the render line, taken at once: there is no line here."""
     return run(None, None)
 
@@ -124,7 +124,11 @@ def test_a_picture_without_a_prompt_is_described_first(tmp_path, monkeypatch):
         asked.update(data=data, question=question, shape=kw["shape"])
         return {"items": [{"label": "description", "text": "a fox girl with a lantern"}]}
 
-    monkeypatch.setattr(flows, "describe_pipeline", lambda *a: ({"name": "qwen3vl"}, {"g": 1}))
+    monkeypatch.setattr(
+        flows,
+        "describe_pipeline",
+        lambda *a: ({"name": "qwen3vl", "ref": "global:q.json"}, {"g": 1}),
+    )
     job = _Job()
 
     text = flows.still_prompt(

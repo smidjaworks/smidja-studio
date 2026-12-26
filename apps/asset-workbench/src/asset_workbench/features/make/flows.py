@@ -8,7 +8,7 @@ a route module (``tests/core/test_boundaries.py``).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Literal, TypedDict, cast
 
@@ -20,6 +20,7 @@ from workbench_events import Described
 
 from ... import model_prompts
 from ...jobs.comfy_turn import DESCRIBE, in_turn, taken_off
+from ...jobs.line import Filed
 from ...services.comfy_service import ComfyService, StoppableClient
 from ...services.describe_service import DescribeService, describe_pipeline
 from ...services.gallery_service import GalleryService
@@ -44,6 +45,21 @@ from .refine_service import improve
 # -- render ---------------------------------------------------------------------------------
 
 
+def render_host(
+    studio: Studio,
+    comfy: ComfyService,
+    kind: str,
+    body: Mapping[str, object],
+    asked: str | None = None,
+) -> Filed:
+    """The saved ComfyUI host a render is put in line for, as the line files it (``{"host": id}``,
+    empty for the one in use): the one ``asked``, else the one its pipeline runs on. A host that
+    is not saved, or does not answer, is refused before anything is put in line."""
+    host = comfy.host_for(None, asked=asked) if asked else studio.renders.host_of(kind, body)
+    comfy.require_reachable(host)
+    return {"host": host} if host else {}
+
+
 def render_and_wait(
     studio: Studio,
     comfy: ComfyService,
@@ -60,8 +76,8 @@ def render_and_wait(
     of being refused. The id the page watches (``X-Progress-Id``) is the render's own. A
     ComfyUI that does not answer is refused at once, before anything is put in line.
     """
-    comfy.require_reachable()
-    entry = studio.renders.submit(kind, body, label, entry_id=watch)
+    filed = render_host(studio, comfy, kind, body)
+    entry = studio.renders.submit(kind, body, label, entry_id=watch, filed=filed)
     return studio.renders.wait(str(entry["id"]), gave_up=gave_up)
 
 
@@ -149,7 +165,7 @@ def describe_picture(
     refused (``line.taken_off``)."""
     data, filename, shown = _described_picture(body, studio, gallery)
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
-    comfy.require_reachable()
+    comfy.require_reachable(chosen["host"])
 
     run = describe.turn(
         graph,
@@ -359,7 +375,7 @@ DESCRIBE_FOR_CLIP = (
 
 # ``turn(run, name)``: a describe run in its turn on the render line, see ``jobs/comfy_turn.py``.
 Turn = Callable[
-    [Callable[[StoppableClient, Job], dict[str, object]], str],
+    [Callable[[StoppableClient, Job], dict[str, object]], str, str],
     dict[str, list[dict[str, str]]] | None,
 ]
 # ``show(at, **fields)``: updates the picture's row on the progress board.
@@ -377,7 +393,7 @@ def still_prompt(
     turn: Turn,
 ) -> str:
     """What the picture shows, in words: its own prompt, else what the describe pipeline reads off
-    it, in its turn on the render line (``turn(run, name)``, see ``jobs/comfy_turn.py``).
+    it, in its turn on the render line (``turn(run, name, pipeline)``, see ``jobs/comfy_turn.py``).
 
     ``show(at, **fields)`` updates the picture's row on the progress board."""
     if (image.get("prompt") or "").strip():
@@ -403,6 +419,7 @@ def still_prompt(
             temperature=0.2,
         ),
         file.name,
+        str(chosen["ref"]),
     )
     if result is None:
         raise taken_off()
@@ -492,7 +509,7 @@ def write_clip_prompts(
         incomplete = None
 
         def turn(
-            run: Callable[[StoppableClient, Job], dict[str, object]], name: str
+            run: Callable[[StoppableClient, Job], dict[str, object]], name: str, pipeline: str
         ) -> dict[str, list[dict[str, str]]] | None:
             return in_turn(
                 studio,
@@ -501,7 +518,7 @@ def write_clip_prompts(
                 run,
                 kind=DESCRIBE,
                 label=f"describe · {name}"[:80],
-                body={"picture": name},
+                body={"picture": name, "workflow": pipeline},
                 entry_id=watch,
                 job=job,
             )

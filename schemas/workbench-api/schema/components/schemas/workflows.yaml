@@ -80,6 +80,11 @@ Workflow:
       description: The node classes it uses.
       items:
         type: string
+    host:
+      type: [string, 'null']
+      description: >-
+        The saved ComfyUI host it runs on (`ComfyHost.id`), whichever is in use; null when it runs
+        on the one in use. Set with `PUT /generate/workflows/host`.
   required:
     - ref
     - name
@@ -95,6 +100,7 @@ Workflow:
     - needs
     - enhancer
     - class_types
+    - host
 
 Workflows:
   type: object
@@ -187,6 +193,20 @@ KindBody:
         - type: 'null'
         - $ref: '#/Kind'
       description: Null goes back to the guess.
+  required:
+    - ref
+
+HostBody:
+  type: object
+  properties:
+    ref:
+      type: string
+      description: Any preset, a bundled starter among them.
+    host:
+      type: [string, 'null']
+      minLength: 1
+      maxLength: 80
+      description: The saved ComfyUI host it runs on from now on; null follows the one in use.
   required:
     - ref
 
@@ -485,6 +505,35 @@ TrackKnobs:
           required: [node, widget, value, on, source]
   required: [length, tiled]
 
+ComfyHostListed:
+  allOf:
+    - $ref: './settings.yaml#/ComfyHost'
+    - type: object
+      description: A saved ComfyUI host a render can go to.
+      properties:
+        in_use:
+          type: boolean
+          description: Whether it is the one a render goes to when nothing says another.
+        health:
+          $ref: '#/ComfyHealth'
+        pipelines:
+          type: array
+          description: >-
+            The presets that run on it whichever host is in use, by `ref`; the open game's own among
+            them when the address names a game.
+          items:
+            type: string
+      required: [in_use, health, pipelines]
+
+ComfyHosts:
+  type: object
+  properties:
+    hosts:
+      type: array
+      items:
+        $ref: '#/ComfyHostListed'
+  required: [hosts]
+
 ComfyHealth:
   type: object
   description: Whether ComfyUI answered a short check, and why not when it did not.
@@ -494,7 +543,7 @@ ComfyHealth:
       type: boolean
     host:
       type: string
-      description: The ComfyUI host from the settings, the one that was asked.
+      description: The address of the ComfyUI host that was asked.
     version:
       type: [string, 'null']
       description: ComfyUI's version as it reports it; only when `ok`.

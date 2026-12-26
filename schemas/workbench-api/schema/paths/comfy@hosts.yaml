@@ -1,0 +1,16 @@
+get:
+  tags:
+  - Workflows
+  summary: The ComfyUI hosts a render can go to
+  description: >-
+    Every saved host (settings › ComfyUI), whether it is the one in use and whether it answers, all
+    asked at once as `GET /comfy/health` asks one. A render names one by its `id` (`host` on
+    `POST /renders`, `/renders/sweep` and `/generate/again`). Needs no open project.
+  operationId: listComfyHosts
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/ComfyHosts

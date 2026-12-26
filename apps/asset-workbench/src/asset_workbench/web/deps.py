@@ -231,7 +231,9 @@ def bind_lines(state, studio: Studio) -> None:
     from ..features.make.render_jobs import RenderJobs
     from ..recipes.runs import RecipeRunner
 
-    studio.renders.bind(RenderJobs(state, studio), state.progress)
+    jobs = RenderJobs(state, studio)
+    studio.renders.host_of, studio.renders.on_host = jobs.host_of, jobs.on_host
+    studio.renders.bind(jobs, state.progress)
     owners = {"refine": studio.refine}
     studio.recipe_runs.bind(RecipeRunner(state, studio, state.progress, owners), state.progress)
 

@@ -56,10 +56,10 @@ UNPLACED = "not placed by the model"
 Turn = Callable[[Callable[[object, Job], dict], str], "dict | None"]
 
 
-def describer(studio, comfy, board, watch: str | None, job: Job) -> Turn:
+def describer(studio, comfy, board, watch: str | None, job: Job, *, pipeline: str) -> Turn:
     """Each picture described as a ``describe`` job of the render line under the caller's id
     ``watch`` (one after another, so the page follows one job), reporting on the caller's
-    ``job``."""
+    ``job``. ``pipeline`` is the describe pipeline's ref."""
 
     def turn(run: Callable[[object, Job], dict], name: str) -> dict | None:
         return in_turn(
@@ -69,7 +69,7 @@ def describer(studio, comfy, board, watch: str | None, job: Job) -> Turn:
             run,
             kind=DESCRIBE,
             label=f"describe · {name}"[:80],
-            body={"picture": name},
+            body={"picture": name, "workflow": pipeline},
             entry_id=watch,
             job=job,
         )

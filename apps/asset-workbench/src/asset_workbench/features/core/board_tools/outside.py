@@ -58,13 +58,27 @@ def list_pipelines(args: JsonObject, caller: Caller) -> Answer:
     listed = cast("RenderAsker", caller.part(RENDERS)).pipelines()
     rows = cast("list[Mapping[str, object]]", listed["pipelines"])
     text = "\n".join(_pipeline_line(row, listed.get("chosen")) for row in rows)
-    return Answer(dict(listed), text=text or "the game has no pipelines")
+    text = text or "the game has no pipelines"
+    hosts = cast("list[Mapping[str, object]]", listed.get("hosts") or [])
+    if hosts:
+        text += "\nComfyUI hosts: " + ", ".join(_host_said(host) for host in hosts)
+    return Answer(dict(listed), text=text)
+
+
+def _host_said(host: Mapping[str, object]) -> str:
+    said = [
+        *(["in use"] if host["in_use"] else []),
+        *([] if host["answers"] else ["not answering"]),
+    ]
+    return f"{host['name']}" + (f" ({', '.join(said)})" if said else "")
 
 
 def _pipeline_line(row: Mapping[str, object], chosen: object) -> str:
     needs = cast("list[str]", row["needs"])
     said = f"{row['ref']}: makes {row['makes']}"
     said += f", needs a picture ({', '.join(needs)})" if needs else ", from words alone"
+    if row.get("host"):
+        said += f", runs on {row['host']}"
     if row["ref"] == chosen:
         said += ", generate's choice"
     if row.get("missing"):
@@ -82,6 +96,7 @@ def generate(args: JsonObject, caller: Caller) -> Answer:
         size=cast("str | None", args.get("size")),
         lyrics=cast("str | None", args.get("lyrics")),
         backdrop=cast("str | None", args.get("backdrop")),
+        host=cast("str | None", args.get("host")),
     )
     body = cast("Mapping[str, object]", entry["body"])
     items = cast("list[Mapping[str, object]]", body["items"])
@@ -120,7 +135,9 @@ def stop_render(args: JsonObject, caller: Caller) -> Answer:
 
 def retry_render(args: JsonObject, caller: Caller) -> Answer:
     """Only what an ended job did not make is put in line again."""
-    entry = cast("RenderAsker", caller.part(RENDERS)).retry(str(args["job_id"]))
+    entry = cast("RenderAsker", caller.part(RENDERS)).retry(
+        str(args["job_id"]), cast("str | None", args.get("host"))
+    )
     job_id, state = str(entry["id"]), str(entry.get("state") or "waiting")
     place = place_in_line(_live(caller).studio, job_id)
     label = str(entry.get("label") or "")

@@ -11,6 +11,9 @@ The page only asks (``POST /renders``) and watches (``GET /renders``, and ``GET
   **resume**, once ComfyUI is back, waits on the image it was on by its prompt id and picks up
   what ComfyUI made meanwhile, then makes the rest. A describe or a split has nothing to go on
   from: it fails, and the line pauses only when renders wait behind it;
+- a job asked for one of the saved ComfyUI hosts, or whose pipeline runs on one, says it
+  (``host``) from the moment it is in line, and goes there when its turn comes whichever host is
+  in use by then. One that says none goes to the host in use when its turn comes;
 - a stopped render answers with the images it had made;
 - a describe or a split (``CALLED``) waits its turn here with its work, as ``jobs/comfy_turn.py``
   puts it.
@@ -21,13 +24,16 @@ handed in by :meth:`RenderQueue.bind`; tests drive the line with a fake.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from contextlib import AbstractContextManager, contextmanager, nullcontext
+from pathlib import Path
 from typing import cast
 
 from comfy_batch import Unreachable
+from sprite_workbench.web.errors import Missing, error_body
 
 from ...jobs.comfy_turn import DESCRIBE, SPLIT
-from ...jobs.line import ENDED, MAX_WAITING, RENDER_LINE, STATES, WAIT_S, Line
+from ...jobs.line import ENDED, MAX_WAITING, RENDER_LINE, STATES, WAIT_S, Filed, Line
 from ...services.comfy_service import Failure, comfy_failure
 
 __all__ = ["CALLED", "ENDED", "KINDS", "MAX_WAITING", "STATES", "WAIT_S", "RenderQueue"]
@@ -81,6 +87,27 @@ class RenderQueue(Line):
     DEFAULT_LABEL = "rendering"
     ID_PREFIX = "rq-"
     ITEM_KEYS = ITEM_KEYS
+
+    def __init__(self, folder: Path) -> None:
+        super().__init__(folder)
+        # The saved ComfyUI host a job's pipeline runs on (None: the one in use), and how what is
+        # asked inside goes to one; ``web.deps.bind_lines`` points both at the app's ComfyUI.
+        self.host_of: Callable[[str, Mapping[str, object]], str | None] = lambda kind, body: None
+        self.on_host: Callable[[str | None], AbstractContextManager[None]] = lambda host: (
+            nullcontext()
+        )
+
+    def _new(
+        self, kind: str, body: dict[str, object], label: str, entry_id: str | None, filed: Filed
+    ) -> dict[str, object]:
+        entry = super()._new(kind, body, label, entry_id, filed)
+        host = filed.get("host") or self.host_of(kind, body)
+        return {**entry, "host": host} if host else entry
+
+    @contextmanager
+    def around(self, entry: Mapping[str, object]) -> Iterator[None]:
+        with super().around(entry), self.on_host(cast("str | None", entry.get("host"))):
+            yield
 
     def pictures_of(self, entry: Mapping[str, object]) -> list[str]:
         """The images a render has made so far, before a restart and since; a describe or a
@@ -163,6 +190,14 @@ class RenderQueue(Line):
         return {"run_image_ids": list(made), "failed": [], "skipped": [], "stopped": True}
 
     def failure_of(self, error: BaseException) -> Failure | None:
+        if isinstance(error, Missing) and error.code == "settings.host_unknown":
+            return cast(
+                "Failure",
+                error_body(
+                    "comfy.host_gone",
+                    "the ComfyUI host it was put in line for is no longer saved",
+                ),
+            )
         # ComfyUI forgot the render it waited on, or never came back: said in the page's words.
         return comfy_failure(error)
 

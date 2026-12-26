@@ -283,6 +283,17 @@ Every approved step is on main. Not answered yet:
 - **Q20** on the canvas's *Open questions* page.
 - **Untried live:** again with other words, *more like this…* and refine, on a real ComfyUI and LLM.
 
+### Which ComfyUI a render goes to, left (2026-12-26)
+
+The server takes a host per render and per pipeline
+([generate](spec/sections/generate.md#which-comfyui-a-render-goes-to)). Not built:
+
+- the page's side: *runs on* for a pipeline, a host beside the render button, the host on a job's
+  row. A canvas first;
+- a line per host, so a clip on Comfy Cloud and a picture on this PC render at the same time. The
+  generate stage lets one render run at a time per game (`GenerateStage`), so that goes first; until
+  then a host that stops answering also holds the jobs meant for another.
+
 ### Linux
 
 The window runs and is checked in Docker (`task shell:check:linux`). What is left before it is

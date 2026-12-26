@@ -1586,6 +1586,14 @@ QueueRenderInput:
         For `edit` only: the pipeline that edits, by its name or its ref; when left out, the one
         the edit dialogs last used, else the first that takes a picture. Name one that makes
         clips (list_pipelines) to make a clip that starts from the picture.
+    host:
+      type: string
+      minLength: 1
+      maxLength: 80
+      description: >-
+        The ComfyUI to render on, by its name or id, where list_pipelines lists more than one
+        (`hosts`). Leave it out unless the person asked for one: the pipeline's own host is used,
+        else the one in use. A hosted one costs them money.
     seeds:
       type: integer
       minimum: 1
@@ -1691,6 +1699,10 @@ PipelinesListed:
           model:
             type: string
             description: The model it runs, when its file says.
+          host:
+            type: string
+            description: >-
+              The ComfyUI host it runs on, by its name, when that is not simply the one in use.
           needs:
             type: array
             items:
@@ -1717,6 +1729,23 @@ PipelinesListed:
               type: string
             description: The nodes this ComfyUI lacks to run it; left out when it lacks none.
         required: [ref, name, makes, needs]
+    hosts:
+      type: array
+      description: The saved ComfyUI hosts a render can go to; left out while there is only one.
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+          name:
+            type: string
+            description: What the person calls it; `host` takes it.
+          in_use:
+            type: boolean
+            description: Whether it is the one used when nothing says another.
+          answers:
+            type: boolean
+        required: [id, name, in_use, answers]
   required: [live, pipelines]
 
 GenerateInput:
@@ -1761,6 +1790,14 @@ GenerateInput:
         The background to ask for behind a sprite, so it is easy to remove: `magenta`, `green`,
         `white`, `#rrggbb` or `none`; for a picture, the person's setting when left out. A prompt
         that names its own background keeps it. Say `none` for a scene, a tile or a texture.
+    host:
+      type: string
+      minLength: 1
+      maxLength: 80
+      description: >-
+        The ComfyUI to render on, by its name or id, where list_pipelines lists more than one
+        (`hosts`). Leave it out unless the person asked for one: the pipeline's own host is used,
+        else the one in use. A hosted one costs them money.
   required: [prompt]
 
 GenerateQueued:
@@ -4108,6 +4145,13 @@ RetryRenderInput:
       minLength: 1
       maxLength: 80
       description: A job that has ended; list_renders names it.
+    host:
+      type: string
+      minLength: 1
+      maxLength: 80
+      description: >-
+        Another ComfyUI to try it on, by its name or id (list_pipelines' `hosts`), when the person
+        asked for one; the host the job was put in line for when left out.
   required:
     - job_id
 

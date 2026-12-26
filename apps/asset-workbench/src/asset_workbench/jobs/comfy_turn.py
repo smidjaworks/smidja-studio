@@ -50,7 +50,8 @@ def in_turn(
     reports on; without one the run opens its own, done when it ends. ``gave_up`` is asked while
     it waits and runs: True takes it off the line, or stops it at once. A stop asked of the job
     (its jobs bar row, ``POST /progress/{id}/cancel``) does the same. ``studio``'s lines are bound
-    (``web.deps.get_studio`` does it); with no studio the run is done here and now.
+    (``web.deps.get_studio`` does it); with no studio the run is done here and now. ``body`` names
+    the pipeline it goes through (``workflow``), so it runs on the ComfyUI host that pipeline does.
     """
 
     def work(the_id: str | None) -> dict:
@@ -72,7 +73,8 @@ def in_turn(
                 reporting.done()
 
     if studio is None:
-        answer = work(entry_id)
+        with comfy.on(comfy.host_for(body.get("workflow"))):
+            answer = work(entry_id)
         return None if answer.get("stopped") else answer
 
     def giving_up() -> bool:

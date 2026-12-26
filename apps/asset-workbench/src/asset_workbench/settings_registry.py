@@ -399,6 +399,9 @@ SETTINGS: tuple[Setting, ...] = (
     # from the entry in use, so whatever renders or asks a model reads those alone.
     Setting("comfy_hosts", []),
     Setting("comfy_host_id", ""),
+    # The saved host a pipeline runs on when it is not the one in use, {pipeline: host id}
+    # (ComfyService.set_host); changed through /generate/workflows/host.
+    Setting("pipeline_hosts", {}),
     Setting("llm_connections", []),
     Setting("llm_connection_id", ""),
     # Which LLM provider and endpoint the writer reaches, which model it serves, and its key: the

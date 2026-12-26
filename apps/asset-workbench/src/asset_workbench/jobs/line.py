@@ -43,7 +43,7 @@ from contextlib import AbstractContextManager as ContextManager
 from contextlib import nullcontext
 from datetime import datetime
 from pathlib import Path
-from typing import TypedDict
+from typing import TypedDict, cast
 
 from sprite_workbench.web.errors import Conflict, Invalid, Missing
 
@@ -97,10 +97,12 @@ class AgainOf(TypedDict):
 
 class Filed(TypedDict, total=False):
     """Where a job is filed when that is not the tab open as it is asked: its own ``tab`` (None:
-    filed in no tab), and for a render asked again, what it is again of (``again``)."""
+    filed in no tab), and for a render asked again, what it is again of (``again``). ``host`` is
+    the saved ComfyUI a render was asked for (the render line's own)."""
 
     tab: str | None
     again: AgainOf
+    host: str
 
 
 def _seconds_between(start: object, end: object) -> float | None:
@@ -214,6 +216,10 @@ class Line:
         )
 
     # ---- what a kind of line says for itself -----------------------------------------
+
+    def around(self, entry: Mapping[str, object]) -> ContextManager[None]:
+        """What a job runs inside: as the tab's it was asked in."""
+        return self.scope(cast("str | None", entry.get("tab")))
 
     def resume_as(self, entry: dict) -> dict | None:
         """An interrupted job back in line: change ``entry`` (kind, body) to what is left, or
@@ -612,7 +618,7 @@ class Line:
     def _run_one(self, runner, entry: dict) -> None:
         entry_id = entry["id"]
         try:
-            with self.scope(entry.get("tab")):
+            with self.around(entry):
                 if entry["kind"] in self.CALLED:
                     answer = self._called(entry_id)
                 else:

@@ -23,6 +23,7 @@ from ....studio import Studio
 from ....web.deps import get_catalog, get_comfy, get_gallery, get_progress_board, get_studio
 from ...catalog.catalog_service import CatalogService
 from ..character_use import resolved_body
+from ..flows import render_host
 from ..render_queue import KINDS, MAX_WAITING
 from ..sweep import SweepAxis, cells
 
@@ -35,12 +36,16 @@ class RenderBody(BaseModel):
     label: str = Field("rendering", max_length=80)
     # The page's own id for it, so it can follow the render before the answer arrives.
     id: str | None = Field(None, min_length=1, max_length=80)
+    # A saved ComfyUI host (its id) to render on instead of the one its pipeline runs on.
+    host: str | None = Field(None, min_length=1, max_length=80)
 
 
 class SweepBody(BaseModel):
     # A queue body, as POST /renders takes it, to run once per combination of the axes' values.
     body: dict
     axes: list[SweepAxis] = Field(min_length=1, max_length=2)
+    # As a render's: a saved ComfyUI host for every one of them.
+    host: str | None = Field(None, min_length=1, max_length=80)
 
 
 class StopBody(BaseModel):
@@ -87,7 +92,7 @@ def submit(
     """Put a render at the end of the line; refused now if it could not run (ComfyUI not answering
     among those reasons). A queue render for a catalog character (``use_character``) is turned into
     the plain words and pictures it keeps, here, so what waits in line does not depend on the catalog."""
-    comfy.require_reachable()
+    filed = render_host(studio, comfy, body.kind, body.body, body.host)
     render = body.body
     if body.kind == "queue":
         render = resolved_body(
@@ -98,7 +103,8 @@ def submit(
             gallery=gallery,
             prompts=model_prompts.render,
         )
-    return {"render": studio.renders.submit(body.kind, render, body.label, entry_id=body.id)}
+    entry = studio.renders.submit(body.kind, render, body.label, entry_id=body.id, filed=filed)
+    return {"render": entry}
 
 
 @router.post("/renders/sweep")
@@ -111,7 +117,7 @@ def submit_sweep(
 ) -> dict:
     """Put one render per combination of the axes' values in line (see features/make/sweep.py); answers
     at once with the entries, which the page follows as it follows any render."""
-    comfy.require_reachable()
+    filed = render_host(studio, comfy, "queue", body.body, body.host)
     queue = resolved_body(
         body.body,
         studio=studio,
@@ -130,7 +136,7 @@ def submit_sweep(
             count=len(made),
         )
     # The first one that cannot run is refused before any is in line, since they differ only in values.
-    entries = [studio.renders.submit("queue", one, label) for one, label in made]
+    entries = [studio.renders.submit("queue", one, label, filed=filed) for one, label in made]
     return {"renders": entries, "sweep": made[0][0]["sweep"]["id"]}
 
 

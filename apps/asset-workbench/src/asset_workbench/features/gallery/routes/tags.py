@@ -201,7 +201,7 @@ def suggest_tags(
     known = tag_vocabulary(session, studio.folder)
     vocabulary = [row["tag"] for row in known["tags"]]
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
-    comfy.require_reachable()
+    comfy.require_reachable(chosen["host"])
     question = tag_suggest.question(vocabulary, prompts=model_prompts.render)
 
     run = describe.turn(
@@ -222,7 +222,7 @@ def suggest_tags(
             run,
             kind=DESCRIBE,
             label=f"describe · {picture.shown}"[:80],
-            body={"picture": picture.shown},
+            body={"picture": picture.shown, "workflow": chosen["ref"]},
             entry_id=watch,
             job=job,
         )

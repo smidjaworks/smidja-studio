@@ -341,7 +341,10 @@ flowchart TB
   (`media_knobs.length_override`; `render.no_length` where a pipeline has none). An argument of the other way is
   `render.arg_not_for_way`; a clip, a track or an animation to edit is `render.not_a_picture` or
   `source.not_a_picture` (a sheet is a picture, edited whole, as the page edits one). ComfyUI not answering refuses it before anything is put in line
-  (`render.comfy_down`, ComfyUI's own reason as `why`). The bodies are built by the make area
+  (`render.comfy_down`, ComfyUI's own reason as `why`). `host` names another saved ComfyUI for
+  either way, by its name or id ([generate](sections/generate.md#which-comfyui-a-render-goes-to));
+  its words tell a model to leave it out unless the person asked, since a hosted one is paid for.
+  The bodies are built by the make area
   (`features/make/render_asks.py`, the again route's code moved there with it), which the core
   area may not import: `web/deps.get_render_asks` hands it to `/agent/tools/{name}` and the chat's
   turn, and the caller carries it as the part `renders` (a `RenderAsker`, the core's protocol); a
@@ -403,7 +406,9 @@ flowchart TB
 - **For an agent from outside only** (2026-12-22; `board_tools/outside.py`, `mcp_only`). In
   `renders`: `list_pipelines` says each pipeline that makes an image, a clip or a track, what it
   `needs` a picture for (a reference may be left out, so it is not said), what this ComfyUI is
-  `missing` to run it, and the one `chosen`. `generate` renders a new `prompt` through one that
+  `missing` to run it, and the one `chosen`; where more than one ComfyUI is saved, the `hosts` and
+  the `host` a pipeline runs on. `generate` and `retry_render` take a `host` as `queue_render`
+  does. `generate` renders a new `prompt` through one that
   needs no picture (`render.pipeline_needs_picture`, `render.pipeline_not_listed`), else the open
   generate tab's when it fits, else the first that makes an image (`render.no_prompt_pipeline`):
   `count` exact images (`items`, `apart`) from `seed`, so the person's prompts, tab and last run

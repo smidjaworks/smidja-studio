@@ -337,6 +337,7 @@ ErrorCode:
     - busy
     - catalog.unreadable
     - upstream.comfy
+    - comfy.host_gone
     - comfy.prompt_gone
     - comfy.unreachable
     - comfy.key_refused

@@ -885,7 +885,16 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
     # A test swaps ``fakes.llm`` / ``fakes.comfy`` to script a slow, streaming or
     # failing backend for one request.
     # ``fakes.chat`` is the board chat's model (a ScriptedModel).
-    fakes = SimpleNamespace(llm=FakeCompleter, chat=ScriptedModel, comfy=FakeComfyClient)
+    # ``fakes.comfy_made`` lists the ComfyUI clients made: each with the host it was made for.
+    fakes = SimpleNamespace(
+        llm=FakeCompleter, chat=ScriptedModel, comfy=FakeComfyClient, comfy_made=[]
+    )
+
+    def comfy_client(told):
+        client = fakes.comfy()
+        fakes.comfy_made.append((told["comfy_host"], client))
+        return client
+
     # Two editors "installed" as empty files, and a launcher that only writes down what it was
     # asked to start, so no test looks at the machine's own programs or starts one.
     programs = tmp_path / "programs"
@@ -915,7 +924,7 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
         port=0,
         editor_service=editors.service,
         llm_builder=faked(fakes),
-        comfy_factory=lambda s: fakes.comfy(),
+        comfy_factory=comfy_client,
         key_store=key_store,
     )
     thread = threading.Thread(target=server.serve_forever, daemon=True)

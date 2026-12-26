@@ -18,15 +18,18 @@ from ... import media as media_kinds
 from ... import model_prompts
 from ...backdrops import default_of
 from ...recipes.steps import AppServices, StepContext, Stopped, Wait, step
+from ...services.describe_service import chosen_pipeline
 from .flows import DescribeBody, describe_picture
 
 
-def _comfy_answers(app: AppServices) -> None:
-    """ComfyUI asked before a step hands it work. One that does not answer is ``Unreachable``,
+def _comfy_answers(app: AppServices, host: str | None) -> None:
+    """ComfyUI (the saved ``host``, None for the one in use) asked before a step hands it work.
+    One that does not answer is ``Unreachable``,
     which holds the run on its line until ComfyUI is back (``recipes/runs.py``) where any other
     failure would end it."""
     # Asked afresh: a resume right after ComfyUI came back must not read the old answer.
-    health = app.comfy.health(force=True)
+    with app.comfy.on(host):
+        health = app.comfy.health(force=True)
     if not health["ok"]:
         raise Unreachable(health["error"]["message"])
 
@@ -56,10 +59,12 @@ def describe(ctx: StepContext, args: dict) -> dict:
     reading = args.get("reading") or {}
     # Every picture is asked the "all details" preset, as the person edited it.
     app, question = ctx.app, ctx.app.describe.question()
+    chosen = chosen_pipeline(app.comfy, app.settings, ctx.studio, args.get("workflow") or None)
+    host = chosen["host"] if chosen else None
     notes = []
     for picture in reading.get("pictures") or []:
         ctx.check()
-        _comfy_answers(app)
+        _comfy_answers(app, host)
         body = DescribeBody(
             board=picture["file"],
             question=question,
@@ -225,7 +230,7 @@ def render(ctx: StepContext, args: dict) -> dict:
     # A clip or a track is asked for no background: a clip has its start picture's.
     is_image = (prompts.get("kind") or "image") == "image"
     backdrop = {"backdrop": default_of(app.settings.get())} if is_image else {}
-    _comfy_answers(app)
+    _comfy_answers(app, studio.renders.host_of("queue", {"workflow": ref}))
     job = ctx.job_for("render")
     made = _rendered_before(ctx, job)
     if made is None:

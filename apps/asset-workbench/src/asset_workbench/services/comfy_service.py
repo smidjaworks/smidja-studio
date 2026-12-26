@@ -1,7 +1,10 @@
 """Builds a comfy-batch client from the settings, lists and imports workflows.
 
 A factory rather than a held client, so a changed ComfyUI host takes effect on
-the next render. Tests pass their own factory to keep off the network. A hosted
+the next render. Everything asks the host in use, unless it is asked inside
+:meth:`ComfyService.on`, which sends it to another saved one: the render line runs a job
+there when the job was asked for that host, or its pipeline runs on it
+(:meth:`ComfyService.host_for`). Tests pass their own factory to keep off the network. A hosted
 ComfyUI (Comfy Cloud) asks for a key: the one stored for the host in force is read
 from the OS keyring for each client and handed to the factory as ``comfy_api_key``,
 never kept or said here, and never sent to another host. Comfy Cloud is experimental
@@ -22,7 +25,10 @@ import re
 import shutil
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Protocol, TypedDict, TypeVar, cast
 
@@ -30,8 +36,8 @@ from sprite_workbench.web.errors import Conflict, Exists, Gone, Invalid, error_b
 from workbench_audit import audited_calls
 from workbench_core.jsonstore import read_json
 
+from .. import game_ids, saved_connections, settings
 from .. import media as media_kinds
-from .. import settings
 from ..feature_registry import COMFY_CLOUD
 from .feature_service import FeatureService
 from .media_knobs import combo_options
@@ -610,6 +616,39 @@ class StoppableClient:
         return getattr(self._client, name)
 
 
+# The saved host (its id) that what is asked now goes to (``ComfyService.on``); None: the one in use.
+_ASKED_HOST: ContextVar[str | None] = ContextVar("comfy_asked_host", default=None)
+
+
+class _Asked:
+    """What one ComfyUI host was last asked: its health and its node info. Each host has its
+    own, so one that is slow to answer, or does not, holds up nothing asked of another."""
+
+    def __init__(self) -> None:
+        self.health_lock = threading.Lock()
+        self.health: tuple[float, dict[str, object]] | None = None  # (monotonic time asked, answer)
+        # A digest of the key that answer was asked with (never the key): a changed one asks afresh.
+        self.health_key = ""
+        # ComfyUI builds /object_info on its one event loop, seconds on a big install, and
+        # answers nothing else meanwhile. So one ask at a time, its answer shared with whoever
+        # waited for it; and while it is being answered, ComfyUI is plainly up.
+        self.info_lock = threading.Lock()
+        self.info: dict[str, object] | None = None
+        self.info_count = 0  # asks finished, so a waiting caller sees one finished meanwhile
+        self.info_asking = False
+
+
+class HostListed(TypedDict):
+    """One saved ComfyUI host as ``GET /comfy/hosts`` lists it."""
+
+    id: str
+    name: str
+    url: str
+    in_use: bool
+    health: dict[str, object]
+    pipelines: list[str]
+
+
 class ComfyService:
     """Hands out a ComfyUI client, and lists, resolves and imports presets."""
 
@@ -621,22 +660,57 @@ class ComfyService:
         self._settings = settings
         self._features = FeatureService(settings)
         self._factory = factory or _default_factory
-        self._health_lock = threading.Lock()
-        self._health: tuple[float, dict] | None = None  # (monotonic time asked, answer)
-        # A digest of the key that answer was asked with (never the key): a changed one asks afresh.
-        self._health_key = ""
-        # ComfyUI builds /object_info on its one event loop, seconds on a big install, and
-        # answers nothing else meanwhile. So one ask at a time, its answer shared with whoever
-        # waited for it; and while it is being answered, ComfyUI is plainly up.
-        self._info_lock = threading.Lock()
-        self._info: tuple[str, dict | None] | None = None  # (host, node info) of the last ask
-        self._info_count = 0  # asks finished, so a waiting caller sees one finished meanwhile
-        self._info_asking: str | None = None  # the host being asked for its node info
+        self._asked_lock = threading.Lock()
+        self._asked: dict[str, _Asked] = {}  # by the host's address
+
+    def _asked_of(self, host: str) -> _Asked:
+        with self._asked_lock:
+            return self._asked.setdefault(host, _Asked())
+
+    @contextmanager
+    def on(self, host_id: str | None) -> Iterator[None]:
+        """What is asked of ComfyUI inside goes to the saved host ``host_id``; with None, to the
+        one in use, whichever that is as it is asked. A host no longer saved is refused."""
+        if host_id is not None:
+            saved_connections.host(self._settings.get(), host_id)
+        before = _ASKED_HOST.set(host_id)
+        try:
+            yield
+        finally:
+            _ASKED_HOST.reset(before)
+
+    def host_for(
+        self, ref: str | None, project: Path | None = None, asked: str | None = None
+    ) -> str | None:
+        """The saved host a run of the pipeline ``ref`` goes to: the one ``asked`` for (refused
+        when none is saved under that id), else the one the pipeline runs on. None is the host in
+        use as the run starts, so a waiting run follows a switch, as it always did."""
+        told = self._settings.get()
+        if asked is not None:
+            return saved_connections.host(told, asked)["id"]
+        return (
+            saved_connections.pipeline_host(told, self._pipeline_key(ref, project)) if ref else None
+        )
+
+    def _pipeline_key(self, ref: str, project: Path | None, *, new: bool = False) -> str:
+        """What a pipeline is kept under in ``pipeline_hosts``: its ref, a game's own under the
+        game's id (``new``: given one when it has none), since every game has a ``project:``."""
+        scope, _, name = ref.partition(":")
+        if not name or scope not in SCOPES:
+            is_own = project is not None and (Path(project) / PROJECT_DIR / ref).is_file()
+            scope, name = ("project" if is_own else "global"), ref
+        if scope != "project" or project is None:
+            return f"{scope}:{name}"
+        game = game_ids.of(project) if new else game_ids.read(project)
+        return f"project:{game}:{name}"
 
     def _told(self, host: str | None = None) -> dict[str, object]:
         """The settings a client is made from: with the key stored for the host in force (or
         ``host``, another saved one) while Comfy Cloud is on, and none (``""``) while it is off."""
         told = self._settings.get()
+        asked = _ASKED_HOST.get()
+        if host is None and asked is not None:
+            host = saved_connections.host(told, asked)["url"]
         cloud = self._features.state().is_enabled(COMFY_CLOUD)
         told[CLOUD_TOLD] = cloud
         if host is not None:
@@ -646,7 +720,7 @@ class ComfyService:
         return told
 
     def client(self):
-        """A client for the current host, with the key stored for it (only while Comfy Cloud
+        """A client for the host in force (:meth:`on`), with the key stored for it (only while Comfy Cloud
         is on: off, a ``_Keyless`` one). What it sends ComfyUI is audited; its reads (the health
         check, the node list) are not."""
         told = self._told()
@@ -677,36 +751,53 @@ class ComfyService:
         told = self._told()
         host, secret = str(told["comfy_host"]), str(told[KEY_SETTING] or "")
         key = hashlib.sha256(secret.encode("utf-8")).hexdigest() if secret else ""
-        with self._health_lock:
+        kept = self._asked_of(host)
+        with kept.health_lock:
             now = time.monotonic()
-            if key != self._health_key:
-                self._health, self._health_key = None, key
-            last = self._health[1] if self._health is not None else None
-            if (
-                last is not None
-                and last["host"] == host
-                and last["ok"]
-                and self._info_asking == host
-            ):
-                return last
-            if (
-                not force
-                and self._health is not None
-                and self._health[1]["host"] == host
-                and now - self._health[0] < HEALTH_TTL_S
-            ):
-                return self._health[1]
+            if key != kept.health_key:
+                kept.health, kept.health_key = None, key
+            if kept.health is not None:
+                asked_at, last = kept.health
+                if last["ok"] and kept.info_asking:
+                    return last
+                if not force and now - asked_at < HEALTH_TTL_S:
+                    return last
             answer = _asked(self.client(), host)
-            self._health = (time.monotonic(), answer)
+            kept.health = (time.monotonic(), answer)
             return answer
 
     def forget(self) -> None:
-        """Drop what was asked of the host in force (its health, its node info): another saved
-        host was put in use, and nothing the last one said is this one's."""
-        with self._health_lock:
-            self._health, self._health_key = None, ""
-        with self._info_lock:
-            self._info = None
+        """Drop what was asked of every host (its health, its node info): the saved hosts
+        changed, and what one said may not be another's."""
+        with self._asked_lock:
+            self._asked = {}
+
+    def host_called(self, said: str) -> str:
+        """The id of the saved host ``said`` names, by its id or its name; refused when none is."""
+        return saved_connections.host_called(self._settings.get(), said)["id"]
+
+    def hosts(self, project: Path | None = None) -> list[HostListed]:
+        """Every saved host: whether it is the one in use, whether it answers (:meth:`health`,
+        asked of all at once, so one that is down keeps nobody waiting for the others), and the
+        pipelines here that run on it whichever is in use."""
+        told = self._settings.get()
+        placed = [(w["ref"], w["host"]) for w in self.workflows(project)]
+
+        def listed(saved: saved_connections.ComfyHost) -> HostListed:
+            with self.on(saved["id"]):
+                health = self.health()
+            return {
+                "id": saved["id"],
+                "name": saved["name"],
+                "url": saved["url"],
+                "in_use": saved["id"] == told[saved_connections.HOST_IN_USE],
+                "health": health,
+                "pipelines": [ref for ref, host in placed if host == saved["id"]],
+            }
+
+        saved = saved_connections.hosts(told)
+        with ThreadPoolExecutor(max_workers=max(len(saved), 1)) as asking:
+            return list(asking.map(listed, saved))
 
     def probe(self, host: str) -> dict[str, object]:
         """Whether a saved host, in use or not, answers, as :meth:`health` says it, asked now
@@ -715,10 +806,12 @@ class ComfyService:
         client = self._factory(told)
         return _asked(client if told[CLOUD_TOLD] else _keyless(client), host)
 
-    def require_reachable(self) -> None:
+    def require_reachable(self, host_id: str | None = None) -> None:
         """Raise ``ComfyError`` (a 502 to the page) when ComfyUI does not answer, before
-        anything is queued that could only fail; ``Refused`` when it will not take the key."""
-        answer = self.health()
+        anything is queued that could only fail; ``Refused`` when it will not take the key.
+        ``host_id`` is the saved host the work goes to (:meth:`host_for`), None the one in use."""
+        with self.on(host_id):
+            answer = self.health()
         if not answer["ok"]:
             from comfy_batch.client import ComfyError, Refused
 
@@ -733,7 +826,8 @@ class ComfyService:
         Each entry has ``ref`` (``scope:name``, what the rest of the API takes), the
         bare ``name``, its ``path`` and ``scope``, and its kind: ``type`` (the one in
         force), ``guessed`` (read off the graph), ``because`` (the node that decided the
-        guess, or None) and ``set_by_hand``.
+        guess, or None) and ``set_by_hand``; and ``host``, the saved ComfyUI it runs on, None for
+        the one in use.
         """
         found: list[dict] = []
         for scope in SCOPES:
@@ -741,8 +835,13 @@ class ComfyService:
             if directory is None or not directory.is_dir():
                 continue
             for path in workflow_files(directory):
-                found.append(self._entry(path, scope))
+                found.append(self._listed(path, scope, project))
         return found
+
+    def _listed(self, path: Path, scope: str, project: Path | None) -> dict[str, object]:
+        """A preset as it is listed: what its graph says, and the saved host it runs on."""
+        host = self.host_for(f"{scope}:{path.name}", project)
+        return {**self._entry(path, scope), "host": host}
 
     @staticmethod
     def _entry(path: Path, scope: str) -> dict:
@@ -793,6 +892,17 @@ class ComfyService:
         # Listed rather than built here, so a bare (pre-scope) ref still comes back with its scope.
         return next(w for w in self.workflows(project) if w["path"] == str(path))
 
+    def set_host(
+        self, ref: str, host_id: str | None, project: Path | None = None
+    ) -> dict[str, object]:
+        """Say which saved ComfyUI a preset runs on, a bundled starter too; None goes back to
+        the one in use. Kept in the settings, not beside the preset: the hosts are this
+        person's, and a game's folder may be opened on another computer."""
+        path = self.resolve_workflow(ref, project)
+        key = self._pipeline_key(ref, project, new=True)
+        self._settings.rewrite(lambda kept: saved_connections.run_pipeline_on(kept, key, host_id))
+        return next(w for w in self.workflows(project) if w["path"] == str(path))
+
     def object_info(self) -> dict | None:
         """ComfyUI's node info, or None when it cannot be asked (asked only when it answers,
         which spares the long wait on a host that is not there).
@@ -804,41 +914,46 @@ class ComfyService:
         health = self.health()
         if not health["ok"]:
             return None
-        host = health["host"]
-        waited_for = self._info_count
-        with self._info_lock:
-            if self._info_count != waited_for and self._info is not None and self._info[0] == host:
-                return self._info[1]  # asked while this caller waited
-            self._info_asking = host
+        kept = self._asked_of(health["host"])
+        waited_for = kept.info_count
+        with kept.info_lock:
+            if kept.info_count != waited_for:
+                return kept.info  # asked while this caller waited
+            kept.info_asking = True
             try:
                 info = self.client().object_info()
             except Exception:  # noqa: BLE001 -- any failure to ask means "unknown", not "missing"
                 info = None
             finally:
-                self._info_asking = None
-            info = info if isinstance(info, dict) else None
-            self._info = (host, info)
-            self._info_count += 1
-            return info
+                kept.info_asking = False
+            kept.info = info if isinstance(info, dict) else None
+            kept.info_count += 1
+            return kept.info
 
     def compatibility(self, project: Path | None = None) -> dict:
-        """Which presets this ComfyUI cannot run, by ref: ``missing``, the node classes it
-        lacks, and ``values``, the choices it does not offer (``check_graph``).
+        """Which presets their ComfyUI cannot run, by ref: ``missing``, the node classes it
+        lacks, and ``values``, the choices it does not offer (``check_graph``). A preset is
+        checked against the host it runs on, most against the one in use.
 
-        ``live`` is false when ComfyUI cannot be asked, and then nothing is claimed
-        missing: an offline server must not make every preset look broken.
+        ``live`` is false when the host in use cannot be asked. Nothing is claimed missing from
+        a host that cannot be: an offline server must not make every preset look broken.
         """
-        info = self.object_info()
-        if info is None:
-            return {"live": False, "missing": {}, "values": {}}
+        infos = {None: self.object_info()}
         missing, values = {}, {}
         for entry in self.workflows(project):
+            host = entry["host"]
+            if host not in infos:
+                with self.on(host):
+                    infos[host] = self.object_info()
+            info = infos[host]
+            if info is None:
+                continue
             found = check_graph(read_graph(Path(entry["path"])), info)
             if found["missing"]:
                 missing[entry["ref"]] = found["missing"]
             if found["values"]:
                 values[entry["ref"]] = found["values"]
-        return {"live": True, "missing": missing, "values": values}
+        return {"live": infos[None] is not None, "missing": missing, "values": values}
 
     def check(self, path: Path) -> dict:
         """One workflow's ``check_graph`` against this ComfyUI, with ``live`` as in
@@ -891,8 +1006,11 @@ class ComfyService:
         if ref.partition(":")[0] == "starter":
             raise Invalid("pipeline.starter_kept", "the bundled starters cannot be removed")
         path = self.resolve_workflow(ref, project)
+        key = self._pipeline_key(ref, project)
         path.unlink()
         _kind_file(path).unlink(missing_ok=True)
+        if saved_connections.pipeline_host(self._settings.get(), key) is not None:
+            self._settings.rewrite(lambda kept: saved_connections.run_pipeline_on(kept, key, None))
 
     def import_workflow(
         self, src: Path, scope: str = "global", project: Path | None = None
@@ -946,4 +1064,4 @@ class ComfyService:
         dest = _dedupe(directory / src.name)
         shutil.copyfile(src, dest)
         _kind_file(dest).unlink(missing_ok=True)  # a kind left by a preset once of this name
-        return self._entry(dest, scope)
+        return self._listed(dest, scope, project)

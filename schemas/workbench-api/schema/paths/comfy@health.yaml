@@ -9,6 +9,14 @@ get:
     502 while this says `ok: false`. Needs no open project.
   operationId: checkComfy
   parameters:
+  - name: host
+    in: query
+    required: false
+    description: >-
+      The saved host to ask (`ComfyHost.id`); the one in use when left out. One that is not saved
+      is refused.
+    schema:
+      type: string
   - name: force
     in: query
     required: false
@@ -23,3 +31,5 @@ get:
         application/json:
           schema:
             $ref: ../components/schemas/workflows.yaml#/ComfyHealth
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
