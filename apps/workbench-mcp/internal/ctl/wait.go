@@ -21,12 +21,14 @@ type line struct {
 	tool  string // the tool that lists the jobs, and where in its result they are
 	jobs  string
 	args  func(id string) any
+	// renders is whether its jobs put work of their own on the render line, and wait for it there.
+	renders bool
 }
 
 var lines = []line{
 	{name: "render line", id: "job_id", route: "renders", tool: "list_renders", jobs: "jobs",
 		args: func(string) any { return map[string]any{"limit": 100} }},
-	{name: "recipes line", id: "run_id", route: "recipe-runs", tool: "list_runs", jobs: "runs",
+	{name: "recipes line", id: "run_id", route: "recipe-runs", tool: "list_runs", jobs: "runs", renders: true,
 		args: func(id string) any { return map[string]any{"run": id} }},
 }
 
@@ -64,10 +66,33 @@ var pausedFor = map[string]string{
 	"restarted": "it is paused since the app started again with work left",
 }
 
+// holding is whether a running job makes nothing now and has more to make: on a paused line it is
+// held between two pictures. A job with no pictures of its own does not say.
+func (e entry) holding() (isHeld, isSaid bool) {
+	left := 0
+	for _, item := range e.Items {
+		switch item.Status {
+		case "running":
+			return false, true
+		case "queued":
+			left++
+		}
+	}
+	return left > 0, len(e.Items) > 0
+}
+
 type now struct {
 	Paused  bool    `json:"paused"`
 	Reason  string  `json:"reason"`
 	Entries []entry `json:"entries"`
+}
+
+// why is why the line is paused, in words.
+func (n now) why() string {
+	if why, isKnown := pausedFor[n.Reason]; isKnown {
+		return why
+	}
+	return "it is paused"
 }
 
 // find is the job id, and how many go before it.
@@ -132,6 +157,7 @@ func (t Terminal) follow(ctx context.Context, wb Workbench, tool agenttools.Tool
 // ended looks at the job until it has ended, and answers it as it is then.
 func (t Terminal) ended(ctx context.Context, wb Workbench, on *line, id string, given flags) (entry, error) {
 	last, answeredAt := "", time.Now()
+	hold := pause{patience: t.Patience, say: func(said string) { t.note(given, "%s: %s", id, said) }}
 	for {
 		var seen now
 		err := wb.Read(ctx, on.route, &seen)
@@ -139,7 +165,7 @@ func (t Terminal) ended(ctx context.Context, wb Workbench, on *line, id string, 
 		switch {
 		case ctx.Err() != nil:
 			return entry{}, fmt.Errorf("stopped waiting; %s goes on, and smidjactl %s says where it is", id, commandOf(on.tool))
-		case errors.As(err, &refused):
+		case errors.As(err, &refused) && refused.Status < 500:
 			return entry{}, err
 		case err != nil && time.Since(answeredAt) > t.Patience:
 			return entry{}, fmt.Errorf("stopped waiting for %s: %w", id, err)
@@ -155,6 +181,14 @@ func (t Terminal) ended(ctx context.Context, wb Workbench, on *line, id string, 
 			}
 			if isOver, err := job.over(seen, on, id); isOver || err != nil {
 				return job, err
+			}
+			if err := hold.over(job, seen, on, id); err != nil {
+				return job, err
+			}
+			if on.renders {
+				if err := t.rendersHeld(ctx, wb, id); err != nil {
+					return job, err
+				}
 			}
 		}
 		select {
@@ -176,16 +210,66 @@ func (e entry) over(seen now, on *line, id string) (bool, error) {
 		}
 		return false, errors.New(strings.TrimSuffix(fmt.Sprintf("%s waits for you in recipes: %s", id, why), ": "))
 	case "running":
-		return false, nil // a paused line finishes what it is on
+		return false, nil // what a paused line does to it, pause says
 	}
 	if !seen.Paused {
 		return false, nil
 	}
-	why, isKnown := pausedFor[seen.Reason]
-	if !isKnown {
-		why = "it is paused"
+	return false, held(id, on.name, seen.why())
+}
+
+func held(id, line, why string) error {
+	return fmt.Errorf("%s waits on the %s: %s; resume it in jobs", id, line, why)
+}
+
+// pause follows what a paused line does to the job running on it: the job finishes the picture it
+// is on, says nothing, and stays "running" until the person resumes the line.
+type pause struct {
+	patience time.Duration
+	say      func(string)
+	since    time.Time // when it was first seen paused, zero while it is not
+	looks    int       // how often it was then seen holding
+}
+
+// over is why the job will not go on without the person, once that is sure: seen twice between two
+// pictures (a picture may just be beginning), or, when it does not say what it is on, paused for
+// as long as the workbench may be silent.
+func (p *pause) over(job entry, seen now, on *line, id string) error {
+	if !seen.Paused {
+		p.since, p.looks = time.Time{}, 0
+		return nil
 	}
-	return false, fmt.Errorf("%s waits on the %s: %s; resume it in jobs", id, on.name, why)
+	if p.since.IsZero() {
+		p.since = time.Now()
+		p.say("the " + on.name + " is paused; what is being made is finished first")
+	}
+	isHeld, isSaid := job.holding()
+	if isHeld {
+		p.looks++
+	} else {
+		p.looks = 0
+	}
+	if p.looks > 1 || !isSaid && time.Since(p.since) > p.patience {
+		return held(id, on.name, seen.why())
+	}
+	return nil
+}
+
+// rendersHeld is why a recipe's run will not go on: what it renders (a job named after the run)
+// waits on a render line that is paused.
+func (t Terminal) rendersHeld(ctx context.Context, wb Workbench, id string) error {
+	var seen now
+	if err := wb.Read(ctx, "renders", &seen); err != nil || !seen.Paused {
+		return nil // the run's own line is asked for again, and says what is wrong
+	}
+	for _, each := range seen.Entries {
+		isHeld, _ := each.holding()
+		isWaiting := each.State == "waiting" || each.State == "interrupted" || each.State == "running" && isHeld
+		if strings.HasPrefix(each.ID, id+"-") && isWaiting {
+			return held(id, "render line", seen.why())
+		}
+	}
+	return nil
 }
 
 // made shows the ended job as its tool lists it: what it made, with the ids other commands take.
@@ -214,15 +298,23 @@ func (t Terminal) made(ctx context.Context, wb Workbench, on *line, id string, g
 	return fmt.Errorf("%s ended, and is no longer on the %s", id, on.name)
 }
 
-// wordsOf is the job's own line of a list's words, nil when it has none.
+// wordsOf is what a list's words say of the job: its own line and the ones set in under it (a
+// run's steps, with what each made), nil when it has none.
 func wordsOf(text *string, id string) *string {
 	if text == nil {
 		return nil
 	}
-	for _, said := range strings.Split(*text, "\n") {
-		if strings.HasPrefix(said, id+":") {
-			return &said
+	lines := strings.Split(*text, "\n")
+	for at, first := range lines {
+		if !strings.HasPrefix(first, id+":") {
+			continue
 		}
+		end := at + 1
+		for end < len(lines) && strings.HasPrefix(lines[end], "  ") {
+			end++
+		}
+		said := strings.Join(lines[at:end], "\n")
+		return &said
 	}
 	return nil
 }

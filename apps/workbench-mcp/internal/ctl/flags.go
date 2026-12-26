@@ -44,6 +44,9 @@ func leading(args []string) (before, []string, error) {
 			}
 			value, args = args[0], args[1:]
 		}
+		if value == "" { // a script's variable that was never set: not whichever game is open
+			return said, nil, misuse("--%s needs a value, and is empty", name)
+		}
 		if name == "url" {
 			said.url = value
 		} else {
@@ -88,17 +91,23 @@ func (f *flags) own(name string) bool {
 	return true
 }
 
+// saveTo keeps the file --out names.
+func (f *flags) saveTo(path string) (err error) {
+	f.out, err = whole(path)
+	return err
+}
+
 // parse reads the flags after tool's command as its arguments. Only what a flag's type needs is
 // checked here: the workbench checks the call whole and says what is wrong in its own words.
 func parse(tool agenttools.Tool, takes schema, args []string, in io.Reader) (flags, error) {
 	given := flags{args: map[string]any{}}
 	command := commandOf(tool.Name)
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") && takesInput(tool, takes) {
+		args = append([]string{"--input=" + args[0]}, args[1:]...) // what it works on needs no flag
+	}
 	for len(args) > 0 {
 		arg := args[0]
 		args = args[1:]
-		if _, isThere := given.args["input"]; !isThere && !strings.HasPrefix(arg, "-") && takesInput(tool, takes) {
-			arg = "--input=" + arg // what a command works on needs no flag
-		}
 		if !strings.HasPrefix(arg, "-") || arg == "-" {
 			return given, misuse("%s: %q belongs to no flag; every value follows its own, and one with spaces or commas may need quotes", command, arg)
 		}
@@ -120,7 +129,9 @@ func parse(tool agenttools.Tool, takes schema, args []string, in io.Reader) (fla
 			value, args = args[0], args[1:]
 		}
 		if !isKnown {
-			given.out = value
+			if err := given.saveTo(value); err != nil {
+				return given, misuse("%s: --out %s", command, err)
+			}
 			continue
 		}
 		if err := given.take(key, argument, value, slices.Contains(tool.Paths, key), in); err != nil {
@@ -173,17 +184,24 @@ func (f *flags) take(key string, argument property, value string, isPath bool, i
 	if err != nil {
 		return err
 	}
-	sofar, _ := f.args[key].([]any)
+	sofar, isThere := f.args[key].([]any)
+	if !isThere {
+		sofar = []any{} // given empty it is an empty list, which is not the same as none
+	}
 	f.args[key] = append(sofar, items...)
 	return nil
 }
 
 // listItems is what one flag adds to a list: numbers apart by commas, one text as it is (it may
-// hold commas), objects as JSON, one or a list of them.
+// hold commas), objects as JSON, one or a list of them. An empty value adds nothing: --set "" is
+// the empty list. A path is never empty.
 func listItems(argument property, value string, isPath bool, in io.Reader) ([]any, error) {
 	item := property{Type: "string"}
 	if argument.Items != nil {
 		item = *argument.Items
+	}
+	if value == "" && !isPath {
+		return nil, nil
 	}
 	switch item.Type {
 	case "integer", "number":
@@ -249,7 +267,9 @@ func readJSON(value string, in io.Reader) (any, error) {
 	if value == "-" {
 		text, err = io.ReadAll(in)
 	} else if file, isFile := strings.CutPrefix(value, "@"); isFile {
-		text, err = os.ReadFile(file)
+		if file, err = whole(file); err == nil {
+			text, err = os.ReadFile(file)
+		}
 	}
 	if err != nil {
 		return nil, fmt.Errorf("could not be read: %w", err)

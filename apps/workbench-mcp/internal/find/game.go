@@ -54,6 +54,24 @@ func Game(ctx context.Context, base, given string, fromApp bool) (string, error)
 		"): name one with --game <id> (or WORKBENCH_GAME)")
 }
 
+// Settled is Scope for one command: the workbench is found again for every call, as one started
+// again on another port is, but the game stays the one the first call was for, whatever window the
+// person opens or switches meanwhile.
+func Settled(url, game string) func(context.Context) (string, error) {
+	return func(ctx context.Context) (string, error) {
+		base, err := Base(ctx, url)
+		if err != nil {
+			return "", err
+		}
+		if game == "" {
+			if game, err = Game(ctx, base, game, url == "" && os.Getenv("WORKBENCH_URL") == ""); err != nil {
+				return "", err
+			}
+		}
+		return Scoped(base, game), nil
+	}
+}
+
 // Scope is the address of the game a call goes to: the workbench's (Base, for the address url
 // given, or none), and in it the game named, or the one it shows in a window (Game). Found again
 // for every call.

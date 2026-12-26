@@ -70,7 +70,7 @@ func (t Terminal) save(image *agenttools.Image, given flags) error {
 	if err != nil {
 		return fmt.Errorf("the workbench answered a picture that is not base64: %w", err)
 	}
-	if err := os.WriteFile(given.out, data, 0o644); err != nil {
+	if err := written(given.out, bytes.NewReader(data)); err != nil {
 		return err
 	}
 	kind := strings.TrimPrefix(image.MIME, "image/")
@@ -97,10 +97,13 @@ func (t Terminal) api(ctx context.Context, wb Workbench, args []string) error {
 		}
 		name, value, isGiven := cutFlag(arg)
 		switch {
-		case name == "out" && isGiven:
-			given.out = value
-		case name == "out" && len(args) > 0:
-			given.out, args = args[0], args[1:]
+		case name == "out" && (isGiven || len(args) > 0):
+			if !isGiven {
+				value, args = args[0], args[1:]
+			}
+			if err := given.saveTo(value); err != nil {
+				return misuse("api: --out %s", err)
+			}
 		case !isGiven && name != "json" && name != "wait" && given.own(name):
 		default:
 			return misuse("api takes no --%s; it takes a route, --out, --yes and --quiet", name)
@@ -139,17 +142,31 @@ func (t Terminal) api(ctx context.Context, wb Workbench, args []string) error {
 	return err
 }
 
-// keep writes body into the file --out names; one cut short is not left behind.
+// keep writes body into the file --out names.
 func (t Terminal) keep(body io.Reader, given flags) error {
-	file, err := os.Create(given.out)
-	if err != nil {
-		return err
-	}
-	_, err = io.Copy(file, body)
-	if err = errors.Join(err, file.Close()); err != nil {
-		os.Remove(given.out)
+	if err := written(given.out, body); err != nil {
 		return err
 	}
 	t.note(given, "saved %s", given.out)
 	return nil
+}
+
+// written writes body into path whole or not at all: it is written beside it and takes its place
+// once it is all there, so one cut short neither stays nor costs the file that was there.
+func written(path string, body io.Reader) error {
+	file, err := os.CreateTemp(filepath.Dir(path), ".smidjactl-*")
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(file, body)
+	if err = errors.Join(err, file.Close()); err == nil {
+		err = os.Chmod(file.Name(), 0o644) // a temporary file is its writer's alone
+	}
+	if err == nil {
+		err = os.Rename(file.Name(), path)
+	}
+	if err != nil {
+		os.Remove(file.Name())
+	}
+	return err
 }

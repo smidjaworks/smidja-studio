@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"slices"
 	"strings"
 	"time"
@@ -60,6 +61,7 @@ var ownCommands = []string{"tools", "api", "help"}
 
 // Run is one command, args without the program's name; it answers the exit code.
 func Run(ctx context.Context, t Terminal, args []string) int {
+	t.In = stoppable{ctx, t.In}
 	err := t.run(ctx, args)
 	if err == nil {
 		return done
@@ -67,12 +69,36 @@ func Run(ctx context.Context, t Terminal, args []string) int {
 	fmt.Fprintf(t.Err, "error: %s\n", err)
 	var wrong usageError
 	switch {
-	case errors.As(err, &wrong):
-		return misused
 	case ctx.Err() != nil:
 		return stopped
+	case errors.As(err, &wrong):
+		return misused
 	}
 	return failed
+}
+
+// stoppable is stdin that ctrl+c ends the reading of: a read waits for what may never come.
+type stoppable struct {
+	ctx context.Context
+	in  io.Reader
+}
+
+func (s stoppable) Read(into []byte) (int, error) {
+	type read struct {
+		n   int
+		err error
+	}
+	own, came := make([]byte, len(into)), make(chan read, 1)
+	go func() {
+		n, err := s.in.Read(own)
+		came <- read{n, err}
+	}()
+	select {
+	case <-s.ctx.Done():
+		return 0, s.ctx.Err()
+	case got := <-came:
+		return copy(into, own[:got.n]), got.err
+	}
 }
 
 func (t Terminal) run(ctx context.Context, args []string) error {
@@ -122,6 +148,13 @@ func listed(ctx context.Context, wb Workbench) ([]agenttools.Tool, error) {
 	tools, err := wb.Tools(asking)
 	if err == nil {
 		return agenttools.Own(tools), nil
+	}
+	var dialled *net.OpError
+	switch {
+	case asking.Err() != nil && ctx.Err() == nil:
+		err = errors.New("the workbench did not say its commands within 10 seconds, so nothing was sent; it may be busy: try again in a moment")
+	case errors.As(err, &dialled) && dialled.Op == "dial":
+		err = fmt.Errorf("no workbench answers at %s: start it, or give its address with --url", dialled.Addr)
 	}
 	built, broken := agenttools.Embedded()
 	if broken != nil {

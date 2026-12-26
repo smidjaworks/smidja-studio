@@ -84,6 +84,21 @@ def test_an_agents_calls_are_one_session_until_it_is_idle(tmp_path, monkeypatch)
         log.close()
 
 
+def test_two_terminals_in_two_games_are_two_sessions(tmp_path):
+    log = AuditLog(tmp_path / "audit.sqlite3")
+    try:
+        kept = AgentSessions(log)
+        row = {"id": "x", "tool": "files_cut_list", "args": {}, "status": "done"}
+        for project in ("", "fox", "owl", "fox", ""):
+            kept.mcp_call("smidjactl", project=project, row=row, ms=5)
+        log.flush()
+        found = kept.listed()
+        # Work on plain files goes with the game the client was last in, or comes to next.
+        assert sorted((s["project"], s["turns"]) for s in found) == [("fox", 4), ("owl", 1)]
+    finally:
+        log.close()
+
+
 def test_a_transcript_says_a_pictures_type_and_size_not_its_bytes():
     picture = BinaryContent(b"PNG-bytes" * 30, media_type="image/png")
     messages = [

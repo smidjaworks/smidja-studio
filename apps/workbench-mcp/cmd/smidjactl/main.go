@@ -31,7 +31,7 @@ func main() {
 		Reach: func(url, game string) ctl.Workbench {
 			return api.New(
 				api.Terminal,
-				func(ctx context.Context) (string, error) { return find.Scope(ctx, url, game) },
+				find.Settled(url, game),
 				func(ctx context.Context) (string, error) { return find.Base(ctx, url) },
 			)
 		},

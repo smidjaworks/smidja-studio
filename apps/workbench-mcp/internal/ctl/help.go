@@ -212,6 +212,9 @@ func (t Terminal) tools(ctx context.Context, wb Workbench, args []string) error 
 		groups = []string{group}
 		tools = agenttools.Pick{group}.Offered(tools)
 	}
+	if notRunning != nil {
+		t.note(given, "the list built in, since the app was not reached: %s", notRunning)
+	}
 	if given.json {
 		data, err := json.Marshal(tools)
 		if err != nil {
@@ -219,9 +222,6 @@ func (t Terminal) tools(ctx context.Context, wb Workbench, args []string) error 
 		}
 		fmt.Fprintln(t.Out, spread(data))
 		return nil
-	}
-	if notRunning != nil {
-		t.note(given, "the list built in, since the app was not reached: %s", notRunning)
 	}
 	fmt.Fprint(t.Out, table(tools, groups))
 	return nil

@@ -78,7 +78,7 @@ class AgentSessions:
         session = {"kind": "mcp", "project": project, "board": "", "client": client}
 
         def write(connection) -> None:
-            session_id = _open_mcp_session(connection, client, at) or new_id("mcp")
+            session_id = _open_mcp_session(connection, client, project, at) or new_id("mcp")
             _add_turn(
                 connection, session_id, session, {**turn, "session_id": session_id}, title=client
             )
@@ -226,18 +226,23 @@ def _add_turn(
     }
     if model:
         changes["model"] = model[:300]
+    if session["project"]:  # one begun by work on plain files is the game's it went on to
+        changes["project"] = session["project"]
     connection.execute(sessions.update().where(sessions.c.id == session_id).values(**changes))
 
 
-def _open_mcp_session(connection, client: str, at: str) -> str | None:
-    """The client's session still open at ``at`` (active within :data:`IDLE`), if one is."""
+def _open_mcp_session(connection, client: str, project: str, at: str) -> str | None:
+    """The client's session in the game ``project`` still open at ``at`` (active within
+    :data:`IDLE`), if one is. A call of no game (work on plain files) goes with whichever is open,
+    and a session that began with such calls is the game's whose call comes next: every terminal
+    is one client, so two of them in two games would otherwise be one session."""
     since = (datetime.fromisoformat(at) - IDLE).isoformat()
-    found = connection.execute(
-        sa.select(sessions.c.id)
-        .where(sessions.c.kind == "mcp", sessions.c.client == client, sessions.c.last >= since)
-        .order_by(sessions.c.last.desc())
-        .limit(1)
-    ).first()
+    query = sa.select(sessions.c.id).where(
+        sessions.c.kind == "mcp", sessions.c.client == client, sessions.c.last >= since
+    )
+    if project:
+        query = query.where(sessions.c.project.in_((project, "")))
+    found = connection.execute(query.order_by(sessions.c.last.desc()).limit(1)).first()
     return found[0] if found else None
 
 

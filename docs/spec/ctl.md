@@ -24,6 +24,9 @@ Code:
 - **The app and the game** are found as workbench-mcp finds them
   ([mcp](mcp.md#finding-the-workbench)). `--url` and `--game` go before the command, since some tools
   take a `url`; after it they are refused saying so. `WORKBENCH_URL` and `WORKBENCH_GAME` work too.
+  An empty value is refused (2): a script's variable that was never set must not mean *whichever game
+  is open*. The app is found again for every call of a command, the game once
+  (`find.Settled`), so a long wait stays with the game it began in.
 - **The list is asked of the app** with every command. When the app does not answer, the list built
   in serves `tools`, `--help` and what is wrong with the flags; the call itself then says the app is
   not running (1).
@@ -32,14 +35,14 @@ Code:
 
 ## Flags
 
-| the argument is | the flag                                                                                   |
-|-----------------|--------------------------------------------------------------------------------------------|
-| text            | as it is written                                                                           |
-| a number        | `--count 4`; not a number is refused here                                                  |
-| true or false   | `--write`, or `--write=false`                                                              |
-| a list          | the flag once for each; numbers also together, `--indices 0,4,8`                           |
-| an object       | JSON, `@file.json`, or `-` for stdin; a list of them takes one or a JSON list              |
-| a file, folder  | made whole from the terminal's folder, `~` too: the tool's `paths` in `tools.yaml` name it |
+| the argument is | the flag                                                                                      |
+|-----------------|-----------------------------------------------------------------------------------------------|
+| text            | as it is written                                                                              |
+| a number        | `--count 4`; not a number is refused here                                                     |
+| true or false   | `--write`, or `--write=false`                                                                 |
+| a list          | the flag once for each; numbers also together, `--indices 0,4,8`; `--set ""` is an empty list |
+| an object       | JSON, `@file.json`, or `-` for stdin; a list of them takes one or a JSON list                 |
+| a file, folder  | made whole from the terminal's folder, `~` too: the tool's `paths` in `tools.yaml` name it    |
 
 - Both `--name value` and `--name=value`. A word left over is refused, which is what an unquoted
   prompt makes. One value stands without its flag: what a tool on files works on (an `input` among its
@@ -57,9 +60,12 @@ Code:
   workbench, failed, or the app not running; 2 asked for wrongly, nothing sent; 130 ctrl+c.
 - **A refusal** is `error: message (code)`, with each problem of its `errors`.
 - **A tool that answers what it did not get to** (`left` in its result, `only` among its arguments:
-  `files_cut_list`) is called again for those until none is left (`list.go`), and the answers are
-  joined into one. Names in its `refused` make the command end with 1, after the answer.
-- **`--out FILE`** saves the picture of a tool that answers one (`picture: true` in `tools.yaml`).
+  `files_cut_list`) is called again for those until none is left (`list.go`). Its words are written as
+  each call answers; with `--json` the answers are joined into one. Names in its `refused` make the
+  command end with 1, after the answer. Broken off part way (the app closed, ctrl+c), it still answers
+  what was done until then, with what is `left`, and says why it stopped.
+- **`--out FILE`** saves the picture of a tool that answers one (`picture: true` in `tools.yaml`),
+  whole or not at all: it is written beside the file and takes its name at the end.
   Without it a note says there was one. A file that is there already is refused before anything is
   sent, unless `--yes`.
 - **`--yes`** is needed by a tool that is `destructiveHint`, with two exceptions that say it
@@ -77,9 +83,13 @@ Code:
   ahead*, *running, 1 of 4*).
 - When the job has ended it is read once with `list_renders` or `list_runs`, and its own row is the
   answer: what it made, by the ids other commands take. A job that failed or was stopped is 1.
-- What would need the person ends the wait (1), and leaves the job: a paused line while the job is
-  not the one running, and a run that is parked. So does a workbench that has not answered for 30
-  seconds.
+- What would need the person ends the wait (1), and leaves the job: a run that is parked, and a
+  paused line. The job running on a paused line finishes the picture it is on first, which is said once
+  and waited for; seen twice with pictures left and none being made, it is held, and the wait ends. A
+  job that lists no pictures is given 30 seconds. A recipe's run also ends the wait when what it
+  renders waits on a paused render line (`GET /renders`, the jobs named after the run).
+- A workbench that has not answered, or answered with a fault of its own (5xx), for 30 seconds ends it
+  too.
 - Ctrl+c stops the waiting, not the job, and says so. `stop-render` stops a job.
 
 ## Reading a route
@@ -95,8 +105,8 @@ A render's original, a picture or a clip, is saved this way, byte for byte as it
 ## In the log
 
 Every command calls as the client `smidjactl`, so the commands of a while (30 minutes idle) are one
-session on the log's sessions tab, *from a terminal, for 3 min* ([log](sections/log.md)). Commands
-run at once share it safely: the workbench numbers a client's batches itself.
+session on the log's sessions tab, *from a terminal, for 3 min* ([log](sections/log.md)), one for
+each game. Commands run at once share it safely: the workbench numbers a client's batches itself.
 
 ## Tests
 

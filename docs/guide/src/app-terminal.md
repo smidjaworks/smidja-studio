@@ -40,7 +40,7 @@ smidjactl generate --prompt "a red fox, side view" --count 4 --wait
 
 Without `--wait` the command answers at once with the job's id, and the render goes on in the app. With it, the command says where the job is, ends when the job does, and names what it made. Press ctrl+c to stop waiting; the render goes on, and `smidjactl list-renders` says how far it is. To stop the render itself, use `stop-render`.
 
-Waiting ends early when only you can go on: the render line is paused, or a recipe run waits for you to choose something. The command says which, and the job stays where it is.
+Waiting ends early when only you can go on: the render line is paused, or a recipe run waits for you to choose something. The command says which, and the job stays where it is. A line you pause while your picture is being made finishes that picture first.
 
 The id of a render is what the other commands take. Look at one by saving it to a file, and keep the ones you like:
 
@@ -60,7 +60,7 @@ smidjactl api generate/image/<id> --out dance.mp4
 
 ## A batch
 
-Put the commands in a script and you have a batch. This one, for PowerShell, renders a fox in three coats and saves a look at each picture beside the script:
+Put the commands in a script and you have a batch. This one, for PowerShell, renders a fox in three coats and saves a look at each picture in the folder you run it from:
 
 ```powershell
 foreach ($coat in "red", "teal", "mustard") {
@@ -151,7 +151,7 @@ An [agent](app-agents.md) can write such a list for you and run it.
 ## Writing the values
 
 - **Text with spaces goes in quotes**, as the prompt above. A command that says a word *belongs to no flag* usually misses them.
-- **A list takes its flag once for each value**: `--tags fox --tags stage`. Numbers may also stand together: `--indices 0,4,8`.
+- **A list takes its flag once for each value**: `--tags fox --tags stage`. Numbers may also stand together: `--indices 0,4,8`. An empty value gives an empty list, so `tag` with `--set ""` takes every tag off.
 - **A file or folder** may be named from the folder you are in: `smidjactl import-files --files fox.png --tags fox`. The commands that begin with `files-` take what they work on without a flag, right after the command.
 - **Something with parts of its own**, such as the strokes of a drawing or a recipe's settings, is written as JSON. Put it in a file and name the file after an `@`, all in quotes: `--strokes "@strokes.json"`. A `-` reads it from what is piped in.
 
@@ -169,7 +169,7 @@ Some things have no command, and are done only in the app: removing boards, char
 
 ## Seeing what it did
 
-The [log](app-log.md#sessions) keeps the commands you ran as a session named *smidjactl*, with everything each one was given. Commands belong to one session until half an hour passes without any.
+The [log](app-log.md#sessions) keeps the commands you ran as a session named *smidjactl*, with everything each one was given. Commands in one game belong to one session until half an hour passes without any.
 
 ## When something is off
 

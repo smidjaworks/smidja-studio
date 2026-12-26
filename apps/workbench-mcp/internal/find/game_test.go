@@ -72,6 +72,26 @@ func TestWithoutAGameNamedNoneIsGuessed(t *testing.T) {
 	}
 }
 
+func TestACommandKeepsTheGameItBeganWith(t *testing.T) {
+	workbench := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{}`)) }))
+	defer workbench.Close()
+	home := keptWindows(t, `{"games":["fox"]}`)
+	lock := strings.TrimPrefix(workbench.URL, "http://127.0.0.1:")
+	if err := os.WriteFile(filepath.Join(home, LockFile), []byte(lock), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("WORKBENCH_URL", "")
+	at := Settled("", "")
+	want := workbench.URL + "/games/fox/"
+	if got, err := at(context.Background()); err != nil || got != want {
+		t.Fatalf("%q, %v", got, err)
+	}
+	os.WriteFile(filepath.Join(home, WindowsFile), []byte(`{"games":["owl"]}`), 0o644)
+	if got, err := at(context.Background()); err != nil || got != want {
+		t.Fatalf("with another game in the window: %q, %v", got, err)
+	}
+}
+
 func TestScopedPutsTheGamesPrefix(t *testing.T) {
 	base := "http://127.0.0.1:31288/"
 	for game, want := range map[string]string{"": base, "fox": base + "games/fox/", "a b": base + "games/a%20b/"} {

@@ -6,7 +6,9 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
@@ -25,12 +27,17 @@ type fake struct {
 	sent    map[string]string
 	answers map[string]agenttools.Answer
 	rounds  []agenttools.Answer // what each call answers in turn, before the table is asked
+	broken  error               // what the call after the last round answers
 	refuses map[string]error
 	looks   []string // what the line's route answers, one a look; the last one stays
+	renders string   // what the render line answers, when it is asked beside another
 	route   string
 	opened  string // what Open answers, and its type
 	kind    string
 }
+
+// busy is a look the workbench had no answer for.
+const busy = "busy"
 
 func (f *fake) Tools(context.Context) ([]agenttools.Tool, error) {
 	if f.gone != nil {
@@ -49,10 +56,16 @@ func (f *fake) Call(_ context.Context, name string, args json.RawMessage) (agent
 		f.rounds = f.rounds[1:]
 		return answer, nil
 	}
+	if f.broken != nil {
+		return agenttools.Answer{}, f.broken
+	}
 	return f.answers[name], f.refuses[name]
 }
 
 func (f *fake) Read(_ context.Context, path string, answer any) error {
+	if path == "renders" && f.renders != "" {
+		return json.Unmarshal([]byte(f.renders), answer)
+	}
 	f.route = path
 	if len(f.looks) == 0 {
 		return errors.New("the workbench is not running")
@@ -60,6 +73,9 @@ func (f *fake) Read(_ context.Context, path string, answer any) error {
 	look := f.looks[0]
 	if len(f.looks) > 1 {
 		f.looks = f.looks[1:]
+	}
+	if look == busy {
+		return &api.Refusal{Status: 503, Message: "Service Unavailable"}
 	}
 	return json.Unmarshal([]byte(look), answer)
 }
@@ -127,6 +143,20 @@ func TestAListTakesItsFlagOnceForEachAndNumbersTogether(t *testing.T) {
 	run(t, wb, "view-frames", "--set", "walk", "--indices", "0,4", "--indices", "8")
 	if wb.sent["view_frames"] != `{"indices":[0,4,8],"set":"walk"}` {
 		t.Fatalf("sent %s", wb.sent["view_frames"])
+	}
+}
+
+func TestAnEmptyListIsNotNone(t *testing.T) {
+	wb := &fake{}
+	for _, args := range [][]string{{"--set", ""}, {"--set="}} {
+		run(t, wb, append([]string{"tag", "--owners", `{"kind":"prompt","id":"p1"}`}, args...)...)
+		if wb.sent["tag"] != `{"owners":[{"id":"p1","kind":"prompt"}],"set":[]}` {
+			t.Errorf("%q sent %s", args, wb.sent["tag"])
+		}
+	}
+	run(t, wb, "add-drawing", "--strokes", "[]")
+	if wb.sent["add_drawing"] != `{"strokes":[]}` {
+		t.Errorf("sent %s", wb.sent["add_drawing"])
 	}
 }
 
@@ -243,6 +273,33 @@ func TestAListIsAskedForAgainUntilNothingIsLeft(t *testing.T) {
 	}
 	if err := json.Unmarshal([]byte(got.out), &whole); err != nil || len(whole.Pieces) != 3 || len(whole.Refused) != 1 || len(whole.Left) != 0 {
 		t.Fatalf("%v %+v", err, got)
+	}
+}
+
+func TestAListBrokenOffSaysWhatWasDoneUntilThen(t *testing.T) {
+	wb := &fake{
+		rounds: []agenttools.Answer{
+			answered(`{"pieces":[{"name":"a"}],"refused":["a"],"left":["b","c"],"written":true,"command":"cut-list list.json","said":"a refused\n"}`, "a refused"),
+			answered(`{"pieces":[{"name":"b"}],"refused":[],"left":["c"],"written":false,"command":"cut-list list.json --only b","said":"b cut\n"}`, "b cut"),
+		},
+		broken: errors.New("the workbench is not running"),
+	}
+	got := run(t, wb, "files-cut-list", "list.json", "--json", "--quiet")
+	if got.code != 1 || got.err != "error: the workbench is not running; 1 left: c; 1 of the list could not be made: a\n" {
+		t.Fatalf("%+v", got)
+	}
+	var whole struct {
+		Pieces  []struct{ Name string }
+		Left    []string
+		Written bool
+		Command string
+		Said    string
+	}
+	if err := json.Unmarshal([]byte(got.out), &whole); err != nil {
+		t.Fatalf("%v %s", err, got.out)
+	}
+	if len(whole.Pieces) != 2 || len(whole.Left) != 1 || !whole.Written || whole.Command != "cut-list list.json" || whole.Said != "a refused\nb cut\n" {
+		t.Fatalf("%+v", whole)
 	}
 }
 
@@ -384,9 +441,48 @@ func TestWaitingEndsWhenOnlyThePersonCanGoOn(t *testing.T) {
 	}
 }
 
-func TestAPausedLineFinishesTheJobItIsOn(t *testing.T) {
-	wb := queued(`{"paused":true,"entries":[{"id":"r7","state":"running"}]}`, `{"paused":true,"entries":[{"id":"r7","state":"done"}]}`)
-	if got := run(t, wb, "generate", "--prompt", "x", "--wait"); got.code != 0 {
+func TestAPausedLineFinishesThePictureItIsOn(t *testing.T) {
+	on := `{"paused":true,"entries":[{"id":"r7","state":"running","items":[{"status":"done"},{"status":"running"}]}]}`
+	got := run(t, queued(on, on, on, on, `{"paused":true,"entries":[{"id":"r7","state":"done"}]}`), "generate", "--prompt", "x", "--wait")
+	if got.code != 0 || strings.Count(got.err, "the render line is paused") != 1 {
+		t.Fatalf("its last picture ends the job, and the pause is said once: %+v", got)
+	}
+}
+
+func TestAJobHeldByAPausedLineIsNotWaitedForForEver(t *testing.T) {
+	held := `{"paused":true,"entries":[{"id":"r7","state":"running","items":[{"status":"done"},{"status":"queued"}]}]}`
+	unsaid := `{"paused":true,"entries":[{"id":"r7","state":"running"}]}`
+	for _, look := range []string{held, unsaid} {
+		got := run(t, queued(look), "generate", "--prompt", "x", "--wait")
+		if got.code != 1 || !strings.HasSuffix(got.err, "error: r7 waits on the render line: it is paused; resume it in jobs\n") {
+			t.Errorf("%s: %+v", look, got)
+		}
+	}
+	// Seen between two pictures once, it may just be beginning the next.
+	goesOn := `{"entries":[{"id":"r7","state":"running","items":[{"status":"done"},{"status":"running"}]}]}`
+	if got := run(t, queued(held, goesOn, held, goesOn, `{"entries":[{"id":"r7","state":"done"}]}`), "generate", "--prompt", "x", "--wait"); got.code != 0 {
+		t.Errorf("%+v", got)
+	}
+}
+
+func TestARunWhoseRendersWaitOnAPausedLineIsNotWaitedForForEver(t *testing.T) {
+	wb := queued(`{"entries":[{"id":"c2","state":"running"}]}`)
+	wb.renders = `{"paused":true,"reason":"comfy","entries":[{"id":"r1","state":"waiting"},{"id":"c2-look-render-1","state":"waiting"}]}`
+	got := run(t, wb, "run-recipe", "--recipe", "r", "--wait")
+	if got.code != 1 || !strings.HasSuffix(got.err, "error: c2 waits on the render line: it is paused since ComfyUI stopped answering; resume it in jobs\n") {
+		t.Fatalf("%+v", got)
+	}
+	wb = queued(`{"entries":[{"id":"c2","state":"running"}]}`, `{"entries":[{"id":"c2","state":"done"}]}`)
+	wb.renders = `{"paused":true,"entries":[{"id":"r1","state":"waiting"}]}`
+	if got := run(t, wb, "run-recipe", "--recipe", "r", "--wait"); got.code != 0 {
+		t.Fatalf("another's render does not hold it: %+v", got)
+	}
+}
+
+func TestARunSaysWhatItsStepsMade(t *testing.T) {
+	wb := queued(`{"entries":[{"id":"c2","state":"done"}]}`)
+	wb.answers["list_runs"] = answered(`{"runs":[{"id":"c2"}]}`, "the line goes on\nc2: sheet (r, done)\n  1. render: r7\n  2. sheet: s1\nc1: other (r, done)\n  1. x")
+	if got := run(t, wb, "run-recipe", "--recipe", "r", "--wait"); got.out != "c2: sheet (r, done)\n  1. render: r7\n  2. sheet: s1\n" {
 		t.Fatalf("%+v", got)
 	}
 }
@@ -395,6 +491,26 @@ func TestAWorkbenchThatStopsAnsweringIsWaitedForAWhile(t *testing.T) {
 	got := run(t, queued(), "generate", "--prompt", "x", "--wait")
 	if got.code != 1 || !strings.HasSuffix(got.err, "error: stopped waiting for r7: the workbench is not running\n") {
 		t.Fatalf("%+v", got)
+	}
+}
+
+func TestOneAnswerThatFailedDoesNotEndTheWait(t *testing.T) {
+	got := run(t, queued(busy, `{"entries":[{"id":"r7","state":"done"}]}`), "generate", "--prompt", "x", "--wait")
+	if got.code != 0 {
+		t.Fatalf("%+v", got)
+	}
+}
+
+func TestStoppingEndsAReadOfStdinThatNeverComes(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	time.AfterFunc(20*time.Millisecond, cancel)
+	never, writer := io.Pipe()
+	defer writer.Close()
+	var err bytes.Buffer
+	code := Run(ctx, Terminal{In: never, Out: io.Discard, Err: &err, Reach: func(string, string) Workbench { return &fake{} }},
+		[]string{"add-drawing", "--strokes", "-"})
+	if code != 130 {
+		t.Fatalf("%d %s", code, err.String())
 	}
 }
 
@@ -515,5 +631,76 @@ func TestTheAddressAndTheGameAreGivenBeforeTheCommand(t *testing.T) {
 	}
 	if len(reached) != 2 || reached[0] != [2]string{"http://x", "cli"} || reached[1] != reached[0] {
 		t.Fatalf("%v", reached)
+	}
+}
+
+func TestAnEmptyValueBeforeTheCommandIsRefused(t *testing.T) {
+	for _, flag := range []string{"--game", "--url"} {
+		for _, args := range [][]string{{flag, "", "list-boards"}, {flag + "=", "list-boards"}} {
+			wb := &fake{}
+			if got := run(t, wb, args...); got.code != 2 || !strings.Contains(got.err, flag+" needs a value") || len(wb.sent) != 0 {
+				t.Errorf("%q: %+v", args, got)
+			}
+		}
+	}
+}
+
+func TestWhatIsSavedIsWholeOrNotThere(t *testing.T) {
+	folder := t.TempDir()
+	file := filepath.Join(folder, "a.png")
+	os.WriteFile(file, []byte("before"), 0o644)
+	cut := io.MultiReader(strings.NewReader("half"), stoppable{cancelled(), strings.NewReader("")})
+	if err := written(file, cut); err == nil {
+		t.Fatal("a body cut short is an error")
+	}
+	if kept, _ := os.ReadFile(file); string(kept) != "before" {
+		t.Fatalf("the file that was there is %q", kept)
+	}
+	if err := written(file, strings.NewReader("after")); err != nil {
+		t.Fatal(err)
+	}
+	kept, _ := os.ReadFile(file)
+	there, _ := os.ReadDir(folder)
+	if string(kept) != "after" || len(there) != 1 {
+		t.Fatalf("%q, %d files", kept, len(there))
+	}
+}
+
+func cancelled() context.Context {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	return ctx
+}
+
+func TestAFileIsNamedAsAShellWouldNameIt(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	stroke := `{"pen":"pen","points":[0,0,8,4]}`
+	os.WriteFile(filepath.Join(home, "strokes.json"), []byte(stroke), 0o644)
+	wb := &fake{opened: "\x89PNG", kind: "image/png"}
+	if got := run(t, wb, "add-drawing", "--strokes", "@~/strokes.json"); got.code != 0 || wb.sent["add_drawing"] != `{"strokes":[`+stroke+`]}` {
+		t.Errorf("%+v sent %s", got, wb.sent["add_drawing"])
+	}
+	if got := run(t, wb, "api", "library/image/a1", "--out", "~/a1.png"); got.code != 0 {
+		t.Errorf("%+v", got)
+	}
+	if _, err := os.Stat(filepath.Join(home, "a1.png")); err != nil {
+		t.Error(err)
+	}
+	if got := run(t, wb, "api", "library/image/a1", "--out", ""); got.code != 2 {
+		t.Errorf("%+v", got)
+	}
+}
+
+func TestAWorkbenchThatIsNotThereIsSaidInWords(t *testing.T) {
+	refused := &net.OpError{Op: "dial", Net: "tcp", Addr: &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 9}, Err: errors.New("connectex: no connection")}
+	got := run(t, &fake{gone: fmt.Errorf("Get: %w", refused)}, "generate", "--prompt", "x")
+	if got.code != 1 || got.err != "error: no workbench answers at 127.0.0.1:9: start it, or give its address with --url\n" {
+		t.Fatalf("%+v", got)
+	}
+	got = run(t, &fake{gone: errors.New("the workbench is not running")}, "tools", "--json")
+	if got.code != 0 || !json.Valid([]byte(got.out)) || !strings.HasPrefix(got.err, "the list built in") {
+		t.Fatalf("%s", got.err)
 	}
 }
