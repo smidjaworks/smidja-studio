@@ -62,6 +62,27 @@ def test_the_line_lists_each_renders_pictures_so_far_and_the_work_left(workbench
     assert line["left"] == {"jobs": 0, "seconds": 0}
 
 
+def test_a_plan_the_job_goes_on_changing_is_kept_as_it_was_handed_over(tmp_path):
+    plan = {"answers": {"start": 1}}
+    line = RenderQueue(tmp_path)
+
+    class Runner:
+        def validate(self, kind, body):
+            pass
+
+        def run(self, entry_id, kind, body, keep):
+            keep(plan=plan)
+            plan["answers"]["render"] = 2  # its next part, not handed over yet
+            return {"run_image_ids": []}
+
+    line.bind(Runner(), ProgressBoard())
+    entry = line.submit("queue", {"workflow": "flux.json"})
+    line.wait(entry["id"])
+
+    assert line.get(entry["id"])["plan"] == {"answers": {"start": 1}}
+    line.close()
+
+
 def test_the_render_route_still_answers_with_what_it_made(workbench):
     _prompts(workbench)
 

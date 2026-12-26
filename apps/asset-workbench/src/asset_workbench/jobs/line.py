@@ -698,7 +698,8 @@ class Line:
                 except KeyError:
                     return
                 if plan is not None:
-                    entry["plan"] = plan
+                    # A copy: the job goes on changing its own while the line is read.
+                    entry["plan"] = copy.deepcopy(plan)
                 if items is not None:
                     # A prompt id is kept as soon as ComfyUI gives it: what a resume waits on.
                     shape = [
