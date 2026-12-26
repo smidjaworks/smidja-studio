@@ -200,36 +200,31 @@ def edit_settings(knobs: dict) -> EditSettings:
             value=method,
         )
     named = key_colour(knobs.get("color"))
-    settings = dict(
-        color=named,
+    soft = whole(knobs.get("soft", 0), "soft", minimum=0)
+    defringe = whole(knobs.get("defringe", DEFAULT_DEFRINGE), "defringe", minimum=0)
+    grid = _grid_knob(knobs.get("grid"))
+    outline_dark = whole(knobs.get("outline_dark", DEFAULT_OUTLINE_DARK), "outline_dark", minimum=0)
+    if outline_dark > 255:
+        raise Invalid("edit.outline_dark_range", "outline_dark must be <= {max}", max=255)
+    is_smooth = method == "smooth"
+    return EditSettings(
+        color=None if method in ("checker", "outline") else named,
         tolerance=whole(knobs.get("tolerance", DEFAULT_TOLERANCE), "tolerance", minimum=0),
-        soft=whole(knobs.get("soft", 0), "soft", minimum=0),
-        despill=bool(knobs.get("despill")),
-        defringe=whole(knobs.get("defringe", DEFAULT_DEFRINGE), "defringe", minimum=0),
-        edges=not bool(knobs.get("everywhere")),
+        soft=soft if is_smooth else 0,
+        despill=is_smooth and bool(knobs.get("despill")),
+        defringe=defringe if is_smooth else 0,
+        edges=method == "outline" or not bool(knobs.get("everywhere")),
         border=whole(knobs.get("border", 1), "border", minimum=1),
         method=method,
-        grid=_grid_knob(knobs.get("grid")),
+        grid=None if is_smooth else grid,
         halo_width=whole(knobs.get("halo_width", DEFAULT_HALO_WIDTH), "halo_width", minimum=0),
         halo_tolerance=whole(
             knobs.get("halo_tolerance", DEFAULT_HALO_TOLERANCE), "halo_tolerance", minimum=0
         ),
-        outline_dark=whole(
-            knobs.get("outline_dark", DEFAULT_OUTLINE_DARK), "outline_dark", minimum=0
-        ),
+        outline_dark=outline_dark,
         outline_gap=whole(knobs.get("outline_gap", DEFAULT_OUTLINE_GAP), "outline_gap", minimum=0),
+        sample_from=_sample_from(knobs.get("sample_from")),
     )
-    if settings["outline_dark"] > 255:
-        raise Invalid("edit.outline_dark_range", "outline_dark must be <= {max}", max=255)
-    if method == "smooth":
-        settings["grid"] = None
-    else:
-        settings.update(soft=0, despill=False, defringe=0)
-    if method in ("checker", "outline"):
-        settings["color"] = None
-    if method == "outline":
-        settings["edges"] = True
-    return EditSettings(sample_from=_sample_from(knobs.get("sample_from")), **settings)
 
 
 @dataclass(frozen=True)
