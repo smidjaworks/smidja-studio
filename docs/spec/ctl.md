@@ -85,6 +85,9 @@ out over lines; what is not text needs `--out`. A slash before the route may be 
 rewrites a leading one). The route is asked of the app first and, when refused with `game.unnamed`,
 of the game. There is no way to send another method.
 
+A render's original, a picture or a clip, is saved this way, byte for byte as it was rendered:
+`smidjactl api generate/image/ID --out clip.mp4`. So there is no command of its own for it.
+
 ## In the log
 
 Every command calls as the client `smidjactl`, so the commands of a while (30 minutes idle) are one

@@ -51,6 +51,13 @@ smidjactl keep-pictures --render-ids <id> --render-ids <id>
 
 `view-picture` is for a look: it saves a picture at most 1024 pixels on its long side, or up to 2048 with `--size 2048`. Kept pictures are in [assets](app-assets.md) as always, at their full size.
 
+To have the file itself, exactly as it was rendered, ask the app for it. This works for clips and sounds too:
+
+```
+smidjactl api generate/image/<id> --out fox.png
+smidjactl api generate/image/<id> --out dance.mp4
+```
+
 ## A batch
 
 Put the commands in a script and you have a batch. This one, for PowerShell, renders a fox in three coats and saves a look at each picture beside the script:
