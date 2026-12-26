@@ -912,7 +912,15 @@ step and the library place of before are this one place.
     (`ContactSheetDialog`, *contact sheet of N images*, a `rows` dialog of `FormRows`): *columns* (1 to 12),
     *tile* (64 to 1024 px; a number out of range says *from 1 to 12* or *from 64 to 1024 px* under its row),
     *under each* (prompt + seed, seed only, nothing), the foot *one PNG, downloaded* and *download the
-    sheet*; its knobs are remembered. Building a frame set is no longer one of export's ways.
+    sheet*; its knobs are remembered. *layout* (2026-12-26, canvas WmxaWTcH, A) is *a grid*, or *one
+    scale*: cut-out figures on a line, for who is taller. Its rows are *measured against* (a select of
+    the pictures; that one stands first, and its height is the dashed line), *its height* (64 to 1024
+    px), *in a row* (1 to 12) and *the pictures*, a table (`FigureTable`) with each one's *top of the
+    head*, *soles* and *how tall*. The rows are measured by `POST /assets/picture/measure` as the
+    layout is chosen; *how tall* starts at the figure's drawn height beside the first and follows what
+    is typed. Only what was typed is sent, a field emptied is found again, and no height is
+    remembered. A picture with its background still, an empty one or an impossible height is refused
+    by name in the dialog (`export.sheet_uncut`, `sheet_empty`, `sheet_height`). Building a frame set is no longer one of export's ways.
 - Keeping is saving: `POST /assets/state` (`kept`) writes the render to the library and records
   `kept` in the activity at once, followed (`X-Progress-Id`) when there are many. There is no
   *save kept* any more.
@@ -1123,7 +1131,7 @@ file shown in the file manager: the pane's *show in folder*). `features/make/rou
 ## Code map
 - `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `use_import.ts` (with `import_model.ts`, `import_ask.ts`, `import_parts.tsx`, `import_dialog.tsx`), `assets_facets.tsx`, `assets_groups.tsx`, `assets_table.tsx` and `assets_columns.tsx` (the details view), `assets_pane.tsx` (the details pane), `assets_dialogs.tsx`, `remove_assets.tsx`, `assets_viewer.tsx` with `picture_sides.tsx`, `picture_colours.tsx`, `picture_sides_model.ts` and `use_picture_page.ts` (an asset opened)), `static/stages/assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `static/stages/gallery_looks.tsx` (with `static/stages/gallery_look_tags.tsx`, a look's tags in its head), `static/stages/gallery_sweeps.tsx`
 - `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
-  `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx` (with `edit_tiles.tsx`, the result tiles, `pick_column.tsx`, a column of them to pick from, and `clip_hover.tsx`), `compare_view.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_picture.tsx`, `moves_canvas.ts`, `moves_canvas_view.tsx`, `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`, `moves_row.tsx`, `moves_shared.tsx`, `moves_said.ts`) and `moves_seam.ts` (make moves)
+  `exportdialog.tsx`, `contact_sheet.tsx` (with `contact_figures.tsx`, `contact_model.ts`), `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx` (with `edit_tiles.tsx`, the result tiles, `pick_column.tsx`, a column of them to pick from, and `clip_hover.tsx`), `compare_view.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_picture.tsx`, `moves_canvas.ts`, `moves_canvas_view.tsx`, `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`, `moves_row.tsx`, `moves_shared.tsx`, `moves_said.ts`) and `moves_seam.ts` (make moves)
 - Match size: `static/shared/match_size.tsx` (the dialog, `useMatch`), `match_size_side.tsx` (the
   two panes), `match_size_parts.tsx` (`ReferenceStrip`, `MatchFigure`, `MatchTable`);
   `features/gallery/picture_match.py`, `AssetsService.character_of`; `sprite_workbench.size.match_height`

@@ -91,18 +91,75 @@ done
 
 A script can tell how a command ended by its exit code: **0** when it did what you asked, **1** when the app refused or something failed, **2** when the command was typed wrongly and nothing was sent, and **130** when you stopped it with ctrl+c.
 
+## Cutting a list of pictures
+
+A game needs dozens of small pictures: a counter, a stool, the people of an inn. You render each on a plain, strong colour, and then every one goes through the same work: the background out, what is left of it in the gaps, its drawn shadow, the empty room round it, and down to the size the game wants. Write that work down once, in a file, and one command does it for all of them:
+
+```
+smidjactl files-cut-list inn.json
+```
+
+The file is a list of the pieces, with what they share at the top:
+
+```json
+{
+  "pictures": "pictures",
+  "output": "art/inn",
+  "overwrite": true,
+  "trim": true,
+  "cut": { "tolerance": 60 },
+  "pieces": [
+    { "name": "counter", "picture": "80ad936c.png", "size": "304x208" },
+    { "name": "people/guest", "picture": "02165873.png", "size": "x125" },
+    { "name": "sacks", "size": 151, "shadows": ["#017401"], "note": "green sacks: mind the tolerance" },
+    { "name": "night", "size": "1216x832", "cut": false, "trim": false }
+  ]
+}
+```
+
+`pictures` is the folder the pictures are in and `output` the one the pieces go into, both seen from where the file lies. Each piece is saved under its `name`; a name may hold a folder, as `people/guest` does. `picture` is its file, and may be left out when that is simply the name with `.png`.
+
+Anything you can say of a piece you can say at the top instead, for all of them, and a piece then names only what is different about it. These are the things there are to say:
+
+| Setting      | What it does                                                                                                                       |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `cut`        | How the background goes. `false` cuts nothing: a whole picture is only brought to its size                                         |
+| `inside`     | Takes out background left in gaps the piece closes in, up to `leftover_size` pixels at once. `false` leaves them                   |
+| `edge`       | The same for background left along the cut                                                                                         |
+| `shadows`    | Drawn shadows to take out, each by its colour: `["#017401"]`, or `[{"color": "#480c60", "tolerance": 22}]` to be stricter          |
+| `speck_size` | Loose bits of up to this many pixels go. Left out, everything apart from the piece goes, so say `60` for one made of several parts |
+| `trim`       | Cuts the picture to the piece                                                                                                      |
+| `inset`      | Then takes this many pixels off every side, or off each: `[left, top, right, bottom]`                                              |
+| `size`       | `"230x26"`, or only a width (`151`) or a height (`"x125"`), and the other side follows                                             |
+| `resample`   | `nearest` keeps pixels square and is what you get; `smooth` blends them                                                            |
+| `note`       | Your own words. Nothing reads them                                                                                                 |
+
+`cut` has settings of its own. `tolerance` is how far a colour may be from the background and still go. The background's colour is read off the picture's edges; name it yourself with `color`, or say `"sample_from": "top"` for a hill or a road that stands on the lower edge, where only the sky is background. `method`, `halo_width` and `halo_tolerance` are the ones [the background remover](tool-background-remover.md#pixel-art-and-other-methods) has. Background is taken wherever its colour is; `"everywhere": false` takes only what the edges reach.
+
+As it works it says a line for each piece, with its size and the colour it took out. One that cannot be made does not stop the others: it is named at the end, with why, and the command ends with the exit code 1.
+
+When you have changed one line, cut only that piece again, and look at every step it went through if it comes out wrong:
+
+```
+smidjactl files-cut-list inn.json --only sacks --keep-steps steps
+```
+
+`steps/sacks/` then has a picture for each step, numbered in order, so you see which one ate the sack's corner. `--dry-run` does the work and says what would come of it, and writes nothing. A piece that is there already is only written over when the file says `"overwrite": true`, or you add `--force`.
+
+An [agent](app-agents.md) can write such a list for you and run it.
+
 ## Writing the values
 
 - **Text with spaces goes in quotes**, as the prompt above. A command that says a word *belongs to no flag* usually misses them.
 - **A list takes its flag once for each value**: `--tags fox --tags stage`. Numbers may also stand together: `--indices 0,4,8`.
-- **A file or folder** may be named from the folder you are in: `smidjactl import-files --files fox.png --tags fox`.
+- **A file or folder** may be named from the folder you are in: `smidjactl import-files --files fox.png --tags fox`. The commands that begin with `files-` take what they work on without a flag, right after the command.
 - **Something with parts of its own**, such as the strokes of a drawing or a recipe's settings, is written as JSON. Put it in a file and name the file after an `@`, all in quotes: `--strokes "@strokes.json"`. A `-` reads it from what is piped in.
 
 ## What asks for a yes
 
 A command that takes something away or writes over what is there does nothing until you add `--yes`: taking things off a board, stopping a render, merging tags, changing a picture. `export-game` needs it only with `--write`; without `--write` it just says what it would do. Saving a picture over a file that is there already needs `--yes` as well.
 
-The commands that work on plain files, those that begin with `files-`, write over nothing unless you add `--force`.
+The commands that work on plain files, those that begin with `files-`, write over nothing unless you add `--force` (or, for a list of pictures, the list says so).
 
 Some things have no command, and are done only in the app: removing boards, characters or assets, your settings and keys, and the work by hand in the frame editor.
 

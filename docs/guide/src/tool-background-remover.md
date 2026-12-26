@@ -43,7 +43,7 @@ written to examples\out\sampled.png
 
 The summary is worth reading. About half the picture cleared is the usual shape for a character on a plain background. Close to 100% means the key took the subject too, and a few percent means it missed.
 
-Guessing the colour works only when the edge of the picture is one flat colour. When scenery runs off the edge (grass along the bottom, a sky that shades), a note says so, names the colour to give and suggests a wider `--tolerance`.
+Guessing the colour works only when the edge of the picture is one flat colour. When scenery runs off the edge (grass along the bottom, a sky that shades), a note says so, names the colour to give and suggests a wider `--tolerance`. For a hill or a road that stands on the lower edge with a flat sky over it, `--sample-from top` is enough: the colour is then read off the upper edge alone.
 
 ## What counts as background
 
@@ -157,6 +157,7 @@ dry run: nothing written
 | `--defringe`       | 2                    | rows of kept edge pixels to clean                  |
 | `--everywhere`     | off                  | remove every matching pixel, reachable or not      |
 | `--border`         | 1                    | how deep into the edge to read the colour from     |
+| `--sample-from`    | `all`                | which edges to read it from: `all`, or the `top`   |
 | `-m, --method`     | `smooth`             | `smooth`, `pixel`, `checker`, `outline`, `halo`    |
 | `--grid`           | off                  | `auto` or a block size; not with `smooth`          |
 | `--halo-width`     | 2                    | `halo`: rows of kept pixels to repaint             |

@@ -142,6 +142,7 @@ Tools:
 - a new tool: [adding a tool](CONTRIBUTING.md#adding-a-tool), and the root
   [README](README.md) when it joins the chain
 - a command line or a flag: [cli-conventions](docs/spec/cli-conventions.md)
+- many single pictures cut from one list (`cut-list`): [sprite-workbench](libs/sprite-workbench/README.md#a-list-of-pictures-cut-list)
 - a ComfyUI workflow or pipeline: [comfy-batch](tools/comfy-batch/README.md),
   [samples/workflows](samples/workflows/README.md), [generate](docs/spec/sections/generate.md)
 

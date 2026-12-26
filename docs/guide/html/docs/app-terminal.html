@@ -62,7 +62,7 @@
 <li><a href="app-pickers.html"><span class="label">Pickers</span><span class="pno" aria-hidden="true">p.22</span></a></li>
 <li><a href="app-log.html"><span class="label">Log</span><span class="pno" aria-hidden="true">p.23</span></a></li>
 <li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
-<li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li><li><a href="app-terminal.html" aria-current="page"><span class="label">From a terminal</span><span class="pno" aria-hidden="true">p.27</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#finding-a-command">Finding a command</a></li><li class="lvl2"><a href="#rendering-and-waiting-for-it">Rendering, and waiting for it</a></li><li class="lvl2"><a href="#a-batch">A batch</a></li><li class="lvl2"><a href="#writing-the-values">Writing the values</a></li><li class="lvl2"><a href="#what-asks-for-a-yes">What asks for a yes</a></li><li class="lvl2"><a href="#reading-everything-else">Reading everything else</a></li><li class="lvl2"><a href="#seeing-what-it-did">Seeing what it did</a></li><li class="lvl2"><a href="#when-something-is-off">When something is off</a></li></ul></li></ul></li>
+<li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li><li><a href="app-terminal.html" aria-current="page"><span class="label">From a terminal</span><span class="pno" aria-hidden="true">p.27</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#finding-a-command">Finding a command</a></li><li class="lvl2"><a href="#rendering-and-waiting-for-it">Rendering, and waiting for it</a></li><li class="lvl2"><a href="#a-batch">A batch</a></li><li class="lvl2"><a href="#cutting-a-list-of-pictures">Cutting a list of pictures</a></li><li class="lvl2"><a href="#writing-the-values">Writing the values</a></li><li class="lvl2"><a href="#what-asks-for-a-yes">What asks for a yes</a></li><li class="lvl2"><a href="#reading-everything-else">Reading everything else</a></li><li class="lvl2"><a href="#seeing-what-it-did">Seeing what it did</a></li><li class="lvl2"><a href="#when-something-is-off">When something is off</a></li></ul></li></ul></li>
 </ul>
 <details class="side-fold"><summary>14 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.28</span></a></li>
@@ -134,16 +134,56 @@ smidjactl api generate/image/&lt;id&gt; --out dance.mp4</code></pre>
 done</code></pre>
 <p><code>--json</code> is what makes this work: the answer comes as data for the script to read. The answer is all that goes to the output; notes and errors go to the error stream, so they never mix with it. <code>--quiet</code> leaves the notes out.</p>
 <p>A script can tell how a command ended by its exit code: <strong>0</strong> when it did what you asked, <strong>1</strong> when the app refused or something failed, <strong>2</strong> when the command was typed wrongly and nothing was sent, and <strong>130</strong> when you stopped it with ctrl+c.</p>
+<h2 id="cutting-a-list-of-pictures">Cutting a list of pictures</h2>
+<p>A game needs dozens of small pictures: a counter, a stool, the people of an inn. You render each on a plain, strong colour, and then every one goes through the same work: the background out, what is left of it in the gaps, its drawn shadow, the empty room round it, and down to the size the game wants. Write that work down once, in a file, and one command does it for all of them:</p>
+<pre><code>smidjactl files-cut-list inn.json</code></pre>
+<p>The file is a list of the pieces, with what they share at the top:</p>
+<pre><code class="language-json">{
+  "pictures": "pictures",
+  "output": "art/inn",
+  "overwrite": true,
+  "trim": true,
+  "cut": { "tolerance": 60 },
+  "pieces": [
+    { "name": "counter", "picture": "80ad936c.png", "size": "304x208" },
+    { "name": "people/guest", "picture": "02165873.png", "size": "x125" },
+    { "name": "sacks", "size": 151, "shadows": ["#017401"], "note": "green sacks: mind the tolerance" },
+    { "name": "night", "size": "1216x832", "cut": false, "trim": false }
+  ]
+}</code></pre>
+<p><code>pictures</code> is the folder the pictures are in and <code>output</code> the one the pieces go into, both seen from where the file lies. Each piece is saved under its <code>name</code>; a name may hold a folder, as <code>people/guest</code> does. <code>picture</code> is its file, and may be left out when that is simply the name with <code>.png</code>.</p>
+<p>Anything you can say of a piece you can say at the top instead, for all of them, and a piece then names only what is different about it. These are the things there are to say:</p>
+<div class="table-box"><table>
+<thead><tr><th>Setting</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>cut</code></td><td>How the background goes. <code>false</code> cuts nothing: a whole picture is only brought to its size</td></tr>
+<tr><td><code>inside</code></td><td>Takes out background left in gaps the piece closes in, up to <code>leftover_size</code> pixels at once. <code>false</code> leaves them</td></tr>
+<tr><td><code>edge</code></td><td>The same for background left along the cut</td></tr>
+<tr><td><code>shadows</code></td><td>Drawn shadows to take out, each by its colour: <code>["#017401"]</code>, or <code>[{"color": "#480c60", "tolerance": 22}]</code> to be stricter</td></tr>
+<tr><td><code>speck_size</code></td><td>Loose bits of up to this many pixels go. Left out, everything apart from the piece goes, so say <code>60</code> for one made of several parts</td></tr>
+<tr><td><code>trim</code></td><td>Cuts the picture to the piece</td></tr>
+<tr><td><code>inset</code></td><td>Then takes this many pixels off every side, or off each: <code>[left, top, right, bottom]</code></td></tr>
+<tr><td><code>size</code></td><td><code>"230x26"</code>, or only a width (<code>151</code>) or a height (<code>"x125"</code>), and the other side follows</td></tr>
+<tr><td><code>resample</code></td><td><code>nearest</code> keeps pixels square and is what you get; <code>smooth</code> blends them</td></tr>
+<tr><td><code>note</code></td><td>Your own words. Nothing reads them</td></tr>
+</tbody>
+</table></div>
+<p><code>cut</code> has settings of its own. <code>tolerance</code> is how far a colour may be from the background and still go. The background's colour is read off the picture's edges; name it yourself with <code>color</code>, or say <code>"sample_from": "top"</code> for a hill or a road that stands on the lower edge, where only the sky is background. <code>method</code>, <code>halo_width</code> and <code>halo_tolerance</code> are the ones <a href="tool-background-remover.html#pixel-art-and-other-methods">the background remover</a> has. Background is taken wherever its colour is; <code>"everywhere": false</code> takes only what the edges reach.</p>
+<p>As it works it says a line for each piece, with its size and the colour it took out. One that cannot be made does not stop the others: it is named at the end, with why, and the command ends with the exit code 1.</p>
+<p>When you have changed one line, cut only that piece again, and look at every step it went through if it comes out wrong:</p>
+<pre><code>smidjactl files-cut-list inn.json --only sacks --keep-steps steps</code></pre>
+<p><code>steps/sacks/</code> then has a picture for each step, numbered in order, so you see which one ate the sack's corner. <code>--dry-run</code> does the work and says what would come of it, and writes nothing. A piece that is there already is only written over when the file says <code>"overwrite": true</code>, or you add <code>--force</code>.</p>
+<p>An <a href="app-agents.html">agent</a> can write such a list for you and run it.</p>
 <h2 id="writing-the-values">Writing the values</h2>
 <ul>
 <li><strong>Text with spaces goes in quotes</strong>, as the prompt above. A command that says a word <em>belongs to no flag</em> usually misses them.</li>
 <li><strong>A list takes its flag once for each value</strong>: <code>--tags fox --tags stage</code>. Numbers may also stand together: <code>--indices 0,4,8</code>.</li>
-<li><strong>A file or folder</strong> may be named from the folder you are in: <code>smidjactl import-files --files fox.png --tags fox</code>.</li>
+<li><strong>A file or folder</strong> may be named from the folder you are in: <code>smidjactl import-files --files fox.png --tags fox</code>. The commands that begin with <code>files-</code> take what they work on without a flag, right after the command.</li>
 <li><strong>Something with parts of its own</strong>, such as the strokes of a drawing or a recipe's settings, is written as JSON. Put it in a file and name the file after an <code>@</code>, all in quotes: <code>--strokes "@strokes.json"</code>. A <code>-</code> reads it from what is piped in.</li>
 </ul>
 <h2 id="what-asks-for-a-yes">What asks for a yes</h2>
 <p>A command that takes something away or writes over what is there does nothing until you add <code>--yes</code>: taking things off a board, stopping a render, merging tags, changing a picture. <code>export-game</code> needs it only with <code>--write</code>; without <code>--write</code> it just says what it would do. Saving a picture over a file that is there already needs <code>--yes</code> as well.</p>
-<p>The commands that work on plain files, those that begin with <code>files-</code>, write over nothing unless you add <code>--force</code>.</p>
+<p>The commands that work on plain files, those that begin with <code>files-</code>, write over nothing unless you add <code>--force</code> (or, for a list of pictures, the list says so).</p>
 <p>Some things have no command, and are done only in the app: removing boards, characters or assets, your settings and keys, and the work by hand in the frame editor.</p>
 <h2 id="reading-everything-else">Reading everything else</h2>
 <p><code>smidjactl api</code> followed by an address inside the app writes what the app answers there. It only reads, so nothing can go wrong with it. <code>smidjactl api renders</code> is the render line as the app itself reads it, with more detail than <code>list-renders</code> gives. It is meant for a script that needs something no command tells; what these addresses answer may change from one version of the app to the next.</p>

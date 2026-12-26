@@ -1,0 +1,87 @@
+{
+  "sheet": {
+    "file": "line-up.png",
+    "width": 751,
+    "height": 488
+  },
+  "source": "../input",
+  "created": "2026-12-26T15:32:56+00:00",
+  "settings": {
+    "layout": "one-scale",
+    "against": "frame_000005_t0.208s.png",
+    "columns": 4,
+    "tile": 160,
+    "caption": "name",
+    "captions_from": null,
+    "sort": "natural",
+    "recursive": false,
+    "dry_run": false
+  },
+  "count": 7,
+  "skipped": [],
+  "images": [
+    {
+      "tile": 1,
+      "file": "frame_000005_t0.208s.png",
+      "prompt": null,
+      "seed": null,
+      "head": 2,
+      "soles": 125,
+      "tall": 100.0
+    },
+    {
+      "tile": 2,
+      "file": "frame_000018_t0.750s.png",
+      "prompt": null,
+      "seed": null,
+      "head": 7,
+      "soles": 126,
+      "tall": 96.7
+    },
+    {
+      "tile": 3,
+      "file": "frame_000019_t0.792s.png",
+      "prompt": null,
+      "seed": null,
+      "head": 13,
+      "soles": 126,
+      "tall": 75.0
+    },
+    {
+      "tile": 4,
+      "file": "frame_000030_t1.250s.png",
+      "prompt": null,
+      "seed": null,
+      "head": 5,
+      "soles": 125,
+      "tall": 97.6
+    },
+    {
+      "tile": 5,
+      "file": "frame_000040_t1.667s.png",
+      "prompt": null,
+      "seed": null,
+      "head": 20,
+      "soles": 125,
+      "tall": 125.0
+    },
+    {
+      "tile": 6,
+      "file": "frame_000041_t1.708s.png",
+      "prompt": null,
+      "seed": null,
+      "head": 10,
+      "soles": 125,
+      "tall": 93.5
+    },
+    {
+      "tile": 7,
+      "file": "frame_000067_t2.792s.png",
+      "prompt": null,
+      "seed": null,
+      "head": 5,
+      "soles": 125,
+      "tall": 97.6
+    }
+  ]
+}

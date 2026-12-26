@@ -61,10 +61,10 @@ What these write goes into the catalog at once, and the board's undo does not ta
 
 ## Renders
 
-| Tool           | What it does                                                      | Kind         |
-| -------------- | ----------------------------------------------------------------- | ------------ |
+| Tool           | What it does                                                                                                                   | Kind         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------ |
 | `queue_render` | A render again with a new prompt or seed, an edit of a picture (with a second picture to go by), or a clip that starts from it | starts a job |
-| `list_renders` | The render line: what waits, runs and is done, and on which ComfyUI | reads        |
+| `list_renders` | The render line: what waits, runs and is done, and on which ComfyUI                                                            | reads        |
 
 If you have saved more than one ComfyUI, you can tell the agent which one to use ("make that clip in the cloud"). Unless you do, a render goes where its pipeline runs.
 
@@ -72,12 +72,12 @@ While the render line is paused (you paused it, the app restarted, or ComfyUI st
 
 These four are for an agent only; the board's chat does not have them.
 
-| Tool             | What it does                                                          | Kind         |
-| ---------------- | --------------------------------------------------------------------- | ------------ |
-| `generate`       | Something new from a prompt: a picture, a clip or a track             | starts a job |
+| Tool             | What it does                                                                                         | Kind         |
+| ---------------- | ---------------------------------------------------------------------------------------------------- | ------------ |
+| `generate`       | Something new from a prompt: a picture, a clip or a track                                            | starts a job |
 | `list_pipelines` | The pipelines you have, what each makes, whether it needs a picture, and the ComfyUIs you have saved | reads        |
-| `stop_render`    | Stops one job on the render line                                      | removes      |
-| `keep_pictures`  | Keeps renders in your assets, as **keep** does                        | changes      |
+| `stop_render`    | Stops one job on the render line                                                                     | removes      |
+| `keep_pictures`  | Keeps renders in your assets, as **keep** does                                                       | changes      |
 
 What an agent generates waits in assets with your other renders. Your own prompts and settings stay as you left them.
 
@@ -134,22 +134,23 @@ These are for an agent only. They do what you would do by hand in the app, and f
 
 These work on files and folders on your computer rather than on a game, so an agent can use them in any folder you are working in. The app has to be running, but no game has to be open. The board's chat does not have them. They never write over what is already there unless the agent asks for that outright.
 
-| Tool                      | What it does                                                           | Kind    |
-| ------------------------- | ---------------------------------------------------------------------- | ------- |
-| `files_extract_frames`    | Writes a video's frames into a folder                                  | changes |
-| `files_pick_frames`       | Copies out the frames that make the movement                           | changes |
-| `files_sequence_frames`   | Copies out the frames you name, in the order they play                 | changes |
-| `files_remove_background` | Cuts images out of their background                                    | changes |
-| `files_clean_sprites`     | Takes out the stray pixels a cut leaves behind                         | changes |
-| `files_place_frames`      | Cuts every frame to one box, each at its own place                     | changes |
-| `files_size_frames`       | Measures how tall the frames are, or brings them all to one size       | changes |
-| `files_warp_frames`       | Lays flat pictures on an isometric floor or wall, or pulls their corners | changes |
-| `files_pack_sprites`      | Packs a folder into a sprite sheet, with files for Godot, Unity or Aseprite | changes |
-| `files_build_animation`   | Makes an animated GIF, APNG or WebP                                    | changes |
-| `files_colour_groups`     | Finds which colours belong together, before a recolour                 | reads   |
-| `files_recolour_sprites`  | Writes a copy of a folder in other colours                             | changes |
-| `files_contact_sheet`     | Lays a folder of images out on one sheet to look over                  | changes |
-| `files_extract_palette`   | Saves the colours of an image, or of a whole folder                    | changes |
+| Tool                      | What it does                                                                                                      | Kind    |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------- |
+| `files_extract_frames`    | Writes a video's frames into a folder                                                                             | changes |
+| `files_pick_frames`       | Copies out the frames that make the movement                                                                      | changes |
+| `files_sequence_frames`   | Copies out the frames you name, in the order they play                                                            | changes |
+| `files_remove_background` | Cuts images out of their background                                                                               | changes |
+| `files_clean_sprites`     | Takes out the stray pixels a cut leaves behind                                                                    | changes |
+| `files_place_frames`      | Cuts every frame to one box, each at its own place                                                                | changes |
+| `files_size_frames`       | Measures how tall the frames are, or brings them all to one size                                                  | changes |
+| `files_warp_frames`       | Lays flat pictures on an isometric floor or wall, or pulls their corners                                          | changes |
+| `files_pack_sprites`      | Packs a folder into a sprite sheet, with files for Godot, Unity or Aseprite                                       | changes |
+| `files_build_animation`   | Makes an animated GIF, APNG or WebP                                                                               | changes |
+| `files_colour_groups`     | Finds which colours belong together, before a recolour                                                            | reads   |
+| `files_recolour_sprites`  | Writes a copy of a folder in other colours                                                                        | changes |
+| `files_contact_sheet`     | Lays a folder of images out on one sheet to look over, in a grid or standing at one scale                         | changes |
+| `files_cut_list`          | Cuts a whole list of pictures into game pieces, as a [list file](app-terminal.md#cutting-a-list-of-pictures) says | changes |
+| `files_extract_palette`   | Saves the colours of an image, or of a whole folder                                                               | changes |
 
 ## In the chat only
 

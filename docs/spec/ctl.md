@@ -11,7 +11,7 @@ Code:
 - `cmd/smidjactl`: where it runs (stdin, stdout, stderr, ctrl+c) and its version, the app's.
 - `internal/ctl`: the commands. `ctl.go` (one run, the exit code, `--yes`), `flags.go` (a flag to an
   argument), `schema.go` (what a tool takes), `show.go` (the answer, `--out`, `api`), `wait.go`
-  (`--wait`), `help.go` (`tools`, `--help`).
+  (`--wait`), `list.go` (a list gone through in more calls than one), `help.go` (`tools`, `--help`).
 - Shared with workbench-mcp: `internal/find` (the app and the game), `internal/api` (the calls),
   `internal/agenttools` (the list, and the copy built in).
 
@@ -41,8 +41,9 @@ Code:
 | an object       | JSON, `@file.json`, or `-` for stdin; a list of them takes one or a JSON list              |
 | a file, folder  | made whole from the terminal's folder, `~` too: the tool's `paths` in `tools.yaml` name it |
 
-- Both `--name value` and `--name=value`. No value stands without its flag: a word left over is
-  refused, which is what an unquoted prompt makes.
+- Both `--name value` and `--name=value`. A word left over is refused, which is what an unquoted
+  prompt makes. One value stands without its flag: what a tool on files works on (an `input` among its
+  `paths`), as the first word, `smidjactl files-cut-list inn.json`.
 - Only what the flag's type and the needed arguments call for is checked here (2). Lengths, ranges
   and choices are the workbench's to refuse, in its own words (1).
 - **smidjactl's own flags** come after the command: `--json`, `--wait`, `--out FILE`, `-y/--yes`,
@@ -55,6 +56,9 @@ Code:
 - **Exit codes**, the tools' own ([CONTRIBUTING.md](../../CONTRIBUTING.md)): 0 done; 1 refused by the
   workbench, failed, or the app not running; 2 asked for wrongly, nothing sent; 130 ctrl+c.
 - **A refusal** is `error: message (code)`, with each problem of its `errors`.
+- **A tool that answers what it did not get to** (`left` in its result, `only` among its arguments:
+  `files_cut_list`) is called again for those until none is left (`list.go`), and the answers are
+  joined into one. Names in its `refused` make the command end with 1, after the answer.
 - **`--out FILE`** saves the picture of a tool that answers one (`picture: true` in `tools.yaml`).
   Without it a note says there was one. A file that is there already is refused before anything is
   sent, unless `--yes`.

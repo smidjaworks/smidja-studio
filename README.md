@@ -98,6 +98,10 @@ name instead of picking them, and `place-frames` cuts each frame at a place of i
 `size-frames`. For a room seen from a high corner, `warp-frames` comes last, before the sheet: it
 lays a flat drawing, a rug or a sign, on the floor or a wall.
 
+For stills by the dozen there is `cut-list`, a command of
+[sprite-workbench](libs/sprite-workbench/README.md#a-list-of-pictures-cut-list): a JSON file says how
+each picture is cut and how large it comes out, and one run makes them all.
+
 | Tool                                                       | Command             | What it does                                                   |
 | ---------------------------------------------------------- | ------------------- | -------------------------------------------------------------- |
 | [`frame-extractor`](tools/frame-extractor/README.md)       | `extract-frames`    | extract the frames of an mp4 as PNGs                           |
@@ -113,7 +117,7 @@ lays a flat drawing, a rug or a sign, on the floor or a wall.
 | [`animation-builder`](tools/animation-builder/README.md)   | `build-animation`   | play a folder of images back as a gif, apng or animated webp   |
 | [`prompt-forge`](tools/prompt-forge/README.md)             | `forge-prompts`     | expand one sprite prompt into variation prompts with an LLM    |
 | [`comfy-batch`](tools/comfy-batch/README.md)               | `batch-comfy`       | render a batch of prompts through ComfyUI and collect them     |
-| [`contact-sheet`](tools/contact-sheet/README.md)           | `contact-sheet`     | lay a folder of images out on one page with prompt and seed    |
+| [`contact-sheet`](tools/contact-sheet/README.md)           | `contact-sheet`     | lay a folder of images out on one page; figures at one scale   |
 | [`palette-extractor`](tools/palette-extractor/README.md)   | `extract-palette`   | read a palette (dominant colours, accents) out of images, JSON |
 
 Each tool's README covers every flag, and each tool has an `examples/` folder you can run

@@ -721,5 +721,10 @@ underlined breadcrumb; ♪ ▣ and 🔊 as icons.
   catalog restore.
 - **workbench-mcp:** the outside-change toast could name the writer from the batch's `client` (a
   canvas first); neither it nor smidjactl is in the installer (mcp.md, ctl.md).
+- **Picture tools on plain files** ([canvas](https://claude.ai/artifact/WmxaWTcH8haa98eZexxRTm), both
+  As built 2026-12-26), left: clips in the list (`cut-list` cuts single pictures; a clip still goes
+  through a recipe or the `files_…` tools one by one), ground tiles cut from one drawing, a standing
+  point per figure read by the engine exports. The line-up in the app takes what is chosen in assets,
+  not a character's variations by themselves.
 - **smidjactl** (ctl.md), left out on purpose: a command for each of the app's own routes, starting
   the app, shell completion.

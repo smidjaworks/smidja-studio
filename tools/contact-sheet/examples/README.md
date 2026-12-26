@@ -88,3 +88,20 @@ written to examples\out\seeds.png and examples\out\seeds.json
 ```
 
 A strip for choosing a seed by eye: one row, one line under each.
+
+## 5. Who is taller: figures at one scale
+
+```powershell
+uv run contact-sheet examples/input --layout one-scale --against frame_000005_t0.208s --heights examples/heights.json --tile 160 -o examples/out/line-up.png
+```
+
+```
+7 images on a 751x488 sheet (4 across, 2 down, at one scale beside frame_000005_t0.208s.png)
+written to examples\out\line-up.png and examples\out\line-up.json
+```
+
+This is `result/line-up.png`. The frame `--against` names stands first, 160 px
+tall as `--tile` says, and the dashed line is its height in both rows. The
+others are as large beside it as they were drawn, except the two `heights.json`
+tells about: one is 75 % of the first, and one 125 % from row 20 of its picture
+down, so its ears stand over what counts as its head.

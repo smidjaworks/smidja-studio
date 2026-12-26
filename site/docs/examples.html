@@ -176,7 +176,7 @@ dry run: nothing written</code></pre>
 <section class="example">
 <h2 id="ex-contact-sheet">contact-sheet</h2>
 <p class="note"><code>contact-sheet</code> · <a href="tool-contact-sheet.html">the tool's page</a> · <a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/contact-sheet/examples">the folder on GitHub</a></p>
-<div class="figures"><figure><div class="checker"><img src="../assets/docs/contact-sheet-examples-result-exported.png" alt="result/exported.png"></div><figcaption>result/exported.png</figcaption></figure></div>
+<div class="figures"><figure><div class="checker"><img src="../assets/docs/contact-sheet-examples-result-exported.png" alt="result/exported.png"></div><figcaption>result/exported.png</figcaption></figure><figure><div class="checker"><img src="../assets/docs/contact-sheet-examples-result-line-up.png" alt="result/line-up.png: at one scale"></div><figcaption>result/line-up.png: at one scale</figcaption></figure></div>
 <p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from a short clip of a character: 128x128 RGBA, each on its full canvas. <code>exported/</code> holds four of them laid out the way asset-workbench's export writes a folder: numbered files and a <code>manifest.json</code> giving each one's prompt, seed, star and tags.</p>
 <p><code>result/exported.png</code> and <code>result/exported.json</code> are example 3's output, committed so the sheet can be looked at without running anything.</p>
 <p>Run every example:</p>
@@ -213,6 +213,11 @@ written to examples\out\exported.png and examples\out\exported.json</code></pre>
 captions from examples\exported\manifest.json
 written to examples\out\seeds.png and examples\out\seeds.json</code></pre>
 <p>A strip for choosing a seed by eye: one row, one line under each.</p>
+<h3 id="5-who-is-taller-figures-at-one-scale">5. Who is taller: figures at one scale</h3>
+<pre><code class="language-powershell">uv run contact-sheet examples/input --layout one-scale --against frame_000005_t0.208s --heights examples/heights.json --tile 160 -o examples/out/line-up.png</code></pre>
+<pre><code>7 images on a 751x488 sheet (4 across, 2 down, at one scale beside frame_000005_t0.208s.png)
+written to examples\out\line-up.png and examples\out\line-up.json</code></pre>
+<p>This is <code>result/line-up.png</code>. The frame <code>--against</code> names stands first, 160 px tall as <code>--tile</code> says, and the dashed line is its height in both rows. The others are as large beside it as they were drawn, except the two <code>heights.json</code> tells about: one is 75 % of the first, and one 125 % from row 20 of its picture down, so its ears stand over what counts as its head.</p>
 </section>
 <section class="example">
 <h2 id="ex-frame-extractor">frame-extractor</h2>

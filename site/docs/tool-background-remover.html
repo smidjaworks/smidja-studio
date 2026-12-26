@@ -107,7 +107,7 @@ uv run remove-background hero.png 43,138,62</code></pre>
 <pre><code>128x128, #ffffff: 53% cleared (8142 pixels, 540 faded)
 written to examples\out\sampled.png</code></pre>
 <p>The summary is worth reading. About half the picture cleared is the usual shape for a character on a plain background. Close to 100% means the key took the subject too, and a few percent means it missed.</p>
-<p>Guessing the colour works only when the edge of the picture is one flat colour. When scenery runs off the edge (grass along the bottom, a sky that shades), a note says so, names the colour to give and suggests a wider <code>--tolerance</code>.</p>
+<p>Guessing the colour works only when the edge of the picture is one flat colour. When scenery runs off the edge (grass along the bottom, a sky that shades), a note says so, names the colour to give and suggests a wider <code>--tolerance</code>. For a hill or a road that stands on the lower edge with a flat sky over it, <code>--sample-from top</code> is enough: the colour is then read off the upper edge alone.</p>
 <h2 id="what-counts-as-background">What counts as background</h2>
 <p>A pixel is removed when it matches the colour and can be reached from the edge of the picture without crossing anything that does not match.</p>
 <p>The second half matters. Take a character drawn on white whose eyes have white in them. The whites of the eyes are the same colour as the background, but the character's outline walls them off from the edge, so they stay. Simply replacing every white pixel would punch holes through the character.</p>
@@ -180,6 +180,7 @@ dry run: nothing written</code></pre>
 <tr><td><code>--defringe</code></td><td>2</td><td>rows of kept edge pixels to clean</td></tr>
 <tr><td><code>--everywhere</code></td><td>off</td><td>remove every matching pixel, reachable or not</td></tr>
 <tr><td><code>--border</code></td><td>1</td><td>how deep into the edge to read the colour from</td></tr>
+<tr><td><code>--sample-from</code></td><td><code>all</code></td><td>which edges to read it from: <code>all</code>, or the <code>top</code></td></tr>
 <tr><td><code>-m, --method</code></td><td><code>smooth</code></td><td><code>smooth</code>, <code>pixel</code>, <code>checker</code>, <code>outline</code>, <code>halo</code></td></tr>
 <tr><td><code>--grid</code></td><td>off</td><td><code>auto</code> or a block size; not with <code>smooth</code></td></tr>
 <tr><td><code>--halo-width</code></td><td>2</td><td><code>halo</code>: rows of kept pixels to repaint</td></tr>

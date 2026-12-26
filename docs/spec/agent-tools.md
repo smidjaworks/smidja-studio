@@ -3,9 +3,9 @@
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by workbench-api's `scripts/agent_tools.py`; the server's registry
-(`agent_tools.py`) and the 80 tools in Python (`features/core/board_tools/`: 26 on the board and
+(`agent_tools.py`) and the 81 tools in Python (`features/core/board_tools/`: 26 on the board and
 its game's catalog, 3 on the recipes, 2 on the render line, 12 that make sprites, 6 only an agent from
-outside is offered, 14 command-line tools on files and 14 that ask the app's own routes for such an agent too, and the chat's `web_search`, `web_read` and `add_web_picture`), served at `GET /agent/tools` and `POST
+outside is offered, 15 command-line tools on files and 14 that ask the app's own routes for such an agent too, and the chat's `web_search`, `web_read` and `add_web_picture`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
 loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
 included; the page's chat drawer (`panels/board/chat.tsx`, `docs/spec/sections/board.md`).
@@ -88,12 +88,12 @@ says when it is only for one of the two callers, and the parts a caller carries 
 
 ```mermaid
 flowchart TB
-  list["<b>one list</b>: schema/agent-tools/tools.yaml, a .md of words per tool<br/>80 tools, written into agent_tools.json"]
+  list["<b>one list</b>: schema/agent-tools/tools.yaml, a .md of words per tool<br/>81 tools, written into agent_tools.json"]
   list --> registry["<b>one registry</b>: agent_tools.py<br/>one handler per tool, features/core/board_tools/"]
 
   registry --> shared["<b>shared</b> · 43 tools<br/>boards, catalog, tags, recipes,<br/>render again or edit, sprites"]
   registry --> only["<b>mcp_only</b> · 6 tools<br/>list_pipelines, generate, stop_render,<br/>keep_pictures, view_frames, set_frame_version"]
-  registry --> files["<b>mcp_only, group files</b> · 14 tools<br/>files_extract_frames … files_extract_palette<br/>a command line each, in a process of its own"]
+  registry --> files["<b>mcp_only, group files</b> · 15 tools<br/>files_extract_frames … files_extract_palette<br/>a command line each, in a process of its own"]
   registry --> web["<b>chat_only</b> · 3 tools<br/>web_search, web_read,<br/>add_web_picture"]
 
   shared --> agent["<b>agent from outside</b> (Claude Code, …)<br/>over workbench-mcp, POST /agent/tools/{name}<br/>may name files on this computer"]
@@ -124,6 +124,14 @@ flowchart TB
   are the commands' own; the tools that write are marked destructive, since `force` writes over.
   Left out: `batch-comfy` (the render line does it: `generate`) and `forge-prompts` (it calls a model
   with a key; an agent writes its own prompts).
+- **A list of pictures in one call** (2026-12-26, `files_cut_list`, sprite-workbench's `cut-list`):
+  what a game's script did picture by picture with four calls each, from one JSON file
+  ([sprite-workbench](../../libs/sprite-workbench/README.md#a-list-of-pictures-cut-list)). The answer
+  has a row per piece (`pieces`), the names that failed (`refused`; the others are made, so it is an
+  answer and not a refusal) and those not begun after `LIST_MINUTES` (`left`), which the caller asks
+  for next with `only`. A refusal is a list that cannot be read, nothing cut.
+- **Figures at one scale** (2026-12-26): `files_contact_sheet` takes `layout`, `against` and
+  `heights`, an object handed to the command as a JSON file.
 - **The app's own calls** (2026-12-22, `board_tools/routed.py`, `mcp_only`): `read_catalog` (areas,
   backgrounds, assets with the slot each usually goes in and how it sits, types, slots, ties, gaps), `edit_character`, `save_catalog_entry`, `take_back`
   (an item or a tie), `export_game` (the plan; `write` writes), `list_saved`, `save_prompt`,

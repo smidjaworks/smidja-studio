@@ -155,7 +155,9 @@ chosen step's form below, the planner a band at the foot).
   a sheet and an animation (`loop`), each through the build flow as the build pages save, never
   changing the set the person has open (`extract` names its set after the run, `-2` when that is
   taken, and `remove_bg`, `clean` and `size` each save the next version of the set they are handed,
-  answering the set, its frames and the version; `remove_bg` takes `everywhere`, for a background far
+  answering the set, its frames and the version; `remove_bg` takes `sample_from` (`top`: the colour is
+  read off the upper edge alone, for what stands on the lower one), halo's `halo_width` and
+  `halo_tolerance`, and `everywhere`, for a background far
   from the sprite's colours); a step that renders asks for the background in settings; `assign` (catalog) puts what
   was made into a catalog slot; the refine loop's `refine.*` (refine), which run only in a run
   their owner asks for (`steps.is_owned`): they are not listed nor offered to the planner, and
@@ -219,11 +221,11 @@ smoothly and no figure is measured.
   the two differ by some pixels a sheet.
 - Before it, `sequence` (`frames`) or `one_frame` (the picture as a set of one); after it `shadow` (a
   drawn shadow's `color`), `place` (`size` and `at`, corners with a space between) and `cell` (`crop`,
-  `after`, `room`, then `to` or `width`). Each passes the set on as it is when a run names nothing, so
+  `after`, `room`, then `to` with its `fit`, or `width`, or `height`: one of the three). Each passes the set on as it is when a run names nothing, so
   one recipe serves a walk and a jump. `pack` takes `columns`.
 - *Picture to game piece* has `lay` (the step `warp`: `floor`, or `wall` with `wide`, and the `tile`)
   between its size and the pack, for what is drawn flat. It tilts and shrinks in one go, so such a
-  run leaves `width` out: a drawing shrunk before loses twice.
+  run leaves the size out: a drawing shrunk before loses twice.
 - An arg of a built-in that is None is one a run is meant to give: `list_recipes` names it.
 
 ## Code

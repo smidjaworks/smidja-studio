@@ -245,7 +245,8 @@ signature, the same why-comments — so a reader moving between tools finds
 A fix to one copy is a fix to all of them, applied tool by tool. sprite-packer's `parse_cell` and
 `parse_color` live in its public `parsing.py` (its `cli.py` imports them), since sprite-workbench
 reads its knobs with the same two; `recolour_cli.py` takes `UsageError` and `_require_directory`
-from the tool's own `cli.py`.
+from the tool's own `cli.py`. sprite-workbench has one command of its own, `cut-list`
+(`cut_list_cli.py`), since it runs a chain of the tools and no tool may take another.
 
 ## When to split
 

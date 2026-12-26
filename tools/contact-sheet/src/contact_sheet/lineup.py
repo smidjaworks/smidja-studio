@@ -193,7 +193,10 @@ def line_up(
     top = GAP
     for row, above, below in zip(rows, tops, feet):
         floor = top + above
-        _lines(draw, floor, height, wide, drawn[0].name, small, label)
+        _lines(draw, floor, height, wide)
+        if row[0] is drawn[0]:  # its own height: only over it is the line sure to be free
+            said = cut_short(drawn[0].name, small, wide - 2 * GAP)
+            draw.text((GAP, floor - height - label), said, font=small, fill=MARK)
         _stand(sheet, draw, row, floor, wide, small, names)
         top = floor + below + GAP
     return sheet, stands
@@ -232,15 +235,11 @@ def _row_width(row: Sequence[_Drawn], font, names: bool) -> int:
     return sum(_slot(one, font, names) for one in row) + BETWEEN * (len(row) + 1)
 
 
-def _lines(
-    draw: ImageDraw.ImageDraw, floor: int, height: int, wide: int, name: str, font, label: int
-) -> None:
+def _lines(draw: ImageDraw.ImageDraw, floor: int, height: int, wide: int) -> None:
     for x in range(GAP, wide - GAP, DASH + DASH_GAP):
         end = min(x + DASH, wide - GAP)
         draw.line((x, floor - height, end, floor - height), fill=MARK)
     draw.line((GAP, floor, wide - GAP, floor), fill=FAINT, width=2)
-    said = cut_short(name, font, wide - 2 * GAP)
-    draw.text((GAP, floor - height - label), said, font=font, fill=MARK)
 
 
 def _stand(

@@ -31,6 +31,9 @@ uv run contact-sheet exported -c 6 --tile 192 --caption seed
 
 # how big would it be? Writes nothing.
 uv run contact-sheet frames/deer-walk --dry-run
+
+# who is taller? Cut-out figures on a line, all at one scale
+uv run contact-sheet cutouts/people --layout one-scale --against sora --heights heights.json
 ```
 
 ## Examples
@@ -67,21 +70,45 @@ one.
 
 A file that does not open as an image is left out, and a note names it.
 
+## At one scale
+
+`--layout one-scale` stands cut-out figures on a line instead of fitting each into a tile. The one
+`--against` names (else the first) stands first and is `--tile` pixels tall; its height is a dashed
+line through every row, and a row's soles are on a solid one. Under each stands its name and its
+height in percent of the first's (`--caption none` leaves it out; prompts and seeds are the grid's).
+
+How tall a figure is goes from its soles to its head: the lowest and the highest row anything shows
+in, unless `--heights` says otherwise. It names a JSON file, by the pictures' names with or without
+their ending:
+
+```json
+{ "emperor": { "head": 103, "tall": 125 }, "bather": { "soles": 120 } }
+```
+
+`head` and `soles` are rows of the picture; `tall` a percentage, and left out the figure is as large
+beside the first as it was drawn. What reaches over the head or under the soles (a crown, a blade)
+is drawn all the same. A picture is made smaller smoothly and larger in whole pixels first. One with
+its background still (nothing in it more see-through than half) is refused: its height is not its
+figure's.
+
 ## Options
 
-| flag            | default                       |                                          |
-| --------------- | ----------------------------- | ---------------------------------------- |
-| `input`         | —                             | folder of images                         |
-| `-o, --output`  | `sheets/<folder>-contact.png` | output sheet                             |
-| `-c, --columns` | `4`                           | images per row, 1 to 12                  |
-| `--tile`        | `256`                         | tile size in pixels, 64 to 1024          |
-| `--caption`     | `auto`                        | `auto`, `prompt`, `seed`, `name`, `none` |
-| `--manifest`    | beside the images             | where the prompts and seeds are          |
-| `--sort`        | `natural`                     | `natural`, `name`, `mtime`, `none`       |
-| `--recursive`   | off                           | include subfolders                       |
-| `--dry-run`     | off                           | report the sheet, write nothing          |
-| `--force`       | off                           | overwrite an existing sheet or its json  |
-| `-q, --quiet`   | off                           | no progress or summary output            |
+| flag            | default                       |                                            |
+| --------------- | ----------------------------- | ------------------------------------------ |
+| `input`         | —                             | folder of images                           |
+| `-o, --output`  | `sheets/<folder>-contact.png` | output sheet                               |
+| `-c, --columns` | `4`                           | images per row, 1 to 12                    |
+| `--tile`        | `256`                         | tile size in pixels, 64 to 1024            |
+| `--caption`     | `auto`                        | `auto`, `prompt`, `seed`, `name`, `none`   |
+| `--layout`      | `grid`                        | `grid`, or `one-scale` (figures on a line) |
+| `--against`     | the first image               | `one-scale`: the one that is the measure   |
+| `--heights`     | —                             | `one-scale`: a JSON file of heights        |
+| `--manifest`    | beside the images             | where the prompts and seeds are            |
+| `--sort`        | `natural`                     | `natural`, `name`, `mtime`, `none`         |
+| `--recursive`   | off                           | include subfolders                         |
+| `--dry-run`     | off                           | report the sheet, write nothing            |
+| `--force`       | off                           | overwrite an existing sheet or its json    |
+| `-q, --quiet`   | off                           | no progress or summary output              |
 
 ## Output
 
@@ -113,6 +140,9 @@ a manifest the captions are read from is refused, `--force` or not. `source` and
 from the sheet's own folder (absolute only on another drive), so the json reads the same on any
 system and after the whole tree moves. The file is written with LF line ends everywhere.
 
+A sheet at `one-scale` says `layout` and `against` in its settings, and of each image the `head` and
+`soles` it stood between and how `tall` it came out, in percent.
+
 ## As a library
 
 ```python
@@ -128,7 +158,9 @@ compose(tiles, columns=2, tile=192, caption="prompt").save("two.png")
 
 `compose` draws from records already in hand (asset-workbench calls it with its
 renders' prompts and seeds), `readable` sorts out the files that will not open,
-and `sheet_size` says how big a sheet would be without drawing it.
+and `sheet_size` says how big a sheet would be without drawing it. `line_up` draws `Figure`s at one
+scale and answers where each stands; a `FigureError` names the picture that cannot and why
+(`uncut`, `empty`, `height`).
 
 ## Tests
 

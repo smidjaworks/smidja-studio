@@ -254,7 +254,8 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     more in the guide →* link to it; the caption's `HelpTip` names `pixel-art-and-other-methods`;
     never words of the code's), key auto / colour key with its `ColorBox`, tolerance, edge feather,
     defringe, despill as a switch, the method's own knobs (halo width / tolerance, outline
-    darkness / gap), and behind *more*: sample depth, everywhere, pixel grid / cell. A frame on a magenta or green
+    darkness / gap; `sample_from`, the top edge alone, is the agents' and recipes' only), and behind
+    *more*: sample depth, everywhere, pixel grid / cell. A frame on a magenta or green
     (its border's main colour, `keyBackdrop`; a cut frame has none) is offered *use settings for this
     background* above the knobs it sets (`BACKDROP_KEY`: key auto, tolerance 48, feather 16, despill, everywhere, the method
     kept), until *everywhere* is on with a raised tolerance: nothing in the character is that colour. At the foot

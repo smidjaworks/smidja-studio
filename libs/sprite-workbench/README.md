@@ -112,6 +112,9 @@ uv run asset-workbench
   `poses(count, loop=, within=)` answers the frames a set number would suggest (`pick-frames
   --count`, one round of a `loop`) without regrouping, for a host that picks for the person (an
   agent's `pick_frames`).
+- `cut_list.py` cuts a list of pictures into game pieces with no set, page or game: each through the
+  chain of the tools, as a JSON file says (*A list of pictures* below); `cut_list_cli.py` is its
+  command.
 - `edit.py` holds the edit stage: background-remover's
   `remove_background` keyed per frame for the page's base, and a save
   that keys each frame again under its own knobs, replaces its alpha with
@@ -353,6 +356,59 @@ note: 134×150 to 57×64 is not a whole step, so some pixels come out wider than
 The fox was painted on a 4 px grid, so snapping leaves 160×160 art, and the
 trim leaves the 134×150 the sprite covers. No smaller size divides that
 evenly, so the note points to `{"art": true}`, which keeps it as it is.
+
+## A list of pictures: cut-list
+
+A game's furniture, signs and people are single pictures, dozens of them, each cut the same way and
+each with a size of its own. `cut-list` takes the lot from one JSON file:
+
+```powershell
+uv run cut-list art/inn.json
+```
+
+```json
+{
+  "pictures": "pictures",
+  "output": "art/inn",
+  "overwrite": true,
+  "trim": true,
+  "cut": { "tolerance": 60, "halo_width": 3 },
+  "pieces": [
+    { "name": "counter", "picture": "80ad936c.png", "size": "304x208" },
+    { "name": "people/guest", "size": "x125" },
+    { "name": "sacks", "size": 151, "shadows": ["#017401"], "speck_size": 60 },
+    { "name": "night", "size": "1216x832", "cut": false, "trim": false }
+  ]
+}
+```
+
+A picture goes through these steps, in this order, by the tools the frame sets go through:
+
+| setting            | step                                                                      | unless told                                           |
+| ------------------ | ------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `cut`              | the background goes (background-remover); `false` cuts nothing            | `halo`, 60, everywhere, the colour read off the edges |
+| `inside`           | what is left of it in gaps (sprite-cleaner): `tolerance`, `leftover_size` | 60, 4000                                              |
+| `edge`             | what is left of it along the cut                                          | 90, 400                                               |
+| `shadows`          | drawn shadows, each a colour or `{"color", "tolerance", "leftover_size"}` | none; 40, 40000                                       |
+| `speck_size`       | loose parts of up to so many pixels go with each of those                 | every loose part                                      |
+| `trim`, `inset`    | cut to the piece, then pixels off each side                               | not trimmed, 0                                        |
+| `size`, `resample` | `"230x26"`, a width (`512`) or a height (`"x300"`)                        | its own, `nearest`                                    |
+
+A setting stands at the top for every piece or in a piece for it alone; in `cut`, `inside` and `edge`
+a piece changes only what it names. The folders are read from where the file lies. A key the list
+does not know is refused, so a misspelt one is not passed over in silence; a `note` may stand
+anywhere.
+
+- The file is checked whole before anything is cut (exit 2): names that are no file names, two pieces
+  of one file, a piece that would be written over a picture of the list.
+- A piece that fails does not stop the others: they are written, it is named, and the exit code is 1.
+- `--only NAME` (again for more) cuts some, `--keep-steps FOLDER` keeps a picture per step of each,
+  `--dry-run` does the work and writes nothing, `--json` answers every piece as data.
+- A piece already there is refused unless the list says `"overwrite": true` or `--force` is given.
+- Four pieces are cut at a time (`--at-once`), each in a process of its own. `--minutes` begins no
+  further one after so long and names those left; the workbench's `files_cut_list` runs it so.
+
+From Python: `cut_list(read_list("inn.json"))`, or `cut_piece(picture, piece)` for one in memory.
 
 ## Tests
 

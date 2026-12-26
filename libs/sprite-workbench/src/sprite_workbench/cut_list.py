@@ -231,9 +231,9 @@ def _piece(told: object, at: int, shared: Mapping[str, object], pictures: Path) 
         """A step's own knobs, the piece's laid over the list's; None when it is left out."""
         knobs: dict[str, object] = {}
         asked = True
-        for told in (shared.get(key, True), given.get(key, True)):
+        for told in (said[key] for said in (shared, given) if key in said):
             if isinstance(told, bool):
-                asked = asked and told
+                asked = told
             else:
                 asked, knobs = True, knobs | _object(told, f"{where}: {key}")
         return knobs if asked else None

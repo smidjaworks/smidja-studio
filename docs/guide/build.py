@@ -217,7 +217,10 @@ FIGURES = {
         ("tools/background-remover/examples/pixel-art/fox-on-white.png", "in: pixel art on white"),
         ("docs/guide/figures/stage-pixel.png", "out: -m pixel, hard edges"),
     ],
-    "contact-sheet": [("tools/contact-sheet/examples/result/exported.png", "result/exported.png")],
+    "contact-sheet": [
+        ("tools/contact-sheet/examples/result/exported.png", "result/exported.png"),
+        ("tools/contact-sheet/examples/result/line-up.png", "result/line-up.png: at one scale"),
+    ],
     "sprite-packer": [("tools/sprite-packer/examples/result/fox.png", "result/fox.png")],
     "animation-builder": [("tools/animation-builder/examples/result/fox.gif", "result/fox.gif")],
 }

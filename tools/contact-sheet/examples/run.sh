@@ -21,3 +21,6 @@ uv run contact-sheet examples/exported -c 2 -o examples/out/exported.png --force
 
 step "4  seeds only, smaller and wider"
 uv run contact-sheet examples/exported -c 4 --tile 96 --caption seed -o examples/out/seeds.png --force
+
+step "5  who is taller: figures at one scale"
+uv run contact-sheet examples/input --layout one-scale --against frame_000005_t0.208s --heights examples/heights.json --tile 160 -o examples/out/line-up.png --force

@@ -72,6 +72,10 @@ The goal word sets the last stage (`references/recipes.md`):
   `size-frames` (`stages.md`)
 - "perspective", "isometric", "lay it on the floor", "hang it on the wall" → `warp-frames` on the
   full-size cutout, instead of `size-frames` (`stages.md`)
+- many single pictures, each to be cut out and brought to a size of its own ("all the furniture",
+  "the inn's props") → one JSON list and `cut-list` from `libs/sprite-workbench`
+  (`uv run cut-list --help` says what the list holds), not a chain per picture
+- "who is taller", "line them up", "at one scale" → `contact-sheet --layout one-scale` on the cutouts
 - "sheet", "atlas", "spritesheet", "pack", "godot", "unity" → `pack-sprites`
 - "gif", "webp", "apng", "animation", "preview", "loop" → `build-animation`
 - "everything", "both" → both endings from the same cutouts

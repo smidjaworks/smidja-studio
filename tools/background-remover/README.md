@@ -97,6 +97,11 @@ before                  edge-aware              --everywhere
 Pass `--everywhere` when you actually want every matching pixel, holes and all
 — useful when the background shows through a window in the subject.
 
+The colour itself, when you name none, is the most common one along all four edges. A hill or a
+road that stands on the lower edge outvotes the sky over it; `--sample-from top` reads the upper
+edge alone. It is for a colour that is sampled: with a colour named, or with `checker` or `outline`,
+it is refused.
+
 Already-transparent pixels count as background, so a fill travels through them.
 Running the tool twice, or over a sprite that was cut out badly once already,
 does the sensible thing.
@@ -221,6 +226,7 @@ order, `frame_9` before `frame_10`, as the other tools read it.
 | `--defringe`       | `2`                  | rows of kept edge pixels to clear of key tint     |
 | `--everywhere`     | off                  | ignore reachability; take every matching pixel    |
 | `--border`         | `1`                  | how deep to sample the background from            |
+| `--sample-from`    | `all`                | the edges it is sampled from: `all`, or the `top` |
 | `-m, --method`     | `smooth`             | `smooth`, `pixel`, `checker`, `outline` or `halo` |
 | `--grid`           | off                  | snap to the pixel grid first: `auto` or a size    |
 | `--halo-width`     | `2`                  | `halo`: rows of kept pixels to repaint            |
