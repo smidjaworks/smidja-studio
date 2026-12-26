@@ -203,19 +203,31 @@ class SaveFlow:
         and links; the picture it showed is kept as an entry of its own, dropped, labelled
         ``<label> · before``, and linked as what ``entry`` was made from (op ``edit``). The new
         picture is copied into the project's references, and into the library folder when there
-        is one. Answers the entry as it is now and the one that keeps the old picture."""
+        is one. Either picture may be one another entry shows (the same edit kept as new, a turn
+        there and back): that entry keeps its file, and this takes a copy under the next free
+        name. Answers the entry as it is now and the one that keeps the old picture."""
+        library = self._library(studio)
         old = Path(entry["file"])
         try:
             kept_old = store_reference(studio.folder, old.read_bytes(), old.suffix)
         except OSError:
             raise Gone("library.file_gone", "that picture's file is gone from the disk") from None
         before_file = resolve_reference(studio.folder, kept_old)
+        before_file = _land(
+            before_file,
+            before_file,
+            # The entry lets go of its own file, so what it showed may stay where it is.
+            free=lambda file: library.shown_by(file.resolve()) in (None, entry["id"]),
+        )
         stored = resolve_reference(studio.folder, store_reference(studio.folder, data, ".png"))
         root = self._settings.library_root()
-        if root is not None:
-            stored = _land(stored, root / f"{self._landing_stem(studio)}{stored.name}")
+        stored = _land(
+            stored,
+            stored if root is None else root / f"{self._landing_stem(studio)}{stored.name}",
+            free=lambda file: library.shown_by(file.resolve()) is None,
+        )
         before = _before_entry(entry, before_file)
-        now = self._library(studio).replace_file(entry["id"], stored.resolve(), before)
+        now = library.replace_file(entry["id"], stored.resolve(), before)
         parent = {**library_node(before), "role": "before the edit"}
         self._keeper.link(dict(now), [parent], op="edit", detail=detail, game=studio.folder)
         return now, before
@@ -452,18 +464,23 @@ def _before_entry(entry: dict, file: Path) -> dict:
     }
 
 
-def _land(source: Path, destination: Path) -> Path:
-    """Where ``source``'s copy in the library folder is: ``destination``, written now or the
+def _land(
+    source: Path, destination: Path, free: Callable[[Path], bool] = lambda file: True
+) -> Path:
+    """Where ``source``'s copy is: ``destination`` (in the library folder), written now or the
     same picture already there (left by an entry since forgotten, whose row the record then
-    revives). Another picture under that name is left alone; the copy takes the next free one."""
+    revives). Another picture under that name is left alone, and so is a file that is not
+    ``free`` (another entry shows it); the copy takes the next name that is."""
     candidate = destination
     number = 1
-    while candidate.exists():
-        if filecmp.cmp(source, candidate, shallow=False):
-            return candidate
+    while True:
+        if free(candidate):
+            if not candidate.exists():
+                return write_whole(source, candidate)
+            if filecmp.cmp(source, candidate, shallow=False):
+                return candidate
         number += 1
         candidate = destination.with_name(f"{destination.stem}-{number}{destination.suffix}")
-    return write_whole(source, candidate)
 
 
 def _kept_from(studio: Studio, image: dict) -> list[dict]:

@@ -85,7 +85,7 @@ uv run contact-sheet examples/input --layout one-scale --against frame_000005_t0
 written to sheets\input-contact.png and sheets\input-contact.json
 ```
 
-The pictures have to be cut out; one that still has its background is refused by name. The one `--against` names stands first and is drawn as tall as `--tile` says. Its height runs as a dashed line through every row, and the soles of a row stand on a solid line. Without `--against` the first picture in the folder is the measure. Under each figure stand its name and its height in percent of the first one's. A long name is cut short there, never the height, and letters with accents lose them. `--caption none` leaves the line under each out; `prompt` and `seed` belong to the grid.
+The pictures have to be cut out; one that still has its background is refused by name. The one `--against` names stands first and is drawn as tall as `--tile` says. Its height runs as a dashed line through every row, and the soles of a row stand on a solid line. Without `--against` the first picture in the folder is the measure. Under each figure stand its name and its height in percent of the first one's. A long name is cut short there, never the height. `--caption none` leaves the line under each out; `prompt` and `seed` belong to the grid.
 
 A figure is as large beside the first as it was drawn, unless you say how tall it is. That goes in a small JSON file, by the pictures' names, which `--heights` points at:
 

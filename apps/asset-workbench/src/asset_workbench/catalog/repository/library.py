@@ -343,6 +343,12 @@ class LibraryRepository:
         held = self.session.exec(select(LibraryEntry.file).where(LibraryEntry.state == KEPT))
         return [_read(file, self.root) for file in held]
 
+    def shown_by(self, file: str) -> str | None:
+        """The id of the entry, in any state, whose file is ``file``: a file has one at most."""
+        return self.session.exec(
+            select(LibraryEntry.id).where(col(LibraryEntry.file).in_(_forms(file, self.root)))
+        ).first()
+
     def render_rows(self) -> list[RenderRow]:
         """Every row, in any state, as ``features/gallery/assets`` matches a game's renders
         against it (by render and folder, or by file)."""

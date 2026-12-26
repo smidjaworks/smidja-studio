@@ -147,6 +147,11 @@ class GalleryService:
             files = [] if session is None else LibraryRepository(session).files()
         return frozenset(norm_file(file) for file in files)
 
+    def shown_by(self, file: Path) -> str | None:
+        """The id of the entry whose file is ``file``, in any state (a dropped one has it still)."""
+        with self._db.reading() as session:
+            return None if session is None else LibraryRepository(session).shown_by(str(file))
+
     def entry(self, entry_id: str) -> dict | None:
         with self._db.reading() as session:
             return None if session is None else LibraryRepository(session).entry(entry_id)

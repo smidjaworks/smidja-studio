@@ -70,7 +70,9 @@ one.
 
 A file that does not open as an image is left out, and a note names it.
 
-Letters are Pillow's built-in font's, which has none with an accent: `Jiří` is written `Jiri`.
+Names and prompts are written in Aileron, which has the accented letters of Czech, Polish, German and
+the rest of Europe's Latin alphabets (`Jiří` stays `Jiří`). An accent it lacks is left out (`Việt` is `Viet`),
+and Cyrillic, Greek or Chinese letters are drawn as boxes.
 
 ## At one scale
 

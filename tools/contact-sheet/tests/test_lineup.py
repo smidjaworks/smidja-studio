@@ -121,14 +121,16 @@ def test_a_sheet_too_large_is_refused_before_anything_is_scaled(figure, monkeypa
 def test_a_long_name_is_cut_short_and_never_how_tall_its_figure_is(figure, monkeypatch):
     said = []
     text = ImageDraw.ImageDraw.text
-    monkeypatch.setattr(
-        ImageDraw.ImageDraw,
-        "text",
-        lambda self, at, words, **how: (said.append(words), text(self, at, words, **how)),
-    )
+
+    def heard(draw, at, words, **how):
+        if draw.mode == "RGB":  # the sheet, not a letter looked up in the typeface
+            said.append(words)
+        text(draw, at, words, **how)
+
+    monkeypatch.setattr(ImageDraw.ImageDraw, "text", heard)
     long = figure(100, name="emperor of the northern isles", tall=1.25)
     line_up([figure(100, name="Jiří"), long], columns=2, height=160)
-    assert said[0] == "Jiri" and said[1].startswith("emp") and said[1].endswith("… · 125 %")
+    assert said[0] == "Jiří" and said[1].startswith("emp") and said[1].endswith("… · 125 %")
     said.clear()
     line_up([figure(100), long], columns=2, height=160, names=False)
     assert said == []

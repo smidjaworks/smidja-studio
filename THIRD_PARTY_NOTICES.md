@@ -7,6 +7,7 @@ written by others, under their own licences:
 | --------------------------------------------- | ----------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------ |
 | Preact 11.2.0 (core, hooks, jsx-runtime)      | `apps/asset-workbench/src/asset_workbench/ui/static/vendor/`      | MIT                         | [LICENSE-preact](apps/asset-workbench/src/asset_workbench/ui/static/vendor/LICENSE-preact) |
 | Lucide icons, the page's icons copied by hand | `apps/asset-workbench/src/asset_workbench/ui/static/ui/icons.tsx` | ISC; those from Feather MIT | [LICENSE-lucide](apps/asset-workbench/src/asset_workbench/ui/static/ui/LICENSE-lucide)     |
+| Aileron Regular, a typeface by Sora Sagano    | `tools/contact-sheet/src/contact_sheet/fonts/`                    | No Rights Reserved          | [README](tools/contact-sheet/src/contact_sheet/fonts/README.md)                            |
 
 The licence texts in `apps/asset-workbench/installer/licenses/` are copies, for the Windows setup below. Everything else the projects use is not in the repository. uv installs the Python packages
 from PyPI, and `npx` fetches esbuild from npm on the app's first start. Each comes with its own

@@ -8,6 +8,7 @@ import io
 import urllib.parse
 from pathlib import Path
 
+import pytest
 from conftest import get_json, post_json, render
 from PIL import Image
 
@@ -157,6 +158,62 @@ def test_a_replace_keeps_the_id_and_the_old_picture_dropped_and_linked(workbench
     assert [(p["node"]["id"], p["role"], p["op"]) for p in parents] == [
         (made["before"], "before the edit", "edit")
     ]
+
+
+@pytest.fixture(params=["a library folder", "no library folder"])
+def either_library(request, workbench):
+    """The workbench with kept pictures copied into a library folder, and with none, where an
+    entry is the project's own copy."""
+    if request.param == "no library folder":
+        assert post_json(workbench.base, "/settings", {"library_path": ""})[0] == 200
+    return workbench
+
+
+def test_the_same_turn_kept_as_new_and_then_in_place_gives_each_its_own_file(either_library):
+    fox = kept_picture(either_library)
+    turn_left = {"library_id": fox["id"], "steps": [{"op": "left"}]}
+    beside = kept(either_library, {**turn_left, "keep": "new"})
+
+    made = kept(either_library, {**turn_left, "keep": "replace"})
+
+    now, new = row_of(either_library, fox["id"]), row_of(either_library, beside["id"])
+    assert made["id"] == fox["id"] and new["state"] == "kept" and new["label"] == "fox · edited"
+    assert now["file"] != new["file"]
+    assert Path(now["file"]).read_bytes() == Path(new["file"]).read_bytes()
+    # What the first of them does with its file is no business of the other's.
+    assert row_of(either_library, made["before"])["state"] == "dropped"
+
+
+def test_a_picture_turned_back_and_forth_in_place_keeps_every_picture_it_was(either_library):
+    fox = kept_picture(either_library)
+    before = []
+    for op in ("left", "right", "left", "right"):
+        body = {"library_id": fox["id"], "steps": [{"op": op}], "keep": "replace"}
+        before.append(kept(either_library, body)["before"])
+
+    now = row_of(either_library, fox["id"])
+    assert pixels(now["file"]).tobytes() == drawn().tobytes()
+    rows = [now, *(row_of(either_library, entry_id) for entry_id in before)]
+    assert len({row["file"] for row in rows}) == len(rows) == 5
+    assert [pixels(row["file"]).size for row in rows[1:]] == [(4, 2), (2, 4), (4, 2), (2, 4)]
+
+
+def test_the_picture_a_replace_puts_aside_leaves_another_asset_showing_it_alone(either_library):
+    fox = kept_picture(either_library)
+    turned = kept(
+        either_library, {"library_id": fox["id"], "steps": [{"op": "left"}], "keep": "new"}
+    )
+    kept(either_library, {"library_id": fox["id"], "steps": [{"op": "left"}], "keep": "replace"})
+
+    # What is put aside now is the picture ``turned`` shows.
+    made = kept(
+        either_library, {"library_id": fox["id"], "steps": [{"op": "flip_x"}], "keep": "replace"}
+    )
+
+    other = row_of(either_library, turned["id"])
+    assert other["state"] == "kept" and other["label"] == "fox · edited"
+    put_aside = row_of(either_library, made["before"])
+    assert put_aside["id"] != other["id"] and put_aside["file"] != other["file"]
 
 
 def test_only_a_kept_asset_is_replaced(workbench):

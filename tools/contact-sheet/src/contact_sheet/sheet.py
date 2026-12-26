@@ -16,6 +16,7 @@ from bisect import bisect_right
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import lru_cache
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, UnidentifiedImageError
@@ -28,6 +29,10 @@ MAX_COLUMNS = 12
 TILE_RANGE = (64, 1024)
 DEFAULT_COLUMNS = 4
 DEFAULT_TILE = 256
+
+# The whole of the typeface Pillow's built-in font is a part of, with the letters that part lacks:
+# the accented ones of Czech, Polish, German and the rest of Europe's. See fonts/README.md.
+TYPEFACE = Path(__file__).with_name("fonts") / "Aileron-Regular.otf"
 
 GAP = 16
 PROMPT_LINES = 3
@@ -67,13 +72,17 @@ def resolve_caption(caption: str, tiles: list[Tile]) -> str:
     return "prompt" if any(t.prompt for t in tiles) else "name"
 
 
-def fonts(tile: int):
+@lru_cache(maxsize=32)
+def font_of(size: int) -> ImageFont.FreeTypeFont:
+    """The sheet's typeface at ``size``. Its letters are placed by Pillow itself, not by the shaping
+    library some systems have, so a sheet is the same wherever it is drawn."""
+    return ImageFont.truetype(TYPEFACE, size, layout_engine=ImageFont.Layout.BASIC)
+
+
+def fonts(tile: int) -> tuple[ImageFont.FreeTypeFont, ImageFont.FreeTypeFont, int]:
+    """The words' font, the small print's, and how high a line of either is."""
     size = max(11, tile // 20)
-    return (
-        ImageFont.load_default(size=size),
-        ImageFont.load_default(size=max(10, size - 2)),
-        size + 4,
-    )
+    return font_of(size), font_of(max(10, size - 2)), size + 4
 
 
 def _text_rows(caption: str) -> int:
@@ -141,11 +150,31 @@ def cut_short(text: str, font, width: int) -> str:
 
 
 def drawable(text: str) -> str:
-    """``text`` in letters Pillow's built-in font has. It has none with an accent, and draws a box
-    for each: the letter without its accent is read, a box is not."""
-    return "".join(
-        letter for letter in unicodedata.normalize("NFD", text) if not unicodedata.combining(letter)
-    )
+    """``text`` in letters the typeface has. One it lacks is written plain when it has the plain
+    one (without its accent, or as what it stands for): that is read, the box drawn for a missing
+    letter is not. A letter of another script stays, and is that box."""
+    return "".join(map(_drawable_letter, unicodedata.normalize("NFC", text)))
+
+
+@lru_cache(maxsize=1024)
+def _drawable_letter(letter: str) -> str:
+    if unicodedata.combining(letter):
+        return ""
+    if _in_typeface(letter):
+        return letter
+    plain = [one for one in unicodedata.normalize("NFKD", letter) if not unicodedata.combining(one)]
+    return "".join(plain) if plain and all(map(_in_typeface, plain)) else letter
+
+
+def _in_typeface(letter: str) -> bool:
+    """Whether the typeface draws ``letter`` as itself, not as the box of one it lacks."""
+    return _drawn(letter) != _drawn("\uffff")
+
+
+def _drawn(letter: str) -> bytes:
+    canvas = Image.new("L", (64, 64))
+    ImageDraw.Draw(canvas).text((8, 8), letter, font=font_of(32), fill=255)
+    return canvas.tobytes()
 
 
 def readable(tiles: list[Tile]) -> tuple[list[Tile], list[str]]:

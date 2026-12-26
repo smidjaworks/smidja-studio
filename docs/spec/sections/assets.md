@@ -228,7 +228,9 @@ step and the library place of before are this one place.
   and whatever uses it, and shows the new file, its `edited` stamp set (the viewer and thumbs ask
   for the file by it, and a render held here is shown from the library's file and history from
   then on); the picture it showed is kept as *<label> · before*, dropped, restorable, and linked
-  as what the entry was made from (role *before the edit*). Steps that leave the picture as it was
+  as what the entry was made from (role *before the edit*). An entry never shares its file: where
+  another one shows the same picture (the same turn kept as new, a turn there and back), the
+  replace takes a copy under the next free name. Steps that leave the picture as it was
   are refused (`picture.nothing_changes`), a crop outside it too (`picture.crop_outside`); a sheet,
   clip or track is not offered the strip (`picture.not_a_picture`).
 - **Before / after** (`shared/lightbox_compare.tsx` over the shared `BeforeAfter`,

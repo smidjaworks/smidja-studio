@@ -1,10 +1,21 @@
 import json
+import unicodedata
 
 import pytest
 from conftest import run_cli
 from PIL import Image, ImageFont
 
-from contact_sheet.sheet import GAP, Tile, compose, sheet_size, wrapped, write_contact_sheet
+from contact_sheet.lineup import Figure, line_up
+from contact_sheet.sheet import (
+    GAP,
+    Tile,
+    compose,
+    drawable,
+    font_of,
+    sheet_size,
+    wrapped,
+    write_contact_sheet,
+)
 
 
 @pytest.fixture
@@ -204,3 +215,34 @@ def test_cli_never_writes_its_json_over_the_manifest_it_reads(renders):
 
     assert manifest.read_bytes() == before
     assert not (renders / "manifest.png").exists()
+
+
+def test_a_name_keeps_its_accents():
+    czech, polish = "Příšerně žluťoučký kůň úpěl ďábelské ódy", "zażółć gęślą jaźń"
+    assert drawable(czech) == czech and drawable(polish) == polish
+    assert drawable("Ľúbica Vŕšková, Gößl, Søren – 90 °") == "Ľúbica Vŕšková, Gößl, Søren – 90 °"
+    # A name read from a Mac's disk has its accents apart from the letters.
+    assert drawable(unicodedata.normalize("NFD", czech)) == czech
+
+    font = font_of(24)
+    assert bytes(font.getmask("ž")) not in (bytes(font.getmask("z")), bytes(font.getmask("\uffff")))
+
+
+def test_a_letter_the_typeface_lacks_is_written_plain_when_it_can_be():
+    assert drawable("Ａnna ① Việt") == "Anna 1 Viet"
+    # Another script has no plain letter here: it stays, and is drawn as a box.
+    assert drawable("лиса 狐") == "лиса 狐"
+
+
+def test_an_accent_is_drawn_on_the_sheet_and_in_a_line_up(tmp_path):
+    figure = Image.new("RGBA", (60, 90))
+    figure.paste((200, 60, 60, 255), (10, 10, 50, 80))
+    figure.save(tmp_path / "picture.png")
+
+    def sheet(name: str) -> bytes:
+        return compose([Tile(tmp_path / "picture.png", label=name)], tile=160).tobytes()
+
+    def lined_up(name: str) -> bytes:
+        return line_up([Figure(tmp_path / "picture.png", name)], columns=1, height=160)[0].tobytes()
+
+    assert sheet("žena") != sheet("zena") and lined_up("žena") != lined_up("zena")
