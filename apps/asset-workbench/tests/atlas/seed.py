@@ -71,21 +71,40 @@ def fill(workbench, page: Page) -> dict[str, str]:
     return ids(workbench.base)
 
 
+def _cut_out(path: Path, size: int = 384) -> Image.Image:
+    """The fox girl's frame at ``path`` with the white around her see-through."""
+    with Image.open(io.BytesIO(_picture(path, size))) as opened:
+        cut = opened.convert("RGBA")
+    for corner in ((0, 0), (size - 1, 0), (0, size - 1), (size - 1, size - 1)):
+        ImageDraw.floodfill(cut, corner, (0, 0, 0, 0), thresh=40)
+    return cut
+
+
+def fill_cut_outs(workbench) -> dict[str, str]:
+    """Renders of the fox girl with nothing behind her, each of another height: what a contact
+    sheet at one scale takes, and on their white it only says it does not."""
+    sizes = itertools.cycle((384, 300, 344))
+
+    class CutOutComfy(FakeComfyClient):
+        def fetch_image(self, filename, subfolder, type):
+            size = next(sizes)
+            whole = Image.new("RGBA", (384, 384), (0, 0, 0, 0))
+            whole.paste(_cut_out(FOX[0], size), ((384 - size) // 2, 384 - size))
+            buffer = io.BytesIO()
+            whole.save(buffer, "PNG")
+            return buffer.getvalue()
+
+    workbench.fakes.comfy = CutOutComfy
+    built(workbench)
+    return {}
+
+
 def _cut_set(base: str) -> None:
     """fox-cut: three of the fox girl's frames with the white around her see-through, for edit's
     selection tiles, which picture a frame's edges (on deer-walk, still on white, they are greyed)."""
     folder = Path(tempfile.mkdtemp(prefix="fox-cut-"))
     for n, path in enumerate(FOX[:3]):
-        with Image.open(io.BytesIO(_picture(path))) as opened:
-            cut = opened.convert("RGBA")
-        for corner in (
-            (0, 0),
-            (cut.width - 1, 0),
-            (0, cut.height - 1),
-            (cut.width - 1, cut.height - 1),
-        ):
-            ImageDraw.floodfill(cut, corner, (0, 0, 0, 0), thresh=40)
-        cut.save(folder / f"cut_{n}.png")
+        _cut_out(path).save(folder / f"cut_{n}.png")
     post_json(
         base, "/build/frames/import", {"source": "folder", "path": str(folder), "name": "fox-cut"}
     )

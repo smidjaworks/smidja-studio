@@ -306,7 +306,7 @@ ASSETS = [
       chain(select_tiles(".gallery-tile .thumb img", 3), button(re.compile(r"^export \d")), item(re.compile("^contact sheet")))),
     s("assets-export-line-up", "assets", "export a contact sheet › one scale", STILLS,
       chain(select_tiles(".gallery-tile .thumb img", 3), button(re.compile(r"^export \d")), item(re.compile("^contact sheet")),
-            segment("layout", "one scale"), wait(".dt-text"))),
+            segment("layout", "one scale"), wait(".form-rows-list .dt-text")), scene="cut-outs"),
     s("assets-build-sprites", "assets", "a frame set in the bar", STILLS,
       chain(select_tiles(".gallery-tile .thumb img", 4), button(re.compile("build sprites")))),
     s("assets-build-sheet", "assets", "build sprites, other ways", STILLS,

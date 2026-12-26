@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
 from conftest import get_json
 from PIL import Image, ImageDraw
@@ -52,18 +53,20 @@ def test_the_selection_downloads_as_one_contact_sheet_with_its_manifest_inside_a
     expect(dialog.get_by_text("from 1 to 12", exact=True)).to_be_visible()
 
 
-def _cut_out(workbench, highs):
-    """The renders' files made cut-out figures, each as many rows tall as ``highs`` says."""
-    entries = get_json(workbench.base, "/renders")["entries"][: len(highs)]
-    for entry, high in zip(entries, highs):
-        image = Image.new("RGBA", (64, 100), (0, 0, 0, 0))
-        ImageDraw.Draw(image).rectangle((20, 90 - high, 43, 89), fill=(120, 40, 160, 255))
-        image.save(entry["file"])
+def _drawn(workbench, behind):
+    """Every render's file made a figure from row 10 to row 90 on ``behind``."""
+    renders = get_json(workbench.base, "/state.json")["renders_dir"]
+    files = list(Path(renders).rglob("*.png"))
+    assert len(files) == 8
+    for file in files:
+        image = Image.new("RGBA", (64, 100), behind)
+        ImageDraw.Draw(image).rectangle((20, 10, 43, 89), fill=(120, 40, 160, 255))
+        image.save(file)
 
 
 def test_at_one_scale_the_figures_stand_as_tall_as_they_are_said_to_be(workbench, page, tmp_path):
     rendered(workbench)
-    _cut_out(workbench, [80] * 8)
+    _drawn(workbench, (0, 0, 0, 0))
     open_assets(page, workbench)
     tiles = page.locator(".gallery-tile")
     expect(tiles).to_have_count(8)
@@ -108,6 +111,7 @@ def test_a_picture_that_cannot_stand_at_one_scale_is_named_before_anything_is_as
     workbench, page
 ):
     rendered(workbench)
+    _drawn(workbench, (0, 230, 0, 255))
     open_assets(page, workbench)
     page.locator(".gallery-tile").first.locator(".thumb img").click(modifiers=["Control"])
     page.get_by_role("button", name="export 1", exact=True).click()

@@ -242,7 +242,12 @@ def _open_mcp_session(connection, client: str, project: str, at: str) -> str | N
     )
     if project:
         query = query.where(sessions.c.project.in_((project, "")))
-    found = connection.execute(query.order_by(sessions.c.last.desc()).limit(1)).first()
+    # Of two sessions active in the same millisecond the later call says which was last.
+    newest = (
+        sa.select(sa.func.max(turns.c.id)).where(turns.c.session_id == sessions.c.id)
+    ).scalar_subquery()
+    query = query.order_by(sessions.c.last.desc(), newest.desc()).limit(1)
+    found = connection.execute(query).first()
     return found[0] if found else None
 
 

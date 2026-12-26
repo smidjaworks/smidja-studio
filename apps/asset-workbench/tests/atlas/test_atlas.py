@@ -22,7 +22,7 @@ from export.test_godot_sync import _approved_idle, _godot, _open
 from playwright.sync_api import Page
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
-from atlas.seed import fill
+from atlas.seed import fill, fill_cut_outs
 from atlas.states import STATES, State
 
 FREEZE = (Path(__file__).parent / "freeze.js").read_text(encoding="utf-8")
@@ -72,6 +72,13 @@ def test_empty(workbench, page):
 def test_filled(workbench, page):
     states = wanted("filled")
     ids = fill(workbench, page) if states else {}
+    capture_all(workbench, page, states, ids)
+
+
+@pytest.mark.allow_problems
+def test_cut_outs(workbench, page):
+    states = wanted("cut-outs")
+    ids = fill_cut_outs(workbench) if states else {}
     capture_all(workbench, page, states, ids)
 
 
