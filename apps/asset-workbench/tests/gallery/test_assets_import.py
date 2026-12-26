@@ -8,6 +8,7 @@ reader reads, whatever it is called."""
 from __future__ import annotations
 
 import io
+import random
 from pathlib import Path
 
 from conftest import PNG_1x1, get_json, png, post_json, upload, wav_bytes
@@ -16,6 +17,7 @@ from PIL import Image
 
 from asset_workbench.features.gallery.importing import KINDS
 from asset_workbench.settings_registry import IMPORT_KINDS
+from asset_workbench.web.wire import MAX_UPLOAD_BYTES
 
 # What a sound's file starts with, and nothing a reader could play.
 WAV_HEADER_ONLY = b"RIFF$\x00\x00\x00WAVEfmt " + bytes(28)
@@ -183,12 +185,25 @@ def test_an_empty_file_could_not_be_read(workbench):
 
 
 def test_a_file_too_large_is_refused_by_its_kinds_limit(workbench):
-    files = _import(workbench, ("huge.png", bytes(12 * 1024 * 1024 + 1)))
+    files = _import(workbench, ("huge.png", bytes(MAX_UPLOAD_BYTES + 1)))
 
     assert files[0]["outcome"] == "refused"
     assert files[0]["error"]["code"] == "library.upload_too_large"
-    assert files[0]["error"]["params"] == {"name": "huge.png", "mb": 12}
+    assert files[0]["error"]["params"] == {"name": "huge.png", "mb": 64}
     assert _entries(workbench) == []
+
+
+def test_a_picture_of_many_megabytes_comes_in(workbench):
+    # Noise hardly packs, so the file is about as large as its pixels: 27 MB.
+    out = io.BytesIO()
+    Image.frombytes("RGB", (3000, 3000), random.Random(1).randbytes(27_000_000)).save(
+        out, "PNG", compress_level=0
+    )
+
+    files = _import(workbench, ("upscaled.png", out.getvalue()))
+
+    assert [f["outcome"] for f in files] == ["new"]
+    assert [entry["label"] for entry in _entries(workbench)] == ["upscaled"]
 
 
 def test_a_kind_switched_off_in_settings_is_refused_by_name(workbench):

@@ -820,7 +820,7 @@
             "type": "string",
             "maxLength": 1024,
             "minLength": 1,
-            "description": "The path of an image file on this computer (PNG, JPEG, WebP, GIF or BMP, 12 MB at most); it is copied into the board's own folder. Not in the board's chat, which names pictures by id."
+            "description": "The path of an image file on this computer (PNG, JPEG, WebP, GIF or BMP, 64 MB at most); it is copied into the board's own folder. Not in the board's chat, which names pictures by id."
           },
           "library_id": {
             "type": "string",

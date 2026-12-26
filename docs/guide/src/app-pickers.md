@@ -12,7 +12,7 @@ The pictures fill the left of the dialog, with two lines above them. The first s
 - **assets** are the pictures you have kept.
 - **frame sets** are sets of animation frames, grouped by the folder they belong to.
 
-At the end of that line, **from disk…** opens your computer's own file window, so you can take a file from your computer instead. You can also drop a picture onto the pictures, or paste one. A file can be up to 12 MB. The second line holds the search, the filter and the tile size.
+At the end of that line, **from disk…** opens your computer's own file window, so you can take a file from your computer instead. You can also drop a picture onto the pictures, or paste one. A file can be up to 64 MB. The second line holds the search, the filter and the tile size.
 
 Only the places that make sense for the job are offered. A character's portrait, for example, is chosen from assets and frame sets only.
 

@@ -3,7 +3,7 @@ post:
   - Assets
   summary: Import files from disk into the assets
   description: >-
-    Pictures (.png, .jpg, .webp, .gif; 12 MB each at most) and sounds (.wav, .ogg, .mp3, .flac;
+    Pictures (.png, .jpg, .webp, .gif; 64 MB each at most) and sounds (.wav, .ogg, .mp3, .flac;
     20 MB each) made outside the workbench, base64, up to 20 a request. Each is copied into the
     game (its references, then the library folder when one is set) and kept at once, labelled by
     its file name, with no prompt or seed; its entry says `imported`, which `imported:yes` finds.

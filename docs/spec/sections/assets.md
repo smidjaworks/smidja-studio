@@ -966,7 +966,7 @@ that opens is see-through, what passes the edge is cut (`sprite_workbench.size.m
   edited* or in the picture's place; the item history says *matched to N px tall (×s)*.
 
 ## Import from disk (`stages/assets/use_import.ts`; import canvas 2026-11-15)
-Pictures (png, jpg, jpeg, webp, gif; 12 MB each) and sounds (wav, ogg, mp3, flac; 20 MB each) the
+Pictures (png, jpg, jpeg, webp, gif; 64 MB each) and sounds (wav, ogg, mp3, flac; 20 MB each) the
 person already has come in as kept assets of the open game: there is nothing to review in a file
 they chose. No clips.
 - **Three ways in, one path**: *import…* in the head (the file chooser, offering the suffixes of
@@ -980,7 +980,8 @@ they chose. No clips.
   and kept · 1 was already here*); the refused are named in a warning toast, three by name and then
   *and N more*. The place then shows *kept*, where they are, newest first. While the files go,
   the jobs page has a row for them (*import into assets*, counted in files, under *here, on this
-  page*; [shell](shell.md)). The files go twenty to a request (a turn). A turn that fails
+  page*; [shell](shell.md)). The files go twenty to a request (a turn), fewer when
+  they come to more than 128 MB (`turnsOf`). A turn that fails
   ends the import there (`sendTurns`): what the turns before it brought in is said and shown
   as ever, and a warning toast says *the import failed with N files left:* and why. An import
   of more than one turn has *stop* on its row: it ends after the turn being sent, and says

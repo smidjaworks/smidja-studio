@@ -13,7 +13,7 @@ import { t } from "../../lib/i18n.js";
 import { beginWork } from "../../state/page_work.js";
 import { readImageFile } from "../../shared/picker_disk.js";
 import { IMPORT_EVENT, takeImportAsk } from "./import_ask.js";
-import { TURN, acceptOf, leftText, refusalOf, saidOf, turnsOf } from "./import_model.js";
+import { acceptOf, leftText, refusalOf, saidOf, turnsOf } from "./import_model.js";
 import type { ImportedFile, KindId, Sent } from "./import_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 
@@ -112,7 +112,7 @@ export function useImport(list: AssetsList, ways: ImportWays) {
   // with a stop when it takes more than one turn (it ends between turns).
   const importNow = (files: File[], tags: string[] = []): Promise<void> => {
     setBusy(true);
-    const work = beginWork("import", t("import into assets"), { total: files.length, canStop: files.length > TURN });
+    const work = beginWork("import", t("import into assets"), { total: files.length, canStop: turnsOf(files).length > 1 });
     const turns = { onTurn: (done: number, total: number) => work.step(done, total), isStopped: work.isStopped };
     return sendTurns(files, ways.kinds, (read) => api.assets.importFiles(read, tags), turns)
       .then(tell).catch((error) => { list.fail(error); }).finally(() => { work.end(); setBusy(false); });

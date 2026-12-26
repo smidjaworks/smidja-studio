@@ -123,7 +123,7 @@ per setup, shown on every generate step.
   and from disk; a file may also be dropped on the row or pasted anywhere on the page. On the
   filmstrip a file dropped on a row goes on it; several go on that row and the empty rows after it,
   the rest unused, with an undo line. A file from disk or a library picture is copied into the
-  project's `references/` (`POST /generate/sources/keep`, by content, at most 12 MB) and chosen by
+  project's `references/` (`POST /generate/sources/keep`, by content, at most 64 MB) and chosen by
   its `ref:` id, which the render, retry and resume already load; the row says `from disk · name`
   or `from assets`. **add to assets** holds it in the assets too (`POST /generate/sources/to-gallery`,
   under `renders/imported/`, `imported`, no seed or prompt, captioned by its name), and the assets'

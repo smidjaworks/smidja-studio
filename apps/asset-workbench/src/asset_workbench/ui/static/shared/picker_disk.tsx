@@ -5,6 +5,9 @@ import { imageFilesOf } from "../lib/hooks.js";
 import { t } from "../lib/i18n.js";
 import { base64Part, dataUrlOf } from "../lib/base64.js";
 
+// The largest picture the server takes from disk (web/wire.py MAX_UPLOAD_BYTES), in MB.
+export const MAX_PICTURE_MB = 64;
+
 // A file read for sending: its name, its base64 bytes, and a data URL to preview it by.
 export type ReadFile = { name: string; data: string; preview: string };
 

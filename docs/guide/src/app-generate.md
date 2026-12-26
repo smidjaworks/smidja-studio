@@ -54,7 +54,7 @@ Some pipelines start from a picture instead of from words alone, for example a p
 
 You can give one picture for every prompt, or **one per prompt**. With one per prompt, the prompts are listed as rows and each row takes a picture: select a row and press **choose prompt N's picture…**, and the selection moves on to the next empty row. What you chose in one mode is kept if you switch to the other and back. A clip prompt that was written from a picture on the prompts step already has that picture on its row.
 
-A picture can be a render, a picture from the assets, or a file from disk. You can also drop a file onto the field or paste one anywhere on the page. Dropping several files on a row fills that row and the empty rows after it; any left over are not used, and a line lets you undo the drop. A file from disk is copied into the game, so the render still finds it later; it can be at most 12 MB. **add to assets** keeps such a file in the assets as well.
+A picture can be a render, a picture from the assets, or a file from disk. You can also drop a file onto the field or paste one anywhere on the page. Dropping several files on a row fills that row and the empty rows after it; any left over are not used, and a line lets you undo the drop. A file from disk is copied into the game, so the render still finds it later; it can be at most 64 MB. **add to assets** keeps such a file in the assets as well.
 
 A field the render still needs is drawn in amber and says *needed to render*.
 

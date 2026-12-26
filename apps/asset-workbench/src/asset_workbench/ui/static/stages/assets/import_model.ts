@@ -6,6 +6,7 @@
 
 import { joined } from "../../lib/format.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
+import { MAX_PICTURE_MB } from "../../shared/picker_disk.js";
 
 export type ImportedFile = Schema<"ImportedFile">;
 // What a sending in turns came to: what was said of each file that was answered, why it ended
@@ -17,14 +18,16 @@ type Kind = { id: KindId; suffixes: string[]; maxMb: number };
 
 // As the server's kinds: the suffixes that say a file is one, and how large one may be.
 export const KINDS: Kind[] = [
-  { id: "pictures", suffixes: [".png", ".jpg", ".jpeg", ".webp", ".gif"], maxMb: 12 },
+  { id: "pictures", suffixes: [".png", ".jpg", ".jpeg", ".webp", ".gif"], maxMb: MAX_PICTURE_MB },
   { id: "sounds", suffixes: [".wav", ".ogg", ".mp3", ".flac"], maxMb: 20 },
 ];
 const EVERY_KIND: KindId[] = KINDS.map((kind) => kind.id);
-// How many files one request carries (the server's limit); more go in turns.
-export const TURN = 20;
 
 const MB = 1024 * 1024;
+// What one request carries, more going in turns: so many files (the server's limit), and so many
+// bytes, since a request is one JSON text and a browser holds none much past 500 MB.
+const TURN_FILES = 20;
+const TURN_BYTES = 128 * MB;
 const suffixOf = (name: string): string => (name.includes(".") ? name.slice(name.lastIndexOf(".")).toLowerCase() : "");
 const kindOf = (name: string): Kind | undefined => KINDS.find((kind) => kind.suffixes.includes(suffixOf(name)));
 
@@ -75,9 +78,20 @@ export function takesText(on: KindId[]): string {
   return on[0] === "sounds" ? t("sounds, up to {mb} MB each", { mb: mostOf("sounds") }) : t("pictures, up to {mb} MB each", { mb: mostOf("pictures") });
 }
 
-export function turnsOf<Item>(items: Item[], size = TURN): Item[][] {
+// The files in the turns they are sent in, in order; one larger than a turn's bytes goes alone.
+export function turnsOf<Item extends { size: number }>(files: Item[]): Item[][] {
   const turns: Item[][] = [];
-  for (let at = 0; at < items.length; at += size) turns.push(items.slice(at, at + size));
+  let bytes = 0;
+  for (const file of files) {
+    const turn = turns.at(-1);
+    if (turn && turn.length < TURN_FILES && bytes + file.size <= TURN_BYTES) {
+      turn.push(file);
+      bytes += file.size;
+    } else {
+      turns.push([file]);
+      bytes = file.size;
+    }
+  }
   return turns;
 }
 

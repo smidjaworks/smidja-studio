@@ -6,13 +6,13 @@
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
-import { readImageFile } from "./picker.js";
+import { MAX_PICTURE_MB, readImageFile } from "./picker_disk.js";
 import { Thumb, renderRef } from "./thumb.js";
 import { bytesText } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 
 // The largest file kept as a source picture, as the server refuses a larger one.
-const MAX_BYTES = 12 * 1024 * 1024;
+const MAX_BYTES = MAX_PICTURE_MB * 1024 * 1024;
 
 // A source picture copied into the project's references/.
 // `libraryId` is the library entry it was chosen as on this page, so a picker opened again shows that

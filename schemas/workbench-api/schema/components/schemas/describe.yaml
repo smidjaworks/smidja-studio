@@ -97,7 +97,7 @@ ComfyUpload:
     data:
       type: string
       contentEncoding: base64
-      description: The file, base64, at most 12 MiB once decoded.
+      description: The file, base64, at most 64 MiB once decoded.
   required:
     - name
     - data

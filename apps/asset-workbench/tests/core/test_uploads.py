@@ -20,9 +20,9 @@ from asset_workbench.web.wire import MAX_UPLOAD_BYTES
 from sprite_workbench.web.errors import Invalid
 from workbench_files import Reason, Refused
 
-IMPORT_MODEL = (
-    Path(uploads.__file__).parent / "ui" / "static" / "stages" / "assets" / "import_model.ts"
-)
+STATIC = Path(uploads.__file__).parent / "ui" / "static"
+IMPORT_MODEL = STATIC / "stages" / "assets" / "import_model.ts"
+PICKER_DISK = STATIC / "shared" / "picker_disk.tsx"
 
 
 def _picture(fmt: str) -> bytes:
@@ -48,8 +48,11 @@ def test_the_registries_take_what_the_storage_keeps_and_the_page_offers():
         MAX_UPLOAD_BYTES
     }
     assert {kind.max_bytes for kind in uploads.SOUND_FILES.kinds} == {MAX_SOUND_BYTES}
-    # The page says the same before it reads a file (stages/assets/import_model.ts).
-    page = IMPORT_MODEL.read_text(encoding="utf-8")
+    # The page says the same before it reads a file (stages/assets/import_model.ts; the picture's
+    # limit is shared/picker_disk.tsx's, which generate's sources are held to as well).
+    most = re.search(r"MAX_PICTURE_MB = (\d+);", PICKER_DISK.read_text(encoding="utf-8"))
+    assert most
+    page = IMPORT_MODEL.read_text(encoding="utf-8").replace("MAX_PICTURE_MB }", most[1] + " }")
     for media, registry in (("pictures", pictures), ("sounds", sounds)):
         row = re.search(rf'id: "{media}", suffixes: \[([^\]]*)\], maxMb: (\d+)', page)
         assert row, media

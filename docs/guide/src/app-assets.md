@@ -150,7 +150,7 @@ In a look's head, ✕ strikes a tag the model picked. It stays, crossed out, so 
 
 ## Import from disk
 
-Pictures and sounds you already have come in as kept assets of the open game. Since you chose the files yourself, there is nothing to review. Pictures can be png, jpg, webp or gif, up to 12 MB each. Sounds can be wav, ogg, mp3 or flac, up to 20 MB each. Clips cannot be imported.
+Pictures and sounds you already have come in as kept assets of the open game. Since you chose the files yourself, there is nothing to review. Pictures can be png, jpg, webp or gif, up to 64 MB each. Sounds can be wav, ogg, mp3 or flac, up to 20 MB each. Clips cannot be imported.
 
 There are three ways in:
 
@@ -160,7 +160,7 @@ There are three ways in:
 
 The files are kept at once, and a message says how many came in. A file the game already holds is not copied twice. One that cannot come in is named with the reason, and the others still come in. A file is taken for what it is, not for what it is called: a jpg named `.png` comes in as the picture it is, and a text file named `.wav` is refused as *not a sound*.
 
-Many files go in twenty at a time, with a row on the jobs page while they do. If the import fails part-way, or you **stop** it from the jobs page, what came in before is kept and shown, and a message says how many files were left.
+Many files go in twenty at a time, or fewer when they are large, with a row on the jobs page while they do. If the import fails part-way, or you **stop** it from the jobs page, what came in before is kept and shown, and a message says how many files were left.
 
 Afterwards the **from disk** chip, or `imported:yes` in the search, shows what was imported. Opened, such a file says *from disk* and the day it came.
 

@@ -261,7 +261,7 @@ BoardPictureBody:
       type: object
       properties:
         name: {type: string, minLength: 1, maxLength: 200}
-        data: {type: string, maxLength: 16777216, description: 'The file''s bytes in base64; at most 12 MB of them.'}
+        data: {type: string, maxLength: 89478488, description: 'The file''s bytes in base64; at most 64 MB of them.'}
       required: [name, data]
 
 BoardPicture:

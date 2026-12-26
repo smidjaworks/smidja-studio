@@ -295,7 +295,7 @@ def test_every_kind_is_known_to_the_page_and_the_schema():
 
 def test_base64_data_past_its_cap_is_refused_before_it_is_decoded():
     longest = base64_length(MAX_UPLOAD_BYTES)
-    assert len(base64.b64decode("A" * longest)) == MAX_UPLOAD_BYTES
+    assert longest == len(base64.b64encode(bytes(MAX_UPLOAD_BYTES)))
     BoardUpload.model_validate({"name": "a.png", "data": "A" * longest})
     with pytest.raises(ValidationError):
         BoardUpload.model_validate({"name": "a.png", "data": "A" * (longest + 4)})

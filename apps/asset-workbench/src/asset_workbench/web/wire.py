@@ -52,9 +52,10 @@ IMAGE_CACHE = "max-age=3600"
 THUMB_CACHE = "no-cache"
 
 
-# A picture to read is a sprite or a render, not a photo library; this keeps a
-# mistaken drop of something huge from being base64'd into a ComfyUI upload.
-MAX_UPLOAD_BYTES = 12 * 1024 * 1024
+# The largest picture handed in: room for a big upscale saved as a PNG, and still under the
+# 100 MB a ComfyUI server takes in one upload unless told otherwise. The page says the same
+# (``MAX_PICTURE_MB`` in shared/picker_disk.tsx).
+MAX_UPLOAD_BYTES = 64 * 1024 * 1024
 
 
 class Upload(BaseModel):
