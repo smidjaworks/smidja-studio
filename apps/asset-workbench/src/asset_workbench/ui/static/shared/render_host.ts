@@ -3,7 +3,7 @@
 // this game only: a hosted ComfyUI is paid for, so a choice never follows into another game, or
 // onto another pipeline.
 
-import { useState } from "../vendor/hooks.module.js";
+import { useEffect, useState } from "../vendor/hooks.module.js";
 import { ownPref, setPref, tabKey } from "../lib/prefs.js";
 import { useSavedServices } from "../state/saved_services.js";
 import { hostFor, useComfyHosts } from "../state/comfy_hosts.js";
@@ -34,13 +34,14 @@ export function useRenderHost(tab: string, pipeline: string | null | undefined, 
   const [kept, setKept] = useState<Kept | null>(() => keptOf(ownPref(key)));
   const own = hostFor(hosts, { pipeline, host: runsOn });
   const home = own ?? hosts.find((host) => host.in_use) ?? null;
+  const keep = (next: Kept | null): void => { setKept(next); setPref(key, next); };
+  // The pipeline's own host is no choice of the tab's: one picked before it was known where the
+  // pipeline runs (a page just opened) is let go once it is, so the tab follows the pipeline again.
+  const isOwn = !!kept && !!own && kept.pipeline === pipeline && kept.host === own.id;
+  useEffect(() => { if (isOwn) keep(null); }, [isOwn]);
   const isKept = !!kept && kept.pipeline === pipeline && saved.length > 1 && saved.some((host) => host.id === kept.host);
   const asked = isKept ? kept.host : null;
-  const choose = (id: string): void => {
-    const next = !pipeline || id === home?.id ? null : { pipeline, host: id };
-    setKept(next);
-    setPref(key, next);
-  };
+  const choose = (id: string): void => keep(!pipeline || id === home?.id ? null : { pipeline, host: id });
   return { asked, home, isInUse: !own, at: hosts.find((host) => host.id === asked) ?? home,
     others: hosts.filter((host) => host.id !== home?.id), choose };
 }

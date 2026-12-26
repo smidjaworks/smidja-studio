@@ -116,6 +116,29 @@ def test_a_tab_sends_its_renders_elsewhere_and_keeps_that_until_it_is_put_back(
     page_until(page, lambda: _kept(workbench) is None)
 
 
+def test_a_choice_made_before_the_pipelines_own_host_is_known_is_let_go_once_it_is(
+    workbench, page, cloud
+):
+    """The hosts and the pipelines answer a moment late: until then the one in use stands for home."""
+    _runs_on(workbench, cloud)
+    held, is_late = [], [True]
+    late = re.compile(r"/comfy/hosts|/generate/workflows")
+    page.route(late, lambda route: held.append(route) if is_late[0] else route.continue_())
+    open_stage(page, workbench, "generate")
+    switch = page.get_by_role("combobox", name=SWITCH)
+    expect(switch).to_have_text("this PC")
+    _pick(page, SWITCH, "^cloud")
+    page_until(page, lambda: _kept(workbench) == {"pipeline": FLUX, "host": cloud})
+
+    is_late[0] = False
+    for route in held:
+        route.continue_()
+    switch.click()
+    expect(page.get_by_role("option").nth(0)).to_contain_text("where this pipeline runs")
+    page_until(page, lambda: _kept(workbench) is None)
+    expect(switch).to_have_text("cloud")
+
+
 def _kept(workbench):
     return get_json(workbench.base, "/preferences.json")["project"].get("generate.host")
 
