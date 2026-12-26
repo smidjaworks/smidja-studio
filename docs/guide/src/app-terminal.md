@@ -105,7 +105,6 @@ The file is a list of the pieces, with what they share at the top:
 {
   "pictures": "pictures",
   "output": "art/inn",
-  "overwrite": true,
   "trim": true,
   "cut": { "tolerance": 60 },
   "pieces": [
@@ -124,19 +123,23 @@ Anything you can say of a piece you can say at the top instead, for all of them,
 | Setting      | What it does                                                                                                                       |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `cut`        | How the background goes. `false` cuts nothing: a whole picture is only brought to its size                                         |
-| `inside`     | Takes out background left in gaps the piece closes in, up to `leftover_size` pixels at once. `false` leaves them                   |
+| `inside`     | Takes out what is left of the background in gaps the piece closes in, up to `leftover_size` pixels at once. `false` skips this     |
 | `edge`       | The same for background left along the cut                                                                                         |
 | `shadows`    | Drawn shadows to take out, each by its colour: `["#017401"]`, or `[{"color": "#480c60", "tolerance": 22}]` to be stricter          |
 | `speck_size` | Loose bits of up to this many pixels go. Left out, everything apart from the piece goes, so say `60` for one made of several parts |
 | `trim`       | Cuts the picture to the piece                                                                                                      |
 | `inset`      | Then takes this many pixels off every side, or off each: `[left, top, right, bottom]`                                              |
-| `size`       | `"230x26"`, or only a width (`151`) or a height (`"x125"`), and the other side follows                                             |
+| `size`       | A width (`151`) or a height (`"x125"`), and the other side follows. `"230x26"` names both, and stretches the piece to them         |
 | `resample`   | `nearest` keeps pixels square and is what you get; `smooth` blends them                                                            |
 | `note`       | Your own words. Nothing reads them                                                                                                 |
 
-`cut` has settings of its own. `tolerance` is how far a colour may be from the background and still go. The background's colour is read off the picture's edges; name it yourself with `color`, or say `"sample_from": "top"` for a hill or a road that stands on the lower edge, where only the sky is background. `method`, `halo_width` and `halo_tolerance` are the ones [the background remover](tool-background-remover.md#pixel-art-and-other-methods) has. Background is taken wherever its colour is; `"everywhere": false` takes only what the edges reach.
+`cut` has settings of its own. `tolerance` is how far a colour may be from the background and still go, 60 unless you say otherwise. The background's colour is read near the top and the bottom of the picture; name it yourself with `color`, or say `"sample_from": "top"` for a hill or a road that stands on the lower edge, where only the sky is background. `method` is `halo` unless you say `pixel` or `smooth`; those three, `halo_width` and `halo_tolerance` are the ones [the background remover](tool-background-remover.md#pixel-art-and-other-methods) has.
 
-As it works it says a line for each piece, with its size and the colour it took out. One that cannot be made does not stop the others: it is named at the end, with why, and the command ends with the exit code 1.
+Background is taken wherever its colour is, in the middle of the piece too. When a patch of that colour belongs to the piece, a green gem on green for one, say both `"cut": {"everywhere": false}` and `"inside": false`. Either of them alone still takes the gem.
+
+As it works it says a line for each piece when that one is done, with its size and the colour it took out. One that cannot be made does not stop the others: its line says why, it is named again at the end, and the command ends with the exit code 1.
+
+A cut can also go wrong and still make a picture. When something speaks for that, the line says what: hardly anything was cut, hardly anything is left, much of the edge is there still, or a good part of the piece went as loose bits. Those pieces are named at the end as *worth a look*, so begin with them when you check.
 
 When you have changed one line, cut only that piece again, and look at every step it went through if it comes out wrong:
 
@@ -144,7 +147,7 @@ When you have changed one line, cut only that piece again, and look at every ste
 smidjactl files-cut-list inn.json --only sacks --keep-steps steps
 ```
 
-`steps/sacks/` then has a picture for each step, numbered in order, so you see which one ate the sack's corner. `--dry-run` does the work and says what would come of it, and writes nothing. A piece that is there already is only written over when the file says `"overwrite": true`, or you add `--force`.
+`steps/sacks/` then has a picture for each step, numbered in order, so you see which one ate the sack's corner. `--dry-run` does the work and says what would come of it, and writes nothing. A piece that is there already is only written over when you add `--force`, or for good when the file says `"overwrite": true` at the top.
 
 An [agent](app-agents.md) can write such a list for you and run it.
 

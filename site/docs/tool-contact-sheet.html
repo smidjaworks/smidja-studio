@@ -134,14 +134,14 @@ note: there is no manifest beside the images, so each is captioned with its file
 <pre><code>uv run contact-sheet examples/input --layout one-scale --against frame_000005_t0.208s --heights examples/heights.json --tile 160</code></pre>
 <pre><code>7 images on a 751x488 sheet (4 across, 2 down, at one scale beside frame_000005_t0.208s.png)
 written to sheets\input-contact.png and sheets\input-contact.json</code></pre>
-<p>The pictures have to be cut out; one that still has its background is refused by name. The one <code>--against</code> names stands first and is drawn as tall as <code>--tile</code> says. Its height runs as a dashed line through every row, and the soles of a row stand on a solid line. Without <code>--against</code> the first picture in the folder is the measure. Under each figure stand its name and its height in percent of the first one's.</p>
+<p>The pictures have to be cut out; one that still has its background is refused by name. The one <code>--against</code> names stands first and is drawn as tall as <code>--tile</code> says. Its height runs as a dashed line through every row, and the soles of a row stand on a solid line. Without <code>--against</code> the first picture in the folder is the measure. Under each figure stand its name and its height in percent of the first one's. A long name is cut short there, never the height, and letters with accents lose them. <code>--caption none</code> leaves the line under each out; <code>prompt</code> and <code>seed</code> belong to the grid.</p>
 <p>A figure is as large beside the first as it was drawn, unless you say how tall it is. That goes in a small JSON file, by the pictures' names, which <code>--heights</code> points at:</p>
 <pre><code class="language-json">{
   "emperor": { "head": 103, "tall": 125 },
   "bather": { "soles": 120 }
 }</code></pre>
 <ul>
-<li><code>tall</code> is the height in percent of the first figure's: 125 is a quarter taller.</li>
+<li><code>tall</code> is the height in percent of the first figure's, from 5 to 2000: 125 is a quarter taller. The first is 100, whatever it is.</li>
 <li><code>head</code> and <code>soles</code> are the rows of the picture, counted from its top, between which the figure stands. Without them they are the highest and the lowest row anything shows in, which is wrong for a crown, a raised sword or a jump. Name them there, and the crown rises above the line instead of making the emperor shorter.</li>
 </ul>
 <h2 id="options">Options</h2>

@@ -1,15 +1,15 @@
 // The one export that asks: a contact sheet of the chosen pictures, one PNG downloaded. "a grid"
 // fits each picture into its tile, with its prompt and seed under it; "one scale" (approved
 // 2026-12-26, picture tools canvas, l4) stands cut-out figures on a line, as tall beside one of
-// them as they are said to be. Where each figure's head and soles are is measured by the server
-// (`POST /assets/picture/measure`) and shown to be corrected; only what was changed is sent, the
-// rest is found again as the sheet is drawn. It closes itself once the sheet is saved; on a
-// refusal it stays open and says why.
+// them as they are said to be. Where each figure's head and soles are is found by the server as the
+// sheet finds them (`POST /library/figures`) and shown to be corrected; only what was typed is sent.
+// A picture that cannot stand there is named before anything is asked. It closes itself once the
+// sheet is saved; on a refusal it stays open and says why.
 
 import type { ComponentChildren, JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
-import { useAnswer } from "../lib/hooks.js";
+import { unreadOf, useAnswer } from "../lib/hooks.js";
 import { t, tn } from "../lib/i18n.js";
 import { usePref } from "../lib/prefs.js";
 import { useAction } from "../ui/action.js";
@@ -17,11 +17,12 @@ import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
 import { DialogFoot } from "../ui/dialog_foot.js";
 import { NumberField } from "../ui/fields.js";
+import { CouldNotLoad, Loading } from "../ui/empty.js";
 import { FormRow, FormRows } from "../ui/form_rows.js";
 import { SelectBox } from "../ui/select.js";
 import { Segmented } from "../ui/toggles.js";
 import { FigureTable } from "./contact_figures.js";
-import { askedOf } from "./contact_model.js";
+import { askedOf, whyNot } from "./contact_model.js";
 import type { ContactSheet, SheetPicture, Told } from "./contact_model.js";
 
 // The knobs as typed (the fields hand back text); they are remembered, the figures' heights are not.
@@ -72,7 +73,16 @@ function GridRows(props: RowsProps): JSX.Element {
   );
 }
 
-type LineUpRowsProps = RowsProps & { pictures: SheetPicture[]; lineUp: ReturnType<typeof useLineUp> };
+type LineUpState = ReturnType<typeof useLineUp>;
+type LineUpRowsProps = RowsProps & { pictures: SheetPicture[]; lineUp: LineUpState };
+
+// The figures once they are found; while they are, and when they could not be, that.
+function Figures({ pictures, lineUp }: { pictures: SheetPicture[]; lineUp: LineUpState }): JSX.Element {
+  const { unread } = lineUp;
+  if (unread) return <CouldNotLoad inline title={t("could not measure the pictures")} error={unread.error} onRetry={unread.retry} />;
+  if (!lineUp.isFound) return <Loading inline>{t("measuring the figures…")}</Loading>;
+  return <FigureTable pictures={pictures} lineUp={lineUp} onTell={lineUp.tell} />;
+}
 
 // A line-up's rows: which figure the others are measured against, how tall it is drawn, how many
 // stand in a row, and where each one ends.
@@ -86,23 +96,25 @@ function LineUpRows({ pictures, lineUp, ...props }: LineUpRowsProps): JSX.Elemen
           onChange={(event) => setAgainst(event.currentTarget.value)} /></FormRow>
       <TileRow {...props} label={t("its height")} hint={t("on the sheet; the others follow")} />
       <ColumnsRow {...props} label={t("in a row")} hint={t("how many, 1 to 12")} />
-      <FormRow label={t("the pictures")} wide
+      <FormRow label={t("the pictures")} wide error={lineUp.why}
         hint={t("found on each: its highest and its lowest row. Correct one where a hat, a jump or a blade misleads it")}>
-        <FigureTable pictures={pictures} first={against} found={lineUp.found} told={lineUp.told} onTell={lineUp.tell} /></FormRow>
+        <Figures pictures={pictures} lineUp={lineUp} /></FormRow>
     </>
   );
 }
 
 // The figures of a line-up: the one measured against, what the server found on each once the
-// layout is asked for, and what was typed over it.
+// layout is asked for, what was typed over it, and why the sheet cannot be drawn so.
 function useLineUp(pictures: SheetPicture[], isOn: boolean) {
   const [against, setAgainst] = useState(pictures.length ? pictures[0].id : "");
   const [told, setTold] = useState<Record<string, Told>>({});
-  const { answer } = useAnswer(() => (isOn && pictures.length ? api.assets.measure(pictures.map((one) => one.id)) : null),
+  const asked = useAnswer(() => (isOn && pictures.length ? api.library.figures(pictures.map((one) => one.id)) : null),
     [isOn, pictures.map((one) => one.id).join(",")], { empty: null });
-  const found = new Map((answer ? answer.pictures : []).map((one) => [one.id, one]));
+  const found = new Map((asked.answer ? asked.answer.figures : []).map((one) => [one.id, one]));
   const tell = (id: string, patch: Told) => setTold((now: Record<string, Told>) => ({ ...now, [id]: { ...now[id], ...patch } }));
-  return { against, setAgainst, told, tell, found };
+  const isFound = !!asked.answer;
+  const why = isFound ? whyNot(pictures, { against, found, told }) : null;
+  return { against, setAgainst, told, tell, found, isFound, why, unread: unreadOf(asked) };
 }
 
 type ContactSheetDialogProps = { pictures: SheetPicture[]; onClose: () => void; onContact: (sheet: ContactSheet) => unknown };
@@ -112,6 +124,7 @@ export function ContactSheetDialog({ pictures, onClose, onContact }: ContactShee
   const [knobs, setKnobs] = usePref<ContactKnobs>("export.contact", { columns: 4, tile: 256, caption: "prompt", layout: "grid" }, { valid: isContactKnobs });
   const layout = knobs.layout || "grid";
   const lineUp = useLineUp(pictures, layout === "one-scale");
+  const isReady = layout === "grid" || (lineUp.isFound && !lineUp.why);
   const title = tn(pictures.length, "contact sheet of {n} image", "contact sheet of {n} images");
   const handleSave = () => run(() => onContact(askedOf(knobs, layout, pictures, lineUp)), { onDone: (answer) => answer !== false && onClose() });
   const rows: ComponentChildren = layout === "grid"
@@ -127,7 +140,7 @@ export function ContactSheetDialog({ pictures, onClose, onContact }: ContactShee
         <DialogError error={problem} />
       </FormRows>
       <DialogFoot outcome={t("one PNG, downloaded")} onCancel={onClose} commit={t("download the sheet")} onCommit={handleSave}
-        disabled={!pictures.length || !columnsFit(knobs.columns) || !tileFits(knobs.tile)} busy={busy} />
+        disabled={!pictures.length || !isReady || !columnsFit(knobs.columns) || !tileFits(knobs.tile)} busy={busy} />
     </Dialog>
   );
 }

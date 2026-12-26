@@ -12,14 +12,14 @@ take of the set is its next version, as the edit stage's derive makes it.
 from __future__ import annotations
 
 import itertools
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 
-import numpy as np
 from PIL import Image
 
 from background_remover import METHODS as KEY_METHODS
+from background_remover import median_background
 from frame_picker.images import find_images
 from sprite_workbench import colours
 from sprite_workbench.pack import MODES as PACK_MODES
@@ -66,9 +66,7 @@ MAX_KEEP = 64
 # that say the movement best (pick-frames --count).
 WAYS = ("spread", "poses")
 ANCHORS = ("feet", "centre", "top")
-# Where the one background of a whole set is read: this many pixels in from the top and the bottom
-# (a clip's outermost rows are often a little off), at every so many pixels across.
-EDGE_IN = 4
+# At every how many pixels across the one background of a whole set is read.
 EDGE_EVERY = 24
 
 
@@ -386,19 +384,14 @@ def one_background(
     (or the ``top`` alone) of all its frames, at every ``every``-th pixel. A clip's background
     drifts a little from frame to frame, and a cut and its cleaning on one colour treat every
     frame alike. None when nothing is left of it there."""
-    seen: list[np.ndarray] = []
-    for path in _bench(studio, name).edit.paths:
-        with Image.open(path) as opened:
-            pixels = np.asarray(opened.convert("RGBA"))
-        top, bottom = min(EDGE_IN, len(pixels) - 1), max(len(pixels) - 1 - EDGE_IN, 0)
-        rows = pixels[[top] if sample_from == "top" else [top, bottom]]
-        across = rows[:, min(EDGE_IN, rows.shape[1] - 1) :: every].reshape(-1, 4)
-        seen.append(across[across[:, 3] > 0][:, :3])
-    found = np.concatenate(seen)
-    if not len(found):
-        return None
-    red, green, blue = (int(np.median(found[:, channel])) for channel in range(3))
-    return f"#{red:02x}{green:02x}{blue:02x}"
+
+    def frames() -> Iterator[Image.Image]:
+        for path in _bench(studio, name).edit.paths:
+            with Image.open(path) as opened:
+                yield opened
+
+    found = median_background(frames(), every=every, sample_from=sample_from)
+    return None if found is None else "#{:02x}{:02x}{:02x}".format(*found)
 
 
 def keyed(studio: Studio, name: str, key: Mapping[str, object]) -> Keyed:

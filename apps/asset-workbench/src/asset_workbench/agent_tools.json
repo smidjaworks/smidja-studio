@@ -4182,7 +4182,7 @@
               "all",
               "top"
             ],
-            "description": "Which edges a colour left out is read from: `all` when left out, `top` for a picture that stands on the lower edge."
+            "description": "Which edges a colour left out is read from: `all` when left out, `top` for a picture that stands on the lower edge. Not with `color`, `checker` or `outline`."
           },
           "halo_width": {
             "type": "integer",
@@ -6810,7 +6810,7 @@
               "all",
               "top"
             ],
-            "description": "Which edges a colour left out is read from: `all` when left out, `top` for a picture that stands on the lower edge."
+            "description": "Which edges a colour left out is read from: `all` when left out, `top` for a picture that stands on the lower edge. Not with `color`, `checker` or `outline`."
           },
           "halo_width": {
             "type": "integer",
@@ -8019,7 +8019,7 @@
                 },
                 "tall": {
                   "type": "number",
-                  "exclusiveMinimum": 0,
+                  "minimum": 5,
                   "maximum": 2000
                 }
               }
@@ -8047,7 +8047,7 @@
               "name",
               "none"
             ],
-            "description": "What is written under each; `auto` when left out."
+            "description": "What is written under each; `auto` when left out. With `one-scale` only `auto`, `name` (each figure's name and height) or `none`."
           },
           "recursive": {
             "type": "boolean",
@@ -8120,7 +8120,7 @@
     },
     {
       "name": "files_cut_list",
-      "description": "Cut a whole list of pictures into game pieces in one call, each by the same steps, as a JSON file says (the `cut-list` command): the background out, what is left of it inside and along the edge, drawn shadows, trimmed, brought to its size. Write the file first, then call this with it; one piece that fails does not stop the others.\n\nThe file: `{\"pictures\": \"pictures\", \"output\": \"art/inn\", \"overwrite\": true, \"cut\": {\"tolerance\": 60}, \"pieces\": [{\"name\": \"counter\", \"picture\": \"80ad.png\", \"size\": \"304x208\"}, {\"name\": \"sacks\", \"size\": 151, \"trim\": true, \"shadows\": [\"#017401\"]}, {\"name\": \"night\", \"size\": \"1216x832\", \"cut\": false}]}`. Its folders are read from where it lies. Each setting may stand at the top, for every piece, or in a piece, for it alone: `cut` (`color`, `sample_from`, `method`, `tolerance`, `halo_width`, `halo_tolerance`, `everywhere`, or false to cut nothing), `inside` and `edge` (`tolerance`, `leftover_size`, or false), `shadows` (colours, or `{\"color\": \"#480c60\", \"tolerance\": 22}`), `speck_size`, `trim`, `inset`, `size` (`\"230x26\"`, a width, or `\"x300\"` for a height), `resample`.\n\nLook at a piece or two with your own eyes before going on: `refused` names the ones that failed and `keep_steps` keeps what each step made. When it answers names in `left` its time was up: call it again with `only` set to them.",
+      "description": "Cut a whole list of pictures into game pieces in one call, each by the same steps, as a JSON file says (the `cut-list` command): the background out, what is left of it inside and along the edge, drawn shadows, trimmed, brought to its size. Write the file first, then call this with it; one piece that fails does not stop the others.\n\nThe file: `{\"pictures\": \"pictures\", \"output\": \"art/inn\", \"cut\": {\"tolerance\": 60}, \"pieces\": [{\"name\": \"counter\", \"picture\": \"80ad.png\", \"size\": \"304x208\"}, {\"name\": \"sacks\", \"size\": 151, \"trim\": true, \"shadows\": [\"#017401\"]}, {\"name\": \"night\", \"size\": \"1216x832\", \"cut\": false}]}`. Its folders are read from where it lies. Each setting may stand at the top, for every piece, or in a piece, for it alone: `cut` (`color`, `sample_from`, `method`, `tolerance`, `halo_width`, `halo_tolerance`, `everywhere`, or false to cut nothing), `inside` and `edge` (`tolerance`, `leftover_size`, or false), `shadows` (colours, or `{\"color\": \"#480c60\", \"tolerance\": 22}`), `speck_size`, `trim`, `inset`, `size` (a width, or `\"x300\"` for a height, and the other side follows; `\"230x26\"` stretches to both), `resample` (`nearest` or `smooth`), and `overwrite` at the top, only when the person agrees.\n\nLeft out, a cut is `halo` (or `pixel`, `smooth`) at `tolerance` 60 on the colour read off the top and the bottom, wherever that colour is; every loose part but the largest goes, so say `speck_size` 60 for a piece made of several; nothing is trimmed. To keep a patch of the background's colour that belongs to the piece, say both `\"cut\": {\"everywhere\": false}` and `\"inside\": false`.\n\nLook at the pieces before going on, those in `noted` first (each one's `note` says what speaks for a bad cut); `refused` names the ones that failed, and `keep_steps` keeps what each step made. When it answers names in `left` its time was up: call it again with `only` set to them.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -8244,6 +8244,13 @@
             },
             "description": "The pieces that could not be made; their `error` says why."
           },
+          "noted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The pieces worth a second look; their `note` says why."
+          },
           "left": {
             "type": "array",
             "items": {
@@ -8258,6 +8265,7 @@
           "said",
           "pieces",
           "refused",
+          "noted",
           "left"
         ]
       },

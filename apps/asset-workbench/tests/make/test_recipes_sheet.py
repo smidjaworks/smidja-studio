@@ -180,7 +180,7 @@ def test_a_place_with_no_size_and_a_size_said_twice_stop_the_run_and_say_why(wor
     cases = [
         ({"place": {"at": "0,0"}}, "a place needs both the box's size and where it goes"),
         ({"place": {"at": "0;0", "size": "8x6"}}, "write it as X,Y, not 0;0"),
-        ({"size": {"to": "8x6", "width": 4}}, "size or their width, not both"),
+        ({"size": {"to": "8x6", "width": 4}}, "their width or their height, one of them"),
     ]
     for knobs, why in cases:
         asked = {"on": {"render": clip}, "knobs": {"key": {"color": "#123456"}, **knobs}}

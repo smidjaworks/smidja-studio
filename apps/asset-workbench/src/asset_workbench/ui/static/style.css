@@ -1275,6 +1275,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 /* A list in a wide row scrolls on its own, its head held (D3's versions). */
 .form-rows-list { width: 100%; max-height: 330px; overflow: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
 .form-rows-list thead th { position: sticky; top: 0; z-index: 1; background: var(--bg-panel-raised); }
+.form-rows-list:has(tr:last-child .dd-err) { padding-bottom: 16px; } /* the last row's own error, under its field */
 /* DialogFoot (ui/dialog_foot.tsx): the outcome sentence on the left. */
 .dialog-outcome { min-width: 0; text-align: left; }
 /* TwoPane (ui/two_pane.tsx): what you look at left, scrolling on its own; a 320 column right. */

@@ -650,8 +650,12 @@ paths:
     $ref: ./paths/library@copy.yaml
   /library/export:
     $ref: ./paths/library@export.yaml
+  /library/export-contact:
+    $ref: ./paths/library@export-contact.yaml
   /library/export-folder:
     $ref: ./paths/library@export-folder.yaml
+  /library/figures:
+    $ref: ./paths/library@figures.yaml
   /library/thumb/{entry_id}:
     $ref: ./paths/library@thumb@{entry_id}.yaml
   /library/peaks/{entry_id}:

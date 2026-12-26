@@ -370,7 +370,6 @@ uv run cut-list art/inn.json
 {
   "pictures": "pictures",
   "output": "art/inn",
-  "overwrite": true,
   "trim": true,
   "cut": { "tolerance": 60, "halo_width": 3 },
   "pieces": [
@@ -384,31 +383,44 @@ uv run cut-list art/inn.json
 
 A picture goes through these steps, in this order, by the tools the frame sets go through:
 
-| setting            | step                                                                      | unless told                                           |
-| ------------------ | ------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `cut`              | the background goes (background-remover); `false` cuts nothing            | `halo`, 60, everywhere, the colour read off the edges |
-| `inside`           | what is left of it in gaps (sprite-cleaner): `tolerance`, `leftover_size` | 60, 4000                                              |
-| `edge`             | what is left of it along the cut                                          | 90, 400                                               |
-| `shadows`          | drawn shadows, each a colour or `{"color", "tolerance", "leftover_size"}` | none; 40, 40000                                       |
-| `speck_size`       | loose parts of up to so many pixels go with each of those                 | every loose part                                      |
-| `trim`, `inset`    | cut to the piece, then pixels off each side                               | not trimmed, 0                                        |
-| `size`, `resample` | `"230x26"`, a width (`512`) or a height (`"x300"`)                        | its own, `nearest`                                    |
+| setting            | step                                                                      | unless told                                      |
+| ------------------ | ------------------------------------------------------------------------- | ------------------------------------------------ |
+| `cut`              | the background goes (background-remover); `false` cuts nothing            | `halo`, 60, everywhere, the colour read (below)  |
+| `inside`           | what is left of it in gaps (sprite-cleaner): `tolerance`, `leftover_size` | 60, 4000                                         |
+| `edge`             | what is left of it along the cut                                          | 90, 400                                          |
+| `shadows`          | drawn shadows, each a colour or `{"color", "tolerance", "leftover_size"}` | none; 40, 40000                                  |
+| `speck_size`       | loose parts of up to so many pixels go with each of those                 | every loose part but the largest                 |
+| `trim`, `inset`    | cut to the piece, then pixels off each side                               | not trimmed, 0                                   |
+| `size`, `resample` | a width (`512`) or a height (`"x300"`), or both, stretched (`"230x26"`)   | its own, `nearest`                               |
+
+The colour is the median of what lies four pixels in from the top and the bottom
+(`background_remover.median_background`), of the top alone with `"sample_from": "top"`, or the one
+`color` names. A patch of that colour which belongs to the piece stays only with both
+`"cut": {"everywhere": false}` and `"inside": false`: either step alone takes it.
 
 A setting stands at the top for every piece or in a piece for it alone; in `cut`, `inside` and `edge`
 a piece changes only what it names. The folders are read from where the file lies. A key the list
-does not know is refused, so a misspelt one is not passed over in silence; a `note` may stand
-anywhere.
+does not know, or says twice, is refused, so a misspelt one is not passed over in silence; so is a
+setting of a piece that would do nothing (`shadows` of one that is not cut). A `note` may stand at the
+top and in a piece.
 
 - The file is checked whole before anything is cut (exit 2): names that are no file names, two pieces
   of one file, a piece that would be written over a picture of the list.
 - A piece that fails does not stop the others: they are written, it is named, and the exit code is 1.
+  That holds for a picture too large for the memory too, which ends the process it is cut in.
+- A cut can go wrong and still make a picture, so one that looks it has a `note` and is named at the
+  end (`noted`): hardly anything was cut or left, much of its edge is there still, or over a tenth of
+  it went as loose parts.
 - `--only NAME` (again for more) cuts some, `--keep-steps FOLDER` keeps a picture per step of each,
   `--dry-run` does the work and writes nothing, `--json` answers every piece as data.
 - A piece already there is refused unless the list says `"overwrite": true` or `--force` is given.
-- Four pieces are cut at a time (`--at-once`), each in a process of its own. `--minutes` begins no
-  further one after so long and names those left; the workbench's `files_cut_list` runs it so.
+- Four pieces are cut at a time (`--at-once`), each in a process of its own, which ends when the
+  command does. `--minutes` begins no further one after so long and names those left (exit 1); the
+  workbench's `files_cut_list` runs it so.
 
-From Python: `cut_list(read_list("inn.json"))`, or `cut_piece(picture, piece)` for one in memory.
+From Python: `cut_list(read_list("inn.json"))`, or `cut_piece(picture, piece)` for one in memory. It
+cuts one at a time unless `at_once` says more; a script that does must call it under
+`if __name__ == "__main__":`, since each process imports the script anew.
 
 ## Tests
 

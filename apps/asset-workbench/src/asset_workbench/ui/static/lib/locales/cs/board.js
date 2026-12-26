@@ -469,6 +469,7 @@ export default {
   "read the colour groups of {input}": "přečíst skupiny barev v {input}",
   "recolour {input}": "přebarvit {input}",
   "lay {input} out on a contact sheet": "rozložit {input} na náhledový arch",
+  "cut the pictures of {input}": "vyříznout obrázky ze seznamu {input}",
   "read the palette of {input}": "přečíst paletu z {input}",
   "read the catalog's {what}": "přečíst z katalogu: {what}",
   "change character {character}": "upravit postavu {character}",

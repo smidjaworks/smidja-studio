@@ -2307,7 +2307,7 @@ RemoveBackgroundInput:
       enum: [all, top]
       description: >-
         Which edges a colour left out is read from: `all` when left out, `top` for a picture that
-        stands on the lower edge.
+        stands on the lower edge. Not with `color`, `checker` or `outline`.
     halo_width:
       type: integer
       minimum: 0
@@ -3013,7 +3013,7 @@ FilesRemoveBackgroundInput:
       enum: [all, top]
       description: >-
         Which edges a colour left out is read from: `all` when left out, `top` for a picture that
-        stands on the lower edge.
+        stands on the lower edge. Not with `color`, `checker` or `outline`.
     halo_width:
       type: integer
       minimum: 0
@@ -3571,7 +3571,7 @@ FilesContactSheetInput:
             maximum: 65536
           tall:
             type: number
-            exclusiveMinimum: 0
+            minimum: 5
             maximum: 2000
       description: 'With `one-scale`, by the pictures'' names, what is not to be found on them:
         `{"emperor": {"head": 103, "tall": 125}}`. `head` and `soles` are the picture''s rows
@@ -3596,7 +3596,8 @@ FilesContactSheetInput:
         - seed
         - name
         - none
-      description: What is written under each; `auto` when left out.
+      description: What is written under each; `auto` when left out. With `one-scale` only `auto`,
+        `name` (each figure's name and height) or `none`.
     recursive:
       type: boolean
       description: Read the images in subfolders too.
@@ -3669,6 +3670,11 @@ FilesCutListDone:
       items:
         type: string
       description: The pieces that could not be made; their `error` says why.
+    noted:
+      type: array
+      items:
+        type: string
+      description: The pieces worth a second look; their `note` says why.
     left:
       type: array
       items:
@@ -3681,6 +3687,7 @@ FilesCutListDone:
     - said
     - pieces
     - refused
+    - noted
     - left
 
 FilesPieceDone:

@@ -104,7 +104,7 @@
 <p>This renders four pictures from one prompt, each with the next seed (the number a render starts from; the same seed gives the same picture):</p>
 <pre><code>smidjactl generate --prompt "a red fox, side view" --count 4 --wait</code></pre>
 <p>Without <code>--wait</code> the command answers at once with the job's id, and the render goes on in the app. With it, the command says where the job is, ends when the job does, and names what it made. Press ctrl+c to stop waiting; the render goes on, and <code>smidjactl list-renders</code> says how far it is. To stop the render itself, use <code>stop-render</code>.</p>
-<p>Waiting ends early when only you can go on: the render line is paused, or a recipe run waits for you to choose something. The command says which, and the job stays where it is.</p>
+<p>Waiting ends early when only you can go on: the render line is paused, or a recipe run waits for you to choose something. The command says which, and the job stays where it is. A line you pause while your picture is being made finishes that picture first.</p>
 <p>The id of a render is what the other commands take. Look at one by saving it to a file, and keep the ones you like:</p>
 <pre><code>smidjactl view-picture --render-id &lt;id&gt; --out fox.png
 smidjactl keep-pictures --render-ids &lt;id&gt; --render-ids &lt;id&gt;</code></pre>
@@ -113,7 +113,7 @@ smidjactl keep-pictures --render-ids &lt;id&gt; --render-ids &lt;id&gt;</code></
 <pre><code>smidjactl api generate/image/&lt;id&gt; --out fox.png
 smidjactl api generate/image/&lt;id&gt; --out dance.mp4</code></pre>
 <h2 id="a-batch">A batch</h2>
-<p>Put the commands in a script and you have a batch. This one, for PowerShell, renders a fox in three coats and saves a look at each picture beside the script:</p>
+<p>Put the commands in a script and you have a batch. This one, for PowerShell, renders a fox in three coats and saves a look at each picture in the folder you run it from:</p>
 <pre><code class="language-powershell">foreach ($coat in "red", "teal", "mustard") {
   $job = smidjactl generate --prompt "a fox in a $coat coat, side view" --count 2 --wait --json | ConvertFrom-Json
   $number = 1
@@ -141,7 +141,6 @@ done</code></pre>
 <pre><code class="language-json">{
   "pictures": "pictures",
   "output": "art/inn",
-  "overwrite": true,
   "trim": true,
   "cut": { "tolerance": 60 },
   "pieces": [
@@ -157,27 +156,29 @@ done</code></pre>
 <thead><tr><th>Setting</th><th>What it does</th></tr></thead>
 <tbody>
 <tr><td><code>cut</code></td><td>How the background goes. <code>false</code> cuts nothing: a whole picture is only brought to its size</td></tr>
-<tr><td><code>inside</code></td><td>Takes out background left in gaps the piece closes in, up to <code>leftover_size</code> pixels at once. <code>false</code> leaves them</td></tr>
+<tr><td><code>inside</code></td><td>Takes out what is left of the background in gaps the piece closes in, up to <code>leftover_size</code> pixels at once. <code>false</code> skips this</td></tr>
 <tr><td><code>edge</code></td><td>The same for background left along the cut</td></tr>
 <tr><td><code>shadows</code></td><td>Drawn shadows to take out, each by its colour: <code>["#017401"]</code>, or <code>[{"color": "#480c60", "tolerance": 22}]</code> to be stricter</td></tr>
 <tr><td><code>speck_size</code></td><td>Loose bits of up to this many pixels go. Left out, everything apart from the piece goes, so say <code>60</code> for one made of several parts</td></tr>
 <tr><td><code>trim</code></td><td>Cuts the picture to the piece</td></tr>
 <tr><td><code>inset</code></td><td>Then takes this many pixels off every side, or off each: <code>[left, top, right, bottom]</code></td></tr>
-<tr><td><code>size</code></td><td><code>"230x26"</code>, or only a width (<code>151</code>) or a height (<code>"x125"</code>), and the other side follows</td></tr>
+<tr><td><code>size</code></td><td>A width (<code>151</code>) or a height (<code>"x125"</code>), and the other side follows. <code>"230x26"</code> names both, and stretches the piece to them</td></tr>
 <tr><td><code>resample</code></td><td><code>nearest</code> keeps pixels square and is what you get; <code>smooth</code> blends them</td></tr>
 <tr><td><code>note</code></td><td>Your own words. Nothing reads them</td></tr>
 </tbody>
 </table></div>
-<p><code>cut</code> has settings of its own. <code>tolerance</code> is how far a colour may be from the background and still go. The background's colour is read off the picture's edges; name it yourself with <code>color</code>, or say <code>"sample_from": "top"</code> for a hill or a road that stands on the lower edge, where only the sky is background. <code>method</code>, <code>halo_width</code> and <code>halo_tolerance</code> are the ones <a href="tool-background-remover.html#pixel-art-and-other-methods">the background remover</a> has. Background is taken wherever its colour is; <code>"everywhere": false</code> takes only what the edges reach.</p>
-<p>As it works it says a line for each piece, with its size and the colour it took out. One that cannot be made does not stop the others: it is named at the end, with why, and the command ends with the exit code 1.</p>
+<p><code>cut</code> has settings of its own. <code>tolerance</code> is how far a colour may be from the background and still go, 60 unless you say otherwise. The background's colour is read near the top and the bottom of the picture; name it yourself with <code>color</code>, or say <code>"sample_from": "top"</code> for a hill or a road that stands on the lower edge, where only the sky is background. <code>method</code> is <code>halo</code> unless you say <code>pixel</code> or <code>smooth</code>; those three, <code>halo_width</code> and <code>halo_tolerance</code> are the ones <a href="tool-background-remover.html#pixel-art-and-other-methods">the background remover</a> has.</p>
+<p>Background is taken wherever its colour is, in the middle of the piece too. When a patch of that colour belongs to the piece, a green gem on green for one, say both <code>"cut": {"everywhere": false}</code> and <code>"inside": false</code>. Either of them alone still takes the gem.</p>
+<p>As it works it says a line for each piece when that one is done, with its size and the colour it took out. One that cannot be made does not stop the others: its line says why, it is named again at the end, and the command ends with the exit code 1.</p>
+<p>A cut can also go wrong and still make a picture. When something speaks for that, the line says what: hardly anything was cut, hardly anything is left, much of the edge is there still, or a good part of the piece went as loose bits. Those pieces are named at the end as <em>worth a look</em>, so begin with them when you check.</p>
 <p>When you have changed one line, cut only that piece again, and look at every step it went through if it comes out wrong:</p>
 <pre><code>smidjactl files-cut-list inn.json --only sacks --keep-steps steps</code></pre>
-<p><code>steps/sacks/</code> then has a picture for each step, numbered in order, so you see which one ate the sack's corner. <code>--dry-run</code> does the work and says what would come of it, and writes nothing. A piece that is there already is only written over when the file says <code>"overwrite": true</code>, or you add <code>--force</code>.</p>
+<p><code>steps/sacks/</code> then has a picture for each step, numbered in order, so you see which one ate the sack's corner. <code>--dry-run</code> does the work and says what would come of it, and writes nothing. A piece that is there already is only written over when you add <code>--force</code>, or for good when the file says <code>"overwrite": true</code> at the top.</p>
 <p>An <a href="app-agents.html">agent</a> can write such a list for you and run it.</p>
 <h2 id="writing-the-values">Writing the values</h2>
 <ul>
 <li><strong>Text with spaces goes in quotes</strong>, as the prompt above. A command that says a word <em>belongs to no flag</em> usually misses them.</li>
-<li><strong>A list takes its flag once for each value</strong>: <code>--tags fox --tags stage</code>. Numbers may also stand together: <code>--indices 0,4,8</code>.</li>
+<li><strong>A list takes its flag once for each value</strong>: <code>--tags fox --tags stage</code>. Numbers may also stand together: <code>--indices 0,4,8</code>. An empty value gives an empty list, so <code>tag</code> with <code>--set ""</code> takes every tag off.</li>
 <li><strong>A file or folder</strong> may be named from the folder you are in: <code>smidjactl import-files --files fox.png --tags fox</code>. The commands that begin with <code>files-</code> take what they work on without a flag, right after the command.</li>
 <li><strong>Something with parts of its own</strong>, such as the strokes of a drawing or a recipe's settings, is written as JSON. Put it in a file and name the file after an <code>@</code>, all in quotes: <code>--strokes "@strokes.json"</code>. A <code>-</code> reads it from what is piped in.</li>
 </ul>
@@ -188,7 +189,7 @@ done</code></pre>
 <h2 id="reading-everything-else">Reading everything else</h2>
 <p><code>smidjactl api</code> followed by an address inside the app writes what the app answers there. It only reads, so nothing can go wrong with it. <code>smidjactl api renders</code> is the render line as the app itself reads it, with more detail than <code>list-renders</code> gives. It is meant for a script that needs something no command tells; what these addresses answer may change from one version of the app to the next.</p>
 <h2 id="seeing-what-it-did">Seeing what it did</h2>
-<p>The <a href="app-log.html#sessions">log</a> keeps the commands you ran as a session named <em>smidjactl</em>, with everything each one was given. Commands belong to one session until half an hour passes without any.</p>
+<p>The <a href="app-log.html#sessions">log</a> keeps the commands you ran as a session named <em>smidjactl</em>, with everything each one was given. Commands in one game belong to one session until half an hour passes without any.</p>
 <h2 id="when-something-is-off">When something is off</h2>
 <ul>
 <li><strong>It says the workbench is not running.</strong> Open the app. A workbench served to your browser needs <code>--url</code> and <code>--game</code>, as <a href="#setting-it-up">Setting it up</a> says.</li>

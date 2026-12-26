@@ -43,6 +43,7 @@ from background_remover import (
     METHODS,
     SAMPLE_FROM,
     Cutout,
+    border_pixels,
     remove_background,
     sample_background,
     sample_key,
@@ -90,6 +91,8 @@ RGB = tuple[int, int, int]
 
 # How much of a frame's edge must still be there for its colour to be the background's.
 UNCUT_EDGE = 0.5
+# How much of the edge must have gone for what went to be the background.
+CUT_EDGE = 0.1
 
 
 @dataclass(frozen=True)
@@ -417,6 +420,22 @@ def _edge_colour(path: Path) -> RGB | None:
     return sample_background(image)
 
 
+def _removed_colour(own: Path, cut: Path) -> RGB | None:
+    """What was taken off the edge of the frame at ``own`` to make the one at ``cut``: the
+    background, also of a frame whose subject reaches the edge. None when that cannot be told: the
+    two are of different sizes, or nearly nothing went."""
+    with Image.open(own) as opened:
+        before = np.array(opened.convert("RGBA"))
+    with Image.open(cut) as opened:
+        after = np.asarray(opened.convert("RGBA"))
+    if before.shape != after.shape:
+        return None
+    before[after[:, :, 3] > 0, 3] = 0
+    if (border_pixels(before)[:, 3] > 0).mean() < CUT_EDGE:
+        return None
+    return sample_background(Image.fromarray(before))
+
+
 def _cleared_share(image: Image.Image) -> float:
     """How much alpha is gone: 0 for a fully opaque frame, 1 for an empty one."""
     histogram = image.getchannel("A").histogram()
@@ -576,14 +595,16 @@ class EditStage:
             yield index, self._composed(index, edits.get(index))
 
     def background_of(self, index: int) -> RGB | None:
-        """The colour frame ``index`` stood on before it was cut: read off the edge of the frame
-        edit works on, else of the set's own frame of that name; None when neither has one left."""
+        """The colour frame ``index`` stood on before it was cut: what went off the edge of the
+        set's own frame of that name, else read off the edge of the frame edit works on, else of
+        the set's own; None when neither has one left."""
         if index not in self._backgrounds:
             path = at(self.paths, index)
-            found = _edge_colour(path)
-            if found is None:
-                own = self._own_frame(path.stem)
-                found = None if own is None else _edge_colour(own)
+            own = self._own_frame(path.stem)
+            found = None if own is None else _removed_colour(own, path)
+            found = found or _edge_colour(path)
+            if found is None and own is not None:
+                found = _edge_colour(own)
             self._backgrounds[index] = found
         return self._backgrounds[index]
 

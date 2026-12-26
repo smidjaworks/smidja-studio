@@ -293,6 +293,11 @@ A pipeline runs on the ComfyUI chosen for it, and a generate tab can send its re
   generate stage lets one render run at a time per game (`GenerateStage`), so that goes first; until
   then a host that stops answering also holds the jobs meant for another.
 
+### Picture tools on plain files, left (2026-12-26)
+
+- The contact sheet writes a figure's name without its accents (`žlutý` as `zluty`): Pillow's
+  built-in font has no Latin Extended. A font of its own, or the user's, would keep them.
+
 ### Linux
 
 The window runs and is checked in Docker (`task shell:check:linux`). What is left before it is
@@ -663,6 +668,9 @@ underlined breadcrumb; ♪ ▣ and 🔊 as icons.
 | BE-I2, BE-I3   | `features/core/routes/agent.py`, `features/make/routes/recipes.py`                                                       | `{forgotten}` where removes answer `{removed}`; recipe runs are verb paths where renders are REST paths                                                                                                                     |
 | BE-I5, BE-I8   | `libs/workbench-agent/.../log.py`, `features/core/board_chat.py`                                                         | chat `at` is epoch seconds where the app stamps ISO; chats are per-project JSON outside the `STATE` registry                                                                                                                |
 | A16, K3        | the `pyproject.toml`s, `ruff.toml`                                                                                       | `uvicorn` unbounded (app, workbench-core); `known-first-party` lacks `workbench_flags`, `palette_extractor`; 16 libs without `.python-version`; no basedpyright in `schemas/workbench-api`; fastapi and numpy floors differ |
+- The same edit of a kept picture, kept first as new and then in place, answers 500
+  (`UNIQUE constraint failed: library_entries.file`): `SaveFlow.replaced_picture` names the file by
+  its content, which the first one has already. Found 2026-12-26, older than that.
 
 ### The page
 

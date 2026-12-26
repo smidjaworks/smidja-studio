@@ -17,6 +17,7 @@ import { EmptyState } from "../../ui/empty.js";
 import { IconComfy } from "../../ui/icons.js";
 import { PlaceHelp } from "../../ui/place_help.js";
 import { UNITS } from "../../shared/pipeline_kind.js";
+import { workflowOf } from "../../shared/pipelines_model.js";
 import { useRenderHost } from "../../shared/render_host.js";
 import { usePipelineShape } from "../clip_sources.js";
 import { RenderBar } from "../generate_bar.js";
@@ -59,7 +60,8 @@ type UseGenerateOptions = { pipeline: string | null | undefined; tab: string; on
 function useGenerateStage({ pipeline, tab, onChanged }: UseGenerateOptions) {
   const line = useRenderLine(tab);
   const { preset, unread: shapeUnread } = usePipelineShape(pipeline);
-  const to = useRenderHost(tab, pipeline, preset?.host);
+  // The preset is still the former pipeline's until this one's is read; its host is not this one's.
+  const to = useRenderHost(tab, pipeline, workflowOf(preset ? [preset] : [], pipeline)?.host);
   const run = useRun(line, { pipeline, host: to.asked }, onChanged);
   const settings = useSettings(tab, pipeline, preset);
   // The folds under the essentials, open and pinned as this person left them (every project).

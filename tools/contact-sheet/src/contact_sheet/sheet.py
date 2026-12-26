@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import json
 import os
+import unicodedata
+from bisect import bisect_right
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -132,9 +134,18 @@ def cut_short(text: str, font, width: int) -> str:
     if font.getlength(text) <= width:
         return text
     text = text.removesuffix("…")
-    while text and font.getlength(text + "…") > width:
-        text = text[:-1]
-    return text.rstrip() + "…"
+    fits = bisect_right(
+        range(len(text) + 1), width, key=lambda letters: font.getlength(text[:letters] + "…")
+    )
+    return text[: max(0, fits - 1)].rstrip() + "…"
+
+
+def drawable(text: str) -> str:
+    """``text`` in letters Pillow's built-in font has. It has none with an accent, and draws a box
+    for each: the letter without its accent is read, a box is not."""
+    return "".join(
+        letter for letter in unicodedata.normalize("NFD", text) if not unicodedata.combining(letter)
+    )
 
 
 def readable(tiles: list[Tile]) -> tuple[list[Tile], list[str]]:
@@ -189,7 +200,8 @@ def compose(
         draw.rectangle((x - 1, y - 1, x + tile, y + tile), outline=FRAME)
         ty = y + tile + 8
         if caption == "prompt":
-            for text in wrapped(item.prompt or "no prompt recorded", font, tile, PROMPT_LINES):
+            said = drawable(item.prompt or "no prompt recorded")
+            for text in wrapped(said, font, tile, PROMPT_LINES):
                 draw.text((x, ty), text, font=font, fill=INK)
                 ty += line
         if caption in ("prompt", "seed"):
@@ -200,7 +212,8 @@ def compose(
                 fill=FAINT,
             )
         if caption == "name":
-            draw.text((x, ty), wrapped(item.name, small, tile, 1)[0], font=small, fill=FAINT)
+            said = wrapped(drawable(item.name), small, tile, 1)[0]
+            draw.text((x, ty), said, font=small, fill=FAINT)
         if on_progress is not None:
             on_progress(i + 1, len(tiles))
     return sheet

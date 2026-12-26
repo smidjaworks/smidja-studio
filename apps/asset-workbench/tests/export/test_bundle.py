@@ -117,10 +117,14 @@ def test_figures_are_lined_up_beside_the_one_named_as_tall_as_told(tmp_path):
     from asset_workbench.exports.bundle import line_up_sheet
 
     items = [_figure(tmp_path, "r1", 50), _figure(tmp_path, "r2", 100)]
-    told = {"r1": {"name": "guest", "tall": 80}, "r2": {"name": "sora"}}
+    told = {"r1": {"name": "sora", "tall": 80}, "r2": {"name": "sora", "tall": 50}}
     png, manifest = line_up_sheet(items, source="p", figures=told, against="r2", tile=100)
-    assert manifest["settings"]["tall"] == {"sora": 100.0, "guest": 80.0}
-    assert [one["file"] for one in manifest["images"]] == ["sora", "guest"]
+    # Two of one name stay two, and how tall the measure is said to be is not read.
+    stood = [
+        [one[key] for key in ("file", "name", "head", "soles", "tall")]
+        for one in manifest["images"]
+    ]
+    assert stood == [["r2.png", "sora", 10, 110, 100.0], ["r1.png", "sora", 60, 110, 80.0]]
     sheet = Image.open(io.BytesIO(png))
     sheet.load()
     assert json.loads(sheet.text["manifest"]) == manifest
@@ -137,6 +141,46 @@ def test_a_figure_that_cannot_stand_so_is_refused_by_name(tmp_path, told, code):
     with pytest.raises(ValueError, match="guest") as refused:
         line_up_sheet(items, source="p", figures={"r2": {"name": "guest", **told}})
     assert refused.value.code == code
+
+
+def test_nothing_else_becomes_the_measure_when_the_one_asked_for_cannot_be_drawn(tmp_path):
+    from asset_workbench.exports.bundle import line_up_sheet
+
+    items = [
+        _figure(tmp_path, "r1", 50),
+        _figure(tmp_path, "gone", 100),
+        _figure(tmp_path, "r2", 60),
+    ]
+    (tmp_path / "gone.png").unlink()
+    for against in ("gone", "elsewhere"):
+        with pytest.raises(ValueError, match="nothing is measured against it") as refused:
+            line_up_sheet(items, source="p", figures={"gone": {"name": "sora"}}, against=against)
+        assert refused.value.code == "export.sheet_against"
+        assert refused.value.params == {"name": "sora" if against == "gone" else "elsewhere"}
+    _, manifest = line_up_sheet(items, source="p", figures={}, against="r2")
+    assert manifest["skipped"] == ["gone.png"]
+
+
+def test_a_sheet_no_one_could_open_is_refused(tmp_path):
+    from asset_workbench.exports.bundle import line_up_sheet
+
+    items = [_figure(tmp_path, f"r{at}", 50) for at in range(3)]
+    told = {"r1": {"tall": 2000}, "r2": {"tall": 2000}}
+    with pytest.raises(ValueError, match="make the figures smaller") as refused:
+        line_up_sheet(items, source="p", figures=told, tile=1024)
+    assert refused.value.code == "export.sheet_too_large"
+
+
+def test_where_figures_stand_is_found_as_the_sheet_finds_it(tmp_path):
+    from asset_workbench.exports.bundle import figures_found
+
+    cut, uncut = _figure(tmp_path, "r1", 50), {**_picture(tmp_path, "a.png"), "id": "a"}
+    clip = {**cut, "id": "c", "kind": "clip"}
+    gone = {"id": "g", "file": str(tmp_path / "gone.png")}
+    assert figures_found([cut]) == [
+        {"id": "r1", "head": 60, "soles": 110, "rows": 120, "why": None}
+    ]
+    assert [one["why"] for one in figures_found([uncut, clip, gone])] == ["uncut", "gone", "gone"]
 
 
 def test_a_figure_with_its_background_is_refused(tmp_path):

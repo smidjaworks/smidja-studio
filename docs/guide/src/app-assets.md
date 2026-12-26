@@ -206,11 +206,11 @@ Starting a track, or a clip with its sound on, pauses whatever was playing befor
 
 ### Who is taller
 
-Two pictures of people say nothing about their heights: each fills its own picture. Choose cut-out figures, **export**, **contact sheet…**, and **one scale** as the layout, and they stand on a line together. The one you name under **measured against** stands first, and its height runs as a dashed line behind all the others.
+Two pictures of people say nothing about their heights: each fills its own picture. Choose cut-out figures, rendered or brought in from elsewhere, then **export**, **contact sheet…**, and **one scale** as the layout, and they stand on a line together. The one you name under **measured against** stands first, and its height runs as a dashed line behind all the others.
 
 The table lists every figure with where its head begins and where its soles are, counted in rows of the picture from the top. Both are found for you, as the highest and the lowest row anything shows in. That is wrong for a crown, a raised sword or somebody in the middle of a jump, so correct the number there; empty the field to have it found again. **how tall** is the height beside the first one's, so type 125 for somebody a quarter taller. Until you do, each is as large as it was drawn.
 
-A picture that still has its background cannot stand there, and the dialog says which one it is.
+A picture that still has its background cannot stand there. The dialog says which one it is, and the sheet waits until you leave that picture out or [cut it out](#changing-a-picture-and-making-from-it).
 
 ## Changing a picture and making from it
 

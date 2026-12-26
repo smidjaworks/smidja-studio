@@ -845,6 +845,8 @@ ErrorCode:
     - export.sheet_uncut
     - export.sheet_empty
     - export.sheet_height
+    - export.sheet_against
+    - export.sheet_too_large
     - export.images_gone
     - export.engine_unknown
     - export.which_unknown

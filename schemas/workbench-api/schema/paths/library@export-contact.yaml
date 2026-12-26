@@ -1,0 +1,34 @@
+post:
+  tags:
+  - Library
+  summary: Download assets as one contact sheet
+  description: >-
+    The chosen pictures laid out on one PNG by contact-sheet, as their files are now: each with its
+    prompt and seed under it, or cut-out figures standing on a line at one scale (`layout`). A figure
+    that still has its background is refused (`export.sheet_uncut`), and so is a sheet measured
+    against a picture that cannot be drawn (`export.sheet_against`). The manifest is in the PNG's
+    `manifest` text chunk; clips, tracks and missing files are left out and named there.
+  operationId: exportLibraryContact
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/gallery.yaml#/ContactSheetBody
+  responses:
+    '200':
+      description: '`contact-sheet.png`.'
+      content:
+        image/png:
+          schema:
+            type: string
+            format: binary
+      headers:
+        Content-Disposition:
+          description: '`attachment; filename="contact-sheet.png"`, so the browser saves it.'
+          schema:
+            type: string
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

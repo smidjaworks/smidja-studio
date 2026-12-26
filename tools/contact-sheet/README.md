@@ -70,6 +70,8 @@ one.
 
 A file that does not open as an image is left out, and a note names it.
 
+Letters are Pillow's built-in font's, which has none with an accent: `Jiří` is written `Jiri`.
+
 ## At one scale
 
 `--layout one-scale` stands cut-out figures on a line instead of fitting each into a tile. The one
@@ -78,18 +80,20 @@ line through every row, and a row's soles are on a solid one. Under each stands 
 height in percent of the first's (`--caption none` leaves it out; prompts and seeds are the grid's).
 
 How tall a figure is goes from its soles to its head: the lowest and the highest row anything shows
-in, unless `--heights` says otherwise. It names a JSON file, by the pictures' names with or without
-their ending:
+in (alpha over 8 of 255, frame-sizer's floor), unless `--heights` says otherwise. It names a JSON
+file, by the pictures' names with or without their ending:
 
 ```json
 { "emperor": { "head": 103, "tall": 125 }, "bather": { "soles": 120 } }
 ```
 
-`head` and `soles` are rows of the picture; `tall` a percentage, and left out the figure is as large
-beside the first as it was drawn. What reaches over the head or under the soles (a crown, a blade)
-is drawn all the same. A picture is made smaller smoothly and larger in whole pixels first. One with
+`head` and `soles` are rows of the picture; `tall` a percentage, 5 to 2000, and left out the figure is
+as large beside the first as it was drawn. The first is the measure: told any other `tall` than 100
+it is refused, as is a picture told of twice. What reaches over the head or under the soles (a crown,
+a blade) is drawn all the same. A picture is made smaller smoothly and larger in whole pixels first. One with
 its background still (nothing in it more see-through than half) is refused: its height is not its
-figure's.
+figure's. So is a sheet over 16384 pixels a side or 100 million in all, before anything is scaled,
+and an output whose json would replace the heights file, `--force` or not.
 
 ## Options
 
@@ -160,7 +164,8 @@ compose(tiles, columns=2, tile=192, caption="prompt").save("two.png")
 renders' prompts and seeds), `readable` sorts out the files that will not open,
 and `sheet_size` says how big a sheet would be without drawing it. `line_up` draws `Figure`s at one
 scale and answers where each stands; a `FigureError` names the picture that cannot and why
-(`uncut`, `empty`, `height`).
+(`uncut`, `empty`, `height`), a `SheetTooLarge` the size it would be. `shown_in` is the box a figure
+shows in, as `line_up` finds it.
 
 ## Tests
 

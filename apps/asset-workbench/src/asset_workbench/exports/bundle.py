@@ -7,7 +7,7 @@ import io
 import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, TypedDict, cast
+from typing import TYPE_CHECKING, Literal, TypedDict, cast
 
 from sprite_workbench.web.errors import Invalid
 from workbench_export.bundle import Bundled, bundle_folder, bundle_zip
@@ -18,7 +18,8 @@ from .. import clock
 if TYPE_CHECKING:  # drawing a sheet is what loads them
     from PIL import Image
 
-    from contact_sheet import FigureError, Tile
+    from contact_sheet import Figure, FigureError, Tile
+    from contact_sheet.lineup import Measured
 
 # A render or a library entry, as the app's lists hold it.
 SheetItem = Mapping[str, object]
@@ -59,12 +60,52 @@ def export_folder(items: list[dict], folder: str | Path, *, source: str) -> Bund
 
 class FigureTold(TypedDict, total=False):
     """What is told of a picture that stands in a line-up: its name, the rows its head and soles
-    are at, and how tall it is in percent of the one measured against. What is left out is found."""
+    are at, and how tall it is in percent of the one measured against (not read of that one: it is
+    the measure). What is left out is found."""
 
     name: str | None
     head: int | None
     soles: int | None
     tall: float | None
+
+
+# Why a picture cannot stand in a line-up: its background is there still, nothing shows in it, or
+# its file is gone or opens as no picture.
+NotStanding = Literal["uncut", "empty", "gone"]
+
+
+class FigureFound(TypedDict):
+    """Where a picture's figure stands: the rows of its head and its soles, of how many the picture
+    has, and why it cannot stand in a line-up when it cannot (the rows are naught then)."""
+
+    id: str
+    head: int
+    soles: int
+    rows: int
+    why: NotStanding | None
+
+
+def figures_found(items: Sequence[SheetItem]) -> list[FigureFound]:
+    """Where the figure in each of ``items`` stands, as :func:`line_up_sheet` finds it."""
+    return [_found(item) for item in items]
+
+
+def _found(item: SheetItem) -> FigureFound:
+    from PIL import Image, UnidentifiedImageError
+
+    from contact_sheet import FigureError, shown_in
+
+    found: FigureFound = {"id": str(item["id"]), "head": 0, "soles": 0, "rows": 0, "why": "gone"}
+    if not _is_picture(item):
+        return found
+    try:
+        with Image.open(str(item["file"])) as picture:
+            box, rows = shown_in(picture, found["id"]), picture.height
+    except FigureError as exc:
+        return {**found, "why": "uncut" if exc.why == "uncut" else "empty"}
+    except (OSError, SyntaxError, ValueError, UnidentifiedImageError):
+        return found
+    return {**found, "head": box[1], "soles": box[3], "rows": rows, "why": None}
 
 
 def contact_sheet(
@@ -86,7 +127,7 @@ def contact_sheet(
     tiles, skipped = _sheet_tiles(items)
     sheet = compose(tiles, columns=columns, tile=tile, caption=caption)
     settings = {"columns": columns, "tile": tile, "caption": caption}
-    return _sheet_png(sheet, tiles, skipped, source, settings)
+    return _sheet_png(sheet, _sheet_manifest(tiles, skipped, sheet.size, source, settings))
 
 
 def line_up_sheet(
@@ -100,34 +141,62 @@ def line_up_sheet(
 ) -> tuple[bytes, dict[str, object]]:
     """The cut-out figures in ``items`` on one line and at one scale, beside the one ``against``
     names (the first when None), which is ``tile`` pixels tall; ``figures`` is what is told of
-    some, by id. Drawn by the contact-sheet tool, answered as :func:`contact_sheet` does."""
-    from contact_sheet import FigureError, Stand, line_up, load_figure
+    some, by id. Drawn by the contact-sheet tool, answered as :func:`contact_sheet` does; the
+    manifest says of each picture where it stood and how tall it came out, in percent."""
+    from contact_sheet import FigureError, SheetTooLarge, line_up
 
     first = [item for item in items if item.get("id") == against]
-    items = [*first, *(item for item in items if item not in first)]
-    tiles, skipped = _sheet_tiles(items)
+    ordered = [*first, *(item for item in items if item not in first)]
+    tiles, skipped = _sheet_tiles(ordered)
     ids = {Path(str(item["file"])): str(item.get("id")) for item in items}
-    standing = []
-    for one in tiles:
-        told = figures.get(ids[one.file], {})
-        tall = told.get("tall")
-        stand = Stand(told.get("head"), told.get("soles"), None if tall is None else tall / 100)
-        one.label = told.get("name") or one.file.stem
-        standing.append(load_figure(one.file, one.label, stand))
+    if against is not None and ids[tiles[0].file] != against:
+        name = figures.get(against, {}).get("name") or against
+        raise Invalid(
+            "export.sheet_against",
+            "{name} cannot be drawn, so nothing is measured against it; choose another",
+            name=name,
+        )
+    standing = [_figure(one, figures.get(ids[one.file], {})) for one in tiles]
     try:
         sheet, measures = line_up(standing, columns=columns, height=tile)
     except FigureError as exc:
         raise _not_standing(exc) from None
+    except SheetTooLarge as exc:
+        raise Invalid(
+            "export.sheet_too_large",
+            "the sheet would be {width}x{height} pixels; make the figures smaller",
+            width=exc.size[0],
+            height=exc.size[1],
+        ) from None
     except ValueError as exc:
         raise _sheet_settings(exc) from None
-    settings = {
+    settings: dict[str, object] = {
         "layout": "one-scale",
-        "against": tiles[0].name,
+        "against": standing[0].name,
         "columns": columns,
         "tile": tile,
-        "tall": {one["name"]: round(one["tall"] * 100, 1) for one in measures},
     }
-    return _sheet_png(sheet, tiles, skipped, source, settings)
+    manifest = _sheet_manifest(tiles, skipped, sheet.size, source, settings)
+    _stood(manifest, measures)
+    return _sheet_png(sheet, manifest)
+
+
+def _figure(tile: Tile, told: FigureTold) -> Figure:
+    from contact_sheet import Figure, Stand
+
+    tall = told.get("tall")
+    stand = Stand(told.get("head"), told.get("soles"), None if tall is None else tall / 100)
+    return Figure(tile.file, told.get("name") or tile.file.stem, stand)
+
+
+def _stood(manifest: dict[str, object], measures: Sequence[Measured]) -> None:
+    """Write into the manifest what each picture was called and where it stood."""
+    from contact_sheet import told_with
+
+    images = cast("list[dict[str, object]]", manifest["images"])
+    told_with(images, measures)
+    for image, one in zip(images, measures):
+        image["name"] = one["name"]
 
 
 def _not_standing(why: FigureError) -> Invalid:
@@ -151,11 +220,16 @@ def _sheet_settings(why: ValueError) -> Invalid:
     return Invalid("export.sheet_settings", "contact sheet settings: {reason}", reason=str(why))
 
 
+def _is_picture(item: SheetItem) -> bool:
+    """Not a clip or a track, as a render (``media``) or a library entry (``kind``) says it."""
+    return (item.get("media") or "image") == "image" and item.get("kind") not in ("clip", "track")
+
+
 def _sheet_tiles(items: Sequence[SheetItem]) -> tuple[list[Tile], list[str]]:
     """The pictures of ``items`` that can be drawn, and the names of what is left out."""
     from contact_sheet import Tile, readable
 
-    pictures = [item for item in items if (item.get("media") or "image") == "image"]
+    pictures = [item for item in items if _is_picture(item)]
     skipped = [Path(str(item["file"])).name for item in items if item not in pictures]
     if not pictures:
         raise Invalid(
@@ -176,25 +250,28 @@ def _sheet_tiles(items: Sequence[SheetItem]) -> tuple[list[Tile], list[str]]:
     return tiles, skipped + unreadable
 
 
-def _sheet_png(
-    sheet: Image.Image,
+def _sheet_manifest(
     tiles: list[Tile],
     skipped: list[str],
+    size: tuple[int, int],
     source: str,
     settings: dict[str, object],
-) -> tuple[bytes, dict[str, object]]:
-    from PIL.PngImagePlugin import PngInfo
-
+) -> dict[str, object]:
     from contact_sheet import build_manifest
 
-    manifest = build_manifest(
+    return build_manifest(
         tiles,
         skipped,
         sheet_file="contact-sheet.png",
-        size=sheet.size,
+        size=size,
         source=source,
         settings=settings,
     )
+
+
+def _sheet_png(sheet: Image.Image, manifest: dict[str, object]) -> tuple[bytes, dict[str, object]]:
+    from PIL.PngImagePlugin import PngInfo
+
     info = PngInfo()
     info.add_text("manifest", json.dumps(manifest))
     buffer = io.BytesIO()

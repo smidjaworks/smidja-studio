@@ -290,6 +290,12 @@ print(cutout.grid, cutout.repainted)
 colour, and the colour; `is_busy(image)` says whether that share is too low for
 a sampled key, and a sampled `Cutout` keeps it as `border_off`.
 
+`median_background(images)` is another way to read the colour, for pictures a
+model rendered: the median of what lies a little way in from the top and the
+bottom, of one picture or of a whole clip. Their background is noise round one
+colour, so the commonest exact colour of the edge can be that of a post which
+stands on it.
+
 `background_mask` returns the per-pixel alpha multiplier on its own, for a
 different notion of what to do with it, and `edge_connected` is just a flood
 fill over a boolean array.

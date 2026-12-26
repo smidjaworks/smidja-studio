@@ -449,6 +449,8 @@ export default {
   "export.sheet_uncut": "{name} má pořád své pozadí; před seřazením postavu vyřízni",
   "export.sheet_empty": "v obrázku {name} není nic vidět",
   "export.sheet_height": "{name} takhle stát nemůže: vršek hlavy patří nad chodidla, oboje uvnitř obrázku, a výška je 5 až 2000 % té první",
+  "export.sheet_against": "{name} nejde nakreslit, takže se podle něj nic neměří; vyber jiný obrázek",
+  "export.sheet_too_large": "arch by měl {width}x{height} pixelů; zmenši postavy",
   "export.which_unknown": "which musí být jedno z: {allowed}",
   "export.variations_unknown": "variations musí být jedno z: {allowed}",
   "extract.no_video": "takový soubor není: {path}",

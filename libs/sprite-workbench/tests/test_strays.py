@@ -67,6 +67,21 @@ def test_the_background_is_read_off_the_frame_before_it_was_cut(frames, uncut, t
     assert second["frame"] == 1
 
 
+def test_the_background_is_what_was_cut_also_when_the_figure_reaches_three_edges(tmp_path):
+    """Such a frame is cut on the colour of its top; the rest of its edge is the figure's."""
+    own, cut = tmp_path / "own", tmp_path / "hill"
+    for folder, sky in ((own, WHITE), (cut, CLEAR)):
+        folder.mkdir()
+        image = Image.new("RGBA", (SIZE, SIZE), BODY)
+        image.paste(sky, (0, 0, SIZE, 8))
+        image.putpixel((10, 8), WHITE)
+        image.save(folder / "hill_0.png")
+    stage = EditStage(cut, output=tmp_path / "out", first=own)
+    (looked,) = strays.find(stage, None, {})["frames"]
+    assert looked["background"] == "#ffffff"
+    assert [find["box"] for find in looked["finds"]] == [[10, 8, 1, 1]]
+
+
 def test_with_no_frame_left_to_read_only_a_named_colour_finds_leftovers(frames, tmp_path):
     stage = EditStage(frames, output=tmp_path / "out")
     (looked,) = strays.find(stage, None, {}, [0])["frames"]

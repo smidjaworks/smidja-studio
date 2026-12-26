@@ -31,7 +31,7 @@ function ChosenDialogs({ list, states, handoffs }: AssetsDialogsProps): JSX.Elem
   return (
     <>
       {contactFor && <ContactSheetDialog onClose={() => handoffs.close("contactFor")} onContact={(knobs) => handoffs.exportContact(contactFor, knobs)}
-        pictures={contactFor.map((item) => ({ id: item.id, render: item.render_id || "", name: item.label || assetWhat(item) }))} />}
+        pictures={contactFor.map((item) => ({ id: item.id, name: item.label || assetWhat(item) }))} />}
       {folderFor && <FolderDialog count={folderFor.length} onClose={() => handoffs.close("folderFor")}
         onFolder={(to) => handoffs.exportFolder(folderFor, to)} />}
       {comparing && <CompareView items={all.filter((item) => comparing.includes(item.id)).map((item) => ({ ...item, src: api.library.imageUrl(item.id) }))}

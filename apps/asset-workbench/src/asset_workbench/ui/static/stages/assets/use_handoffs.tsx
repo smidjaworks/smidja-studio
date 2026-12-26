@@ -137,20 +137,19 @@ function useTakes(list: AssetsList, dialogs: Dialogs, pickClip: PickClip) {
   return { only, toBuild, toCatalog, toMatch };
 }
 
-// The exports: a zip, a folder, or a contact sheet of this project's rendered pictures.
+// The exports: a zip, a folder, or a contact sheet of the pictures.
 function useExports(list: AssetsList, only: ReturnType<typeof useTakes>["only"]) {
-  const { showBanner, fail, isHere } = list;
+  const { showBanner, fail } = list;
   const exportZip = (chosen: Entry[]) => api.library.exportZip(chosen.map((item) => item.id))
     .then((blob) => { saveBlob(blob, "assets.zip"); showBanner.done(t("exported {what} as assets.zip", { what: countText(chosen.length) })); return true; })
     .catch((e) => { fail(e); return false; });
   const exportFolder = (chosen: Entry[], to: string) => api.library.exportFolder(chosen.map((item) => item.id), to)
     .then((r) => { showBanner.done(t("copied {what} to {folder}", { what: countText(r.written), folder: r.folder })); return true; })
     .catch((e) => { fail(e); return false; });
-  // A contact sheet is drawn from this project's rendered pictures; the rest is left out before its
-  // dialog opens. A refusal is the dialog's to say.
-  const toContact = (chosen: Entry[]) =>
-    only(only(chosen, isHere, t("a contact sheet takes this project's renders")), isPicture, t("a contact sheet takes pictures"));
-  const exportContact = (pictures: Entry[], knobs: ContactSheet) => api.generate.exportContact(pictures.map((item) => item.render_id || ""), knobs)
+  // A contact sheet is made of pictures; the rest is left out before its dialog opens. A refusal is
+  // the dialog's to say.
+  const toContact = (chosen: Entry[]) => only(chosen, isPicture, t("a contact sheet takes pictures"));
+  const exportContact = (pictures: Entry[], sheet: ContactSheet) => api.library.exportContact(pictures.map((item) => item.id), sheet)
     .then((blob) => {
       saveBlob(blob, "contact-sheet.png");
       showBanner.done(t("saved contact-sheet.png with {what}", { what: tn(pictures.length, "{n} image", "{n} images") }));

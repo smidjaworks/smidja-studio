@@ -7,6 +7,8 @@ the border of the image itself.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 import numpy as np
 from PIL import Image, ImageColor
 
@@ -84,6 +86,38 @@ def sample_background(image: Image.Image, *, border: int = 1, sample_from: str =
     values, counts = np.unique(codes, return_counts=True)
     top = int(values[counts.argmax()])
     return (top >> 16) & 255, (top >> 8) & 255, top & 255
+
+
+# How far in from the top and the bottom a picture's background is read by its median: some have a
+# line drawn round them, and the outermost pixels of a rendered one are a little off.
+READ_IN = 4
+
+
+def median_background(
+    images: Iterable[Image.Image], *, every: int = 1, sample_from: str = "all"
+) -> RGB | None:
+    """The one colour ``images`` stand on: the median of what lies along the top and the bottom
+    (or the ``top`` alone), a little way in, at every ``every``-th pixel. None when nothing is
+    left of it there.
+
+    Unlike :func:`sample_background` it takes no single exact colour for it: in a rendered
+    picture the background is noise round one colour, and any flat thing on the edge has more
+    pixels of one exact colour than that has.
+    """
+    if sample_from not in SAMPLE_FROM:
+        raise ValueError(f"sample_from must be one of {', '.join(SAMPLE_FROM)}")
+    seen = [np.zeros((0, 3), np.uint8)]
+    for image in images:
+        pixels = np.asarray(image.convert("RGBA"))
+        top, bottom = min(READ_IN, len(pixels) - 1), max(len(pixels) - 1 - READ_IN, 0)
+        rows = pixels[[top] if sample_from == "top" else [top, bottom]]
+        across = rows[:, min(READ_IN, rows.shape[1] - 1) :: every].reshape(-1, 4)
+        seen.append(across[across[:, 3] > 0][:, :3])
+    found = np.concatenate(seen)
+    if not len(found):
+        return None
+    red, green, blue = (int(np.median(found[:, channel])) for channel in range(3))
+    return red, green, blue
 
 
 # A border with more than this share off its main colour is "busy": the key a border

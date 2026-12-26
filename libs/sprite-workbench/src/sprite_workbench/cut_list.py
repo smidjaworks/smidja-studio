@@ -3,7 +3,8 @@
 The file says once how the pictures are cut and, for a piece, what differs. One picture then goes
 through, in this order, each step with the settings the list or the piece gives it:
 
-- ``cut``: its background goes (background-remover), read off its edges unless a colour is named;
+- ``cut``: its background goes (background-remover), read off its top and bottom unless a colour
+  is named;
 - ``inside``: what is left of it in gaps the piece closes in (sprite-cleaner);
 - ``edge``: what is left of it along the cut (sprite-cleaner);
 - ``shadows``: drawn shadows, each by its own colour (sprite-cleaner);
@@ -20,27 +21,36 @@ whole picture brought to its size. Nothing here needs a game, a page or a frame 
 from __future__ import annotations
 
 import json
+import os
+import re
+import signal
 import time
-from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Generator, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
+from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass
 from functools import partial
 from io import BytesIO
+from multiprocessing import parent_process
+from multiprocessing.process import BaseProcess
 from pathlib import Path, PurePosixPath
+from threading import Thread
 from typing import NotRequired, TypedDict, cast
 
+import numpy as np
 from PIL import Image
 
 from background_remover import (
     SAMPLE_FROM,
+    border_pixels,
+    median_background,
     parse_color,
     remove_background,
-    sample_background,
 )
 from background_remover.mask import DEFAULT_HALO_TOLERANCE, DEFAULT_HALO_WIDTH
 from frame_sizer.crop import CropSettings, crop_set
 from frame_sizer.resize import MAX_SIZE, ResizeSettings, resize_set
-from sprite_cleaner import CleanSettings, clean
+from sprite_cleaner import Cleaned, CleanSettings, clean
 from workbench_fs import current, name_problem, write_atomic_bytes
 
 RGB = tuple[int, int, int]
@@ -57,9 +67,16 @@ SHADOW = (40, 40000)
 EVERY_LOOSE_PART = 1_000_000
 CUT_METHODS = ("halo", "pixel", "smooth")
 RESAMPLES = ("nearest", "smooth")
+# How many the command cuts at a time, and the most: what Windows lets one program wait for.
 AT_ONCE = 4
-# A cut that took less of the picture than this has most likely missed its background.
+MOST_AT_ONCE = 61
+# What a piece is worth a second look for: the cut took less of the picture than this, so much of
+# the edge the background was read off is there still, so little of the picture is left, or so much
+# of what the cut left went as loose parts.
 HARDLY_CUT = 0.001
+EDGE_THERE_STILL = 0.25
+HARDLY_LEFT = 0.005
+MUCH_WAS_LOOSE = 0.1
 
 SETTINGS = ("cut", "inside", "edge", "shadows", "speck_size", "trim", "inset", "size", "resample")
 
@@ -110,8 +127,15 @@ class Size:
         wide, high = picture
         if self.width is None:
             assert self.height is not None
-            return max(1, round(wide * self.height / high)), self.height
-        return self.width, self.height or max(1, round(high * self.width / wide))
+            size = max(1, round(wide * self.height / high)), self.height
+        else:
+            size = self.width, self.height or max(1, round(high * self.width / wide))
+        if max(size) > MAX_SIZE:
+            raise PieceError(
+                f"it would be {size[0]}x{size[1]} pixels, and no side goes over {MAX_SIZE}: "
+                f"only {wide}x{high} is left of it before it is sized"
+            )
+        return size
 
 
 @dataclass(frozen=True)
@@ -164,17 +188,19 @@ class PieceDone(TypedDict):
     color: NotRequired[str | None]  # the background taken out; None when nothing was cut
     shadows: NotRequired[int]
     trimmed: NotRequired[bool]
-    note: NotRequired[str]
+    note: NotRequired[str]  # why it is worth a second look
     error: NotRequired[str]
 
 
 class ListDone(TypedDict):
-    """What became of a list. ``left`` are the pieces not begun when its time was up."""
+    """What became of a list. ``noted`` are the pieces worth a second look (their ``note`` says
+    why), ``left`` the ones not begun when its time was up."""
 
     output: str
     pieces: list[PieceDone]
     written: int
     refused: list[str]
+    noted: list[str]
     left: list[str]
 
 
@@ -186,7 +212,7 @@ def read_list(path: str | Path, *, output: str | Path | None = None) -> CutList:
     ``output`` goes instead of the one it names."""
     source = Path(path)
     try:
-        told = json.loads(source.read_text(encoding="utf-8-sig"))
+        told = json.loads(source.read_text(encoding="utf-8-sig"), object_pairs_hook=_once)
     except FileNotFoundError:
         raise ListError(f"no such list: {source}") from None
     except UnicodeDecodeError:
@@ -207,6 +233,9 @@ def read_list(path: str | Path, *, output: str | Path | None = None) -> CutList:
     if not isinstance(pieces, list) or not pieces:
         raise ListError('"pieces" must be a list of at least one piece')
     shared = {name: listed[name] for name in SETTINGS if name in listed}
+    # Read by themselves first, so what is wrong at the top is not said of the first piece.
+    _no_two_ways(shared.get("cut"), {}, "the list: cut")
+    _settings({}, shared, "the list")
     made = tuple(_piece(told, at, shared, pictures) for at, told in enumerate(pieces, 1))
     _told_apart(made, into)
     return CutList(source, into, made, _flag(listed.get("overwrite", False), "overwrite"))
@@ -220,15 +249,33 @@ def _piece(told: object, at: int, shared: Mapping[str, object], pictures: Path) 
     name = _piece_name(given["name"], where)
     where = f"piece {name!r}"
     _known(given, ("name", "picture", "note", *SETTINGS), where)
-    if given.get("cut") is False and given.get("shadows"):
-        raise ListError(f"{where} is not cut, so no shadow can be taken out of it")
     picture = pictures / _text(given.get("picture", f"{name}.png"), f"{where}: picture")
+    return Piece(name=name, picture=picture, **_settings(given, shared, where))
+
+
+class _Settings(TypedDict):
+    """The settings of a :class:`Piece`."""
+
+    cut: Cut | None
+    inside: Patches | None
+    edge: Patches | None
+    shadows: tuple[Shadow, ...]
+    speck_size: int
+    trim: bool
+    inset: tuple[int, int, int, int]
+    size: Size | None
+    resample: str
+
+
+def _settings(given: Mapping[str, object], shared: Mapping[str, object], where: str) -> _Settings:
+    """What ``given`` says laid over what the list says of all (``shared``). Every setting is
+    checked, a step's that is left out too; one that would do nothing is refused."""
 
     def setting(key: str, otherwise: object) -> object:
         return given.get(key, shared.get(key, otherwise))
 
-    def step(key: str) -> dict[str, object] | None:
-        """A step's own knobs, the piece's laid over the list's; None when it is left out."""
+    def step(key: str) -> tuple[bool, dict[str, object]]:
+        """Whether a step is asked for, and its own knobs, the piece's laid over the list's."""
         knobs: dict[str, object] = {}
         asked = True
         for told in (said[key] for said in (shared, given) if key in said):
@@ -236,28 +283,60 @@ def _piece(told: object, at: int, shared: Mapping[str, object], pictures: Path) 
                 asked = told
             else:
                 asked, knobs = True, knobs | _object(told, f"{where}: {key}")
-        return knobs if asked else None
+        return asked, knobs
 
-    cut = _cut(step("cut"), where)
+    is_cut, knobs = step("cut")
+    _no_two_ways(given.get("cut"), knobs, f"{where}: cut")
+    cut = _cut(_read_or_named(given.get("cut"), knobs), where)
+    is_inside, knobs = step("inside")
+    inside = _patches(knobs, INSIDE, f"{where}: inside")
+    is_edge, knobs = step("edge")
+    edge = _patches(knobs, EDGE, f"{where}: edge")
+    shadows = _shadows(setting("shadows", []), where)
+    if not is_cut:
+        idle = [key for key in ("inside", "edge", "shadows", "speck_size") if given.get(key)]
+        if idle:
+            raise ListError(f"{where} is not cut, so {idle[0]} would do nothing; leave it out")
+    elif given.get("speck_size") and not (is_inside or is_edge or shadows):
+        raise ListError(
+            f"{where}: speck_size goes with inside, edge and shadows, and none of them is on"
+        )
     size = setting("size", None)
-    return Piece(
-        name=name,
-        picture=picture,
-        cut=cut,
-        inside=_patches(step("inside"), INSIDE, f"{where}: inside") if cut else None,
-        edge=_patches(step("edge"), EDGE, f"{where}: edge") if cut else None,
-        shadows=_shadows(setting("shadows", []), where) if cut else (),
-        speck_size=_whole(setting("speck_size", EVERY_LOOSE_PART), f"{where}: speck_size"),
-        trim=_flag(setting("trim", False), f"{where}: trim"),
-        inset=_inset(setting("inset", 0), where),
-        size=None if size is None else _size(size, where),
-        resample=_one_of(setting("resample", RESAMPLES[0]), RESAMPLES, f"{where}: resample"),
-    )
+    return {
+        "cut": cut if is_cut else None,
+        "inside": inside if is_cut and is_inside else None,
+        "edge": edge if is_cut and is_edge else None,
+        "shadows": shadows if is_cut else (),
+        "speck_size": _whole(setting("speck_size", EVERY_LOOSE_PART), f"{where}: speck_size"),
+        "trim": _flag(setting("trim", False), f"{where}: trim"),
+        "inset": _inset(setting("inset", 0), where),
+        "size": None if size is None else _size(size, where),
+        "resample": _one_of(setting("resample", RESAMPLES[0]), RESAMPLES, f"{where}: resample"),
+    }
 
 
-def _cut(told: dict[str, object] | None, where: str) -> Cut | None:
-    if told is None:
-        return None
+def _read_or_named(told: object, knobs: dict[str, object]) -> dict[str, object]:
+    """``knobs`` without the colour the list names for all, when the piece (``told``) says from
+    where its own is read."""
+    if isinstance(told, dict) and "sample_from" in told and "color" not in told:
+        return {name: value for name, value in knobs.items() if name != "color"}
+    return knobs
+
+
+def _no_two_ways(told: object, knobs: Mapping[str, object], where: str) -> None:
+    """Refuses what one ``cut`` says (``told``) when it cannot all be meant; ``knobs`` is that
+    with what the list says of all under it."""
+    if not isinstance(told, dict):
+        return
+    if told.get("color") is not None and "sample_from" in told:
+        raise ListError(f"{where}: sample_from is where the colour is read, and color names it")
+    method = told.get("method", knobs.get("method", CUT_METHODS[0]))
+    idle = [knob for knob in ("halo_width", "halo_tolerance") if knob in told]
+    if method in CUT_METHODS[1:] and idle:
+        raise ListError(f"{where}: {idle[0]} is the halo method's, not {method}'s")
+
+
+def _cut(told: Mapping[str, object], where: str) -> Cut:
     where = f"{where}: cut"
     _known(told, tuple(Cut.__dataclass_fields__), where)
     knobs: dict[str, object] = {}
@@ -276,11 +355,7 @@ def _cut(told: dict[str, object] | None, where: str) -> Cut | None:
     return Cut(**knobs)  # pyright: ignore[reportArgumentType]
 
 
-def _patches(
-    told: dict[str, object] | None, otherwise: tuple[int, int], where: str
-) -> Patches | None:
-    if told is None:
-        return None
+def _patches(told: Mapping[str, object], otherwise: tuple[int, int], where: str) -> Patches:
     _known(told, ("tolerance", "leftover_size"), where)
     return Patches(
         _whole(told.get("tolerance", otherwise[0]), f"{where}: tolerance", most=255),
@@ -298,9 +373,7 @@ def _shadows(told: object, where: str) -> tuple[Shadow, ...]:
         if "color" not in knobs:
             raise ListError(f'{where}: a shadow has no "color"')
         color = _color(knobs.pop("color"), where)
-        patches = _patches(knobs, SHADOW, where)
-        assert patches is not None
-        shadows.append(Shadow(color, patches))
+        shadows.append(Shadow(color, _patches(knobs, SHADOW, where)))
     return tuple(shadows)
 
 
@@ -360,6 +433,16 @@ def _told_apart(pieces: Sequence[Piece], output: Path) -> None:
     for piece in pieces:
         if here.key(output / piece.file) in pictures:
             raise ListError(f"{piece.name!r} would be written over a picture of the list")
+
+
+def _once(told: list[tuple[str, object]]) -> dict[str, object]:
+    """A JSON object, refused when it says a key twice: the last would go unnoticed."""
+    made = dict(told)
+    if len(made) < len(told):
+        names = [name for name, _ in told]
+        twice = next(name for name in names if names.count(name) > 1)
+        raise ListError(f'the list says "{twice}" twice in one object')
+    return made
 
 
 def _object(told: object, where: str) -> dict[str, object]:
@@ -426,6 +509,8 @@ def cut_piece(
     if any(piece.inset):
         image = _inset_by(image, piece.inset)
         made("inset", image)
+        if image.getchannel("A").getbbox() is None:
+            raise PieceError("its inset leaves nothing that shows")
     if piece.size is not None:
         width, height = piece.size.of(image.size)
         fitted = ResizeSettings(width, height, "stretch", "centre", piece.resample, trim=False)
@@ -442,31 +527,68 @@ def _cut_out(
     color = _color_of(image, cut)
     image, cleared = _without_background(image, cut, color)
     done["color"] = "#{:02x}{:02x}{:02x}".format(*color)
-    if cleared < HARDLY_CUT:
-        done["note"] = "almost nothing was cut; the background may be another colour"
     made("cut", image)
-    if piece.inside is not None:
-        image = _without_patches(image, color, piece.inside, piece, enclosed=True)
-        made("inside", image)
-    if piece.edge is not None:
-        image = _without_patches(image, color, piece.edge, piece)
-        made("edge", image)
-    for at, shadow in enumerate(piece.shadows, 1):
-        image = _without_patches(image, shadow.color, shadow.patches, piece)
-        made(f"shadow-{at}", image)
+    showed, loose = _showing(image), 0
+    for step, of, patches in _cleanings(piece, color):
+        cleaned = _without_patches(image, of, patches, piece, enclosed=step == "inside")
+        image, loose = cleaned.image, loose + cleaned.pixels("speck")
+        made(step, image)
     done["shadows"] = len(piece.shadows)
     if image.getchannel("A").getbbox() is None:
         raise PieceError("nothing is left of it; the background may be another colour")
+    notes = _worth_a_look(image, cut, cleared, loose / max(showed, 1))
+    if notes:
+        done["note"] = "; ".join(notes)
     return image
+
+
+def _cleanings(piece: Piece, color: RGB) -> Iterator[tuple[str, RGB, Patches]]:
+    """The steps after the cut, in order: each one's name, and the colour and patches that go."""
+    if piece.inside is not None:
+        yield "inside", color, piece.inside
+    if piece.edge is not None:
+        yield "edge", color, piece.edge
+    for at, shadow in enumerate(piece.shadows, 1):
+        yield f"shadow-{at}", shadow.color, shadow.patches
+
+
+def _worth_a_look(image: Image.Image, cut: Cut, cleared: float, loose: float) -> list[str]:
+    """What speaks for the cut having gone wrong, which only a look can tell."""
+    notes = []
+    if cleared < HARDLY_CUT:
+        notes.append("almost nothing was cut; the background may be another colour")
+    elif _edge_showing(image, cut) > EDGE_THERE_STILL:
+        notes.append("much of its edge is there still; look whether that is background")
+    if _showing(image) / (image.width * image.height) < HARDLY_LEFT:
+        notes.append("hardly anything is left of it; the tolerance may be too high for it")
+    if loose > MUCH_WAS_LOOSE:
+        notes.append(
+            f"{loose:.0%} of it went as loose parts; if they belong to it, say a small speck_size"
+        )
+    return notes
+
+
+def _showing(image: Image.Image) -> int:
+    """How many pixels show."""
+    return image.width * image.height - image.getchannel("A").histogram()[0]
+
+
+def _edge_showing(image: Image.Image, cut: Cut) -> float:
+    """The share of the edge the background is read off that shows."""
+    edge = border_pixels(np.asarray(image), sample_from=cut.sample_from)
+    return float((edge[:, 3] > 0).mean())
 
 
 def _color_of(image: Image.Image, cut: Cut) -> RGB:
     if cut.color is not None:
         return cut.color
-    try:
-        return sample_background(image, sample_from=cut.sample_from)
-    except ValueError:
-        raise PieceError("its edge is see-through already, so there is no background") from None
+    color = median_background([image], sample_from=cut.sample_from)
+    if color is None or _edge_showing(image, cut) < 0.5:
+        raise PieceError(
+            "most of its edge is see-through, so its background is gone already; "
+            'say "cut": false, or name the background\'s color'
+        )
+    return color
 
 
 def _without_background(image: Image.Image, cut: Cut, color: RGB) -> tuple[Image.Image, float]:
@@ -483,8 +605,8 @@ def _without_background(image: Image.Image, cut: Cut, color: RGB) -> tuple[Image
 
 
 def _without_patches(
-    image: Image.Image, color: RGB, patches: Patches, piece: Piece, enclosed: bool = False
-) -> Image.Image:
+    image: Image.Image, color: RGB, patches: Patches, piece: Piece, *, enclosed: bool
+) -> Cleaned:
     settings = CleanSettings(
         speck_size=piece.speck_size,
         background=color,
@@ -492,7 +614,7 @@ def _without_patches(
         leftover_size=patches.leftover_size,
         enclosed=enclosed,
     )
-    return clean(image, settings).image
+    return clean(image, settings)
 
 
 def _inset_by(image: Image.Image, inset: tuple[int, int, int, int]) -> Image.Image:
@@ -509,21 +631,27 @@ def _png(image: Image.Image) -> bytes:
     return data.getvalue()
 
 
+TOO_LARGE = "its picture is too large to be cut here; make it smaller first"
+# A picture ``--keep-steps`` keeps.
+_STEP_FILE = re.compile(r"\d+-(cut|inside|edge|shadow-\d+|trim|inset|size)\.png")
+
+
 def make_piece(
     piece: Piece, output: Path, *, steps: Path | None = None, dry_run: bool = False
 ) -> PieceDone:
     """``piece`` cut and written into ``output``; what stops it is its answer's ``error``.
     ``steps`` is the folder that keeps what each step made, a numbered picture per step."""
     kept: list[str] = []
+    folder = None if steps is None or dry_run else steps / piece.name
 
     def keep(step: str, picture: Image.Image) -> None:
         kept.append(step)
-        if steps is not None and not dry_run:
-            file = steps / piece.name / f"{len(kept)}-{step}.png"
-            file.parent.mkdir(parents=True, exist_ok=True)
-            write_atomic_bytes(file, _png(picture))
+        if folder is not None:
+            write_atomic_bytes(folder / f"{len(kept)}-{step}.png", _png(picture))
 
     try:
+        if folder is not None:
+            _emptied_of_steps(folder)
         with Image.open(piece.picture) as opened:
             image = opened.convert("RGBA")
         image, done = cut_piece(image, piece, keep)
@@ -534,8 +662,19 @@ def make_piece(
         return done
     except FileNotFoundError:
         return {"name": piece.name, "error": f"{piece.picture} is not there"}
-    except (OSError, ValueError) as why:  # a picture that cannot be read, or a step's refusal
-        return {"name": piece.name, "error": str(why)}
+    except (MemoryError, Image.DecompressionBombError):
+        return {"name": piece.name, "error": TOO_LARGE}
+    except Exception as why:  # noqa: BLE001 -- one piece must not cost the others
+        return {"name": piece.name, "error": str(why) or type(why).__name__}
+
+
+def _emptied_of_steps(folder: Path) -> None:
+    """``folder`` made, without the numbered pictures an earlier cut left: another set of steps
+    would mix with them. Nothing else in it is touched."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for file in folder.glob("*.png"):
+        if _STEP_FILE.fullmatch(file.name):
+            file.unlink()
 
 
 def cut_list(
@@ -545,13 +684,14 @@ def cut_list(
     steps: str | Path | None = None,
     overwrite: bool = False,
     dry_run: bool = False,
-    at_once: int = AT_ONCE,
+    at_once: int = 1,
     seconds: float | None = None,
     on_done: Callable[[PieceDone], None] | None = None,
 ) -> ListDone:
     """The pieces of ``listed`` (``only`` some) cut and written, ``at_once`` at a time.
 
-    A piece that fails is answered with why, and the others go on. After ``seconds`` no further
+    More than one at a time are processes of their own, which import the script that asks: it
+    must then call this under ``if __name__ == "__main__":``. A piece that fails is answered with why, and the others go on. After ``seconds`` no further
     piece is begun: the ones begun are finished, the rest answered as ``left``.
     """
     pieces = listed.only(only)
@@ -577,12 +717,18 @@ def cut_list(
         "pieces": done,
         "written": 0 if dry_run else len(done) - len(refused),
         "refused": refused,
+        "noted": [one["name"] for one in done if "note" in one],
         "left": [piece.name for piece in pieces if piece.name not in made],
     }
 
 
+def there_already(pieces: Sequence[Piece], output: Path) -> list[str]:
+    """The files of ``pieces`` that would be written over in ``output``."""
+    return [piece.file for piece in pieces if (output / piece.file).exists()]
+
+
 def _refuse_written_over(pieces: Sequence[Piece], output: Path) -> None:
-    there = [piece.file for piece in pieces if (output / piece.file).exists()]
+    there = there_already(pieces, output)
     if there:
         raise ListError(
             f"{_few(there)} in {output} would be written over; pass --force, or say "
@@ -603,13 +749,66 @@ def _made(
         yield from (make(piece) for piece in pieces if is_time_left())
         return
     waiting = list(reversed(pieces))
-    running: set[Future[PieceDone]] = set()
-    with ProcessPoolExecutor(min(at_once, len(pieces))) as workers:
-        while running or (waiting and is_time_left()):
-            while waiting and len(running) < at_once and is_time_left():
-                running.add(workers.submit(make, waiting.pop()))
-            over, running = wait(running, return_when=FIRST_COMPLETED)
-            yield from (one.result() for one in over)
+    while waiting and is_time_left():
+        # The system ends a worker that wants too much memory, and with it the whole pool: the
+        # pieces it had in hand are made one by one, and the rest in a new one.
+        in_hand = yield from _made_together(waiting, make, at_once, is_time_left)
+        yield from (_made_alone(piece, make) for piece in in_hand)
+
+
+def _made_together(
+    waiting: list[Piece],
+    make: Callable[[Piece], PieceDone],
+    at_once: int,
+    is_time_left: Callable[[], bool],
+) -> Generator[PieceDone, None, list[Piece]]:
+    """The pieces taken off the end of ``waiting`` as they are finished; answers the ones in hand
+    when the pool broke, none when it did not."""
+    in_hand: list[Piece] = []
+    running: dict[Future[PieceDone], Piece] = {}
+    with _workers(min(at_once, len(waiting))) as workers:
+        while running or (waiting and not in_hand and is_time_left()):
+            while waiting and not in_hand and len(running) < at_once and is_time_left():
+                piece = waiting.pop()
+                try:
+                    running[workers.submit(make, piece)] = piece
+                except BrokenProcessPool:
+                    in_hand.append(piece)
+            for one in wait(running, return_when=FIRST_COMPLETED).done:
+                piece = running.pop(one)
+                try:
+                    done = one.result()
+                except BrokenProcessPool:
+                    in_hand.append(piece)
+                else:
+                    yield done
+    return in_hand
+
+
+def _made_alone(piece: Piece, make: Callable[[Piece], PieceDone]) -> PieceDone:
+    with _workers(1) as worker:
+        try:
+            return worker.submit(make, piece).result()
+        except BrokenProcessPool:
+            return {"name": piece.name, "error": TOO_LARGE}
+
+
+def _workers(count: int) -> ProcessPoolExecutor:
+    return ProcessPoolExecutor(count, initializer=_begin_worker)
+
+
+def _begin_worker() -> None:
+    """A worker finishes its piece on ctrl+c, which is for the program that began it to answer,
+    and ends when that program is gone: ended from outside, it cannot tell its workers."""
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    parent = parent_process()
+    if parent is not None:
+        Thread(target=_end_after, args=(parent,), daemon=True).start()
+
+
+def _end_after(parent: BaseProcess) -> None:
+    parent.join()
+    os._exit(1)
 
 
 def _few(names: Sequence[str]) -> str:

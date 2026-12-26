@@ -183,7 +183,6 @@ export default {
   "{n} renders to review": { one: "{n} render k posouzení", few: "{n} rendery k posouzení", other: "{n} renderů k posouzení" },
   "{n} to review": { one: "{n} k posouzení", few: "{n} k posouzení", other: "{n} k posouzení" },
   "a contact sheet takes pictures": "kontaktní arch bere obrázky",
-  "a contact sheet takes this project's renders": "kontaktní arch bere rendery tohoto projektu",
   "busy background: {n}% of the border is off its main colour, so edit's sampled key will leave some of it": "rušné pozadí: {n} % okraje se liší od jeho hlavní barvy, takže klíč navzorkovaný v úpravách z něj část nechá",
   "busy bg": "rušné pozadí",
   "saved contact-sheet.png with {what}": "uloženo contact-sheet.png ({what})",

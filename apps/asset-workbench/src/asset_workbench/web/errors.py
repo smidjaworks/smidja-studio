@@ -557,6 +557,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "export.sheet_uncut": ("name",),
     "export.sheet_empty": ("name",),
     "export.sheet_height": ("name",),
+    "export.sheet_against": ("name",),
+    "export.sheet_too_large": ("width", "height"),
     "export.images_gone": (),
     "export.engine_unknown": ("allowed",),
     "export.which_unknown": ("allowed",),

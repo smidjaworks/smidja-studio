@@ -499,7 +499,8 @@ def size(ctx: StepContext, args: dict[str, object]) -> dict[str, object]:
                 "enum": ["pad", "crop", "stretch", None],
                 "description": (
                     "How the frames meet a size of another shape: held inside it (pad), filling "
-                    "it and cut (crop), or stretched to it (stretch); pad when left out."
+                    "it and cut (crop), or stretched to it (stretch); pad when left out. It is "
+                    "for a size: a width or a height alone changes no shape."
                 ),
             },
             "resample": _RESAMPLE,

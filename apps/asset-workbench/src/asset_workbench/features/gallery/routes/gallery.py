@@ -4,7 +4,7 @@ thumbnail and peaks of any asset by its id. The assets place itself is ``assets.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
@@ -14,14 +14,29 @@ from sprite_workbench.web.errors import Invalid, Refusal
 from workbench_files import Refused
 
 from .... import uploads
-from ....exports.bundle import export_folder, export_zip
+from ....exports.bundle import (
+    FigureTold,
+    contact_sheet,
+    export_folder,
+    export_zip,
+    figures_found,
+    line_up_sheet,
+)
 from ....services.gallery_service import GalleryService
 from ....services.saves import Pick, SaveFlow
 from ....services.thumbs_cache import ThumbCache
 from ....studio import Studio
 from ....web.deps import get_gallery, get_save_flow, get_studio, get_thumb_cache
 from ....web.imaging import image_response, peaks_response, thumb_response
-from ....web.wire import FolderExportBody, IdBody, IdsBody, MarkBody, Upload, zip_response
+from ....web.wire import (
+    FolderExportBody,
+    IdBody,
+    IdsBody,
+    MarkBody,
+    Upload,
+    attachment,
+    zip_response,
+)
 from ..importing import library_refusal
 
 router = APIRouter()
@@ -165,6 +180,59 @@ def export_library_to_folder(
     body: FolderExportBody, gallery: GalleryService = Depends(get_gallery)
 ) -> dict[str, object]:
     return dict(export_folder(_entries(gallery, body.ids), body.folder, source="library"))
+
+
+class FigureBody(BaseModel):
+    """What is told of a picture that stands in a line-up; what is left out is found."""
+
+    name: str | None = None
+    head: int | None = Field(None, ge=0)
+    soles: int | None = Field(None, ge=1)
+    tall: float | None = Field(None, ge=5, le=2000)
+
+
+class ContactSheetBody(BaseModel):
+    ids: list[str] = Field(min_length=1)
+    layout: Literal["grid", "one-scale"] = "grid"
+    columns: int = 4
+    tile: int = 256
+    caption: str = "prompt"
+    # At one scale: the picture the others are measured against (the first when None), and what
+    # is told of some, by id.
+    against: str | None = None
+    figures: dict[str, FigureBody] = Field(default_factory=dict)
+
+
+@router.post("/library/export-contact")
+def export_library_contact(
+    body: ContactSheetBody, gallery: GalleryService = Depends(get_gallery)
+) -> Response:
+    """The chosen pictures on one PNG, as their files are now: each with its prompt and seed under
+    it, or cut-out figures on one line and at one scale."""
+    chosen = _entries(gallery, body.ids)
+    if body.layout == "one-scale":
+        told = {name: cast("FigureTold", one.model_dump()) for name, one in body.figures.items()}
+        png, _ = line_up_sheet(
+            chosen,
+            source="library",
+            figures=told,
+            against=body.against,
+            columns=body.columns,
+            tile=body.tile,
+        )
+    else:
+        png, _ = contact_sheet(
+            chosen, source="library", columns=body.columns, tile=body.tile, caption=body.caption
+        )
+    return attachment(png, "image/png", "contact-sheet.png")
+
+
+@router.post("/library/figures")
+def library_figures(
+    body: IdsBody, gallery: GalleryService = Depends(get_gallery)
+) -> dict[str, object]:
+    """Where the figure in each picture stands, as a sheet at one scale will find it."""
+    return {"figures": figures_found(_entries(gallery, body.ids))}
 
 
 def _entries(gallery: GalleryService, ids: list[str]) -> list[dict]:

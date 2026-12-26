@@ -84,6 +84,14 @@ def test_at_one_scale_the_figures_stand_as_tall_as_they_are_said_to_be(workbench
     # A hat of twenty rows is no part of it: as large as it was drawn, it is shorter then.
     rows.nth(1).get_by_label("top of the head").fill("30")
     expect(rows.nth(1).get_by_label("how tall")).to_have_value("75")
+    # Emptied, a number can be typed anew; one that is none, or no height, keeps the sheet back.
+    save = dialog.get_by_role("button", name="download the sheet")
+    rows.nth(1).get_by_label("how tall").fill("")
+    expect(rows.nth(1).get_by_label("how tall")).to_have_value("")
+    expect(save).to_be_enabled()
+    rows.nth(1).get_by_label("how tall").press_sequentially("1x")
+    expect(save).to_be_disabled()
+    expect(dialog).to_contain_text("how tall goes from 5 to 2000 %")
     rows.nth(1).get_by_label("how tall").fill("125")
     with page.expect_download() as download:
         dialog.get_by_role("button", name="download the sheet").click()
@@ -91,18 +99,22 @@ def test_at_one_scale_the_figures_stand_as_tall_as_they_are_said_to_be(workbench
     download.value.save_as(saved)
     with Image.open(saved) as sheet:
         sheet.load()
-        settings = json.loads(sheet.text["manifest"])["settings"]
-    assert settings["layout"] == "one-scale"
-    assert sorted(settings["tall"].values()) == [100.0, 125.0]
+        manifest = json.loads(sheet.text["manifest"])
+    assert manifest["settings"]["layout"] == "one-scale"
+    assert [one["tall"] for one in manifest["images"]] == [100.0, 125.0]
 
 
-def test_a_picture_with_its_background_is_refused_in_the_dialog(workbench, page):
+def test_a_picture_that_cannot_stand_at_one_scale_is_named_before_anything_is_asked(
+    workbench, page
+):
     rendered(workbench)
     open_assets(page, workbench)
     page.locator(".gallery-tile").first.locator(".thumb img").click(modifiers=["Control"])
     page.get_by_role("button", name="export 1", exact=True).click()
     page.get_by_role("menuitem", name=re.compile(r"^contact sheet…")).click()
     dialog = page.get_by_role("dialog", name="contact sheet of 1 image")
+    save = dialog.get_by_role("button", name="download the sheet")
+    expect(save).to_be_enabled()
     dialog.get_by_role("group", name="layout").get_by_role("button", name="one scale").click()
-    dialog.get_by_role("button", name="download the sheet").click()
     expect(dialog).to_contain_text("has its background still; cut it out before it is lined up")
+    expect(save).to_be_disabled()

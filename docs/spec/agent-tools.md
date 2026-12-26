@@ -128,8 +128,11 @@ flowchart TB
   what a game's script did picture by picture with four calls each, from one JSON file
   ([sprite-workbench](../../libs/sprite-workbench/README.md#a-list-of-pictures-cut-list)). The answer
   has a row per piece (`pieces`), the names that failed (`refused`; the others are made, so it is an
-  answer and not a refusal) and those not begun after `LIST_MINUTES` (`left`), which the caller asks
-  for next with `only`. A refusal is a list that cannot be read, nothing cut.
+  answer and not a refusal), those worth a second look (`noted`, each piece's `note` says why) and
+  those not begun after `LIST_MINUTES` (`left`), which the caller asks for next with `only`. It is
+  refused whole, nothing cut, when the list cannot be read, a setting is wrong or would do nothing,
+  `only` names a piece the list has not, or a piece is there already and neither the list nor
+  `force` lets it be written over.
 - **Figures at one scale** (2026-12-26): `files_contact_sheet` takes `layout`, `against` and
   `heights`, an object handed to the command as a JSON file.
 - **The app's own calls** (2026-12-22, `board_tools/routed.py`, `mcp_only`): `read_catalog` (areas,

@@ -195,6 +195,8 @@ NOT_CHANGES = (
     # A pipeline writing a prompt from a change, to read before the render; nothing is kept.
     "/generate/written-prompt",
     "/levels/export/plan",
+    # The contact sheet's dialog measuring its figures; nothing is written.
+    "/library/figures",
     "/settings/test",
     "/settings/test-search",
     # Asking a saved ComfyUI host whether it answers; nothing is kept.

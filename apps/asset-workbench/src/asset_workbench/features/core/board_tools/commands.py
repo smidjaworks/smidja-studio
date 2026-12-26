@@ -157,7 +157,7 @@ def files_cut_list(args: JsonObject, caller: Caller) -> Answer:
         "written": bool(made["written"]),
         "output": made["output"],
         "said": said,
-        **{key: made[key] for key in ("pieces", "refused", "left")},
+        **{key: made[key] for key in ("pieces", "refused", "noted", "left")},
     }
     return Answer(done, text=said)
 

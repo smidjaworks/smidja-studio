@@ -368,7 +368,7 @@ step and the library place of before are this one place.
 - **Selection bar**: keep (un-keep once all are kept) / star joined, a tag box with untag, *export N ▾* (a menu, below), a *more* menu
   (edit; change view and make moves, with one picture chosen; *match size to one picture…*; add to
   the catalog, compare; each with its icon), one orange
-  **build sprites →** (it opens the build bar, below), then a red **remove N…** last. Build, compare, edit and the contact sheet take
+  **build sprites →** (it opens the build bar, below), then a red **remove N…** last. Build, compare and edit take
   the open project's renders; what else was chosen is left out, said in the banner. It floats over the grid,
   docked above the key hints (`KeyHints dock=`), and takes no room in the flow: selecting must never
   move a tile, or the second click of a double-click lands on another image. Frame sets dock
@@ -916,11 +916,17 @@ step and the library place of before are this one place.
     scale*: cut-out figures on a line, for who is taller. Its rows are *measured against* (a select of
     the pictures; that one stands first, and its height is the dashed line), *its height* (64 to 1024
     px), *in a row* (1 to 12) and *the pictures*, a table (`FigureTable`) with each one's *top of the
-    head*, *soles* and *how tall*. The rows are measured by `POST /assets/picture/measure` as the
-    layout is chosen; *how tall* starts at the figure's drawn height beside the first and follows what
-    is typed. Only what was typed is sent, a field emptied is found again, and no height is
-    remembered. A picture with its background still, an empty one or an impossible height is refused
-    by name in the dialog (`export.sheet_uncut`, `sheet_empty`, `sheet_height`). Building a frame set is no longer one of export's ways.
+    head*, *soles* and *how tall* (5 to 2000 %). The rows are found by `POST /library/figures` as the
+    layout is chosen, by the sheet's own measure (*measuring the figures…*, or *could not measure the
+    pictures* with *try again*); *how tall* starts at the figure's drawn height beside the first and
+    follows what is typed. Only what was typed is sent, a field emptied is found again, and no height
+    is remembered. A picture with its background still, an empty one, one gone from disk or a number
+    that cannot be is named under the table before anything is asked, and *download the sheet* waits.
+    The sheet is `POST /library/export-contact`: any kept picture, whatever it came from, in the order
+    chosen. Its refusals are `export.sheet_uncut`, `sheet_empty`, `sheet_height`, `sheet_against` (the
+    one measured against is not among them) and `sheet_too_large` (over 16384 px a side or 100
+    million pixels). `POST /generate/export-contact` draws the same for renders by their names, for
+    whoever calls the API. Building a frame set is no longer one of export's ways.
 - Keeping is saving: `POST /assets/state` (`kept`) writes the render to the library and records
   `kept` in the activity at once, followed (`X-Progress-Id`) when there are many. There is no
   *save kept* any more.
@@ -1146,7 +1152,7 @@ file shown in the file manager: the pane's *show in folder*). `features/make/rou
   `catalog/repository/library.py`, `services/{gallery_service,file_facts}.py`, `features/make/backgrounds.py`,
   `exports/bundle.py` (the zip, the folder copy
   and the contact sheet; packing is workbench-export's `bundle`)
-- Tests: `tests/gallery/` (`test_assets.py`, `test_assets_import.py`, `test_tags.py`, `test_picture_turn.py`), `tests/e2e/gallery/` (`test_quick_turn.py`, `test_make_from.py`, `test_tags_tab.py`, `test_assets_page.py`, `test_assets_import.py`, `test_assets_review.py`, `test_assets_show.py`, `test_assets_details.py`, `test_ask_bar.py`, `test_moves.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
+- Tests: `tests/gallery/` (`test_assets.py`, `test_contact_sheet.py`, `test_assets_import.py`, `test_tags.py`, `test_picture_turn.py`), `tests/e2e/gallery/` (`test_quick_turn.py`, `test_contact_sheet.py`, `test_make_from.py`, `test_tags_tab.py`, `test_assets_page.py`, `test_assets_import.py`, `test_assets_review.py`, `test_assets_show.py`, `test_assets_details.py`, `test_ask_bar.py`, `test_moves.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
 
 ## Decisions and open
 - 2026-11-15, [ADR 0002](../../adr/0002-uploads-checked-by-workbench-files.md): import's own

@@ -4,8 +4,7 @@ post:
   summary: Download renders as one contact sheet
   description: >-
     The chosen pictures laid out on one PNG by contact-sheet, each with its prompt and seed
-    under it, or cut-out figures standing on a line at one scale (`layout`). A figure that still
-    has its background is refused (`export.sheet_uncut`). The manifest is in the PNG's `manifest` text chunk; clips, tracks and missing
+    under it. The manifest is in the PNG's `manifest` text chunk; clips, tracks and missing
     files are left out and named there.
   operationId: exportContactSheet
   requestBody:

@@ -405,8 +405,6 @@ export const generate = {
   clip: (id: string): Promise<Answer<"getRenderClip">> => getJson(`/generate/clip/${id}`),
   frameUrl: (id: string, at: number, w?: number): string => addressOf(`/generate/frame/${id}${query({ at, w })}`),
   mark: (ids: string[], change: Omit<BodyOf<"markRenders">, "ids">): Promise<Answer<"markRenders">> => postJson("/generate/mark", { ids, ...change }),
-  // The chosen pictures on one PNG; `knobs` is { columns, tile, caption }.
-  exportContact: (ids: string[], knobs: Omit<BodyOf<"exportContactSheet">, "ids">): Promise<Blob> => postBlob("/generate/export-contact", { ids, ...knobs }),
 };
 
 // The open game's renders and kept files in one place, by review state (to_review, kept, dropped).
@@ -470,6 +468,10 @@ export const library = {
   mark: (ids: string[], change: Omit<BodyOf<"markLibrary">, "ids">): Promise<Answer<"markLibrary">> => postJson("/library/mark", { ids, ...change }),
   exportZip: (ids: string[]): Promise<Blob> => postBlob("/library/export", { ids }),
   exportFolder: (ids: string[], folder: string): Promise<Answer<"exportLibraryToFolder">> => postJson("/library/export-folder", { ids, folder }),
+  // The chosen pictures on one PNG, in a grid or as figures at one scale; and where the figure in
+  // each stands, as that sheet will find it.
+  exportContact: (ids: string[], sheet: Omit<BodyOf<"exportLibraryContact">, "ids">): Promise<Blob> => postBlob("/library/export-contact", { ids, ...sheet }),
+  figures: (ids: string[]): Promise<Answer<"findLibraryFigures">> => postJson("/library/figures", { ids }),
   thumbUrl: (id: string, w?: number): string => addressOf(`/library/thumb/${encodeURIComponent(id)}${query({ w })}`),
   imageUrl: (id: string): string => addressOf(`/library/image/${encodeURIComponent(id)}`),
   peaks: (id: string, bars: number): Promise<Answer<"getLibraryPeaks">> => getJson(`/library/peaks/${encodeURIComponent(id)}${query({ bars })}`),

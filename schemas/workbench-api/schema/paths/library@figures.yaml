@@ -1,0 +1,30 @@
+post:
+  tags:
+  - Library
+  summary: Find where the figures in pictures stand
+  description: >-
+    The rows of the head and the soles in each picture, as a contact sheet at one scale
+    (`/library/export-contact`) finds them, and why one cannot stand in it. Nothing is changed.
+  operationId: findLibraryFigures
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdsBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              figures:
+                type: array
+                description: One for each id, in their order.
+                items:
+                  $ref: ../components/schemas/gallery.yaml#/FigureFound
+            required: [figures]
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

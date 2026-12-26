@@ -153,6 +153,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         _validate(args)
         output = args.output or Path("sheets") / f"{args.input.resolve().name}-contact.png"
+        if args.heights and output.with_suffix(".json").resolve() == args.heights.resolve():
+            raise UsageError(
+                f"{args.heights} says the heights, and the sheet's own json would replace it; "
+                "pick another output"
+            )
         for written in (output, output.with_suffix(".json")):
             _refuse_existing(written, dry_run=args.dry_run, force=args.force)
     except ValueError as exc:
@@ -174,7 +179,7 @@ def _is_line_up(args: argparse.Namespace) -> bool:
     return args.layout == "one-scale"
 
 
-def _grid(args: argparse.Namespace, output: Path) -> dict:
+def _grid(args: argparse.Namespace, output: Path) -> dict[str, object]:
     return write_contact_sheet(
         args.input,
         output,
@@ -189,7 +194,7 @@ def _grid(args: argparse.Namespace, output: Path) -> dict:
     )
 
 
-def _line_up(args: argparse.Namespace, output: Path) -> dict:
+def _line_up(args: argparse.Namespace, output: Path) -> dict[str, object]:
     return write_line_up(
         args.input,
         output,

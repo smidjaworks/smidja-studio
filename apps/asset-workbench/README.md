@@ -593,12 +593,14 @@ three ways out. **Download a zip** gives the selected images numbered so two run
 seed, star and tags. **Copy to a folder** writes the same files and manifest into a
 folder you type, or choose in the system's window in the installed app (made if missing); a name already taken in it is kept and
 the new file gets a number (`001_deer-2.png`, `manifest-2.json`), so exporting twice
-loses nothing. **Contact sheet (PNG)** (the gallery only) downloads the selected pictures
-laid out on one image, each with its prompt and seed under it, drawn by
-[`contact-sheet`](../../tools/contact-sheet/README.md): **columns** (1 to 12), **tile** (64 to 1024 px)
-and **under each** (prompt and seed, the seed only, or nothing). Clips and tracks are left
+loses nothing. **Contact sheet (PNG)** downloads the selected pictures
+laid out on one image, drawn by
+[`contact-sheet`](../../tools/contact-sheet/README.md): in a grid, each with its prompt and seed
+under it (**columns**, 1 to 12, **tile**, 64 to 1024 px, and **under each**: prompt and seed, the
+seed only, or nothing), or at **one scale**, cut-out figures on a line beside the one they are
+**measured against**, to see who is taller. Clips and tracks are left
 out, and the manifest the zip would carry rides inside the PNG as a text chunk named
-`manifest`, so the download stays one file (`POST /generate/export-contact`). **Send to the
+`manifest`, so the download stays one file (`POST /library/export-contact`). **Send to the
 build half** (the gallery only) is the same hand-off as
 **build sprites**. In both outputs a file gone from disk is named under `skipped`
 rather than failing the rest. A render's star is stored with it in `.asset-workbench/images.json`;

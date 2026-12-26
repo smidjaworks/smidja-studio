@@ -16,7 +16,7 @@ should then be built on it.
 
 ## Decision
 
-1. **smidjactl's commands are the agent tools**, not the API's routes. The tools are some 77, each
+1. **smidjactl's commands are the agent tools**, not the API's routes. The tools are 78, each
    described in words and checked against a schema, and kept stable for callers outside the app. The
    460 or so routes are the page's own: they change with it, and many mean nothing without it.
 2. **The commands are made from the list the running app answers** (`GET /agent/tools`), as the MCP
@@ -40,4 +40,4 @@ should then be built on it.
   `quiet`, `help`); a test holds it.
 - What has no tool has no command. A gap is closed by adding the tool, for agents and terminals
   alike.
-- Every start asks the app for its list, about 120 KB on this computer.
+- Every start asks the app for its list, about 190 KB on this computer.

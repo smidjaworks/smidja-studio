@@ -1,7 +1,13 @@
+import numpy as np
 import pytest
 from PIL import Image
 
-from background_remover.color import parse_color, sample_background, sample_checker
+from background_remover.color import (
+    median_background,
+    parse_color,
+    sample_background,
+    sample_checker,
+)
 
 
 def test_parse_hex_name_and_triple():
@@ -87,6 +93,35 @@ def test_a_transparent_border_has_nothing_left_to_key():
 
     assert border_flatness(Image.new("RGBA", (16, 16), (0, 0, 0, 0))) == (1.0, None)
     assert not is_busy(Image.new("RGBA", (16, 16), (0, 0, 0, 0)))
+
+
+def test_the_median_is_the_noisy_background_where_the_commonest_colour_is_a_flat_post():
+    noise = np.random.default_rng(3).integers(-9, 10, (60, 80, 3))
+    pixels = np.clip(np.array((0, 220, 0)) + noise, 0, 255).astype(np.uint8)
+    pixels[20:, 30:50] = (90, 60, 30)
+    image = Image.fromarray(pixels)
+
+    assert sample_background(image) == (90, 60, 30)
+    red, green, blue = median_background([image])
+    assert red < 12 and abs(green - 220) < 4 and blue < 12
+
+
+def test_the_median_is_taken_over_all_the_pictures_and_none_where_nothing_shows():
+    clear = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    reds = [Image.new("RGB", (16, 16), (red, 0, 0)) for red in (10, 200, 30)]
+
+    assert median_background([*reds, clear]) == (30, 0, 0)
+    assert median_background([clear]) is None
+    assert median_background([]) is None
+
+
+def test_the_median_of_the_top_leaves_out_the_ground():
+    image = Image.new("RGB", (16, 32), (0, 0, 200))
+    image.paste((90, 60, 30), (0, 20, 16, 32))
+
+    assert median_background([image], sample_from="top") == (0, 0, 200)
+    with pytest.raises(ValueError, match="sample_from"):
+        median_background([image], sample_from="left")
 
 
 def painted_checkerboard(size=32, square=4, light=(250, 250, 250), dark=(200, 200, 200)):
