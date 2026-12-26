@@ -205,6 +205,42 @@ MISSING_FOOTAGE = {
 }
 
 
+def cloud_host(page: Page) -> None:
+    """A second ComfyUI saved, *cloud*, that the tab's pipeline runs on. It stays saved, so a state
+    that takes it comes after the others."""
+    base = page.url.split("/#")[0]
+    hosts = get_json(base, "/settings.json")["comfy_hosts"]
+    if len(hosts) == 1:
+        first = f"/settings/comfy-hosts/{hosts[0]['id']}"
+        assert post_json(base, first, {"name": "this PC"}, method="PUT")[0] == 200
+        cloud = {"name": "cloud", "url": "https://cloud.comfy.org"}
+        status, answer = post_json(base, "/settings/comfy-hosts", cloud)
+        assert status == 200, answer
+        runs_on = {"ref": "global:flux.json", "host": answer["comfy_hosts"][-1]["id"]}
+        assert post_json(base, "/generate/workflows/host", runs_on, method="PUT")[0] == 200
+    page.reload()
+
+
+def cloud_down(page: Page) -> None:
+    """The cloud not answering, as the page is told; it stays so for the page's later states."""
+
+    def answer(route) -> None:  # noqa: ANN001 -- playwright's Route
+        response = route.fetch()
+        body = response.json()
+        cloud = next(host for host in body["hosts"] if host["name"] == "cloud")
+        why = {
+            "code": "upstream.comfy",
+            "message": "connection refused",
+            "params": {},
+            "errors": [],
+        }
+        cloud["health"] = {"ok": False, "host": cloud["url"], "error": why, "ms": 12}
+        route.fulfill(response=response, json=body)
+
+    page.route("**/comfy/hosts", answer)
+    cloud_host(page)
+
+
 def missing_game(page: Page) -> None:
     """The landing page with a listed game whose folder is not found here (its missing card)."""
     _listed_also("/projects.json", "entries", MISSING_GAME)(page)

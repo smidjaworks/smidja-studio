@@ -23,9 +23,10 @@ SWITCH = "the ComfyUI it renders on"
 
 @pytest.fixture
 def cloud(workbench):
-    """A game rendered once on this PC, with a second ComfyUI saved: *cloud*, not in use."""
+    """A game rendered once on *this PC*, with a second ComfyUI saved: *cloud*, not in use."""
     rendered(workbench)
     choose_pipeline(workbench)
+    put_json(workbench.base, f"/settings/comfy-hosts/{saved.FIRST_HOST}", {"name": "this PC"})
     _, added = post_json(workbench.base, "/settings/comfy-hosts", {"name": "cloud", "url": CLOUD})
     workbench.fakes.comfy_made.clear()
     return next(h["id"] for h in added["comfy_hosts"] if h["name"] == "cloud")

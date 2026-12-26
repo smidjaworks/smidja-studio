@@ -25,6 +25,8 @@ from atlas.acts import (
     button,
     chain,
     click,
+    cloud_down,
+    cloud_host,
     dblclick,
     evaluate,
     frame_set,
@@ -607,6 +609,21 @@ GODOT = [
     ),
 ]
 
+# A second ComfyUI, *cloud*, that the pipeline runs on: after the states that have one saved.
+_RENDER_HOST = '.render-bar [role="combobox"]'
+HOSTS = [
+    s("generate-pipeline-hosts", "generate", "step › pipeline, two ComfyUIs saved › runs on", f"{GEN}/pipeline",
+      chain(cloud_host, click(".shape-fact .host-select [role=combobox]"))),
+    s("generate-render-hosts", "generate", "step › render, two ComfyUIs saved › where it renders", f"{GEN}/render",
+      chain(cloud_host, click(_RENDER_HOST))),
+    s("game-pipelines-hosts", "game", "tab › pipelines, two ComfyUIs saved", "#/game?tab=pipelines", cloud_host),
+    s("shell-jobs-hosts", "shell", "jobs page, two ComfyUIs saved", "#/projects/generate", chain(cloud_host, open_jobs)),
+    s("shell-status-hosts", "shell", "status, a pipeline on another ComfyUI", "#/board",
+      chain(cloud_host, button(re.compile("^ComfyUI"), within=".status-bar"))),
+    s("generate-render-host-down", "generate", "step › render, its ComfyUI not answering", f"{GEN}/render",
+      chain(cloud_down, wait(".render-bar .service-notice"))),
+]  # fmt: skip
+
 STATES: list[State] = [
     State("landing", "landing", "no game open", "#/", scene="landing"),
     *_places(),
@@ -639,4 +656,5 @@ STATES: list[State] = [
           scene="landing", act=missing_game),
     s("game-sources-missing", "game", "tab › sources, a footage folder not found here",
       "#/game?tab=sources", missing_footage),
+    *HOSTS,
 ]  # fmt: skip
