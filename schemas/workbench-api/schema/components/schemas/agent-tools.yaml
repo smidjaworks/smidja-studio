@@ -4210,8 +4210,9 @@ DesignVoiceInput:
         A built-in speaker instead: ryan, aiden (English), ono_anna (Japanese), vivian, serena,
         uncle_fu, dylan, eric (Chinese), sohee (Korean).
     words:
-      allOf:
-        - $ref: '#/SpokenWords'
+      type: string
+      minLength: 1
+      maxLength: 1000
       description: What each voice says, in the character's own words; left out, sample words.
     language:
       $ref: '#/SpokenLanguage'
@@ -4238,7 +4239,11 @@ DesignVoiceAnswer:
   properties:
     job_id: {type: string, description: 'Its job on the render line (list_renders).'}
     character: {type: string}
-  required: [job_id, character]
+    paused:
+      $ref: '#/LinePaused'
+    reason:
+      $ref: '#/LinePausedWhy'
+  required: [job_id, character, paused]
 
 SpokenState:
   type: string
@@ -4450,7 +4455,11 @@ RecordLinesAnswer:
           character: {type: string}
           why: {type: string}
         required: [line, character, why]
-  required: [job_id, lines, left_out]
+    paused:
+      $ref: '#/LinePaused'
+    reason:
+      $ref: '#/LinePausedWhy'
+  required: [job_id, lines, left_out, paused]
 
 PickTakesInput:
   type: object

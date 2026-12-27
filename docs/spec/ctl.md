@@ -88,8 +88,8 @@ Code:
 ## Waiting for a job
 
 `--wait` is for the tools that put a job on a line: those whose result has `paused` and a `job_id`
-(the render line: `generate`, `queue-render`, `retry-render`) or a `run_id` (the recipes line:
-`run-recipe`).
+(the render line: `generate`, `queue-render`, `retry-render`, `design-voice`, `record-lines`) or a
+`run_id` (the recipes line: `run-recipe`).
 
 - The line's plain route (`GET /renders`, `GET /recipe-runs`) is read every 2 seconds. It is not a
   tool call, so the log keeps nothing of the waiting. Each change is one line on stderr (*waiting, 2

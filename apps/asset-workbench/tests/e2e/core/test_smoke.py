@@ -33,7 +33,9 @@ window.fetch = (...args) => {
 @pytest.mark.smoke
 def test_every_place_on_the_rail_opens_on_a_game_with_work_in_it_without_an_error(built, page):
     page.add_init_script(COUNT_FETCHES)
-    turn(built, recipes=True)  # off until turned on; the rail walks every place there is
+    turn(
+        built, recipes=True, voices=True
+    )  # off until turned on; the rail walks every place there is
     page.goto(built.base + "/")
     for place in PLACES:
         page.locator(f".place-{place}").click()

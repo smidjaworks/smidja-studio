@@ -228,7 +228,7 @@ def test_a_proposed_turn_queues_no_render_and_a_caller_without_the_line_is_not_o
 def test_the_render_tools_are_offered_to_an_agent_in_their_group(workbench):
     listed = {t["name"]: t for t in get_json(workbench.base, "/agent/tools")["tools"]}
     assert listed["queue_render"]["groups"] == ["renders"]
-    assert listed["list_renders"]["groups"] == ["renders"]
+    assert listed["list_renders"]["groups"] == ["renders", "voices"]
     assert "renders" in listed["list_pictures"]["groups"]
     assert listed["queue_render"]["inputSchema"]["required"] == ["way"]
 

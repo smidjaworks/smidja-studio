@@ -44,7 +44,8 @@ another branch.
   waiting for review and everything kept, with a count of what waits; [assets](assets.md); the
   game's frame sets from every source are its *frame sets* chip, [frame sets](framesets.md)), and
   its saved *prompts* (what generate renders). *plan*: the *catalog* of what the game needs, the *levels* its
-  areas are drawn as ([levels](level.md)) and its *story* ([story](story.md)). At its foot, apart from the runs, the
+  areas are drawn as ([levels](level.md)), its *story* ([story](story.md)) and its characters'
+  *voices* ([voices](voices.md)). At its foot, apart from the runs, the
   *game* itself: disk, pipelines, footage sources ([game](game.md)), and under it the *guide*
   (the docs as a place; *The guide in the app* below). Every place belongs to the open game, so with
   no game open there is no rail and every address lands on the landing page. The places are data,
@@ -60,9 +61,9 @@ another branch.
   read the same list. A new place is an item there and a view in `app/place_views.tsx`'s `PLACE_VIEWS`; a new run
   is a `heading` on its first item (and its Czech in `cs/shell.js`).
   Every item is a feature (`"feature": "<id>"`, its own id; `feature_registry.py` lists the same
-  places with the same labels, `tests/ui/test_nav.py`). *Recipes*, the *catalog*, *levels* and
-  *story* can be turned off (settings › features; recipes, levels and story are experimental,
-  and recipes is off until turned on); every other place is
+  places with the same labels, `tests/ui/test_nav.py`). *Recipes*, the *catalog*, *levels*,
+  *story* and *voices* can be turned off (settings › features; all but the catalog are experimental,
+  and recipes and voices are off until turned on); every other place is
   locked on. A place turned off is not in the rail (`navItems()` in `lib/route.ts` answers only
   the places on, and the next place of a run carries the heading of a first place that is off),
   nor anywhere else: see *Feature flags* below. An experimental place (recipes, levels, story) says so

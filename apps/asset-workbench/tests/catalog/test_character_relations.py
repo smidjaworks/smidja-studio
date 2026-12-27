@@ -120,10 +120,8 @@ def test_a_tie_goes_with_either_character_and_is_counted_before(workbench):
 
     post_json(workbench.base, "/catalog/characters/remove", {"id": mage})
     assert _ties(workbench) == []
-    assert get_json(workbench.base, "/catalog/removal?kind=character&id=" + matron)["goes"][-1] == {
-        "what": "relations",
-        "count": 0,
-    }
+    removal = get_json(workbench.base, f"/catalog/removal?kind=character&id={matron}")
+    assert {"what": "relations", "count": 0} in removal["goes"]
 
 
 def test_a_dump_carries_the_ties_and_a_restore_puts_them_back(workbench):

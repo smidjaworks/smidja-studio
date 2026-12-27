@@ -5712,13 +5712,9 @@
             "description": "A built-in speaker instead: ryan, aiden (English), ono_anna (Japanese), vivian, serena, uncle_fu, dylan, eric (Chinese), sohee (Korean)."
           },
           "words": {
-            "allOf": [
-              {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 1000
-              }
-            ],
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
             "description": "What each voice says, in the character's own words; left out, sample words."
           },
           "language": {
@@ -5754,11 +5750,20 @@
           },
           "character": {
             "type": "string"
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "Whether the line is paused: then nothing starts, this job included, until the person resumes it in jobs."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it is paused, when it is: `asked` (the person paused it), `restarted` (the app restarted with work left), `comfy` (ComfyUI stopped answering)."
           }
         },
         "required": [
           "job_id",
-          "character"
+          "character",
+          "paused"
         ]
       },
       "annotations": {
@@ -6289,12 +6294,21 @@
                 "why"
               ]
             }
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "Whether the line is paused: then nothing starts, this job included, until the person resumes it in jobs."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it is paused, when it is: `asked` (the person paused it), `restarted` (the app restarted with work left), `comfy` (ComfyUI stopped answering)."
           }
         },
         "required": [
           "job_id",
           "lines",
-          "left_out"
+          "left_out",
+          "paused"
         ]
       },
       "annotations": {

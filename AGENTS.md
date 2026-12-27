@@ -164,8 +164,9 @@ asset-workbench, the server:
   offered are `src/asset_workbench/providers.json`, what each model can do
   `src/asset_workbench/model_catalog.json`
 - the web search, or another search provider: [workbench-websearch](libs/workbench-websearch/README.md)
-- voices and spoken lines: [workbench-voice](libs/workbench-voice/README.md); the model runs in
-  smidja-voice, a repo of its own, known here only by the copy of its contract
+- voices and spoken lines: [voices](docs/spec/sections/voices.md), and the client,
+  [workbench-voice](libs/workbench-voice/README.md); the model runs in smidja-voice, a repo
+  of its own, known here only by the copy of its contract
 - agent tools and the board chat: [agent-tools](docs/spec/agent-tools.md),
   [workbench-agent](libs/workbench-agent/README.md), [ADR 0001](docs/adr/0001-agent-loop-on-pydantic-ai.md)
 - the MCP server: [mcp](docs/spec/mcp.md), [workbench-mcp](apps/workbench-mcp/README.md); the same

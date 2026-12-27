@@ -19,8 +19,8 @@
   renders them (images, clips, music), and you keep the best in the game's assets.
 - **Build**: turn renders, a video or a folder of frames into clean cutouts, a sprite sheet and
   an animation. Pick frames, remove the background, edit by hand, pack.
-- **Plan**: a catalog of what the game needs against what exists, levels and a story.
-  Exports go straight into a Godot project.
+- **Plan**: a catalog of what the game needs against what exists, levels, a story, and voices that
+  speak its lines. Exports go straight into a Godot project.
 - **Local**: the app runs on your computer, with no account and no telemetry. Your work goes only
   to the services you connect ([what is sent where](SECURITY.md)). Every step is also a
   command-line tool you can script.

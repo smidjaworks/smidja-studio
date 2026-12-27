@@ -17,6 +17,7 @@ from workbench_agent import JsonObject
 
 from ....agent_tools import Answer, Caller
 from .characters import character_named
+from .pauses import Pause, pause_of, paused_said
 from .routed import Routes, Row
 from .workbench import ROUTES, Live, boards_of
 
@@ -30,6 +31,15 @@ HEARD = ("heard", "words_wrong", "likeness")
 
 def _routes(caller: Caller) -> Routes:
     return cast("Routes", caller.part(ROUTES))
+
+
+def _live(caller: Caller) -> Live:
+    return cast("Live", boards_of(caller))
+
+
+def _pause(caller: Caller) -> Pause:
+    """Whether the render line, which a job was just put on, is paused."""
+    return pause_of(_live(caller).studio.renders.state())
 
 
 def _rows(held: Mapping[str, object], name: str) -> list[Row]:
@@ -76,7 +86,7 @@ def list_lines(args: JsonObject, caller: Caller) -> Answer:
     """Lines with their state and takes, narrowed; who is cast; for one character also the voices
     made for it to choose from."""
     place = _routes(caller).ask("GET", "/voices.json")
-    folder = cast("Live", boards_of(caller)).studio.folder
+    folder = _live(caller).studio.folder
     only = _id_of(caller, args["character"]) if "character" in args else None
     names = {str(row["character_id"]): str(row["name"]) for row in _rows(place, "cast")}
     found = [line for line in _rows(place, "lines") if _fits(line, args, only)]
@@ -136,8 +146,10 @@ def design_voice(args: JsonObject, caller: Caller) -> Answer:
     sent = {name: value for name, value in args.items() if name != "character"}
     asked = _routes(caller).ask("POST", "/voices/cast", {"character_id": character["id"], **sent})
     job = str(cast("Row", asked["render"])["id"])
-    done: JsonObject = {"job_id": job, "character": character["name"]}
-    return Answer(done, text=f"job {job} makes them; list_lines of {character['name']} has them")
+    pause = _pause(caller)
+    done: JsonObject = {"job_id": job, "character": character["name"], **pause}
+    text = f"job {job} makes them; list_lines of {character['name']} has them"
+    return Answer(done, text=text + paused_said(pause))
 
 
 def write_lines(args: JsonObject, caller: Caller) -> Answer:
@@ -160,11 +172,12 @@ def record_lines(args: JsonObject, caller: Caller) -> Answer:
     asked = _routes(caller).ask("POST", "/voices/record", sent)
     entry, left_out = cast("Row", asked["render"]), _rows(asked, "left_out")
     lines = cast("list[str]", cast("Row", entry["body"])["lines"])
-    done: JsonObject = {"job_id": entry["id"], "lines": len(lines), "left_out": left_out}
+    pause = _pause(caller)
+    done: JsonObject = {"job_id": entry["id"], "lines": len(lines), "left_out": left_out, **pause}
     text = f"job {entry['id']} records {len(lines)} lines"
     if left_out:
         text += f"; {len(left_out)} left out, their characters cannot say them yet"
-    return Answer(done, text=text)
+    return Answer(done, text=text + paused_said(pause))
 
 
 def pick_takes(args: JsonObject, caller: Caller) -> Answer:

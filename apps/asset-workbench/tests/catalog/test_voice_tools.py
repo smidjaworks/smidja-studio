@@ -80,6 +80,16 @@ def test_an_agent_takes_a_character_from_no_voice_to_a_picked_line(workbench, vo
     assert read["cast"][0]["lines"] == {"ready": 1}
 
 
+def test_a_job_put_on_a_paused_line_says_it_waits_for_the_person(workbench, voice):
+    asked = {"character": "Ember", "speaker": "ryan"}
+    assert _call(workbench, "design_voice", asked)["paused"] is False
+    post_json(workbench.base, "/renders/pause", {})
+    status, answer = post_json(workbench.base, "/agent/tools/design_voice", asked)
+    assert status == 200, answer
+    assert (answer["result"]["paused"], answer["result"]["reason"]) == (True, "asked")
+    assert "the line is paused (the person paused it)" in answer["text"]
+
+
 def test_a_call_that_says_too_little_or_too_much_is_refused(workbench, voice):
     for name, args in (
         ("write_lines", {}),
