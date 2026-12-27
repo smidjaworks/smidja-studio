@@ -839,6 +839,20 @@ anchors: carried from anchors.json, a pivot on every frame</code></pre>
   "points": { "hand": [96, 70] }
 }</code></pre>
 <p>The numbers are in the frame's own pixels, before any <code>--trim</code>, so <code>source.offset_x</code>/<code>offset_y</code> place them on a trimmed frame. <code>--no-anchors</code> leaves the file out, and so does pixel snap, which resizes the frames the marks sit on.</p>
+<h3 id="11-tilesets-for-tiled">11. Tilesets for Tiled</h3>
+<p><code>fox-tiled.json</code> lists two tilesets and a project. The sample has no ground drawn, so the tiles of <code>grounds</code> are two pieces of the fox's sheet; <code>foxes</code> takes every frame of <code>input</code> where it lies, the first of them with a property of its own:</p>
+<pre><code class="language-json">{ "picture": "input/frame_000005_t0.208s.png", "class": "fox", "properties": { "looks": "left" } },
+{ "folder": "input", "class": "fox" }</code></pre>
+<pre><code class="language-powershell">uv run tiled-set examples/fox-tiled.json -o examples/out/tiled</code></pre>
+<pre><code>grounds.tsj: 2 tiles, all new
+foxes.tsj: 7 tiles, all new
+fox.tiled-project: 1 enum, 1 type
+written to examples\out\tiled: grounds.png, grounds.tsj, foxes.tsj, fox.tiled-project</code></pre>
+<p>Seven foxes and not eight: the frame that is named wins over the folder that holds it. Run again with <code>--force</code> after a change to the list, every tile still in it keeps its id. The same list again:</p>
+<pre><code>grounds.tsj: 2 tiles
+foxes.tsj: 7 tiles
+fox.tiled-project: 1 enum, 1 type
+nothing changed in examples\out\tiled</code></pre>
 </section>
 <section class="example">
 <h2 id="ex-animation-builder">animation-builder</h2>

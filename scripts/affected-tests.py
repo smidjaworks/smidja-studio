@@ -467,8 +467,9 @@ LIB_DEPENDENTS = {
     "export-godot": ({"tools/sprite-packer", "libs/sprite-workbench"}, {"frames", "export"}),
     "export-unity": ({"tools/sprite-packer", "libs/sprite-workbench"}, {"frames", "export"}),
     "export-aseprite": ({"tools/sprite-packer", "libs/sprite-workbench"}, {"frames", "export"}),
-    # Level adapters the level export writes through.
-    "export-tiled": (set(), {"export"}),
+    # The level export writes through it, and sprite-packer's tiled-set.
+    "export-tiled": ({"tools/sprite-packer", "libs/sprite-workbench"}, {"frames", "export"}),
+    # A level adapter the level export writes through.
     "export-json": (set(), {"export"}),
     # Every file handed in is checked through it (uploads.py): import and the library's sounds,
     # a source picture, a board picture, describe, a level's split and picture.

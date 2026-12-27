@@ -100,7 +100,8 @@ lays a flat drawing, a rug or a sign, on the floor or a wall.
 
 For stills by the dozen there is `cut-list`, a command of
 [sprite-workbench](libs/sprite-workbench/README.md#a-list-of-pictures-cut-list): a JSON file says how
-each picture is cut and how large it comes out, and one run makes them all.
+each picture is cut and how large it comes out, and one run makes them all. And for levels laid out
+in [Tiled](https://www.mapeditor.org/) there is `tiled-set`, which writes the tilesets and the types.
 
 | Tool                                                       | Command             | What it does                                                   |
 | ---------------------------------------------------------- | ------------------- | -------------------------------------------------------------- |
@@ -114,6 +115,7 @@ each picture is cut and how large it comes out, and one run makes them all.
 | [`frame-warper`](tools/frame-warper/README.md)             | `warp-frames`       | lay flat pictures on an isometric floor or wall; pull corners  |
 | [`sprite-packer`](tools/sprite-packer/README.md)           | `pack-sprites`      | pack images into a sprite sheet plus an atlas (engine formats) |
 | [`sprite-packer`](tools/sprite-packer/README.md)           | `recolour-sprites`  | find a set's colour groups; write a recoloured copy by a look  |
+| [`sprite-packer`](tools/sprite-packer/README.md)           | `tiled-set`         | tilesets and a project's types for Tiled, from one JSON list   |
 | [`animation-builder`](tools/animation-builder/README.md)   | `build-animation`   | play a folder of images back as a gif, apng or animated webp   |
 | [`prompt-forge`](tools/prompt-forge/README.md)             | `forge-prompts`     | expand one sprite prompt into variation prompts with an LLM    |
 | [`comfy-batch`](tools/comfy-batch/README.md)               | `batch-comfy`       | render a batch of prompts through ComfyUI and collect them     |

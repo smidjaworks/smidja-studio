@@ -143,6 +143,8 @@ Tools:
   [README](README.md) when it joins the chain
 - a command line or a flag: [cli-conventions](docs/spec/cli-conventions.md)
 - many single pictures cut from one list (`cut-list`): [sprite-workbench](libs/sprite-workbench/README.md#a-list-of-pictures-cut-list)
+- tilesets and types for Tiled from one list (`tiled-set`): [sprite-packer](tools/sprite-packer/README.md#tilesets-for-tiled),
+  the files' format [export-tiled](libs/export-tiled/README.md#tilesets-and-types-of-their-own)
 - a ComfyUI workflow or pipeline: [comfy-batch](tools/comfy-batch/README.md),
   [samples/workflows](samples/workflows/README.md), [generate](docs/spec/sections/generate.md)
 

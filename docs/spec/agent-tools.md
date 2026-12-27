@@ -3,9 +3,9 @@
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by workbench-api's `scripts/agent_tools.py`; the server's registry
-(`agent_tools.py`) and the 81 tools in Python (`features/core/board_tools/`: 26 on the board and
+(`agent_tools.py`) and the 82 tools in Python (`features/core/board_tools/`: 26 on the board and
 its game's catalog, 3 on the recipes, 2 on the render line, 12 that make sprites, 6 only an agent from
-outside is offered, 15 command-line tools on files and 14 that ask the app's own routes for such an agent too, and the chat's `web_search`, `web_read` and `add_web_picture`), served at `GET /agent/tools` and `POST
+outside is offered, 16 command-line tools on files and 14 that ask the app's own routes for such an agent too, and the chat's `web_search`, `web_read` and `add_web_picture`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
 loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
 included; the page's chat drawer (`panels/board/chat.tsx`, `docs/spec/sections/board.md`).
@@ -88,12 +88,12 @@ says when it is only for one of the two callers, and the parts a caller carries 
 
 ```mermaid
 flowchart TB
-  list["<b>one list</b>: schema/agent-tools/tools.yaml, a .md of words per tool<br/>81 tools, written into agent_tools.json"]
+  list["<b>one list</b>: schema/agent-tools/tools.yaml, a .md of words per tool<br/>82 tools, written into agent_tools.json"]
   list --> registry["<b>one registry</b>: agent_tools.py<br/>one handler per tool, features/core/board_tools/"]
 
   registry --> shared["<b>shared</b> · 43 tools<br/>boards, catalog, tags, recipes,<br/>render again or edit, sprites"]
   registry --> only["<b>mcp_only</b> · 6 tools<br/>list_pipelines, generate, stop_render,<br/>keep_pictures, view_frames, set_frame_version"]
-  registry --> files["<b>mcp_only, group files</b> · 15 tools<br/>files_extract_frames … files_extract_palette<br/>a command line each, in a process of its own"]
+  registry --> files["<b>mcp_only, group files</b> · 16 tools<br/>files_extract_frames … files_extract_palette<br/>a command line each, in a process of its own"]
   registry --> web["<b>chat_only</b> · 3 tools<br/>web_search, web_read,<br/>add_web_picture"]
 
   shared --> agent["<b>agent from outside</b> (Claude Code, …)<br/>over workbench-mcp, POST /agent/tools/{name}<br/>may name files on this computer"]
@@ -124,7 +124,9 @@ flowchart TB
   answer (ctrl+c in a terminal, a call an agent's client took back) the route sees the connection gone
   (`web/leaving.py`) and the command is killed (`agent.command_left`, in the session). What a killed
   command had written stays, the last picture perhaps half written, and it left no manifest, so a run
-  with `force` does not clear it: both refusals say to delete it by hand. `dry_run` and `force`
+  with `force` does not clear it: both refusals say to delete it by hand. Not of `files_tiled_set`,
+  whose files hold the ids maps use: there they say to run it again with `force`
+  (`agent.command_slow_ids`, `agent.command_left_ids`). `dry_run` and `force`
   are the commands' own; the tools that write are marked destructive, since `force` writes over, and takes
   out the frames the tool's last run left in `output` ([cli-conventions](cli-conventions.md#what-a-folder-command-replaces-deletes-and-leaves)).
   Left out: `batch-comfy` (the render line does it: `generate`) and `forge-prompts` (it calls a model
@@ -141,6 +143,16 @@ flowchart TB
   (`//host/share`), as the tool's own arguments are held to: a list may come from anyone, and opening
   such a path sends this computer's sign-in there (`cut-list --this-computer`; without the flag a
   person's own list may name one).
+- **Tilesets and types for Tiled** (2026-12-27, `files_tiled_set`, sprite-packer's `tiled-set`): one
+  JSON file says which grounds, pictures and types a game's levels are laid out with in Tiled
+  ([sprite-packer](../../tools/sprite-packer/README.md#tilesets-for-tiled)). The answer has a row per
+  tileset with the tiles that are `new`, those `back` under their old ids and those `taken_away`,
+  since a map that still points at one shows nothing there; `files` are those that differ from what
+  was there. `force` writes over this command's own files only and tiles keep their ids, so it is
+  safe to ask again with; a file the command did not write is refused with it too. What was set in
+  Tiled stays where the list says nothing of it; where the list says something else it wins, and
+  `replaced` (`project_replaced` for the types) names what it replaced. It is refused whole when anything in the list is wrong, and like a list
+  of pictures when it names another computer (`--this-computer`).
 - **Figures at one scale** (2026-12-26): `files_contact_sheet` takes `layout`, `against` and
   `heights`, an object handed to the command as a JSON file.
 - **The app's own calls** (2026-12-22, `board_tools/routed.py`, `mcp_only`): `read_catalog` (areas,

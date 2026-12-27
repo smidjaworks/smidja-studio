@@ -470,6 +470,7 @@ export default {
   "recolour {input}": "přebarvit {input}",
   "lay {input} out on a contact sheet": "rozložit {input} na náhledový arch",
   "cut the pictures of {input}": "vyříznout obrázky ze seznamu {input}",
+  "write what {input} says for Tiled": "zapsat pro Tiled, co říká {input}",
   "read the palette of {input}": "přečíst paletu z {input}",
   "read the catalog's {what}": "přečíst z katalogu: {what}",
   "change character {character}": "upravit postavu {character}",

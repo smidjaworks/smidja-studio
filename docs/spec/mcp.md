@@ -149,8 +149,9 @@ computer by their whole paths, called at `POST /files/{name}` under no game: `fi
 `files_pick_frames`, `files_sequence_frames`, `files_remove_background`, `files_clean_sprites`,
 `files_place_frames`, `files_size_frames`, `files_warp_frames`,
 `files_pack_sprites`, `files_build_animation`, `files_colour_groups`, `files_recolour_sprites`,
-`files_contact_sheet`, `files_extract_palette`, and `files_cut_list`, which takes a whole list of
-pictures through the cut in one call. The app has to run; no game has to be open. A
+`files_contact_sheet`, `files_extract_palette`, `files_cut_list`, which takes a whole list of
+pictures through the cut in one call, and `files_tiled_set`, which writes tilesets and a project's
+types for Tiled from one list. The app has to run; no game has to be open. A
 command may take ten minutes and a long set's tool a few, so the relay waits eleven for any call;
 one still unanswered is said to be possibly still at work, so it is not simply called again
 ([agent-tools](agent-tools.md#who-is-offered-what)). A call the client takes back is dropped here
@@ -346,6 +347,8 @@ All of these are the tool's error text, which a model can act on.
   tools, `halo_width`, `halo_tolerance`, `height` and `fit` in the recipe *picture to game piece*
   (the user, through an agent at work on a game: fifty to eighty pictures went through a shell script,
   one process per step; canvas WmxaWTcH, both As).
+- 2026-12-27. `files_tiled_set` (the user, through an agent at work on a game whose levels are laid out
+  in Tiled): the first part of the Tiled round trip, tilesets and types out.
 - 2026-12-27. `list_games` and `choose_game`, the relay's own (the user, on the review's list: "fix
   all"). With several games open an agent was refused until the person closed windows or started the
   server again with `--game`; with one open, its calls went to whatever game the window switched to,

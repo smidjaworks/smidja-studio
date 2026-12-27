@@ -315,3 +315,35 @@ ones take the first marked frame's, so `frame_000018_t0.750s` has `frame_000005_
 The numbers are in the frame's own pixels, before any `--trim`, so `source.offset_x`/`offset_y`
 place them on a trimmed frame. `--no-anchors` leaves the file out, and so does pixel snap, which
 resizes the frames the marks sit on.
+
+## 11. Tilesets for Tiled
+
+`fox-tiled.json` lists two tilesets and a project. The sample has no ground drawn, so the tiles of
+`grounds` are two pieces of the fox's sheet; `foxes` takes every frame of `input` where it lies, the
+first of them with a property of its own:
+
+```json
+{ "picture": "input/frame_000005_t0.208s.png", "class": "fox", "properties": { "looks": "left" } },
+{ "folder": "input", "class": "fox" }
+```
+
+```powershell
+uv run tiled-set examples/fox-tiled.json -o examples/out/tiled
+```
+
+```
+grounds.tsj: 2 tiles, all new
+foxes.tsj: 7 tiles, all new
+fox.tiled-project: 1 enum, 1 type
+written to examples\out\tiled: grounds.png, grounds.tsj, foxes.tsj, fox.tiled-project
+```
+
+Seven foxes and not eight: the frame that is named wins over the folder that holds it. Run again with
+`--force` after a change to the list, every tile still in it keeps its id. The same list again:
+
+```
+grounds.tsj: 2 tiles
+foxes.tsj: 7 tiles
+fox.tiled-project: 1 enum, 1 type
+nothing changed in examples\out\tiled
+```

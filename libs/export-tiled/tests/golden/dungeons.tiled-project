@@ -1,0 +1,69 @@
+{
+    "automappingRulesFile": "",
+    "commands": [],
+    "extensionsPath": "extensions",
+    "folders": [
+        "."
+    ],
+    "properties": [],
+    "propertyTypes": [
+        {
+            "id": 1,
+            "name": "rope_side",
+            "storageType": "string",
+            "type": "enum",
+            "values": [
+                "left",
+                "straight",
+                "right"
+            ],
+            "valuesAsFlags": false
+        },
+        {
+            "color": "#ff6fb8ff",
+            "drawFill": true,
+            "id": 2,
+            "members": [
+                {
+                    "name": "left",
+                    "type": "int",
+                    "value": 300
+                },
+                {
+                    "name": "speed",
+                    "type": "float",
+                    "value": 3.0
+                }
+            ],
+            "name": "wolf",
+            "type": "class",
+            "useAs": [
+                "map",
+                "layer",
+                "object",
+                "tile"
+            ]
+        },
+        {
+            "color": "#ffa0a0a4",
+            "drawFill": true,
+            "id": 3,
+            "members": [
+                {
+                    "name": "side",
+                    "propertyType": "rope_side",
+                    "type": "string",
+                    "value": "right"
+                }
+            ],
+            "name": "rope",
+            "type": "class",
+            "useAs": [
+                "map",
+                "layer",
+                "object",
+                "tile"
+            ]
+        }
+    ]
+}

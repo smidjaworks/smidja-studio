@@ -8454,6 +8454,173 @@
       }
     },
     {
+      "name": "files_tiled_set",
+      "description": "Write tilesets and a project's types for Tiled, the level editor, from one JSON file (the `tiled-set` command): grounds cut out of pictures and laid side by side into one, pictures as tiles where they lie, and the classes and enums a map's objects take. Write the file first, then call this with it. Levels are laid out in Tiled itself.\n\nThe file: `{\"tilesets\": [{\"name\": \"grounds\", \"tile\": [60, 60], \"tiles\": [{\"name\": \"pass\", \"picture\": \"art/pass.png\", \"at\": [0, 840], \"collision\": \"solid\"}]}, {\"name\": \"things\", \"align\": \"bottom\", \"pictures\": [{\"picture\": \"art/wolf.png\", \"rect\": [0, 0, 160, 110], \"class\": \"wolf\", \"properties\": {\"left\": 300}}, {\"folder\": \"art/snow\", \"class\": \"loose\"}]}], \"project\": \"dungeons\", \"enums\": [{\"name\": \"rope_side\", \"values\": [\"left\", \"right\"]}], \"types\": [{\"name\": \"wolf\", \"color\": \"#6fb8ff\", \"fields\": {\"left\": 300, \"side\": {\"type\": \"rope_side\", \"value\": \"right\"}}}]}`. Its paths are read from where it lies.\n\n- A tileset has either `tiles` (each cut at `at`, x and y in pixels; `collision` is `solid`, `one_way` or left out), written as `<name>.png` and `<name>.tsj`, or `pictures` (a `picture`, whole or its `rect`, or every picture of a `folder` but those named on their own), written as `<name>.tsj` alone. `align` is Tiled's object alignment.\n- `project`, `enums` and `types` are written into `<project>.tiled-project`; they may be left out. A value gives its type (`true`, `3`, `3.0`, `\"x\"`), or `{\"type\": …, \"value\": …}` says it: `bool`, `int`, `float`, `string`, `color`, `file`, `object` or an enum of the file. A tile's property named like a field of its class takes that field's type.\n\nMaps point at tiles by id, and an id once given never means another tile. So after a change call it again with `force`, which writes over this command's own files only: a tile still in the file keeps its id (a ground by its name, a picture by its path and `rect`), one put back gets its old id, a new one gets an id no tile had. Renaming a ground or moving a picture makes it a new tile, and `taken_away` names what maps no longer find. The ids are kept in the tileset, in its property `tile_ids`: leave it there, and never delete a `.tsj` that maps use. A file in the way that this command did not write is refused, with `force` too: move it away only when the person agrees, or give the tileset another name.\n\nWhat was set in Tiled stays where the file says nothing of it (terrain sets, animations, shapes, a class, properties, other types), and so does what the file says no longer. Where the file says something else it wins, and `replaced` names what it replaced; `dry_run` tells it before. With anything wrong nothing is written, and every problem is said with its place.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "input": {
+            "type": "string",
+            "pattern": "^([A-Za-z]:[\\\\/]|/(?![\\\\/]))",
+            "minLength": 2,
+            "maxLength": 1024,
+            "description": "The list, a JSON file, by its whole path."
+          },
+          "output": {
+            "type": "string",
+            "pattern": "^([A-Za-z]:[\\\\/]|/(?![\\\\/]))",
+            "minLength": 2,
+            "maxLength": 1024,
+            "description": "The folder to write into, by its whole path; the one the list lies in when left out."
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Say what would be written, new and taken away, and write nothing."
+          },
+          "force": {
+            "type": "boolean",
+            "description": "Write over this command's own files; tiles keep their ids, so it is safe to ask again with. A file it did not write is refused with it too."
+          }
+        },
+        "required": [
+          "input"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "What became of a list for Tiled.",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The command as it is typed in a terminal."
+          },
+          "written": {
+            "type": "boolean",
+            "description": "Whether it wrote anything; false for a dry run, and when nothing changed."
+          },
+          "output": {
+            "type": "string",
+            "description": "The folder the files are in."
+          },
+          "said": {
+            "type": "string",
+            "description": "What the command said."
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The files that differ from what was there, by name; a dry run would write them."
+          },
+          "tilesets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "file": {
+                  "type": "string",
+                  "description": "Its file, seen from the output folder."
+                },
+                "tiles": {
+                  "type": "integer",
+                  "description": "How many tiles it has."
+                },
+                "new": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The tiles it never had before, by a ground's name or a picture's path."
+                },
+                "back": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The tiles that had been taken away and have their old ids again."
+                },
+                "taken_away": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The tiles that are gone; a map that still uses one shows nothing there."
+                },
+                "replaced": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "What the file said, most likely set in Tiled, and does not any more, since the list says otherwise or its tile went."
+                }
+              },
+              "required": [
+                "name",
+                "file",
+                "tiles",
+                "new",
+                "back",
+                "taken_away",
+                "replaced"
+              ]
+            }
+          },
+          "project": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The project's file; null when the list names none."
+          },
+          "project_replaced": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What the project said of the list's types and does not any more, as `replaced` in a tileset."
+          }
+        },
+        "required": [
+          "command",
+          "written",
+          "output",
+          "said",
+          "files",
+          "tilesets",
+          "project",
+          "project_replaced"
+        ]
+      },
+      "annotations": {
+        "title": "Files tiled set",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "paths": [
+        "input",
+        "output"
+      ],
+      "groups": [
+        "files"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "write what {input} says for Tiled"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
       "name": "files_extract_palette",
       "description": "Write the colours of an image, or of a folder of images as one, to a palette file (the `extract-palette` command). For a picture of the game use read_palette, which answers the colours and writes nothing.",
       "inputSchema": {

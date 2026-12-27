@@ -205,6 +205,12 @@ written into the folder it is made from is one of its frames the next time.
 batch-comfy deletes no render, since each cost time to make: it says how many files of an earlier run
 are still in the folder.
 
+`tiled-set` writes a fixed handful of named files and no manifest, so it takes nothing out. Its
+`--force` writes over its own files only: a tileset that holds the ids it gave (`tile_ids`), and the
+strip such a tileset names. Any other file in the way is refused with `--force` too, and so is a
+tileset or a project that cannot be read, since maps hold on to the ids in it. All files are made
+ready before the first is put in place (`atomic.write_together`).
+
 A command that writes a second file beside its output refuses that one too, with the same words.
 Checks that appear once — one range, one combination — stay inline in `_validate` as a plain
 `raise UsageError(...)`; a helper earns a name by being used twice or being the same shape across
@@ -280,7 +286,7 @@ signature, the same why-comments — so a reader moving between tools finds
 A fix to one copy is a fix to all of them, applied tool by tool. sprite-packer's `parse_cell` and
 `parse_color` live in its public `parsing.py` (its `cli.py` imports them), since sprite-workbench
 reads its knobs with the same two; `recolour_cli.py` takes `UsageError` and `_require_directory`
-from the tool's own `cli.py`. sprite-workbench has one command of its own, `cut-list`
+from the tool's own `cli.py`, and `tiled_set_cli.py` its `UsageError`. sprite-workbench has one command of its own, `cut-list`
 (`cut_list_cli.py`), since it runs a chain of the tools and no tool may take another.
 
 ## When to split

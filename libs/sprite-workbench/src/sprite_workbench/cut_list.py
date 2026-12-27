@@ -20,7 +20,6 @@ whole picture brought to its size. Nothing here needs a game, a page or a frame 
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import signal
@@ -51,6 +50,7 @@ from background_remover.mask import DEFAULT_HALO_TOLERANCE, DEFAULT_HALO_WIDTH
 from frame_sizer.crop import CropSettings, crop_set
 from frame_sizer.resize import MAX_SIZE, ResizeSettings, resize_set
 from sprite_cleaner import Cleaned, CleanSettings, clean
+from sprite_packer.json_list import on_another_computer, read_json_list
 from workbench_fs import current, name_problem, write_atomic_bytes
 
 RGB = tuple[int, int, int]
@@ -216,15 +216,9 @@ def read_list(
     from someone else must not decide."""
     source = Path(path)
     try:
-        told = json.loads(source.read_text(encoding="utf-8-sig"), object_pairs_hook=_once)
-    except FileNotFoundError:
-        raise ListError(f"no such list: {source}") from None
-    except UnicodeDecodeError:
-        raise ListError(f"{source} is not a text file in UTF-8") from None
-    except json.JSONDecodeError as wrong:
-        raise ListError(
-            f"{source} is not JSON: line {wrong.lineno}, column {wrong.colno}: {wrong.msg}"
-        ) from None
+        told = read_json_list(source)
+    except ValueError as wrong:
+        raise ListError(str(wrong)) from None
     listed = _object(told, "the list")
     if this_computer:
         _refuse_remote(listed)
@@ -257,7 +251,7 @@ def _refuse_remote(listed: Mapping[str, object]) -> None:
         if isinstance(piece, dict):
             paths.append((f"piece {at}: picture", piece.get("picture")))
     for where, path in paths:
-        if isinstance(path, str) and path.replace("\\", "/").startswith("//"):
+        if isinstance(path, str) and on_another_computer(path):
             raise ListError(f"{where}: {path} is on another computer; name a folder on this one")
 
 
@@ -453,16 +447,6 @@ def _told_apart(pieces: Sequence[Piece], output: Path) -> None:
     for piece in pieces:
         if here.key(output / piece.file) in pictures:
             raise ListError(f"{piece.name!r} would be written over a picture of the list")
-
-
-def _once(told: list[tuple[str, object]]) -> dict[str, object]:
-    """A JSON object, refused when it says a key twice: the last would go unnoticed."""
-    made = dict(told)
-    if len(made) < len(told):
-        names = [name for name, _ in told]
-        twice = next(name for name in names if names.count(name) > 1)
-        raise ListError(f'the list says "{twice}" twice in one object')
-    return made
 
 
 def _object(told: object, where: str) -> dict[str, object]:

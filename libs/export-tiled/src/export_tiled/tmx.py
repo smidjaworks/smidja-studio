@@ -25,6 +25,8 @@ from xml.sax.saxutils import quoteattr
 
 from export_model import Frame, Layer, Level, LevelSheet, Marker, Prop, Sprite, TileLayer
 
+from .marks import solid_box, solid_marks
+
 # Tiled's mark of a tile object drawn mirrored left to right.
 FLIPPED_H = 0x80000000
 # The cell a map gets when the level names none and has no tile layer.
@@ -129,8 +131,8 @@ def _image_layer(level_map: _Map, layer: Layer) -> None:
 
 def _solid_tile(index: int, layer: TileLayer) -> list[str]:
     w, h = layer["tile"]
-    box = f"<object{_attrs(id=1, x=0, y=0, width=w, height=h)}/>"
-    marks = _properties(solid=True, **({"one_way": True} if layer["one_way"] else {}))
+    box = f"<object{_attrs(**solid_box((w, h)))}/>"
+    marks = _properties(**solid_marks(one_way=layer["one_way"]))
     return [
         f'<tile id="{index}">',
         *_indent(marks),

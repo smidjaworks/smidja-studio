@@ -246,6 +246,45 @@ def test_a_list_naming_another_computer_is_refused(workbench, frames, tmp_path):
     assert "is on another computer" in refused["message"]
 
 
+def _tiled_list(folder, *pictures):
+    file = folder / "tiled.json"
+    told = {"tilesets": [{"name": "things", "pictures": list(pictures)}], "project": "cave"}
+    file.write_text(json.dumps(told), encoding="utf-8")
+    return file
+
+
+def test_a_list_for_tiled_is_written_beside_it_and_its_ids_hold(workbench, frames, tmp_path):
+    first, second = {"picture": "my frames/f0.png"}, {"picture": "my frames/f1.png"}
+    asked = {"input": str(_tiled_list(tmp_path, first))}
+    done = _run(workbench.base, "files_tiled_set", asked)
+    assert done["command"].startswith("tiled-set ")
+    assert (done["written"], done["output"]) == (True, str(tmp_path))
+    assert (done["files"], done["project"]) == (
+        ["things.tsj", "cave.tiled-project"],
+        "cave.tiled-project",
+    )
+    status, refused = post_json(workbench.base, "/files/files_tiled_set", asked)
+    assert (status, refused["code"]) == (400, "agent.command_refused")
+    assert "pass --force" in refused["message"]
+
+    _tiled_list(tmp_path, second, first)
+    tried = _run(workbench.base, "files_tiled_set", {**asked, "dry_run": True})
+    assert (tried["written"], tried["files"]) == (False, ["things.tsj"])
+    done = _run(workbench.base, "files_tiled_set", {**asked, "force": True})
+    [tileset] = done["tilesets"]
+    assert (tileset["new"], tileset["taken_away"]) == (["my frames/f1.png"], [])
+    assert (tileset["back"], tileset["replaced"], done["project_replaced"]) == ([], [], [])
+    tiles = json.loads((tmp_path / "things.tsj").read_text(encoding="utf-8"))["tiles"]
+    assert [(tile["id"], tile["image"][-6:]) for tile in tiles] == [(0, "f0.png"), (1, "f1.png")]
+
+
+def test_a_list_for_tiled_naming_another_computer_is_refused(workbench, tmp_path):
+    listed = _tiled_list(tmp_path, {"folder": "//host.invalid/art"})
+    status, refused = post_json(workbench.base, "/files/files_tiled_set", {"input": str(listed)})
+    assert (status, refused["code"]) == (400, "agent.command_refused")
+    assert "is on another computer" in refused["message"]
+
+
 def test_figures_are_lined_up_at_one_scale(workbench, frames, tmp_path):
     cut, out = tmp_path / "cut", tmp_path / "people.png"
     _run(workbench.base, "files_remove_background", {"input": str(frames), "output": str(cut)})
@@ -355,6 +394,24 @@ def test_a_command_nobody_waits_for_any_more_is_stopped(frames, tmp_path, monkey
     caller = Caller("mcp-1", {AGENT: None, LEAVING: leaving})
     refused("agent.command_left", TOOLS.call, "files_colour_groups", {"input": str(frames)}, caller)
     assert asked == [False, True]
+
+
+@pytest.mark.parametrize(
+    ("ended", "code"),
+    [
+        (platforms.Stopped(), "agent.command_left_ids"),
+        (subprocess.TimeoutExpired("tiled-set", 1), "agent.command_slow_ids"),
+    ],
+)
+def test_nobody_is_told_to_delete_a_tileset_whose_ids_maps_use(tmp_path, monkeypatch, ended, code):
+    class Ends(platforms.Processes):
+        def run_unseen(self, command, **_):
+            raise ended
+
+    here = replace(platforms.current(), processes=Ends())
+    monkeypatch.setattr(platforms, "current", lambda: here)
+    asked, caller = {"input": str(tmp_path / "a.json")}, Caller("mcp-1", {AGENT: None})
+    refused(code, TOOLS.call, "files_tiled_set", asked, caller)
 
 
 def test_a_call_dropped_half_way_kills_its_command(workbench, frames, monkeypatch):

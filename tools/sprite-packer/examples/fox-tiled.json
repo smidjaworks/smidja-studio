@@ -1,0 +1,29 @@
+{
+  "tilesets": [
+    {
+      "name": "grounds",
+      "tile": [64, 64],
+      "tiles": [
+        { "name": "robe", "picture": "result/fox.png", "at": [32, 64], "collision": "solid" },
+        { "name": "sleeve", "picture": "result/fox.png", "at": [160, 64], "collision": "one_way" }
+      ]
+    },
+    {
+      "name": "foxes",
+      "align": "bottom",
+      "pictures": [
+        { "picture": "input/frame_000005_t0.208s.png", "class": "fox", "properties": { "looks": "left" } },
+        { "folder": "input", "class": "fox" }
+      ]
+    }
+  ],
+  "project": "fox",
+  "enums": [{ "name": "side", "values": ["left", "right"] }],
+  "types": [
+    {
+      "name": "fox",
+      "color": "#d8702a",
+      "fields": { "steps": 3, "looks": { "type": "side", "value": "right" } }
+    }
+  ]
+}

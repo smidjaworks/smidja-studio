@@ -1,0 +1,64 @@
+{
+ "columns": 0,
+ "grid": {
+  "height": 1,
+  "orientation": "orthogonal",
+  "width": 1
+ },
+ "margin": 0,
+ "name": "things",
+ "objectalignment": "bottom",
+ "properties": [
+  {
+   "name": "tile_ids",
+   "type": "string",
+   "value": "{\"../art/chest.png\":0,\"../art/gone.png\":5,\"../art/sníh.png\":4,\"../art/wolf.png [0, 0, 160, 110]\":1}"
+  }
+ ],
+ "spacing": 0,
+ "tilecount": 3,
+ "tiledversion": "1.11.0",
+ "tileheight": 200,
+ "tiles": [
+  {
+   "id": 0,
+   "image": "../art/chest.png",
+   "imageheight": 30,
+   "imagewidth": 40,
+   "type": "chest"
+  },
+  {
+   "height": 110,
+   "id": 1,
+   "image": "../art/wolf.png",
+   "imageheight": 110,
+   "imagewidth": 320,
+   "properties": [
+    {
+     "name": "left",
+     "type": "int",
+     "value": 300
+    },
+    {
+     "name": "side",
+     "propertytype": "rope_side",
+     "type": "string",
+     "value": "left"
+    }
+   ],
+   "type": "wolf",
+   "width": 160,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 4,
+   "image": "../art/sníh.png",
+   "imageheight": 200,
+   "imagewidth": 10
+  }
+ ],
+ "tilewidth": 160,
+ "type": "tileset",
+ "version": "1.10"
+}

@@ -1,7 +1,7 @@
 [project]
 name = "export-tiled"
 version = "1.0.0"
-description = "Tiled export adapter: a level as a .tmx map"
+description = "Tiled export adapter: a level as a .tmx map, tilesets and a project's types"
 license = "MIT"
 readme = "README.md"
 authors = [

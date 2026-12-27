@@ -44,6 +44,9 @@ try {
     Copy-Item examples/input/*.png examples/out/marked/
     Copy-Item examples/fox-anchors.json examples/out/marked/anchors.json
     uv run pack-sprites examples/out/marked -o examples/out/fox-marked.png --force
+
+    Step "11 tilesets and types for Tiled, from one list"
+    uv run tiled-set examples/fox-tiled.json -o examples/out/tiled --force
 }
 finally {
     Pop-Location
