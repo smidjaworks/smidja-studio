@@ -198,7 +198,7 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onMan
     <div class="stage-body">
       {selected
         ? <Chosen selected={selected} current={current} onHost={setHost} />
-        : <EmptyState icon={IconComfy} title={t("no pipeline chosen")}>{t("Choose one of the imported pipelines; a ComfyUI workflow exported with \"Save (API Format)\" is imported in the game place's pipelines tab.")}</EmptyState>}
+        : <EmptyState icon={IconComfy} title={t("no pipeline chosen")}>{t("Choose one of the imported pipelines; a workflow saved from ComfyUI is imported in the game place's pipelines tab.")}</EmptyState>}
     </div>
     {isChoosing && <PipelineDialog current={selected}
       onClose={() => setChoosing(false)} onManage={onManage && (() => { setChoosing(false); onManage(); })}

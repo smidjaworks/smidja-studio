@@ -34,6 +34,7 @@ from ...services.media_knobs import length_override
 from ...services.references import library_origin, ref_id, remember_origin, store_reference
 from ...studio import Studio
 from ...web.wire import Upload
+from . import pipeline_settings
 from .again import asked_again, filed_again
 from .made_with import MadeAnswer, made_with_of
 from .render_jobs import MORE_IMAGE_INDEX
@@ -82,6 +83,13 @@ class PipelineRow(TypedDict):
     model: NotRequired[str]
     host: NotRequired[str]
     missing: NotRequired[list[str]]
+
+
+class PipelineSettings(TypedDict):
+    """What of one pipeline can be set, as ``list_pipelines`` says it when it is named."""
+
+    ref: str
+    settings: list[pipeline_settings.Setting]
 
 
 class HostRow(TypedDict):
@@ -337,9 +345,11 @@ class RenderAsks:
         lyrics: str | None,
         backdrop: str | None = None,
         host: str | None = None,
+        settings: Mapping[str, object] | None = None,
     ) -> dict[str, object]:
         """Something new from a prompt: exact images of the words given, apart from the project's
-        prompts and its last run, and filed in no tab, as an asset asked again is."""
+        prompts and its last run, and filed in no tab, as an asset asked again is. ``settings``
+        are the pipeline's own, by the names :meth:`settings` lists."""
         workflow = self._from_words(pipeline)
         if lyrics and workflow["type"] != "audio":
             raise Invalid(
@@ -373,6 +383,10 @@ class RenderAsks:
         body = {"workflow": workflow["ref"], "items": items, "size": size, "apart": True}
         if workflow["type"] == "image" or backdrop:
             body["backdrop"] = backdrop or self.backdrop
+        if settings:
+            graph, info = self._graph(workflow, cast("str | None", filed.get("host")))
+            name = str(workflow["name"])
+            body["overrides"] = pipeline_settings.overrides(graph, info, settings, name)
         label = f"new: {words}"[:MAX_LABEL]
         return self.studio.renders.submit("items", body, label, filed=filed)
 
@@ -456,6 +470,21 @@ class RenderAsks:
         if len(hosts) > 1:
             answer["hosts"] = hosts
         return answer
+
+    def settings(self, asked: str) -> PipelineSettings:
+        """What of one pipeline can be set, whether it works from words alone or not."""
+        found = next((w for w in self._makers() if _is_named(w, asked)), None)
+        if found is None:
+            raise Missing("pipeline.missing", "no such pipeline: {ref}", ref=asked)
+        return {"ref": str(found["ref"]), "settings": pipeline_settings.listed(*self._graph(found))}
+
+    def _graph(
+        self, workflow: Workflow, host: str | None = None
+    ) -> tuple[pipeline_settings.Graph, dict[str, object] | None]:
+        """A pipeline's graph, and the node info of the ComfyUI it runs on when that answers."""
+        with self.comfy.on(host or cast("str | None", workflow.get("host"))):
+            info = self.comfy.object_info()
+        return load_workflow(Path(str(workflow["path"]))), info
 
     def _makers(self) -> list[Workflow]:
         """The pipelines that make something to look at or listen to."""

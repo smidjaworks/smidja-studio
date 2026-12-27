@@ -43,7 +43,7 @@ You provide the two backends it drives:
 
 Both are configured from the page's settings dialog (or by hand in
 `~/.asset-workbench/settings.json`): the ComfyUI host, the LLM provider / base
-URL / model, a folder of ComfyUI "Save (API Format)" workflow templates, and the
+URL / model, a folder of workflows saved from ComfyUI, and the
 library folder that kept images are copied into. Pick a provider (OpenAI,
 Anthropic, DeepSeek, GLM, Together AI, a local server, or custom) and its endpoint and a
 default model fill in; the key you add goes to your OS keyring, one per provider (one per
@@ -149,7 +149,7 @@ Generate has three steps; what they make waits in the **assets** place, to revie
 part below is that review, the gallery of before, as the code and routes still call it
 ([assets](../../docs/spec/sections/assets.md) says what it is now).
 
-1. **Pipeline** — import ComfyUI "Save (API Format)" workflows as presets and
+1. **Pipeline** — import workflows saved from ComfyUI (either save) as presets and
    pick the one the project renders with. Each preset wears its kind (image, video,
    audio or text) as a coloured tag, inferred from the workflow's own output nodes. An
    **open in ComfyUI** button opens the ComfyUI host in a tab and copies the chosen

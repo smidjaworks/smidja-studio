@@ -12,7 +12,7 @@ export default {
   "(this pipeline has no picture titled “palette”)": "(tato pipeline nemá obrázek s názvem „palette“)",
   "+ second setting": "+ druhé nastavení",
   "Choose one in the pipeline step first.": "Nejdřív ji vyber v kroku pipeline.",
-  "Choose one of the imported pipelines; a ComfyUI workflow exported with \"Save (API Format)\" is imported in the game place's pipelines tab.": "Vyber jednu z importovaných pipeline; workflow z ComfyUI exportované přes „Save (API Format)“ se importuje na záložce pipeline v místě hry.",
+  "Choose one of the imported pipelines; a workflow saved from ComfyUI is imported in the game place's pipelines tab.": "Vyber jednu z importovaných pipeline; workflow uložené z ComfyUI se importuje na záložce pipeline v místě hry.",
   "ComfyUI is not reachable, so these are the saved values; sampler and scheduler are free text.": "ComfyUI není dostupné, takže tu jsou uložené hodnoty; sampler a scheduler jsou volný text.",
   "ComfyUI renders it": "ComfyUI to vykreslí",
   "Sweeping {n} renders; they wait their turn in the line.": { one: "Sweep: {n} render; čeká ve frontě, až na něj přijde řada.", few: "Sweep: {n} rendery; čekají ve frontě, až na ně přijde řada.", other: "Sweep: {n} renderů; čekají ve frontě, až na ně přijde řada." },

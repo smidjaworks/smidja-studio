@@ -608,6 +608,8 @@ ErrorCode:
     - render.retry_on_page
     - render.no_prompt_pipeline
     - render.lyrics_for_audio
+    - render.setting_unknown
+    - render.setting_unfit
     - render.comfy_down
     - render.ask_first
     - sprites.ask_first
@@ -703,6 +705,7 @@ ErrorCode:
     - pipeline.file_missing
     - pipeline.not_json
     - pipeline.not_api_format
+    - pipeline.needs_comfy
     - pipeline.exists
     - tab.limit_reached
     - tab.last

@@ -62,7 +62,25 @@ def list_pipelines(args: JsonObject, caller: Caller) -> Answer:
     hosts = cast("list[Mapping[str, object]]", listed.get("hosts") or [])
     if hosts:
         text += "\nComfyUI hosts: " + ", ".join(_host_said(host) for host in hosts)
-    return Answer(dict(listed), text=text)
+    answer: JsonObject = dict(listed)
+    if args.get("pipeline"):
+        own = cast("RenderAsker", caller.part(RENDERS)).settings(str(args["pipeline"]))
+        answer["settings_of"], answer["settings"] = own["ref"], own["settings"]
+        settings = cast("list[Mapping[str, object]]", own["settings"])
+        text += f"\nsettings of {own['ref']}, for generate:\n"
+        text += "\n".join(_setting_line(setting) for setting in settings)
+    return Answer(answer, text=text)
+
+
+def _setting_line(setting: Mapping[str, object]) -> str:
+    label, node = setting["label"], setting.get("node")
+    said = f"{setting['setting']} ({label}{f' of {node}' if node else ''}): {setting['value']!r}"
+    options = cast("list[object] | None", setting.get("options"))
+    if options is not None:
+        said += ", one of " + ", ".join(map(str, options))
+    elif "min" in setting and "max" in setting:
+        said += f", {setting['min']} to {setting['max']}"
+    return said
 
 
 def _host_said(host: Mapping[str, object]) -> str:
@@ -97,6 +115,7 @@ def generate(args: JsonObject, caller: Caller) -> Answer:
         lyrics=cast("str | None", args.get("lyrics")),
         backdrop=cast("str | None", args.get("backdrop")),
         host=cast("str | None", args.get("host")),
+        settings=cast("Mapping[str, object] | None", args.get("settings")),
     )
     body = cast("Mapping[str, object]", entry["body"])
     items = cast("list[Mapping[str, object]]", body["items"])

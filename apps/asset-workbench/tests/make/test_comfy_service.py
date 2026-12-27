@@ -104,14 +104,14 @@ def test_import_without_a_folder_set_creates_a_managed_one(tmp_path, monkeypatch
     assert entry["path"] == str(managed / "downloaded.json")
 
 
-def test_import_refuses_a_ui_format_export(tmp_path):
+def test_import_refuses_an_empty_canvas(tmp_path):
     workflows = tmp_path / "workflows"
     workflows.mkdir()
     ui = tmp_path / "ui.json"
     ui.write_text(json.dumps({"nodes": [], "links": []}), encoding="utf-8")
 
     service = _service(tmp_path / "settings.json", workflows)
-    with pytest.raises(ValueError, match="API-format") as refused:
+    with pytest.raises(ValueError, match="API Format") as refused:
         service.import_workflow(ui)
     assert refused.value.code == "pipeline.not_api_format"
     assert list(workflows.iterdir()) == []

@@ -100,7 +100,11 @@ per setup, shown on every generate step.
 - **Knobs**: size (`W×H`, typed with × or x), seed and seed strategy (`increment`, ...), seed scope, images per
   prompt (max 64), and the workflow's optional parameters (`/generate/params`, read once their
   fold is first opened and kept while it is folded again; only those changed from the workflow's
-  saved value are sent, as `overrides` per node and widget). Each parameter kind
+  saved value are sent, as `overrides` per node and widget). `fields` are the sampler's and the
+  negative prompt; `more` is every other value the graph holds, what its author put forward first,
+  with ranges, hints and the inputs set along with it (`also`). The page does not draw `more` yet
+  (next-steps §2); an agent reaches it as `list_pipelines`' `settings`. Setting a value that
+  stands in several inputs sets them all, in comfy-batch, whoever asks. Each parameter kind
   (int, float, bool, enum, text, a plain line) is one record in `shared/param_kinds.tsx`: its
   field, how what was typed is sent, and whether a sweep can vary it. For a **video**
   pipeline, the clip's own knobs read from the graph (`/generate/knobs`): size (aspect and

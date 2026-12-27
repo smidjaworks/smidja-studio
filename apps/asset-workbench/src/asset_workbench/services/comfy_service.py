@@ -35,6 +35,7 @@ from typing import Protocol, TypedDict, TypeVar, cast
 from sprite_workbench.web.errors import Conflict, Exists, Gone, Invalid, error_body
 from workbench_audit import audited_calls
 from workbench_core.jsonstore import read_json
+from workbench_fs import write_atomic
 
 from .. import game_ids, saved_connections, settings
 from .. import media as media_kinds
@@ -226,8 +227,17 @@ def _asked(client: object, host: str) -> dict[str, object]:
 
 
 def read_graph(path: Path) -> dict[str, object]:
-    """A workflow file's graph; empty when it is unreadable or not an object."""
-    return read_json(Path(path))
+    """A workflow file's graph; empty when it is unreadable or not an object. One of ComfyUI's
+    plain saves, put in the folder by hand, is read as the graph it would run."""
+    from comfy_batch import is_plain_save, to_api
+
+    graph = read_json(Path(path))
+    if is_plain_save(graph):
+        try:
+            return dict(to_api(graph))
+        except ValueError:  # an older save, or one only ComfyUI's page can resolve
+            return {}
+    return graph
 
 
 def _class_types(path: Path) -> set[str]:
@@ -386,6 +396,9 @@ def read_shape(path: Path, kind: str) -> list[ShapeRow]:
     if kind == "audio":
         seconds, from_s = _first(nodes, _SECONDS_WIDGETS, latent)
         if seconds:
+            singer = next((ct for ct, inputs in nodes if "lyrics" in inputs), None)
+            if singer:
+                shape.append({"label": "takes", "value": "a caption + lyrics", "source": singer})
             shape.append({"label": "length", "value": f"{seconds:g} s", "source": from_s})
         else:
             shape.extend(_song_shape(path))
@@ -1023,21 +1036,43 @@ class ComfyService:
         if saved_connections.pipeline_host(self._settings.get(), key) is not None:
             self._settings.rewrite(lambda kept: saved_connections.run_pipeline_on(kept, key, None))
 
+    def _handed_in(self, src: Path) -> dict[str, object]:
+        """The API graph of a workflow file being imported, or why it cannot be one."""
+        from comfy_batch import NeedsNodeInfo, load_workflow
+
+        try:
+            try:
+                return load_workflow(src)
+            except NeedsNodeInfo as unnamed:
+                info = self.object_info()
+                if info is None:
+                    raise Invalid(
+                        "pipeline.needs_comfy",
+                        "this workflow was saved by an older ComfyUI and can be read only while "
+                        "ComfyUI answers; start it, or save it with Save (API Format)",
+                    ) from unnamed
+                return load_workflow(src, info)
+        except Invalid:
+            raise
+        except ValueError as exc:  # a broken file, not a workflow, one only the page can resolve
+            raise Invalid(
+                "pipeline.not_api_format",
+                "this workflow cannot be read here; in ComfyUI save it with Save (API Format)",
+            ) from exc
+
     def import_workflow(
         self, src: Path, scope: str = "global", project: Path | None = None
     ) -> dict:
-        """Copy a ComfyUI API-format preset into the global or the project folder.
+        """Bring a ComfyUI workflow into the global or the project folder.
 
         With no global folder set yet, a managed one is created under the
-        workbench home and remembered, so the first import just works. A
-        UI-format export is refused with the message that names the right
-        ComfyUI menu item. A graph the folder already holds, under any name and
+        workbench home and remembered, so the first import just works. An API
+        export is copied as it is; a plain save is kept as the API graph it
+        makes (an older one is read with ComfyUI's node info). A graph the folder already holds, under any name and
         in any key order (`graph_key`), is refused with that file's name: only
         this scope is compared, so copying a preset into the other scope works.
         A different graph whose name is taken comes in as `<stem>-N.json`.
         """
-        from comfy_batch.workflow import load_workflow
-
         if scope not in ("global", "project"):
             raise Invalid(
                 "pipeline.import_scope", "a preset is imported into the project or globally"
@@ -1049,14 +1084,9 @@ class ComfyService:
             raise Gone("pipeline.file_missing", "no such file: {path}", path=src)
         if src.suffix.lower() != _WORKFLOW_SUFFIX:
             raise Invalid("pipeline.not_json", "a preset is a ComfyUI workflow .json file")
-        try:
-            graph = load_workflow(src)
-        except ValueError as exc:  # a UI-format export, a broken file, not JSON at all
-            raise Invalid(
-                "pipeline.not_api_format",
-                "this is not an API-format workflow; in ComfyUI use Save (API Format), "
-                "not the plain Save",
-            ) from exc
+        from comfy_batch import is_plain_save
+
+        graph = self._handed_in(src)
 
         directory = self._directory(scope, project)
         if directory is not None:
@@ -1073,6 +1103,9 @@ class ComfyService:
             directory.mkdir(parents=True, exist_ok=True)
 
         dest = _dedupe(directory / src.name)
-        shutil.copyfile(src, dest)
+        if is_plain_save(read_json(src)):
+            write_atomic(dest, json.dumps(graph, ensure_ascii=False, indent=2) + "\n")
+        else:
+            shutil.copyfile(src, dest)
         _kind_file(dest).unlink(missing_ok=True)  # a kind left by a preset once of this name
         return self._listed(dest, scope, project)

@@ -283,6 +283,21 @@ Every approved step is on main. Not answered yet:
 - **Q20** on the canvas's *Open questions* page.
 - **Untried live:** again with other words, *more like this…* and refine, on a real ComfyUI and LLM.
 
+### Any workflow's parameters, left (2026-12-27)
+
+Any workflow imports as saved, and every value of it can be set (comfy-batch's `convert.py`,
+`params.py`, `shared.py`; `more` of `GET /generate/params`; `list_pipelines`' `settings`). Left:
+
+- **The panel (M).** Generate draws `fields` only. `more` is drawn on a
+  [canvas](https://claude.ai/artifact/3z3efpypWFdnnqPEkw2FQL), not picked: C (added by name from a
+  list, kept per pipeline) is advised over A (one fold) and B (a second fold).
+- **A prompt field chosen by hand (S).** `node_map` takes `positive=<id>.<input>`; no page offers
+  it, so a workflow whose prompt has an unknown name is still refused on the page (Q of the canvas).
+- **A length that is no cap (S).** The track card says *fit the lyrics* and *the song ends at the
+  cap*, true of Music 3 and YuE2 (`max_duration`); ACE-Step's `duration` is the song's exact length.
+- **A real render** of ACE-Step 1.5 and YuE2: checked against the fake ComfyUI only.
+- `queue_render` and `again` take no `settings` yet.
+
 ### Which ComfyUI a render goes to, left (2026-12-26)
 
 A pipeline runs on the ComfyUI chosen for it, and a generate tab can send its renders to another

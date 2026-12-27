@@ -79,6 +79,8 @@ These four are for an agent only; the board's chat does not have them.
 | `stop_render`    | Stops one job on the render line                                                                     | removes      |
 | `keep_pictures`  | Keeps renders in your assets, as **keep** does                                                       | changes      |
 
+An agent can also look up what else one pipeline can be set to, such as a song's tempo and key, and change it for what it generates. The pipeline itself stays as you saved it.
+
 What an agent generates waits in assets with your other renders. Your own prompts and settings stay as you left them.
 
 ## Sprites

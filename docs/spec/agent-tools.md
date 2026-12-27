@@ -420,7 +420,10 @@ flowchart TB
   `needs` a picture for (a reference may be left out, so it is not said), what this ComfyUI is
   `missing` to run it, and the one `chosen`; where more than one ComfyUI is saved, the `hosts` and
   the `host` a pipeline runs on. `generate` and `retry_render` take a `host` as `queue_render`
-  does. `generate` renders a new `prompt` through one that
+  does. Named one (`pipeline`), it lists its `settings` too: every value of the graph a render
+  does not set itself, each by `<node>.<input>` (`features/make/pipeline_settings.py`), which
+  `generate` takes as `settings` and checks before the job is in line (`render.setting_unknown`,
+  `render.setting_unfit`; ranges and choices only while ComfyUI answers). `generate` renders a new `prompt` through one that
   needs no picture (`render.pipeline_needs_picture`, `render.pipeline_not_listed`), else the open
   generate tab's when it fits, else the first that makes an image (`render.no_prompt_pipeline`):
   `count` exact images (`items`, `apart`) from `seed`, so the person's prompts, tab and last run

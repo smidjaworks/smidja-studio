@@ -97,7 +97,7 @@
 uv sync</code></pre>
 <p>Then run the commands below from that folder.</p>
 <p>ComfyUI must be running, with the models your workflow uses installed. comfy-batch expects it at <code>http://127.0.0.1:8188</code>, which is where ComfyUI serves on your own machine; <code>--host</code> names another address. If you have no ComfyUI of your own, it can render on Comfy Cloud, the hosted one: see <em>Rendering on Comfy Cloud</em> below.</p>
-<p>The workflow must be saved from ComfyUI with <strong>Save (API Format)</strong>. The plain <strong>Save</strong> writes a different kind of file, which comfy-batch cannot read.</p>
+<p>Save the workflow from ComfyUI with the plain <strong>Save</strong> or with <strong>Save (API Format)</strong>; comfy-batch reads both. If it says a plain save has no names for its values, an older ComfyUI wrote it: save it again with <strong>Save (API Format)</strong>.</p>
 <h2 id="a-first-run">A first run</h2>
 <p>See the plan before anything is rendered. A dry run does not contact ComfyUI and writes nothing:</p>
 <pre><code>uv run batch-comfy examples/input/prompts.json --workflow examples/input/workflow.json --dry-run</code></pre>

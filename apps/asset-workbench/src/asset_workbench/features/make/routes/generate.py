@@ -189,7 +189,8 @@ def params(
     studio: Studio = Depends(get_studio),
     comfy: ComfyService = Depends(get_comfy),
 ) -> dict:
-    """The overridable render fields of a workflow, prefilled from its graph.
+    """The overridable render fields of a workflow, prefilled from its graph: the sampler's
+    and the negative prompt (``fields``), and every other value it holds (``more``).
 
     ComfyUI is asked for its node info so enum fields (sampler, scheduler) carry
     the install's real choices; if it can't be reached the fields fall back to
@@ -202,6 +203,7 @@ def params(
         object_info = comfy.object_info()
     return {
         "fields": studio.generate.params(workflow_path, object_info),
+        "more": studio.generate.more_params(workflow_path, object_info),
         "live": object_info is not None,
     }
 

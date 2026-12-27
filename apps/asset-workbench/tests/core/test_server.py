@@ -620,7 +620,7 @@ def test_an_import_of_a_graph_the_scope_holds_already_is_refused_with_its_name(w
     assert data["imported"]["ref"] == "global:twin.json"
 
 
-def test_a_ui_format_export_is_refused_with_its_code(workbench, tmp_path):
+def test_an_empty_canvas_is_refused_with_its_code(workbench, tmp_path):
     ui = tmp_path / "ui.json"
     ui.write_text(json.dumps({"nodes": [], "links": []}), encoding="utf-8")
 

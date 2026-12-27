@@ -318,12 +318,81 @@ RenderFields:
       description: The sampler's literal inputs (not the seed), then the negative prompt.
       items:
         $ref: '#/RenderField'
+    more:
+      type: array
+      description: >-
+        Every other value the graph holds: first what the workflow's author put forward (a
+        subgraph's inputs, a primitive), then the rest node by node. What a render sets itself
+        (prompt, lyrics, seed, size, pictures) is not here.
+      items:
+        $ref: '#/RenderParam'
     live:
       type: boolean
       description: Whether ComfyUI was asked for its node info; false means free-text fields.
   required:
     - fields
+    - more
     - live
+
+RenderParam:
+  type: object
+  description: >-
+    One value of a preset's graph. Setting it, as an override of `node` and `widget`, sets it
+    in every input of `also` too.
+  properties:
+    node:
+      type: string
+      description: The node id it belongs to.
+    widget:
+      type: string
+      description: The input's name on the node.
+    label:
+      type: string
+      description: What the workflow's author called it, else the input's name.
+    kind:
+      type: string
+      enum: [int, float, bool, string, enum, text]
+    options:
+      type: [array, 'null']
+      description: An enum's choices, from ComfyUI; null when ComfyUI could not be asked.
+      items:
+        type: [string, number, boolean]
+    value:
+      description: The value in the preset's graph.
+      type: [string, number, boolean]
+    group:
+      type: string
+      enum: [author, node]
+      description: Whether the workflow's author put it forward, or it is only a node's own.
+    title:
+      type: string
+      description: The node's title.
+    min:
+      type: [number, 'null']
+      description: The least ComfyUI takes; null when it does not say or could not be asked.
+    max:
+      type: [number, 'null']
+    step:
+      type: [number, 'null']
+    advanced:
+      type: boolean
+      description: Whether ComfyUI keeps it out of sight until its advanced inputs are shown.
+    hint:
+      type: [string, 'null']
+      description: ComfyUI's own words on it.
+    also:
+      type: array
+      description: The other inputs that hold the same value and are set with it.
+      items:
+        type: object
+        properties:
+          node:
+            type: string
+          widget:
+            type: string
+        required: [node, widget]
+  required:
+    [node, widget, label, kind, options, value, group, title, min, max, step, advanced, hint, also]
 
 SourceField:
   type: object

@@ -17,7 +17,7 @@ Then run the commands below from that folder.
 
 ComfyUI must be running, with the models your workflow uses installed. comfy-batch expects it at `http://127.0.0.1:8188`, which is where ComfyUI serves on your own machine; `--host` names another address. If you have no ComfyUI of your own, it can render on Comfy Cloud, the hosted one: see *Rendering on Comfy Cloud* below.
 
-The workflow must be saved from ComfyUI with **Save (API Format)**. The plain **Save** writes a different kind of file, which comfy-batch cannot read.
+Save the workflow from ComfyUI with the plain **Save** or with **Save (API Format)**; comfy-batch reads both. If it says a plain save has no names for its values, an older ComfyUI wrote it: save it again with **Save (API Format)**.
 
 ## A first run
 

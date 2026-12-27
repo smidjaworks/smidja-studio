@@ -28,7 +28,7 @@ When you import a pipeline, a message says whether your ComfyUI is missing anyth
 
 A pipeline that is already in the game is not imported a second time, even under another file name: the message names the file that already has it. The same goes for one that is already shared. The game and the shared folder can each hold their own copy, though. A different workflow whose file name is taken still comes in, with a number added to its name.
 
-A workflow saved with ComfyUI's plain **Save** is refused, because the app cannot run that format. Save it in ComfyUI with **Save (API Format)** and import that file.
+Save the workflow in ComfyUI either way, with the plain **Save** or with **Save (API Format)**; the app takes both. Two things can stand in the way of a plain save. One written by an older ComfyUI can be read only while your ComfyUI is running, so start it and import again. And a few helper nodes, such as Set and Get, mean something only inside ComfyUI's own page; the app then asks you to save the workflow with **Save (API Format)** instead.
 
 ## Footage sources
 

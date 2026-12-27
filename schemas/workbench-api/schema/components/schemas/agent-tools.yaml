@@ -1672,7 +1672,13 @@ RenderQueued:
 ListPipelinesInput:
   type: object
   additionalProperties: false
-  properties: {}
+  properties:
+    pipeline:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: >-
+        One pipeline, by its `ref` or its name, to list what of it can be set (`settings`) too.
 
 PipelinesListed:
   type: object
@@ -1746,6 +1752,45 @@ PipelinesListed:
           answers:
             type: boolean
         required: [id, name, in_use, answers]
+    settings_of:
+      type: string
+      description: The `ref` of the pipeline `settings` are of; only when one was named.
+    settings:
+      type: array
+      description: >-
+        What of the named pipeline can be set, for generate's `settings`: the sampler's first,
+        then what the workflow's author put forward, then every other value.
+      items:
+        type: object
+        properties:
+          setting:
+            type: string
+            description: The name generate takes it by.
+          label:
+            type: string
+            description: What it is called in the workflow.
+          node:
+            type: string
+            description: The part of the workflow it belongs to.
+          kind:
+            type: string
+            enum: [int, float, bool, string, enum, text]
+          value:
+            description: The value the workflow was saved with, used when it is not set.
+            type: [string, number, boolean]
+          options:
+            type: array
+            description: What an `enum` can be set to; left out while ComfyUI does not answer.
+            items:
+              type: [string, number, boolean]
+          min:
+            type: number
+          max:
+            type: number
+          hint:
+            type: string
+            description: ComfyUI's own words on it.
+        required: [setting, label, kind, value]
   required: [live, pipelines]
 
 GenerateInput:
@@ -1783,6 +1828,15 @@ GenerateInput:
       minLength: 1
       maxLength: 8000
       description: For a pipeline that makes audio only, the words sung.
+    settings:
+      type: object
+      maxProperties: 60
+      additionalProperties:
+        type: [string, number, boolean]
+      description: >-
+        The pipeline's own settings to change, `{setting: value}` by the names list_pipelines gives
+        when `pipeline` is named there (a song's tempo or key, a model's strength); the others
+        stay as the workflow was saved.
     backdrop:
       type: string
       pattern: '^(none|magenta|green|white|#[0-9a-f]{6})$'

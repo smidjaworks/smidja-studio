@@ -27,9 +27,11 @@ from comfy_batch import (
     find_source_images,
     load_workflow,
     media_of,
+    other_params,
     param_fields,
     run_batch,
 )
+from comfy_batch.params import Param
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_core.jsonstore import JsonFile
 
@@ -288,7 +290,13 @@ class GenerateStage:
         choices; without it they fall back to free text.
         """
         graph = load_workflow(workflow_path)
-        return param_fields(graph, auto_map(graph), object_info)
+        return list(map(dict, param_fields(graph, auto_map(graph), object_info)))
+
+    def more_params(self, workflow_path: Path, object_info: dict | None = None) -> list[Param]:
+        """Every other value of the workflow that can be set: what its author put forward
+        first, then the rest node by node. What a render sets itself is left out."""
+        graph = load_workflow(workflow_path)
+        return other_params(graph, auto_map(graph), object_info)
 
     def sources(self, workflow_path: Path) -> list[dict]:
         """The ``LoadImage`` nodes of a workflow: each wants a source image, but a ``"reference"``

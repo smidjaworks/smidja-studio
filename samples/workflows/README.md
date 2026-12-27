@@ -87,8 +87,8 @@ ACE-Step 1.5 turbo, as ComfyUI's **plain Save** writes it (not the API export). 
 primitive titled *Song Duration* feeds the latent's `seconds` and the encoder's `duration`, another
 the seed of the encoder and of the `KSampler` (8 euler steps at cfg 1).
 
-| model file                          | folder         |
-| ----------------------------------- | -------------- |
+| model file                           | folder         |
+| ------------------------------------ | -------------- |
 | `ace_step_1.5_turbo_aio.safetensors` | `checkpoints/` |
 
 Saves FLAC under `audio/ComfyUI`. Used by comfy-batch's `test_convert.py` and `test_params.py`, and

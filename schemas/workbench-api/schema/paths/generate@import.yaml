@@ -19,8 +19,9 @@ post:
     '400':
       description: >
         The request was refused: an unknown scope, a file that is not a .json, or one that is
-        not an API-format workflow (`pipeline.not_api_format`, a UI-format export among them).
-        Nothing was copied.
+        not a workflow that can be read (`pipeline.not_api_format`). ComfyUI's plain save is
+        kept as the API graph it makes; one from an older ComfyUI needs it to answer
+        (`pipeline.needs_comfy`). Nothing was copied.
       content:
         application/json:
           schema:

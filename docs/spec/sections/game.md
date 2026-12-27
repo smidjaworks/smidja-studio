@@ -23,8 +23,12 @@ programs, the look, the log) stays in the title bar's settings.
     any name and in any key order, is refused (`pipeline.exists`, *this pipeline is here already
     as flux.json*) and nothing is written. Only the scope imported into is compared, so a preset
     can be in this game and everywhere. A different graph whose name is taken still comes in as
-    `<name>-2.json`. A UI-format export (or a file that is not a workflow at all) is refused with
-    `pipeline.not_api_format`, naming ComfyUI's *Save (API Format)*.
+    `<name>-2.json`. Both of ComfyUI's saves are taken: an API export is
+    copied as it is, a plain save kept as the API graph it makes (comfy-batch's `convert.py`), with
+    the names its author gave in `_meta.shared`. One from an older ComfyUI is read with ComfyUI's
+    node info, and refused while that does not answer (`pipeline.needs_comfy`). What cannot be read
+    (no workflow, or nodes only ComfyUI's page resolves) is `pipeline.not_api_format`, naming
+    *Save (API Format)*.
   - **Can this ComfyUI run it** (`check_graph` in `services/comfy_service.py`): every node class
     against ComfyUI's node info, and every choice input set to a literal (a checkpoint, a LoRA, a
     VAE, a sampler) against the list that info offers, both spellings of a choice read

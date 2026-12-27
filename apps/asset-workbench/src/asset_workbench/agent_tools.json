@@ -3101,11 +3101,18 @@
     },
     {
       "name": "list_pipelines",
-      "description": "List the pipelines a render can be made with, as the generate place offers them: each one's `ref`, name, what it makes (`image`, `video` or `audio`), its model, and the pictures it `needs` (`slots` names each one it takes, a reference that may be left out too). One that needs no picture makes something from words alone: generate takes it. One that needs a picture edits: queue_render's `way: edit` takes it. `chosen` is the one the person's open generate tab renders with, generate's own choice when none is named. While ComfyUI answers (`live`), a pipeline it cannot run says what is `missing` there. Where the person has more than one ComfyUI, `hosts` lists them, and a pipeline that runs on another than the one in use says its `host`.",
+      "description": "List the pipelines a render can be made with, as the generate place offers them: each one's `ref`, name, what it makes (`image`, `video` or `audio`), its model, and the pictures it `needs` (`slots` names each one it takes, a reference that may be left out too). One that needs no picture makes something from words alone: generate takes it. One that needs a picture edits: queue_render's `way: edit` takes it. Name one as `pipeline` to get its `settings` too: every value of it that can be changed, with its saved value and what it takes, for generate's `settings`. `chosen` is the one the person's open generate tab renders with, generate's own choice when none is named. While ComfyUI answers (`live`), a pipeline it cannot run says what is `missing` there. Where the person has more than one ComfyUI, `hosts` lists them, and a pipeline that runs on another than the one in use says its `host`.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "properties": {}
+        "properties": {
+          "pipeline": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "One pipeline, by its `ref` or its name, to list what of it can be set (`settings`) too."
+          }
+        }
       },
       "outputSchema": {
         "type": "object",
@@ -3221,6 +3228,77 @@
                 "answers"
               ]
             }
+          },
+          "settings_of": {
+            "type": "string",
+            "description": "The `ref` of the pipeline `settings` are of; only when one was named."
+          },
+          "settings": {
+            "type": "array",
+            "description": "What of the named pipeline can be set, for generate's `settings`: the sampler's first, then what the workflow's author put forward, then every other value.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "setting": {
+                  "type": "string",
+                  "description": "The name generate takes it by."
+                },
+                "label": {
+                  "type": "string",
+                  "description": "What it is called in the workflow."
+                },
+                "node": {
+                  "type": "string",
+                  "description": "The part of the workflow it belongs to."
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "int",
+                    "float",
+                    "bool",
+                    "string",
+                    "enum",
+                    "text"
+                  ]
+                },
+                "value": {
+                  "description": "The value the workflow was saved with, used when it is not set.",
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                "options": {
+                  "type": "array",
+                  "description": "What an `enum` can be set to; left out while ComfyUI does not answer.",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  }
+                },
+                "min": {
+                  "type": "number"
+                },
+                "max": {
+                  "type": "number"
+                },
+                "hint": {
+                  "type": "string",
+                  "description": "ComfyUI's own words on it."
+                }
+              },
+              "required": [
+                "setting",
+                "label",
+                "kind",
+                "value"
+              ]
+            }
           }
         },
         "required": [
@@ -3250,7 +3328,7 @@
     },
     {
       "name": "generate",
-      "description": "Render something new from a prompt, on the open game's render line: a picture, or a clip or a track when the pipeline makes one. It answers at once with its `job_id`, how many jobs are ahead of it, whether the line is `paused` (then tell the person, who resumes it), its pipeline and its first seed; nothing is waited for. `prompt` is the whole prompt; `backdrop` asks for the background colour, the person's setting when left out. `pipeline` is one list_pipelines names that needs no picture; the one the person's open generate tab uses when left out. `count` renders are made, each with the next seed. The person's own prompts and settings stay as they are. Follow it with list_renders, look at what it made with view_picture, and keep what is good with keep_pictures. To change a picture there already, or make one again, use queue_render. It is refused while ComfyUI is not answering.",
+      "description": "Render something new from a prompt, on the open game's render line: a picture, or a clip or a track when the pipeline makes one. It answers at once with its `job_id`, how many jobs are ahead of it, whether the line is `paused` (then tell the person, who resumes it), its pipeline and its first seed; nothing is waited for. `prompt` is the whole prompt; `backdrop` asks for the background colour, the person's setting when left out. `pipeline` is one list_pipelines names that needs no picture; the one the person's open generate tab uses when left out. `count` renders are made, each with the next seed. `settings` changes what else the pipeline can be set to (a song's length, tempo or key, a guidance scale), by the names list_pipelines lists for that pipeline; look them up, never guess one. The person's own prompts and settings stay as they are. Follow it with list_renders, look at what it made with view_picture, and keep what is good with keep_pictures. To change a picture there already, or make one again, use queue_render. It is refused while ComfyUI is not answering.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -3289,6 +3367,18 @@
             "minLength": 1,
             "maxLength": 8000,
             "description": "For a pipeline that makes audio only, the words sung."
+          },
+          "settings": {
+            "type": "object",
+            "maxProperties": 60,
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "description": "The pipeline's own settings to change, `{setting: value}` by the names list_pipelines gives when `pipeline` is named there (a song's tempo or key, a model's strength); the others stay as the workflow was saved."
           },
           "backdrop": {
             "type": "string",

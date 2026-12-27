@@ -211,5 +211,5 @@ The file names are the ones ComfyUI's own templates for these models use, so ope
 A few things to know before you start:
 
 - **Your graphics card.** These are large models. The H3 video starter's text encoder is stored in a format (`nvfp4`) that only recent NVIDIA cards run, the RTX 50 series. On an older card, use a video workflow of your own built for it.
-- **A first picture from nothing.** The image starter edits pictures you give it, so a brand new game, with no pictures yet, needs an image workflow that starts from a prompt alone. Make one in ComfyUI (its templates have several), save it with **Save (API Format)**, and import it on the [game place](app-game.md)'s pipelines tab.
+- **A first picture from nothing.** The image starter edits pictures you give it, so a brand new game, with no pictures yet, needs an image workflow that starts from a prompt alone. Make one in ComfyUI (its templates have several), save it, and import it on the [game place](app-game.md)'s pipelines tab.
 - **Licences.** Some of these models limit what you may do with what they make: one is for research only, one is not offered in the EU, one asks for a credit. Read [Models and licences](app-licences.md) before you use their output in a game you sell.
