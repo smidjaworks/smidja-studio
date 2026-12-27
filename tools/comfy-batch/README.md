@@ -69,9 +69,12 @@ lists the inputs to choose from.
 
 A save by an older ComfyUI (before about September 2026) lists its values without their names. The
 command refuses it, naming the nodes; a library caller may hand `load_workflow` ComfyUI's node info
-(`ComfyClient.object_info()`) to read it. Values are then named only where that is certain. A node
-that saves values of its own beside its inputs' (a choice that brings inputs, as *Resize Image/Mask*
-has; a LoRA list drawn by a custom node) raises `Unreadable`, which names the node.
+(`ComfyClient.object_info()`) to read it. A choice that brings settings of its own (*Resize
+Image/Mask*'s type, *Save Video*'s format) is followed by those of the option saved, named
+`<choice>.<setting>`; a required setting a node was given since the save gets its default, as
+ComfyUI's page would show it. Values are named only where that is certain. A node that saves values
+of its own beside its inputs' (a LoRA list drawn by a custom node), or whose choice no longer has
+the option saved, raises `Unreadable`, which names the node.
 
 A node only ComfyUI's page can resolve is refused by name too: Set/Get nodes, the *Anything
 Everywhere* family, the old group nodes. Its helpers that change nothing in the render (rgthree's

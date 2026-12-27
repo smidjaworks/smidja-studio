@@ -28,8 +28,9 @@ programs, the look, the log) stays in the title bar's settings.
     the names its author gave in `_meta.shared`. One from an older ComfyUI is read with ComfyUI's
     node info, and refused while that does not answer (`pipeline.needs_comfy`), when it lacks a node
     (`pipeline.nodes_unknown`, naming it) and when a node's values cannot be named for certain, a
-    choice that brings settings of its own for one (`pipeline.node_unreadable`, naming the node):
-    nothing is guessed or dropped unsaid. A node only ComfyUI's page resolves (Set/Get, *Anything
+    choice whose saved option is gone for one (`pipeline.node_unreadable`, naming the node):
+    nothing is guessed or dropped unsaid. The settings a choice brings (*Save Video*'s format) are
+    read in their places, and a required one the node was given since gets its default. A node only ComfyUI's page resolves (Set/Get, *Anything
     Everywhere*) is refused by name the same way; the page's helpers that change nothing in the
     render are left out. No workflow at all is `pipeline.not_api_format`. Each names *Save (API
     Format)*.

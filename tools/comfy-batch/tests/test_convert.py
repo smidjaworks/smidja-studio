@@ -137,6 +137,15 @@ RESIZE = {
             "options": [
                 {"key": "match", "inputs": {}},
                 {"key": "scale", "inputs": {"required": {"multiplier": ["FLOAT", {}]}}},
+                {
+                    "key": "size",
+                    "inputs": {
+                        "required": {
+                            "like": ["IMAGE,MASK", {}],
+                            "crop": ["COMBO", {"options": ["disabled", "center"]}],
+                        }
+                    },
+                },
             ]
         },
     ],
@@ -147,18 +156,86 @@ RESIZE = {
 @pytest.mark.parametrize(
     ("spec", "values"),
     [
-        (RESIZE, ["scale", 0.5, "lanczos"]),  # the choice brought a value of its own
+        (RESIZE, ["scale", "lanczos"]),  # the option was given its setting since
+        (RESIZE, ["size", "lanczos", "center"]),  # a word, and none of the brought choices
+        (RESIZE, ["stretch", 0.5, "lanczos"]),  # an option that is gone: what it brought, unknown
+        (RESIZE, ["scale", 0.5, "lanczos", 7]),
         ({"model": ["MODEL", {}]}, [{}, {"lora": "fox.safetensors"}]),  # rows no input names
         ({"points": ["POINTS", {"default": ""}], "size": ["INT", {}]}, ["[]", 4]),
         ({"steps": ["INT", {}], "name": ["STRING", {}]}, ["a", 4]),  # not where they were saved
     ],
-    ids=["choice", "left over", "widget of a pack", "other places"],
+    ids=[
+        "a setting short",
+        "another setting",
+        "option gone",
+        "left over after a choice",
+        "left over",
+        "widget of a pack",
+        "other places",
+    ],
 )
 def test_an_older_save_whose_values_cannot_be_placed_is_refused_by_node(spec, values):
     sockets = [("input", "IMAGE", None), ("model", "MODEL", None)]
     with pytest.raises(Unreadable, match="API Format") as refused:
         older("Odd", spec, values, inputs=sockets)
     assert refused.value.node == "Odd"
+
+
+def choice(**options: dict) -> list:
+    said = [{"key": key, "inputs": inputs} for key, inputs in options.items()]
+    return ["COMFY_DYNAMICCOMBO_V3", {"options": said}]
+
+
+def test_a_choice_is_followed_by_the_settings_of_the_option_saved():
+    sockets = [("input", "IMAGE", None)]
+    assert older("Resize", RESIZE, ["scale", 0.5, "lanczos"], inputs=sockets) == {
+        "resize_type": "scale",
+        "resize_type.multiplier": 0.5,
+        "scale_method": "lanczos",
+    }
+    # What an option takes over a wire has no value among them.
+    wired = [*sockets, ("resize_type.like", "IMAGE,MASK", None)]
+    assert older("Resize", RESIZE, ["size", "center", "area"], inputs=wired) == {
+        "resize_type": "size",
+        "resize_type.crop": "center",
+        "scale_method": "area",
+    }
+
+
+def test_a_save_video_from_before_its_choices_brought_any_is_read_by_the_newest_one():
+    encoding = choice(auto={}, custom={"required": {"crf": ["FLOAT", {"default": 18}]}})
+    codec = choice(auto={}, h264={"optional": {"encoding": encoding}})
+    spec = {"prefix": ["STRING", {}], "format": choice(auto={"required": {"codec": codec}})}
+    read = {"prefix": "fox", "format": "auto", "format.codec": "h264"}
+    assert older("SaveVideo", spec, ["fox", "auto", "h264"]) == read
+    assert older("SaveVideo", spec, ["fox", "auto", "h264", "custom", 20]) == {
+        **read,
+        "format.codec.encoding": "custom",
+        "format.codec.encoding.crf": 20,
+    }
+
+
+def test_a_required_setting_a_class_was_given_since_gets_the_value_the_page_would_show():
+    spec = {
+        "steps": ["INT", {}],
+        "refine": ["INT", {"default": 3}],
+        "mode": choice(fast={"required": {"skip": ["INT", {"default": 2}]}}, full={}),
+        "name": ["STRING", {}],  # nothing to show: left for ComfyUI to say
+    }
+    assert older("Depth", spec, [8]) == {"steps": 8, "refine": 3, "mode": "fast", "mode.skip": 2}
+
+
+def test_a_custom_combo_is_read_when_its_choice_is_where_it_says():
+    spec = {"choice": ["COMBO", {"options": []}]}
+    assert older("CustomCombo", spec, ["turbo", 1, "quality", "turbo", ""]) == {
+        "choice": "turbo",
+        "index": 1,
+        "option1": "quality",
+        "option2": "turbo",
+        "option3": "",
+    }
+    with pytest.raises(Unreadable):
+        older("CustomCombo", spec, ["turbo", 0, "quality", "turbo", ""])
 
 
 def test_what_only_the_page_acts_on_is_stepped_over_in_an_older_save():

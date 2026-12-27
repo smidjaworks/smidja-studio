@@ -290,10 +290,6 @@ Any workflow imports as saved, and every value of it can be set (comfy-batch's `
 
 - **A sweep over an added parameter (S).** The sweep's axes are the sampler's only (`fields`).
 - **A real render** of ACE-Step 1.5 and YuE2: checked against the fake ComfyUI only.
-- **An older save's nested choices (M).** A plain save from before ComfyUI wrote names on its values
-  is refused when a node has a choice that brings settings of its own (*Resize Image/Mask*, and
-  *Save Video* on the newest ComfyUI, so most older video workflows): `convert.py` would read the
-  brought settings from the node info in their places.
 - **Rendering without a sampler the app knows (M)**: *KSampler (Efficient)*, *WanVideoSampler*, a
   hosted model's node. Such a pipeline says why it cannot render.
 - `queue_render`, `again` and a recipe's render step take no `settings` yet.

@@ -12,7 +12,8 @@ value the author set in one place (a subgraph's input, a primitive), under the n
 
 A save by a recent ComfyUI names its widget values. An older one lists them by position only, and
 is read with ComfyUI's node info (``object_info``); without it :class:`NeedsNodeInfo` is raised.
-A node whose values cannot be told apart for certain is refused by name (:class:`Unreadable`),
+There a choice that brings settings of its own (*Save Video*'s format, *Resize Image/Mask*'s type)
+is followed by the settings of the option saved, as ComfyUI's page lays them out. A node whose values cannot be told apart for certain is refused by name (:class:`Unreadable`),
 never read by a guess: a setting on the wrong input renders the wrong thing and says nothing.
 """
 
@@ -68,15 +69,17 @@ _CONTROL = "control_after_generate"
 _CONTROL_WORDS = frozenset({"fixed", "increment", "decrement", "randomize"})
 _SEEDS = frozenset({"seed", "noise_seed"})
 # Input types ComfyUI's page draws a widget for, one value each.
-_WIDGET_TYPES = frozenset({"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO", "COLOR"})
+_WIDGET_TYPES = frozenset({"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO", "COLOR", "PAINTER"})
 # Widgets that only show something, and how many values each is saved with. None is sent.
 _SHOWN = {"RESOLUTION_PREVIEW": 0, "IMAGECOMPARE": 1}
-# A choice that may bring inputs of its own, whose values are then saved after it.
+# A choice whose options bring inputs of their own: ``<choice>.<input>``, saved right after it.
 _BRINGING_CHOICE = "COMFY_DYNAMICCOMBO_V3"
 # Inputs that grow sockets, never a widget.
 _GROWING = "COMFY_AUTOGROW_V3"
 # The page's own upload button, drawn after the required inputs, and what it is saved as.
 _UPLOAD, _UPLOAD_VALUE = "UPLOAD", "image"
+# Its choices are written by hand on the node, so its node info names none of them.
+_CUSTOM_CHOICE = "CustomCombo"
 _MAX_DEPTH = 64
 
 Json = Mapping[str, object]
@@ -338,11 +341,13 @@ class _Converter:
         kind = _text(node.get("type"))
         if kind in self.subgraphs:
             return dict(zip(self._subgraph_names(kind, len(values)), values, strict=True))
+        if kind == _CUSTOM_CHOICE:
+            return _custom_choice(values)
         spec = self._spec(kind)
         if spec is None:
             self.unnamed.add(kind)
             return {}
-        return _by_position(kind, _drawn(spec, _sockets(node), self._wired_types()), values)
+        return _Places(kind, values, _sockets(node), self._wired_types()).read(spec)
 
     def _wired_types(self) -> frozenset[str]:
         """Every type some node hands on: what an input of it takes comes over a wire."""
@@ -361,7 +366,8 @@ class _Converter:
         """The names the values of a subgraph's instance go by in an older save, in order."""
         definition = self.subgraphs[kind]
         inputs = _dicts(definition.get("inputs"))
-        names = [_text(i.get("name")) for i in inputs if i.get("type") in _WIDGET_TYPES]
+        drawn = _WIDGET_TYPES | {_BRINGING_CHOICE}  # what a choice brings is an input beside it
+        names = [_text(i.get("name")) for i in inputs if i.get("type") in drawn]
         if len(names) != count:
             raise _uncertain(_text(definition.get("name")) or kind)
         return names
@@ -372,11 +378,7 @@ class _Converter:
         spec = info.get("input") if isinstance(info, Mapping) else None
         if not isinstance(spec, Mapping):
             return None
-        required, optional = spec.get("required"), spec.get("optional")
-        return (
-            cast("Json", required) if isinstance(required, Mapping) else {},
-            cast("Json", optional) if isinstance(optional, Mapping) else {},
-        )
+        return _parts(spec)
 
 
 def _page_only(kind: str) -> Unreadable:
@@ -421,47 +423,118 @@ def _sockets(node: Json) -> frozenset[str]:
     )
 
 
-def _drawn(
-    spec: tuple[Json, Json], sockets: frozenset[str], wired: frozenset[str]
-) -> Iterator[tuple[str, str, Json]]:
-    """The widgets of a class in the order its values are saved in: name, type and options."""
-    for part in spec:
-        has_upload = False
-        for name, entry in part.items():
-            type_, options = _typed(entry)
-            has_upload = has_upload or any(o.endswith("_upload") and options[o] for o in options)
-            if name not in sockets and not _is_socket(type_, options, wired):
-                yield name, type_, options
-        if has_upload:
-            yield "", _UPLOAD, {}
+def _parts(spec: Json) -> tuple[Json, Json]:
+    """The required inputs of a class, or of a choice's option, and the optional ones."""
+    required, optional = spec.get("required"), spec.get("optional")
+    return (
+        cast("Json", required) if isinstance(required, Mapping) else {},
+        cast("Json", optional) if isinstance(optional, Mapping) else {},
+    )
 
 
-def _by_position(
-    kind: str, widgets: Iterable[tuple[str, str, Json]], values: list[object]
-) -> dict[str, object]:
-    """An older save's values given their names in order. What only the page acts on is stepped
-    over; anything else that does not fit, or is left over, means the places are not known."""
-    named: dict[str, object] = {}
-    at = 0
-    for name, type_, options in widgets:
-        if at >= len(values):  # the class was given this widget since: nothing was saved for it
-            break
-        if type_ == _UPLOAD:
-            at += values[at] == _UPLOAD_VALUE
-        elif type_ in _SHOWN:
-            at += _SHOWN[type_]
-        elif not _is_one_value(type_, options, values[at]):
-            raise _uncertain(kind)
-        else:
-            if values[at] is not None:
-                named[name] = values[at]
-            at += 1
-            has_control = name in _SEEDS or options.get(_CONTROL)
-            if has_control and any(_text(value) in _CONTROL_WORDS for value in values[at : at + 1]):
-                at += 1
-    if any(value is not None for value in values[at:]):
-        raise _uncertain(kind)
-    return named
+@dataclass(frozen=True)
+class _Widget:
+    name: str
+    type: str
+    options: Json
+    required: bool
+
+    @property
+    def has_control(self) -> bool:
+        """Whether the page draws what comes after a run (*randomize*) beside it."""
+        return self.name.rpartition(".")[2] in _SEEDS or bool(self.options.get(_CONTROL))
+
+
+@dataclass
+class _Places:
+    """An older save's values given their names, in the order the page draws a class's widgets.
+
+    What only the page acts on is stepped over; anything else that does not fit, or is left over,
+    means the places are not known, and the node is refused.
+    """
+
+    kind: str
+    values: list[object]
+    sockets: frozenset[str]
+    wired: frozenset[str]
+    at: int = 0
+    named: dict[str, object] = field(default_factory=dict)
+
+    def read(self, spec: tuple[Json, Json]) -> dict[str, object]:
+        self._take(spec, "")
+        if any(value is not None for value in self.values[self.at :]):
+            raise _uncertain(self.kind)
+        return self.named
+
+    def _take(self, spec: tuple[Json, Json], within: str) -> None:
+        for widget in self._drawn(spec, within):
+            if self.at >= len(self.values):
+                self._drawn_since(widget)
+            elif widget.type == _UPLOAD:
+                self.at += self.values[self.at] == _UPLOAD_VALUE
+            elif widget.type in _SHOWN:
+                self.at += _SHOWN[widget.type]
+            elif widget.type == _BRINGING_CHOICE:
+                self._choose(widget, self.values[self.at])
+            else:
+                self._name(widget, self.values[self.at], brought=bool(within))
+
+    def _drawn(self, spec: tuple[Json, Json], within: str) -> Iterator[_Widget]:
+        """The widgets of a class, or of the option chosen of ``within``, as its values are saved."""
+        for part, is_required in zip(spec, (True, False), strict=True):
+            has_upload = False
+            for key, entry in part.items():
+                name = f"{within}{key}"
+                type_, options = _typed(entry)
+                has_upload = has_upload or any(
+                    o.endswith("_upload") and options[o] for o in options
+                )
+                if name not in self.sockets and not _is_socket(type_, options, self.wired):
+                    yield _Widget(name, type_, options, is_required)
+            if has_upload:
+                yield _Widget("", _UPLOAD, {}, False)
+
+    def _name(self, widget: _Widget, value: object, *, brought: bool) -> None:
+        # Another option's settings, or one the option was given since, would shift those a choice
+        # brings: there a word that is none of the choices is not taken for one that is gone.
+        if not _fits(widget.type, value) or (brought and not _is_offered(widget, value)):
+            raise _uncertain(self.kind)
+        if value is not None:
+            self.named[widget.name] = value
+        self.at += 1
+        after = self.values[self.at : self.at + 1]
+        if widget.has_control and any(_text(value) in _CONTROL_WORDS for value in after):
+            self.at += 1
+
+    def _choose(self, widget: _Widget, chosen: object) -> None:
+        brought = _brought(widget.options).get(_text(chosen))
+        if brought is None:
+            raise _uncertain(self.kind)
+        self.named[widget.name] = chosen
+        self.at += 1
+        self._take(brought, f"{widget.name}.")
+
+    def _drawn_since(self, widget: _Widget) -> None:
+        """A widget nothing was saved for: the class was given it since. A required one is what
+        the page would show, and send, on opening the file; an optional one is left to ComfyUI."""
+        if not widget.required:
+            return
+        if widget.type == _BRINGING_CHOICE:
+            chosen = widget.options.get("default") or next(iter(_brought(widget.options)), None)
+            if chosen is not None:
+                self._choose(widget, chosen)
+        elif widget.type in _WIDGET_TYPES and widget.options.get("default") is not None:
+            self.named[widget.name] = widget.options["default"]
+
+
+def _custom_choice(values: list[object]) -> dict[str, object]:
+    """*Custom Combo*'s values: the choice, which of the options it is, and the options. The page
+    draws them, so the place of the choice among them says whether this is what was saved."""
+    choice, index, options = values[0], (values[1:2] or [None])[0], values[2:]
+    if not isinstance(index, int) or options[index : index + 1] != [choice]:
+        raise _uncertain(_CUSTOM_CHOICE)
+    named = {f"option{at}": option for at, option in enumerate(options, start=1)}
+    return {"choice": choice, "index": index, **named}
 
 
 def _typed(entry: object) -> tuple[str, Json]:
@@ -471,7 +544,7 @@ def _typed(entry: object) -> tuple[str, Json]:
     type_, options = (*entry, None, None)[:2]
     said = cast("Json", options) if isinstance(options, Mapping) else {}
     if isinstance(type_, (list, tuple)):  # the choices themselves, in place of a type
-        return "COMBO", said
+        return "COMBO", {**said, "options": type_}
     return _text(said.get("widgetType")) or _text(type_), said
 
 
@@ -481,24 +554,20 @@ def _is_socket(type_: str, options: Json, wired: frozenset[str]) -> bool:
         return True
     if type_ in _WIDGET_TYPES or options.get("socketless") or "default" in options:
         return False
-    return type_ in wired
+    return any(one in wired for one in type_.split(","))
 
 
-def _is_one_value(type_: str, options: Json, value: object) -> bool:
-    """Whether this input is saved as ``value`` and nothing more. A widget of the page's own may
-    not be, nor is a choice that brings inputs."""
-    if type_ == _BRINGING_CHOICE:
-        return _brings_nothing(options, value)
-    return type_ in _WIDGET_TYPES and _fits(type_, value)
+def _brought(options: Json) -> dict[str, tuple[Json, Json]]:
+    """What each option of a choice brings, by the option."""
+    return {
+        _text(option.get("key")): _parts(cast("Json", option.get("inputs") or {}))
+        for option in _dicts(options.get("options"))
+    }
 
 
-def _brings_nothing(options: Json, chosen: object) -> bool:
-    """Whether the choice saved is one that has no inputs of its own."""
-    for option in _dicts(options.get("options")):
-        if option.get("key") == chosen:
-            inputs = option.get("inputs")
-            return not isinstance(inputs, Mapping) or not any(inputs.values())
-    return False
+def _is_offered(widget: _Widget, value: object) -> bool:
+    choices = widget.options.get("options") if widget.type == "COMBO" else None
+    return value is None or not isinstance(choices, (list, tuple)) or value in choices
 
 
 def _fits(type_: str, value: object) -> bool:
@@ -509,4 +578,6 @@ def _fits(type_: str, value: object) -> bool:
         return isinstance(value, (int, float)) and not isinstance(value, bool)
     if type_ == "BOOLEAN":
         return isinstance(value, bool)
-    return type_ != "STRING" or isinstance(value, str)
+    if type_ in ("STRING", "PAINTER"):
+        return isinstance(value, str)
+    return type_ in _WIDGET_TYPES
