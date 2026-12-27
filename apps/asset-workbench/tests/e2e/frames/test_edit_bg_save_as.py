@@ -71,19 +71,29 @@ def test_save_as_a_new_set_asks_a_name_and_opens_the_set_made(workbench, page, t
     expect(page.locator(".setbar-from")).to_have_text("↩ from deer")
 
 
-def test_a_set_made_the_old_way_is_offered_once_to_fold_into_its_source(workbench, page, tmp_path):
-    import_set(workbench, tmp_path, painted_art, count=2)
+def made_the_old_way(base: str) -> None:
+    """``deer-nobg``, a set of its own made from the open set by a background removal, open."""
     knobs = {"method": "smooth", "color": "#ffffff"}
     status, made = post_json(
-        workbench.base,
+        base,
         "/build/frames/derive",
         {"op": "remove-background", "knobs": knobs, "into": "set", "name": "deer-nobg"},
     )
     assert status == 200, made
+
+
+def is_fold(response) -> bool:
+    """The fold itself, not the question of what it would leave (the same address, read)."""
+    return response.request.method == "POST" and response.url.endswith("/sets/deer-nobg/fold")
+
+
+def test_a_set_made_the_old_way_is_offered_once_to_fold_into_its_source(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, painted_art, count=2)
+    made_the_old_way(workbench.base)
     open_stage(page, workbench, "edit")
     band = page.locator(".fold-band")
     expect(band).to_contain_text("deer-nobg was made from deer as a set of its own")
-    with page.expect_response("**/build/frames/sets/deer-nobg/fold") as folded:
+    with page.expect_response(is_fold) as folded:
         band.get_by_role("button", name="fold into deer as v2").click()
     assert folded.value.json()["folded"]["version"]["n"] == 2
     expect(band).to_have_count(0)
@@ -91,3 +101,37 @@ def test_a_set_made_the_old_way_is_offered_once_to_fold_into_its_source(workbenc
     state = get_json(workbench.base, "/build/state.json")
     assert state["active"] == "deer" and state["versions"]["current"] == 2
     assert [s["name"] for s in state["sets"]] == ["deer"]
+
+
+def test_a_fold_that_would_lose_hand_work_or_a_scene_asks_first(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, painted_art, count=2)
+    made_the_old_way(workbench.base)
+    assert post_json(workbench.base, "/build/pick/save", {"indices": [0]})[0] == 200
+    key = {"key": {"method": "smooth", "color": "#ffffff"}}
+    kept = post_json(workbench.base, "/build/edit/work", {"frames": {"0": key}})
+    assert kept[0] == 200, kept
+    compose = workbench.project / "out" / "compose"
+    compose.mkdir(parents=True, exist_ok=True)
+    for name in ("deer", "deer-nobg"):
+        (compose / f"{name}.json").write_text('{"layers": [{"set": "torch"}]}', encoding="utf-8")
+    # The sheet place: no edit page to keep or drop hand work of its own meanwhile.
+    open_stage(page, workbench, "pack")
+
+    # Its two versions are two of deer's, and the button says so.
+    fold = page.locator(".fold-band").get_by_role("button", name="fold into deer as v2–v3")
+    fold.click()
+    dialog = page.get_by_role("alertdialog", name="fold deer-nobg into deer?")
+    goes = dialog.get_by_role("table", name="what goes with it")
+    expect(goes.get_by_role("row")).to_have_count(2)
+    expect(goes).to_contain_text("frames with hand work not saved")
+    expect(goes).to_contain_text("composed scene")
+    dialog.get_by_role("button", name="cancel").click()
+    expect(dialog).to_have_count(0)
+    assert (workbench.project / "frames" / "deer-nobg").is_dir()
+
+    fold.click()
+    with page.expect_response(is_fold) as folded:
+        dialog.get_by_role("button", name="fold into deer as v2–v3").click()
+    assert folded.value.json()["folded"]["versions"] == [2, 3]
+    expect(page.locator(".toast", has_text="deer-nobg is v2–v3 of deer now")).to_be_visible()
+    expect(page.locator(".fold-band")).to_have_count(0)

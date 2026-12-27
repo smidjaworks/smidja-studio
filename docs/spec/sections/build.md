@@ -66,12 +66,24 @@ sets opened lately as tabs), removes them, and mounts the step pages on whicheve
   - under the bar, once, on a set made the old way (a derive as a new set, `fold` on its row): the
     **fold band** (`stages/build/fold_band.tsx`, a `.clip-band.fold-band`), *<set> was made from
     <source> as a set of its own. Fold it into <source> as v<n>?* with *fold into <source> as v<n>*
-    and *keep it as a set* (`POST /build/frames/sets/{name}/fold`, `answer: fold | keep`). A fold
-    copies its current frames in as the source's next version (`by: fold`, the mark its name's
-    suffix, *was <set>* in the detail), moves the catalog's links, the library's provenance and the
-    sheets naming its id to the source and that version, removes its frames, versions, cutouts and
-    scenes (its sheets and animations stay, under the source) and stamps its row removed; the source
-    opens. A keep is the row's `fold_kept_at`, and the band is not offered again. It lives on the
+    and *keep it as a set* (`POST /build/frames/sets/{name}/fold`, `answer: fold | keep`); *v<n>–v<m>*
+    in the question, the button, its tooltip and the toast for a set with versions of its own (the
+    offer's `version` and `last`, the answer's `versions`). A fold copies every version of it in as
+    the source's next ones, oldest first and its current last, so that one is the current: its own
+    frames `by: fold` (the mark its name's suffix, *was <set>* in the detail), the others the picks
+    and edit saves they were, with their hand work (*was <set> v<k>*). The catalog's links, the
+    library's provenance and the sheets naming its id move to the source, each at the number the
+    version it named has there; the atlases, animation records and scenes (any set's) that name it or
+    its folders name the source, as after a rename (`set_admin.renamed_outputs`), and so does a
+    sheet's copy in the library folder, so saving a sheet of it again keeps its animations and renews
+    the copy. A sheet that had joined the source already then names it twice, and its next save is
+    refused (`pack.set_twice`) until one is taken off. Its scene, with the pictures dropped on it,
+    becomes the source's when that has none. Then its folders go, its row is stamped removed, and the
+    source opens. What cannot come along goes with the set and is asked about first: the press reads
+    `GET /build/frames/sets/{name}/fold` (`{hand_work, scenes, pictures}`: frames with hand work no
+    version keeps, the scene and its pictures when the source has a scene) and, when any is not 0,
+    opens the shared `RemoveDialog` (*fold <set> into <source>?*) with those rows; with nothing to
+    lose it is one press. A keep is the row's `fold_kept_at`, and the band is not offered again. It lives on the
     child's own bar because that is where the person looks at the set it is about, and only there:
     the set list stays quiet;
   - a chip `+N kept renders not in the set` that previews them and adds them in one click
@@ -450,8 +462,8 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   chosen: packing the old cutouts (a sheet missing the frames just picked), a mix of cutouts
   and picks per frame (two sizes on one sheet after a resize), cutting out again by itself on a
   pick save (it would write cutouts nobody looked at). Replacing a set asks instead of keeping
-  the hand work: it is addressed to frames the set no longer has. Open: the remove-set dialog
-  does not count hand work as a row of its own.
+  the hand work: it is addressed to frames the set no longer has. The remove-set dialog
+  counts hand work as a row of its own (*frames with hand work*), when there is any.
 - 2026-11-15, gaps canvas (https://claude.ai/artifact/NSo3cvjqZ7989fa8nuoXXo), 8: a set and a
   frame are on the make list. A frame in pick has it on right-click (`pick_menu.tsx`; *make from
   this picture*, on `<set> · frame N`): a make that starts from it keeps the frame in assets

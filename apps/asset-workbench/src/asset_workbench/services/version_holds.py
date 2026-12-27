@@ -26,7 +26,8 @@ def holds(game: Path, output_root: Path, name: str, set_id: str | None) -> dict[
     ``game``) that something else names: a sheet first, then a catalog link, then the library."""
     found: dict[int, Kept] = {}
     for sheet in sheets.of_set(output_root, name, set_id):
-        packed = sheets.packed_version(output_root / "sheets", sheets.atlas(output_root, sheet))
+        atlas = sheets.atlas(output_root, sheet)
+        packed = sheets.packed_version(output_root / "sheets", atlas, name)
         if packed is not None:
             found.setdefault(packed, {"why": "sheet", "name": sheet})
     if set_id is None:

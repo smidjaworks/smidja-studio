@@ -73,8 +73,11 @@ uv run asset-workbench
   A take of the set (a removal, a resize, a normalise: a host's derive) is the next version too,
   `by: derive`, through `derived(folder, what=, mark=)`: the frames written into a
   scratch of their own (`.derive-<id>/`, so two takes at once never share one) are
-  moved in, the version becomes edit's base, and unsaved work is set aside first; a set folded
-  into another (`by: fold`) is copied in the same way. Every row has a `mark`, its kind in a word
+  moved in, the version becomes edit's base, and unsaved work is set aside first. A set folded
+  into another brings every version it has (`folded(other, what=, mark=)`), oldest first and its
+  current last: its own frames `by: fold`, the others as they were, their bases renumbered, their
+  kept hand work with them; it answers the current's row and each version's number here, and
+  `unsaved_work()` says how many frames have hand work it would leave. Every row has a `mark`, its kind in a word
   for a version select: the one stored (an operation's suffix, `nobg`, `32`, `art`, `h64`), else
   `nobg` for an edit save that removed the background, else its `by` (`import`, `pick`, `edit`,
   `back`).
@@ -95,7 +98,7 @@ uv run asset-workbench
   with its kept hand work and writes `cutouts/<set>/`, and `note_saved_edit` copies those
   cutouts in as the next version (`note_saved_picks` does the same for pick's save, written
   first to `versions/<set>/.pick/`), so the hand work is never laid on twice. `note_derived`
-  saves a derive's pictures as the next version and `note_folded` copies another set's frames in;
+  saves a derive's pictures as the next version and `note_folded` copies another set's versions in;
   `operations.version_words` says such a version's words and mark. A sheet is named
   by the workbench (`sheet=`, the set's name by default), never after a version's folder.
 - `colours.py` holds a set's colour groups and a recoloured copy of it: sprite-packer's

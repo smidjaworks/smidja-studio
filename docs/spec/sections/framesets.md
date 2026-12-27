@@ -91,8 +91,8 @@ on one open set ([build](build.md)); this is the overview beside them.
 - **Remove** asks first (`shared/removeset.tsx`, the dialog the set bar uses too, built on the shared
   `RemoveDialog` since canvas 2026-10-24, 1A): the counts of frames, versions, cutouts, sheets
   and animations, the size, and the sets made from it that stay; *remove set* / *remove N sets*, Enter removes.
-  A set with a layers document (`compose/<set>.json`), or that pictures were added to (on its
-  sheet, or in layers), has a *composed scene* and an *added pictures* row: they go too, so a new set of the same
+  A set with hand work in edit, a layers document (`compose/<set>.json`), or that pictures were added
+  to (on its sheet, or in layers), has a *frames with hand work*, a *composed scene* and an *added pictures* row: they go too, so a new set of the same
   name starts with nothing. When the catalog links to a set, a second table under a line in the warning
   colour names every entry that loses it (*character Fox (portrait)*, *animation Fox › walk left
   (source)*, *scene Fox › sword swing (source)*; with several sets, each under its set's name) and says
@@ -164,8 +164,8 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
 - Rename: `frameset.rename_set` (the folder and its manifest), `set_admin.rename` (the outputs:
   every path under the output root named for the set, moved with the frames all or none
   (`services/carried.py`), the paths and set names inside the
-  sheets', animations' and compose's JSON (a layer playing one of the set's sheet animations,
-  `anim:<set>:<name>`, follows as well), an engine file's picture name, other sets'
+  sheets', animations' and compose's JSON (`renamed_outputs`, which a fold uses too; a layer playing
+  one of the set's sheet animations, `anim:<set>:<name>`, follows as well), an engine file's picture name, other sets'
   `source.set`, and the row's name, `SetRows.renamed`), `Studio.rename_set` (benches, the open
   set follows), `features/frames/set_rename.py` (`rename_in`: the queue check, then each game
   reading the folder: the links still kept by name `CatalogRepository.rename_frameset` (a link by

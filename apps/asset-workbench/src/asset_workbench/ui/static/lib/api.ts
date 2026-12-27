@@ -716,7 +716,13 @@ export const build = {
     changingSet(() => sendJson("DELETE", `/build/frames/sets/${encodeURIComponent(name)}`)),
   rename: (name: string, to: string): Promise<Answer<"renameFrameSet">> =>
     changingSet(() => postJson(`/build/frames/sets/${encodeURIComponent(name)}/rename`, { to })),
-  // A set made the old way (a derive as a new set) folded into its source as the next version, or kept.
+  // What folding such a set would remove with it because it cannot come along. Edit's hand work on
+  // its way goes first, so it is counted.
+  leftByFold: async (name: string): Promise<Answer<"leftByFold">> => {
+    await beforeChange(addressGame());
+    return getJson(`/build/frames/sets/${encodeURIComponent(name)}/fold`);
+  },
+  // A set made the old way (a derive as a new set) folded into its source as the next versions, or kept.
   // Folding opens the source set on its new version, so it is a change of what is open as well.
   fold: (name: string, answer: "fold" | "keep"): Promise<Answer<"foldFrameSet">> =>
     changingSet(() => postJson(`/build/frames/sets/${encodeURIComponent(name)}/fold`, { answer })),

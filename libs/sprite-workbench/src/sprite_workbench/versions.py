@@ -17,8 +17,9 @@ A set from before versions is read into them once (``adopt``): its frames, then 
 then its cutouts while they were saved from the frames edit read.
 
 Anything else that changes a set's frames but leaves it the same set (a background removed, a
-resize, a normalise) is a version too (``derived``, ``by`` ``derive``), and so is a set made that
-way before (a ``-nobg`` set) folded back into the set it was made from (``by`` ``fold``). Each row
+resize, a normalise) is a version too (``derived``, ``by`` ``derive``). A set made that way before
+(a ``-nobg`` set) folded back into the set it was made from brings every version it has (``folded``):
+its own frames as a version ``by`` ``fold``, its other versions as what they were. Each row
 carries a short ``mark`` the version select shows (``import``, ``pick``, ``edit``, ``nobg``,
 ``h64`` ...; ``mark_of``). Frames taken out of the set are a version too (``removed``, ``by``
 ``remove``): edit's frames without them, edit then working on it with its hand work carried over,
@@ -43,7 +44,7 @@ import threading
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, NotRequired, TypedDict, cast
+from typing import Literal, NamedTuple, NotRequired, TypedDict, cast
 from uuid import uuid4
 
 from workbench_fs import JsonFile, JsonObject, read_json
@@ -296,6 +297,14 @@ class Version:
         return row
 
 
+class Folded(NamedTuple):
+    """What folding another set in made: the version its current is here, and the number each of
+    its versions has here (``{there: here}``)."""
+
+    version: Version
+    numbers: dict[int, int]
+
+
 class Versions:
     """The versions of the set whose first frames are ``folder``, kept under ``root``."""
 
@@ -505,24 +514,86 @@ class Versions:
         what: str,
         mark: str,
         detail: str | None = None,
-        by: By = "derive",
         move: bool = True,
     ) -> Version:
         """The frames in ``source`` as the next version, made on what edit works on: a background
-        removed, a resize or a normalise of the set (``by`` ``derive``, the hand work baked in),
-        or another set's frames folded in (``fold``, copied: ``move`` False). Edit then works on
-        it, with no work of its own; work not saved with a version is set aside first, never
-        dropped (``_edit_as``)."""
+        removed, a resize or a normalise of the set (``by`` ``derive``, the hand work baked in).
+        Edit then works on it, with no work of its own; work not saved with a version is set
+        aside first, never dropped (``_edit_as``)."""
         with _LOCK:
             data = self._data()
             base = _edit_base(data)
             version = self._add(
-                data, source, what=what, detail=detail, by=by, base=base, move=move, mark=mark
+                data, source, what=what, detail=detail, by="derive", base=base, move=move, mark=mark
             )
             data["edit_base"] = version.n
             self._write(data)
             self._edit_as(version.n, with_work=False, saved=_work_kept(self, data))
             return version
+
+    def folded(self, other: Versions, *, what: str, mark: str) -> Folded:
+        """Every version of the set ``other`` copied in after this set's own, all or none: oldest
+        first and ``other``'s current last, so that one is the newest and the current here.
+
+        ``other``'s own frames are ``by`` ``fold``, made on what edit works on (``what`` made
+        them, with ``mark``); each other version stays what it was (its words, mark, date, base
+        and kept hand work), so it is picked from or edited again as before. The ``detail`` says
+        which set it was. Edit then works on the current as after ``make_current``, this set's
+        work not saved with a version set aside first; what ``other`` had set aside comes too.
+        Work ``other`` never saved with a version does not (``unsaved_work``)."""
+        with _LOCK:
+            data = self._data()
+            base, saved = _edit_base(data), _work_kept(self, data)
+            theirs = sorted(other.all(), key=lambda v: (v.n == other.current, v.n))
+            numbers = {v.n: n for n, v in enumerate(theirs, start=self._next(data))}
+            try:
+                for held in theirs:
+                    self._add_folded(data, other, held, numbers)
+            except BaseException:
+                for n in numbers.values():
+                    shutil.rmtree(self.root / str(n), ignore_errors=True)
+                raise
+            first = next(v for v in data["versions"] if int(v["n"]) == numbers[1])
+            first.update({"what": what, "mark": mark, "base": base})
+            made = data["versions"][-1]
+            n = int(made["n"])
+            kept = {int(v["n"]) for v in data["versions"]}
+            data["edit_base"] = _edit_base_of(made, kept, self.folder_of(n))
+            self._write(data)
+            self._edit_as(n, with_work=data["edit_base"] != n, saved=saved)
+            aside = other.cutouts / UNSAVED
+            if aside.is_dir():
+                shutil.copytree(aside, self.cutouts / UNSAVED, dirs_exist_ok=True)
+            return Folded(_version(made), numbers)
+
+    def _add_folded(
+        self, data: StoredVersions, other: Versions, held: Version, numbers: Mapping[int, int]
+    ) -> None:
+        """Version ``held`` of ``other`` as the next one, its base by its number here."""
+        folder = other.folder_of(held.n)
+        own = held.n == 1
+        was = f"was {other.name}" if own else f"was {other.name} v{held.n}"
+        self._add(
+            data,
+            folder,
+            what=held.what,
+            detail=" · ".join(filter(None, [held.detail, was])),
+            by="fold" if own else held.by,
+            base=numbers.get(held.base) if held.base else None,
+            work=kept_work.folder(folder),
+            mark=held.mark,
+        )
+        if held.at:
+            data["versions"][-1]["at"] = held.at
+        # As old as it was: a sheet saved from it since is not behind these frames.
+        shutil.copystat(folder, self.root / str(numbers[held.n]))
+
+    def unsaved_work(self) -> int:
+        """How many frames have hand work in edit that no version keeps: changed since its last
+        save, or saved before an edit save kept its work."""
+        frames = kept_work.frames_kept(self.cutouts)
+        lost = frames and (_unsaved(self.cutouts) or not _work_kept(self, self._data()))
+        return frames if lost else 0
 
     def removed(self, source: Path, *, what: str, detail: str | None = None) -> Version:
         """The frames in ``source`` (a scratch holding edit's frames but the ones taken out, moved

@@ -177,20 +177,26 @@ class SetRows:
 
 class FoldOffer(TypedDict):
     """A set made the old way, offered to be folded into the set it was made from: that set's
-    name and id, and the version it would be there."""
+    name and id, and the versions it would be there, its first to its current (``last``; the
+    same one for a set with one version)."""
 
     into: str
     into_id: str
     version: int
+    last: int
 
 
 def fold_offer(
-    row: SetRow, every: Mapping[str, SetRow], next_of: Callable[[str], int]
+    row: SetRow,
+    every: Mapping[str, SetRow],
+    next_of: Callable[[str], int],
+    count_of: Callable[[str], int],
 ) -> FoldOffer | None:
     """The offer to fold the set ``row`` into the set it was made from, when a take now makes a
     version of that set (A1: a background removed, a resize, a normalise), the source is a live
     set built in the game, and the person has not chosen to keep it (``fold_kept_at``). ``every``
-    is every row by id; ``next_of(name)`` the number a set's next version takes."""
+    is every row by id; ``next_of(name)`` the number a set's next version takes, ``count_of(name)``
+    how many versions a set has."""
     if row["made_how"] not in FOLDABLE or row["removed_at"] or row["fold_kept_at"]:
         return None
     source = every.get(row["made_from_set"] or "")
@@ -198,7 +204,13 @@ def fold_offer(
         return None
     if row["footage"] is not None:
         return None
-    return {"into": source["name"], "into_id": source["id"], "version": next_of(source["name"])}
+    first = next_of(source["name"])
+    return {
+        "into": source["name"],
+        "into_id": source["id"],
+        "version": first,
+        "last": first + count_of(row["name"]) - 1,
+    }
 
 
 def _check_character(session: Session, character_id: str | None) -> None:

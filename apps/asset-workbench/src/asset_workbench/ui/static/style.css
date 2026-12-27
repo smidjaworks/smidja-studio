@@ -3670,7 +3670,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
   border: 1px solid var(--accent-info); border-radius: var(--radius-md); background: var(--accent-info-bg); color: var(--text-primary); font-size: 12.5px; }
 .clip-band-text { flex: 1; min-width: 0; }
 /* FoldBand (stages/build/fold_band.tsx, A1): the same band, offering once to fold a set made the old
-   way into its source as the next version. */
+   way into its source as its next versions. */
 .fold-band .btn.tonal { white-space: nowrap; }
 
 /* ---- describe an image (prompts step) ---------------------------------- */

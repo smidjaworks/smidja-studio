@@ -97,7 +97,9 @@ Removing the background, resizing and evening out the character's height are ver
 
 ### Sets made the old way
 
-A set an older copy of the app made as a set of its own, such as a *Fox-nobg* made by removing Fox's background, is offered once to become a version. When you open one, a line under the bar asks whether to **fold into Fox as v7**. Folding makes its frames Fox's next version, moves the catalog entries, sheets and animations that used it over to Fox at that version, and removes the old set. **keep it as a set** leaves it as it is, and you are not asked again for that set.
+A set an older copy of the app made as a set of its own, such as a *Fox-nobg* made by removing Fox's background, is offered once to become a version. When you open one, a line under the bar asks whether to **fold into Fox as v7**. Folding makes its frames Fox's next version, moves the catalog entries, sheets and animations that used it over to Fox at that version, and removes the old set. If *Fox-nobg* has versions of its own, they all come along, oldest first, and the button says which they become (**fold into Fox as v7–v9**). Its layers come along too, unless Fox already has layers.
+
+Two things cannot come along: hand work you have not saved in edit, and layers when Fox has its own. When there is any, the app asks first and lists what would be removed. Save the hand work in edit before you fold, and it comes along as a version. **keep it as a set** leaves it as it is, and you are not asked again for that set.
 
 ## Edit with a pipeline
 
