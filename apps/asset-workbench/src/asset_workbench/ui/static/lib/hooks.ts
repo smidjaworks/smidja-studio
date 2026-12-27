@@ -1,5 +1,5 @@
 // Small shared hooks: a debounce, a server answer that follows its inputs, the dialogs a place has
-// open, a popover closed by a press outside it, a check run again when the tab comes back, rows
+// open, a popover closed by a press outside it, a press on a scrim itself, a check run again when the tab comes back, rows
 // dragged into another order, files dropped from the desktop or pasted, the theme and dark mode, an
 // element's size, whether something has scrolled away under a fixed header, and a long list drawn
 // a batch at a time.
@@ -191,6 +191,24 @@ export function useClickAway(ref: ElementRef, onAway: () => void, active = true)
     document.addEventListener("pointerdown", handleAway);
     return () => document.removeEventListener("pointerdown", handleAway);
   }, [active]);
+}
+
+type SelfPress = { onPointerDownCapture: (event: PointerEvent) => void; onClick: (event: MouseEvent) => void };
+
+// `onPress()` on a click of the element itself, not of what it holds, that also began on it: the
+// scrim of a dialog or a viewer, a stage's margin. A drag that starts inside (text being selected)
+// and is let go outside is a click of the scrim to the browser, and is not one here. Spread on the
+// element; heard on the way down, so a part that keeps its own press from bubbling is told too.
+export function useSelfPress(onPress: () => void): SelfPress {
+  const hasBegunHere = useRef(false);
+  return {
+    onPointerDownCapture: (event) => { hasBegunHere.current = event.target === event.currentTarget; },
+    onClick: (event) => {
+      const isWhole = hasBegunHere.current && event.target === event.currentTarget;
+      hasBegunHere.current = false;
+      if (isWhole) onPress();
+    },
+  };
 }
 
 // `check()` again when the tab is shown after being hidden: a health poll that paused while the

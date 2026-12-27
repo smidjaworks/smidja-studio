@@ -2,10 +2,9 @@
 // status, a priority, a size, a linked file, tags and notes; an asset may also carry animations,
 // which are edited as cells of their own. An item (an asset under Item, or one given a slot) has
 // its grip, slot, usual way and layer and who holds it too (item_fields.tsx). Nothing is written
-// until save.
+// until save; closed before it, the drawer keeps what was typed and opens on it again.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
 import { Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { NumberField, TextField } from "../../ui/fields.js";
@@ -16,9 +15,11 @@ import type { ItemDraft } from "./item_fields.js";
 import { typesUnder } from "./items_model.js";
 import type { FieldLink } from "./link_field.js";
 import * as api from "../../lib/api.js";
+import { createDrafts, useDraft } from "../../lib/unsaved.js";
 import { useAction } from "../../ui/action.js";
 import { Drawer } from "../../ui/drawer.js";
-import { ConfirmButton, Field, NotesField, PriorityField, StatusField, TagsField, counted, usedBy } from "./fields.js";
+import { ConfirmButton, Field, NotesField, PriorityField, StatusField, TagsField, Unsaved, counted, usedBy } from "./fields.js";
+import { forgetCells } from "./cell_drawer.js";
 import { text, wholeField } from "./state.js";
 import type { CatalogContext, CatalogData, CatalogDrawer } from "./state.js";
 import { indexById } from "../../lib/collections.js";
@@ -38,6 +39,10 @@ type AssetDraft = Provenance & ItemDraft & { name: string; type_id: string; stat
 type DrawerOf<Kind> = Extract<CatalogDrawer, { kind: Kind }>;
 type ItemDrawerProps = Pick<CatalogContext, "data" | "act" | "open"> & { drawer: DrawerOf<"background" | "asset">; still?: boolean; onClose: () => void };
 
+// What was typed and not saved: by id, a new one by where it was asked for.
+export const backgroundDrafts = createDrafts<BackgroundDraft>();
+const assetDrafts = createDrafts<AssetDraft>();
+
 // "Sprite > Prop > Furniture" for an asset type, from the tree.
 export function typePath(types: ReadonlyArray<Schema<"AssetType">>, id: string | null): string {
   const byId = indexById(types);
@@ -54,8 +59,8 @@ function backgroundDraft(data: CatalogData, drawer: DrawerOf<"background">, foun
 
 function BackgroundDrawer({ data, drawer, act, still, onClose }: ItemDrawerProps & { drawer: DrawerOf<"background"> }): JSX.Element {
   const found = data.backgrounds.find((b) => b.id === drawer.id);
-  const [draft, setDraft] = useState(() => backgroundDraft(data, drawer, found));
-  const set = (change: Partial<BackgroundDraft>) => setDraft((now) => ({ ...now, ...change }));
+  const { draft, set, isUnsaved, forget } = useDraft(backgroundDrafts, drawer.id ?? `new:${drawer.areaId ?? ""}:${drawer.name ?? ""}`, backgroundDraft(data, drawer, found));
+  const done = () => { forget(); onClose(); };
   const saving = useAction();
   const save = () => saving.run(() =>
     act(api.catalog.backgrounds.save({
@@ -63,11 +68,12 @@ function BackgroundDrawer({ data, drawer, act, still, onClose }: ItemDrawerProps
       w: wholeField(draft.w), h: wholeField(draft.h), tileable: draft.tileable, variant: draft.variant,
       status: draft.status as Status, priority: draft.priority as Priority, // the form's choices are the schema's
       source: draft.source, artist: draft.artist, license: draft.license, notes: draft.notes, tags: draft.tags,
-    }), t("saved {name}", { name: draft.name })).then((saved) => saved && onClose()));
-  const remove = () => act(api.catalog.backgrounds.remove((found as Background).id), t("removed {name}", { name: (found as Background).name })).then((removed) => removed && onClose()); // only a saved background offers remove
+    }), t("saved {name}", { name: draft.name })).then((saved) => saved && done()));
+  const remove = () => act(api.catalog.backgrounds.remove((found as Background).id), t("removed {name}", { name: (found as Background).name })).then((removed) => removed && done()); // only a saved background offers remove
   const area = data.areas.find((a) => a.id === draft.area_id);
   return (
     <Drawer still={still} title={found ? `${area?.name || "?"} · ${found.name}` : t("new background")} hint={found ? t("background") : t("one layer or scene an area needs")} onClose={onClose}
+      actions={isUnsaved && <Unsaved onRevert={forget} />}
       foot={<>{found && <ConfirmButton what={t("this background")} kind={t("background")} onConfirm={remove} used={found.source ? t("its file is linked") : ""} />}
         <button type="button" class="btn filled" disabled={!draft.name.trim() || !draft.area_id || saving.busy} aria-busy={saving.busy} onClick={save}>{found ? t("save") : t("add")}</button></>}>
       <Field label={t("area")}>
@@ -120,8 +126,7 @@ const isItem = (data: CatalogData, draft: AssetDraft): boolean =>
 
 function AssetDrawer({ data, drawer, act, open, still, onClose }: ItemDrawerProps & { drawer: DrawerOf<"asset"> }): JSX.Element {
   const found = data.assets.find((a) => a.id === drawer.id);
-  const [draft, setDraft] = useState(() => assetDraft(drawer, found));
-  const set = (change: Partial<AssetDraft>) => setDraft((now) => ({ ...now, ...change }));
+  const { draft, set, isUnsaved, forget } = useDraft(assetDrafts, drawer.id ?? `new:${drawer.typeId ?? ""}`, assetDraft(drawer, found));
   const saving = useAction();
   const save = () => saving.run(() =>
     act(api.catalog.assets.save({
@@ -129,11 +134,13 @@ function AssetDrawer({ data, drawer, act, open, still, onClose }: ItemDrawerProp
       priority: draft.priority as Priority, w: wholeField(draft.w), h: wholeField(draft.h), // the form's choices are the schema's
       source: draft.source, artist: draft.artist, license: draft.license, notes: draft.notes, tags: draft.tags,
       grip: draft.grip, slot_id: draft.slot_id, usually: draft.usually, layer: draft.layer,
-    }), t("saved {name}", { name: draft.name })).then((saved) => { if (saved) { if (found) onClose(); else open({ kind: "asset", id: saved.id }); } }));
-  const remove = () => act(api.catalog.assets.remove((found as Asset).id), t("removed {name}", { name: (found as Asset).name })).then((removed) => removed && onClose()); // only a saved asset offers remove
+    }), t("saved {name}", { name: draft.name })).then((saved) => { if (saved) { forget(); if (found) onClose(); else open({ kind: "asset", id: saved.id }); } }));
+  const remove = () => act(api.catalog.assets.remove((found as Asset).id), t("removed {name}", { name: (found as Asset).name })) // only a saved asset offers remove
+    .then((removed) => { if (removed) { forget(); forgetCells(data, (found as Asset).id); onClose(); } });
   const mine = found ? data.animations.filter((a) => a.asset_id === found.id) : [];
   return (
     <Drawer still={still} title={found ? found.name : t("new asset")} hint={found ? typePath(data.asset_types, found.type_id) || t("asset") : t("a prop, item, pickup, effect or UI element")} onClose={onClose}
+      actions={isUnsaved && <Unsaved onRevert={forget} />}
       foot={<>{found && <ConfirmButton what={t("this asset")} kind={t("asset")} onConfirm={remove} used={[found.source && t("its file is linked"),
         usedBy([counted(mine.length, (n) => tn(n, "{n} animation", "{n} animations"))])].filter(Boolean).join("; ")} />}
         <button type="button" class="btn filled" disabled={!draft.name.trim() || saving.busy} aria-busy={saving.busy} onClick={save}>{found ? t("save") : t("add")}</button></>}>

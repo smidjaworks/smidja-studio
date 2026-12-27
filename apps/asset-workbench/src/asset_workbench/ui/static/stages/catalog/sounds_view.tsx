@@ -14,14 +14,13 @@ import type { Column } from "../../ui/data_table.js";
 import { EmptyState } from "../../ui/empty.js";
 import { usePref } from "../../lib/prefs.js";
 import { t, tn } from "../../lib/i18n.js";
+import { createDrafts, useDraft } from "../../lib/unsaved.js";
 import { Segmented } from "../../ui/toggles.js";
 import { TextField } from "../../ui/fields.js";
 import { useLibrary } from "./portrait.js";
 import type { LibraryById } from "./portrait.js";
 import { SoundAdd, SoundRow } from "./sound_parts.js";
-import { useCellSounds } from "./cell_sounds.js";
-import type { CellSoundsState } from "./cell_sounds.js";
-import { isFor, soundsFor, withActionSounds } from "./sounds_model.js";
+import { draftOf, isFor, soundsFor, withActionSounds } from "./sounds_model.js";
 import type { SoundAction, SoundDraft } from "./sounds_model.js";
 import type { Act, CatalogData, Character, CoverageMatrix, OpenSoundTab } from "./state.js";
 import { rowOf } from "./variation_model.js";
@@ -38,11 +37,18 @@ function actionsOf(data: CatalogData, matrix: CoverageMatrix, character: Charact
   return [...typed, ...voices];
 }
 
+// The character's whole list, as kept and as just changed.
+function useAllSounds(character: Character) {
+  const [all, setAll] = useState<SoundDraft[]>(() => character.sounds.map(draftOf));
+  return { all, setAll };
+}
+type AllSounds = ReturnType<typeof useAllSounds>;
+
 type SoundsViewProps = { data: CatalogData; matrix: CoverageMatrix; character: Character; act: Act; onSoundTab?: OpenSoundTab };
 
 export function SoundsView({ data, matrix, character, act, onSoundTab }: SoundsViewProps): JSX.Element {
   const { byId } = useLibrary();
-  const sounds = useCellSounds(character, act);
+  const sounds = useAllSounds(character);
   // Kept across the catalog being read again, which each kept change does.
   const [show, setShow] = usePref<string>("catalog.sounds.show", "all", { valid: (value) => value === "all" || value === "missing", scope: "global" });
   const actions = actionsOf(data, matrix, character, sounds.all);
@@ -61,10 +67,10 @@ export function SoundsView({ data, matrix, character, act, onSoundTab }: SoundsV
 }
 
 type Keep = (update: (now: SoundDraft[]) => SoundDraft[], said: string) => void;
-type RowProps = { character: Character; sounds: CellSoundsState; byId: LibraryById; act: Act; onSoundTab?: OpenSoundTab; keep: Keep };
+type RowProps = { character: Character; sounds: AllSounds; byId: LibraryById; act: Act; onSoundTab?: OpenSoundTab; keep: Keep };
 
 // A change kept at once, the toast saying what it was.
-function useKeepSounds(character: Character, sounds: CellSoundsState, act: Act): Keep {
+function useKeepSounds(character: Character, sounds: AllSounds, act: Act): Keep {
   return (update, said) => {
     const next = update(sounds.all);
     sounds.setAll(next);
@@ -110,12 +116,12 @@ const startText = (sound: SoundDraft): string =>
 
 // The voice line's name being typed, by character: a sound kept on another action makes this view
 // afresh (characters.tsx, the form's key), and what was typed meanwhile stays.
-const typedNames = new Map<string, string>();
+const voiceDrafts = createDrafts<{ name: string }>({ asks: () => false });
 
 // + a voice line: its name, then its first sound.
 function NewVoice({ character, sounds, act, onSoundTab, keep }: RowProps): JSX.Element {
-  const [name, setShownName] = useState(typedNames.get(character.id) ?? "");
-  const setName = (typed: string) => { typedNames.set(character.id, typed); setShownName(typed); };
+  const { draft: { name }, set } = useDraft(voiceDrafts, character.id, { name: "" });
+  const setName = (typed: string) => set({ name: typed });
   const voice = name.trim().replace(/\s+/g, " ").slice(0, 48);
   const action: SoundAction = { voice };
   const isTaken = !!voice && sounds.all.some(isFor(action));

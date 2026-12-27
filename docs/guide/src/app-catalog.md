@@ -26,7 +26,7 @@ The row of tabs at the top goes through the catalog's parts in three groups: the
 
 Above the table you can show one role only, show **must only**, and **hide complete** rows.
 
-Click a cell to open it. The drawer that slides in edits that animation for the directions you pick on its compass: its status and priority, the frame set it is made from, its sheet and animation files, the number of frames, the speed and notes. What you type applies to the directions picked, and nothing is written until **save**. Where the picked directions differ, the drawer says **mixed**, and each keeps its own unless you change that field. The drawer shows the stages of the linked frame set and a button to open the set in the next place it needs (pick, edit or the sheet). Once every stage is reached, it offers **mark approved**. It also keeps the history of the status.
+Click a cell to open it. The drawer that slides in edits that animation for the directions you pick on its compass: its status and priority, the frame set it is made from, its sheet and animation files, the number of frames, the speed and notes. What you type applies to the directions picked, and nothing is written until **save**. Close the drawer before that and it says *not saved* when you open the cell again, with what you typed still in it; **revert** throws it away. Where the picked directions differ, the drawer says **mixed**, and each keeps its own unless you change that field. The drawer shows the stages of the linked frame set and a button to open the set in the next place it needs (pick, edit or the sheet). Once every stage is reached, it offers **mark approved**. It also keeps the history of the status.
 
 When you save a sheet or an animation from a frame set, the animations linked to that set get the new file by themselves, where they had none. A link you set by hand stays, and the status is not moved.
 
@@ -223,7 +223,7 @@ For the other ways to start, press **other ways…** in the bar. It opens a dial
 - **items** renders the portrait together with an item's picture. Both stand on the left, each with what it is and, under it, the pipeline's picture slot it goes into.
 - **a recolour** opens recolour on the portrait, which makes the variation, named by the look you save.
 
-Give it a **name**, and in **its own from the start** tick the animations it will have of its own. The rest follow the base. Under them are the prompt, the pipeline and its render options. **render** (with how many pictures) makes the variation at once and puts its render on the line. You can close the dialog. When the render lands, its first picture becomes the variation's portrait, and all of them wait in the assets for review.
+Give it a **name**, and in **its own from the start** tick the animations it will have of its own. The rest follow the base. Under them are the prompt, the pipeline and its render options. Close the dialog before you render and all of it is kept for the next time you open it on the same character. **render** (with how many pictures) makes the variation at once and puts its render on the line. You can close the dialog. When the render lands, its first picture becomes the variation's portrait, and all of them wait in the assets for review.
 
 ### What a variation owns and what it follows
 
@@ -255,7 +255,7 @@ Every character has an **items** section in its details, with a row for each slo
 
 **backgrounds** says what each area needs, layer by layer. An area is a level, an area of the world or a menu of the game; its **kind** says which. The areas are listed on the left; pick one to see its layers in a table, front to back, with the area's own details under them. Click a layer to open it. To see every area against every layer at once, open **coverage** and switch it to **backgrounds**.
 
-**+ area** puts a new row at the top of the list and its form on the right: give it a name and a kind, pick a layer preset if you like, and press **add**.
+**+ area** puts a new row at the top of the list and its form on the right: give it a name and a kind, pick a layer preset if you like, and press **add**. Changes to an area wait for **save** and are kept until then, as a character's are. So are the ones you make in the drawer of a background, an asset or a scene.
 
 A preset, such as *Parallax forest*, makes one background to draw for each of its layers, all starting as missing. Layers the area already has are left alone, and you can add layers one by one as well. A variant of a background, such as *night* or *rain*, gets a row of its own. Click a cell to set its status, link its picture and write notes.
 

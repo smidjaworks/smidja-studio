@@ -121,6 +121,37 @@ def test_one_frame_is_rendered_with_its_seeds_and_the_one_picked_becomes_a_linke
     assert len(manifest["frames"]) == 1
 
 
+def test_a_closed_dialog_keeps_what_was_asked_for_and_the_result_picked(workbench, page, tmp_path):
+    coloured_set(workbench, tmp_path)
+    _img2img(workbench, tmp_path)
+    open_stage(page, workbench, "pick")
+    sheet = open_edit(page)
+    sheet.get_by_role("listbox", name="the frame to send").get_by_role(
+        "option", name="frame 2"
+    ).click()
+    instruction = sheet.get_by_role("textbox", name="instruction")
+    instruction.fill("recolour the scarf red")
+    page.keyboard.press("Escape")
+    expect(sheet).to_have_count(0)
+
+    open_edit(page)
+    expect(instruction).to_have_value("recolour the scarf red")
+    expect(sheet.get_by_text("frame 2 of deer")).to_be_visible()
+    render_options(sheet).get_by_role("group", name="seeds").get_by_role("button", name="2").click()
+    sheet.get_by_role("button", name="render 2 edits").click()
+
+    reopen(page, "make the set…")
+    expect(sheet.get_by_text("2 results")).to_be_visible(timeout=15000)
+    sheet.get_by_role("button", name="use result 1 for frame 2").click()
+    sheet.get_by_role("textbox", name="new frame set").fill("red-scarf")
+    page.keyboard.press("Escape")
+    expect(sheet).to_have_count(0)
+    open_edit(page)
+    expect(sheet.locator(".fedit-result.on")).to_have_count(1)
+    sheet.get_by_role("button", name="make red-scarf").click()
+    expect(open_tab(page)).to_have_text("red-scarf")
+
+
 def test_every_frame_is_edited_with_one_seed_and_made_into_a_set_in_order(
     workbench, page, tmp_path
 ):

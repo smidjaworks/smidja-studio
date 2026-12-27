@@ -60,12 +60,13 @@ export function useComfyTest(settings: SettingsAnswer | null) {
 
 type UseLlmOptions = { settings: SettingsAnswer | null; formState: SettingsFormState; onChanged: (saved: SettingsAnswer) => void };
 
-// A key typed, and whether a stored one is being replaced or removed.
-export function useKeyField() {
-  const [key, setKey] = useState("");
-  const [isReplacing, setReplacing] = useState(false);
+// A key typed, and whether a stored one is being replaced or removed. `held`: the key of a dialog
+// that keeps what is typed as it closes; one there already shows its field, never a hidden key.
+export function useKeyField(held: { key: string; setKey: (key: string) => void } | null = null) {
+  const [typed, setTyped] = useState("");
+  const [isReplacing, setReplacing] = useState(!!held?.key);
   const [isForgetting, setForgetting] = useState(false);
-  return { key, setKey, isReplacing, setReplacing, isForgetting, setForgetting };
+  return { ...(held ?? { key: typed, setKey: setTyped }), isReplacing, setReplacing, isForgetting, setForgetting };
 }
 
 // The LLM connection in use, for the section's head, its mark in the side list and settings ›

@@ -5,7 +5,6 @@
 // time; the status bar's panel switches it too. The hooks are saved_lists.ts.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
 import { SettingGroup, SettingRow } from "../../ui/setting_row.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
@@ -18,6 +17,7 @@ import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { downWord } from "../../state/comfy.js";
 import { joined, msText } from "../../lib/format.js";
 import { t, tw } from "../../lib/i18n.js";
+import { createDrafts, useDraft } from "../../lib/unsaved.js";
 import { Status } from "./controls.js";
 import { SavedRow } from "./saved_row.js";
 import type { Test } from "./services.js";
@@ -63,7 +63,7 @@ export function HostList({ state }: { state: SettingsState }): JSX.Element {
       </SettingGroup>
       {hosts.editing && <HostDialog state={state} host={hosts.hosts.find((host) => host.id === hosts.editing) ?? null} />}
       {removing && <RemoveDialog what={removing.name} kind={t("host")} stays={t("Its stored key goes with it; your renders stay.")}
-        onConfirm={() => hosts.remove(removing.id)} onClose={() => hosts.setRemoving(null)} />}
+        onConfirm={() => hosts.remove(removing.id).then(() => hostDrafts.forget(removing.id))} onClose={() => hosts.setRemoving(null)} />}
     </>
   );
 }
@@ -71,18 +71,20 @@ export function HostList({ state }: { state: SettingsState }): JSX.Element {
 // ComfyUI's own address on this PC (settings_registry.py's default host), as the address's example.
 const LOCAL_COMFY = "http://127.0.0.1:8188";
 
+// What was typed for a host (its id, or "new") and not saved: kept as the dialog closes, the key
+// too, in this page's memory only.
+const hostDrafts = createDrafts<{ name: string; url: string; key: string }>();
+
 type HostDialogProps = { state: SettingsState; host: ComfyHost | null };
 
 // Adding a host (`host` null) or editing one, as rows: kept on "add the host" or "save", Enter too
 // (the dialog presses the foot's filled button).
 function HostDialog({ state, host }: HostDialogProps): JSX.Element {
   const { hosts, rowById } = state;
-  const [name, setName] = useState(host?.name ?? "");
-  const [url, setUrl] = useState(host?.url ?? "");
-  const [key, setKey] = useState("");
+  const { draft: { name, url, key }, set, forget } = useDraft(hostDrafts, host?.id ?? "new", { name: host?.name ?? "", url: host?.url ?? "", key: "" });
   const { busy, problem, run } = useAction({ inline: true });
   const title = host ? t("edit {name}", { name: host.name }) : t("add a ComfyUI host");
-  const save = (): void => { run(() => hosts.save({ name, url, key: key || null }), { onDone: () => hosts.setEditing(null) }); };
+  const save = (): void => { run(() => hosts.save({ name, url, key: key || null }), { onDone: () => { forget(); hosts.setEditing(null); } }); };
   // The key's row is sent only while Comfy Cloud is on (settings_registry.py); off, there is no key.
   const keyRow = rowById.comfy_api_key;
   const close = (): void => hosts.setEditing(null);
@@ -91,14 +93,14 @@ function HostDialog({ state, host }: HostDialogProps): JSX.Element {
       <DialogHeader title={title} onClose={close} />
       <FormRows>
         <FormRow label={t("name")}>
-          <TextField bare label={t("name")} value={name} placeholder={t("this PC, the 4090 box…")} onInput={(e) => setName(e.currentTarget.value)} autoFocus />
+          <TextField bare label={t("name")} value={name} placeholder={t("this PC, the 4090 box…")} onInput={(e) => set({ name: e.currentTarget.value })} autoFocus />
         </FormRow>
         <FormRow label={t("address")} hint={tw(rowById.comfy_host?.hint ?? "")}>
-          <TextField bare label={t("address")} value={url} placeholder={LOCAL_COMFY} onInput={(e) => setUrl(e.currentTarget.value)} />
+          <TextField bare label={t("address")} value={url} placeholder={LOCAL_COMFY} onInput={(e) => set({ url: e.currentTarget.value })} />
         </FormRow>
         {keyRow && <FormRow label={tw(keyRow.label)}>
           <TextField bare type="password" label={tw(keyRow.label)} value={key} placeholder={host ? t("blank keeps the stored key") : t("only for a hosted ComfyUI such as Comfy Cloud")}
-            onInput={(e) => setKey(e.currentTarget.value)} />
+            onInput={(e) => set({ key: e.currentTarget.value })} />
         </FormRow>}
         <DialogError error={problem} />
       </FormRows>

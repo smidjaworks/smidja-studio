@@ -14,13 +14,9 @@ import { IconChevronLeft, IconChevronRight, IconX } from "../ui/icons.js";
 import { NumberField } from "../ui/fields.js";
 import { useFocusInside } from "../ui/dialog.js";
 import { Transport } from "./anim_play.js";
+import { useSelfPress } from "../lib/hooks.js";
 import { t } from "../lib/i18n.js";
 import { classes, clamp } from "../lib/format.js";
-
-// A click on the element itself, not on what it holds, closes: the scrim, the stage's margin.
-export const closeOnSelf = (onClose: () => void) => (event: MouseEvent): void => {
-  if (event.target === event.currentTarget) onClose();
-};
 
 type ViewerShellProps = {
   label: string;
@@ -43,10 +39,11 @@ type ViewerShellProps = {
 // Focus moves onto the scrim as it opens and back to what had it (the tile pressed) as it closes.
 export function ViewerShell({ label, className = "", main, panelLabel, title, titleTip, tools = null, tabs = null, foot = null, footClass = "", onClose, children }: ViewerShellProps): JSX.Element {
   const scrimRef = useFocusInside();
+  const scrimPress = useSelfPress(onClose);
   return (
     <InsideModal.Provider value={true}>
       <div ref={scrimRef} tabindex={-1} class={classes("lbx-scrim", className)} role="dialog" aria-modal="true" aria-label={label}
-        onClick={closeOnSelf(onClose)}>
+        {...scrimPress}>
         {main}
         <aside class="lbx-panel" aria-label={panelLabel || label}>
           <div class="lbx-head">

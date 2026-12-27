@@ -30,8 +30,8 @@ The frame takes the window's whole width (it stopped at 1600, which left a wide 
 empty; TODO 2026-12-21); where the detail is 1240 or wider the short rows stand two to a line.
 Backgrounds (`background_areas.tsx`): the areas in the list (kind, approved/total), the chosen
 area's head (*+ background*, ⋯), its layers in the one table (`DataTable`, a click opens the
-background's drawer) and its form as FormRows (name, kind, a layer preset, notes; *save* shows when
-the form holds a change). An area's kind is said in the board's words wherever it shows (`areaKindLabel`,
+background's drawer) and its form as FormRows (name, kind, a layer preset, notes; *not saved*, *revert* and *save* show when
+the form holds a change, kept with the area as a character's is, `areaDrafts`, its row in the list carrying the dot). An area's kind is said in the board's words wherever it shows (`areaKindLabel`,
 `shared/catalog_status.tsx`; ok-a1, ok-k4): the schema's `level` / `biome` / `screen` read *level* / *area* / *menu*. The
 matrix of every area against every layer is coverage's *backgrounds*; an area's name there opens it.
 A new character or area is a row of its own at the top of the list (*+*, *new …*, *not added yet*),
@@ -126,7 +126,7 @@ Tabs:
   Until then the form's head says *not saved* (a dot, `role=status`) with *revert* beside it,
   which puts the form back as it is saved, and the character's row in the list carries the same
   dot. What was typed is kept on the page per character (and for the new one), as the fields
-  that differ from what is saved (`character_model.ts`: `unsavedOf`, `keepUnsaved`): another
+  that differ from what is saved (`character_model.ts`: `characterDrafts`): another
   character, tab or place opened in between throws nothing away, and neither does a change
   written at once, which makes the form afresh. A reload would, so the browser asks first
   (`lib/unsaved.ts`, see [shell](shell.md)).
@@ -216,7 +216,7 @@ Tabs:
     story →*; one that only speaks, a line saying so in place of the quests.
   - **scenes** (`scenes.tsx`): a card per scene (its file, layers, sound chips, cues on a ruler), an
     add-by-name row, and a drawer: name, status, priority, the composed file (an animation),
-    layers bottom to top (a slot, or a name for a sprite with no slot), the cues read-only (nothing
+    layers bottom to top (a slot, or a name for a sprite with no slot; all of it kept until saved, as in every drawer), the cues read-only (nothing
     writes them yet: step 3, below), notes. The composed file plays (canvas C1, `scene_player.tsx`): on its
     card from the first frame while the card is pointed at or focused, back to the first frame
     when let go; at the drawer's top in a player with the shared `Transport` and its `n / N`, the
@@ -326,7 +326,8 @@ Tabs:
   *win*). Several on one action and frame are takes the game picks between. In an animation's
   drawer (`cell_sounds.tsx`, S1) the frames are a strip with a tick (`--kind-audio`) where a sound
   starts, and each sound is a row (play, its wave and length, the frame it starts on, its name,
-  ×), kept with the drawer's *save*. The character's *sounds* view (`sounds_view.tsx`, S2) is one
+  ×), kept with the drawer's *save*, which sends the character's list with this animation's sounds
+  swapped in, so two cells' unsaved sounds never undo each other. The character's *sounds* view (`sounds_view.tsx`, S2) is one
   row per action (its animations, required or made, then its voice lines), *all* or *missing N*,
   each with its sounds, where they start and *+ sound*; *a voice line* names a new one with its first
   sound. A sound picked or removed there is kept at once and a toast says so (*added 1 sound to
@@ -464,7 +465,9 @@ Tabs:
   first (`POST /catalog/characters/variation` with `own`), then puts the edit on the line with
   `portrait_of` = its id, so the server gives it the first picture as the render lands; the dialog
   closes and the jobs pill follows it (*see the pictures…* leads to assets, to review, tagged
-  `variation`). Asked again after a failed render, the variation already made is used. *make the
+  `variation`). Closed before it is made, the dialog keeps the name, the words, the ticked types,
+  the item and the picture chosen, by the base (`variationDrafts`), until the variation is made.
+  Asked again after a failed render, the variation already made is used. *make the
   variation* (a picture I have) makes it at once. With no portrait on the base, the render ways say
   so and offer *a picture I have*.
 - **Assets** (`assets.tsx`): everything that is not a character or a background. Asset types are an
@@ -499,8 +502,12 @@ Tabs:
   and *remove…* (red), which asks with the shared remove dialog, saying what still uses it
   (`RemoveAsk`, `fields.tsx`); remove is never in the form.
 
-Drawers (each a `ui/drawer.tsx` `Drawer`): `cell_drawer.tsx` edits one animation of one owner for the directions picked on a compass
-(what is typed applies to the picked directions; nothing is written until save). The form shows what the picked directions share, a
+Drawers (each a `ui/drawer.tsx` `Drawer`): every one keeps what was typed and not saved, as a character's form does
+(`createDrafts`, `lib/unsaved.ts`): closed, or another thing opened in its place, it opens on it again; its head says
+*not saved* with *revert* (`Unsaved`, `fields.tsx`) and a reload asks. Saved, removed or reverted, it is forgotten; a new asset's
+or background's is kept by the type or the place it was asked for; a thing removed takes along what was typed into what goes
+with it. `cell_drawer.tsx` edits one animation of one owner for the directions picked on a compass
+(what is typed applies to the picked directions, which are kept with it; nothing is written until save). The form shows what the picked directions share, a
 field they differ in being empty and saying *mixed*, and only what was changed is sent, so each direction keeps its own of the rest
 (one with nothing saved yet starts on the type's suggested frames and fps). It has a stage strip,
 *open in pick / edit / sheet* (the next stage's step by its name: the sheet and

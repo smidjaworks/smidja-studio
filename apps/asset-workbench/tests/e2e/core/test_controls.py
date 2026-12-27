@@ -9,7 +9,7 @@ import re
 from conftest import SRC, get_json, post_json, seed_prompts
 from playwright.sync_api import expect
 
-from e2e.conftest import open_assets, open_refine
+from e2e.conftest import drag_out, open_assets, open_refine, open_stage, rendered
 
 # Whether the middle of an element is really what the page shows there: false when a
 # scrolling parent clips it or it is off the window.
@@ -135,6 +135,21 @@ def test_arrowing_through_a_list_names_the_lit_row_to_a_screen_reader(workbench,
     search.fill("run:")
     search.press("ArrowDown")
     _lit_is_named(search, page)
+
+
+def test_a_dialog_stays_when_a_drag_begun_in_it_ends_outside_and_closes_on_a_press_outside(
+    workbench, page
+):
+    # Text selected with the mouse and let go past the dialog's edge threw the dialog away.
+    rendered(workbench)
+    open_stage(page, workbench, "prompts")
+    page.get_by_role("button", name="from an image").click()
+    dialog = page.get_by_role("dialog", name="describe an image")
+    scrim = page.locator(".dialog-scrim")
+    drag_out(page, dialog.locator(".dialog-header"), scrim)
+    expect(dialog).to_be_visible()
+    scrim.click(position={"x": 5, "y": 5})
+    expect(dialog).to_have_count(0)
 
 
 def test_a_row_of_choice_chips_is_one_tab_stop_its_arrows_choose(workbench, page):

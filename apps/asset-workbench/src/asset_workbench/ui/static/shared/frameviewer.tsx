@@ -5,6 +5,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
+import { useSelfPress } from "../lib/hooks.js";
 import { DEFAULT_FPS, usePlayer } from "../lib/player.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { bytesText, clamp } from "../lib/format.js";
@@ -13,7 +14,7 @@ import { EmptyState } from "../ui/empty.js";
 import { History } from "./history.js";
 import { SetVersions, useSetVersions } from "./frameset_versions.js";
 import type { SetVersionsState } from "./frameset_versions.js";
-import { closeOnSelf, FramesBar, FrameStrip, StageNav, usePreloaded, useViewerKeys, ViewerShell, rateOf } from "./viewer_shell.js";
+import { FramesBar, FrameStrip, StageNav, usePreloaded, useViewerKeys, ViewerShell, rateOf } from "./viewer_shell.js";
 import { Facts } from "../ui/facts.js";
 import { t } from "../lib/i18n.js";
 
@@ -45,9 +46,10 @@ type FrameSetStageProps = {
 };
 
 function FrameSetStage({ set, count, index, playing, fps, frameUrl, onGo, onToggle, onFps, onClose }: FrameSetStageProps): JSX.Element {
+  const stagePress = useSelfPress(onClose);
   return (
     <div class="fsv-main">
-      <div class="lbx-stage" onClick={closeOnSelf(onClose)}>
+      <div class="lbx-stage" {...stagePress}>
         <img class="lbx-img fsv-img" src={frameUrl(index, BIG)} alt={t("{name}, frame {n}", { name: set.name, n: index + 1 })} />
         <StageNav index={index} last={count - 1} onGo={onGo} noun="frame" />
       </div>

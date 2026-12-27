@@ -90,6 +90,38 @@ def test_the_words_switch_keeps_each_text_is_remembered_and_takes_one_picture_fo
     page.keyboard.press("Escape")
 
 
+def test_words_not_rendered_yet_stay_with_their_picture_when_the_dialog_is_closed(
+    workbench, page, tmp_path
+):
+    _img2img(workbench, tmp_path)
+    _gallery(workbench, page)
+    dialog, words = _edit(page)
+    instruction = dialog.get_by_label("instruction")
+    instruction.fill("holding a staff")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+
+    # Another picture has none of them; the same one opens on them.
+    _edit(page, 3)
+    expect(instruction).to_have_value("")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    _edit(page)
+    expect(instruction).to_have_value("holding a staff")
+
+    # A prompt only filled in is not typed: it is read afresh; one changed is kept, till it is asked.
+    words.get_by_role("button", name="rewrite its prompt").click()
+    box = dialog.get_by_label(re.compile("^prompt · the words that made it"))
+    expect(box).to_have_value(re.compile("a sprite variation"))
+    box.fill("a fox in the snow")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    _edit(page)
+    expect(box).to_have_value("a fox in the snow")
+    dialog.get_by_role("button", name=re.compile(r"^render \d+ variants?$")).click()
+    expect(dialog).to_have_count(0)
+
+
 def test_a_variant_opens_on_the_pictures_prompt_and_its_renders_are_followed(
     workbench, page, tmp_path
 ):

@@ -1,4 +1,4 @@
-// The modal shell every dialog shares: the scrim (a click on it closes), the
+// The modal shell every dialog shares: the scrim (a press that begins and ends on it closes), the
 // `.dialog` box with its role and accessible name, and Escape. Callers still draw
 // their own `.dialog-header`, `.dialog-body` and `.dialog-footer` inside it.
 //
@@ -19,6 +19,7 @@ import { createContext } from "../vendor/preact.module.js";
 import { useContext, useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { InsideModal, isTyping, useKeys } from "../lib/keys.js";
 import { classes } from "../lib/format.js";
+import { useSelfPress } from "../lib/hooks.js";
 import { useFocusInAndBack } from "./focus_back.js";
 import { IconButton } from "./icon_button.js";
 import { IconX } from "./icons.js";
@@ -114,9 +115,9 @@ export function Dialog({ label, onClose, size = "", wide = false, className = ""
   const [isFootBusy, setFootBusy] = useState(false);
   const isLocked = locked || isFootBusy;
   useDialogKeys(boxRef, { onClose, locked: isLocked, role, onKey });
+  const scrimPress = useSelfPress(() => { if (!isLocked) onClose(); });
   return (
-    <div class={classes("dialog-scrim", scrimClass)}
-      onClick={(event) => event.target === event.currentTarget && !isLocked && onClose()}>
+    <div class={classes("dialog-scrim", scrimClass)} {...scrimPress}>
       <div ref={boxRef} tabindex={-1} class={classes("dialog", size, wide && "wide", className)} role={role} aria-label={label}>
         <InsideModal.Provider value={true}>
           <LockedContext.Provider value={{ locked: isLocked, holdWhile: setFootBusy }}>{children}</LockedContext.Provider>

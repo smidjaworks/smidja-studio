@@ -7,7 +7,7 @@
 //
 // Asking clears the words and keeps the bar: the results land in the place, and the bar waits for
 // the next change. Esc, or back, gives the selection's actions again; the words stay with the
-// pictures (`drafts`) until they are rendered.
+// pictures (`askDrafts`) until they are rendered.
 
 import type { ComponentChildren, JSX } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";
@@ -21,6 +21,7 @@ import { useProgress } from "../state/progress.js";
 import { useComfyDown, useComfyHealth } from "../state/comfy.js";
 import { openSettings } from "../lib/settings_link.js";
 import { t } from "../lib/i18n.js";
+import { createDrafts } from "../lib/unsaved.js";
 import { EDIT_MODE, VARIANT_MODE, PROMPT_MAX } from "./edit_modes.js";
 import type { EditPicture } from "./edit_modes.js";
 import { bodyOf, editKey, useEditForm } from "./edit_pictures.js";
@@ -34,8 +35,9 @@ import { heldIds } from "./held_picture.js";
 
 // The words typed last for the same pictures, a change not rendered yet or their whole prompt, while
 // the page is open.
-type Draft = { text: string; isPrompt: boolean };
-const drafts = new Map<string, Draft>();
+type AskDraft = { text: string; isPrompt: boolean };
+const NOT_ASKED: AskDraft = { text: "", isPrompt: false };
+const askDrafts = createDrafts<AskDraft>({ asks: () => false });
 
 // Esc anywhere in the bar goes back, and stays here: the grid would let the selection go.
 const escapes = (onBack: (() => void) | null) => (event: KeyboardEvent) => {
@@ -164,22 +166,22 @@ export function AskGo({ total, isReady, isDown, pipeline, onGo }: AskGoProps): J
 // pipeline wrote from a change, and the draft kept of them.
 function useAskWords(pictures: EditPicture[]) {
   const key = editKey(pictures);
-  const draft = drafts.get(key);
-  const [isPrompt, setPrompt] = useState(!!draft?.isPrompt);
-  const form = useEditForm(pictures, isPrompt ? VARIANT_MODE : EDIT_MODE, draft?.text ?? "", true);
+  const draft = { ...NOT_ASKED, ...askDrafts.of(key, NOT_ASKED) };
+  const [isPrompt, setPrompt] = useState(draft.isPrompt);
+  const form = useEditForm(pictures, isPrompt ? VARIANT_MODE : EDIT_MODE, draft.text, { isSwitched: true });
   const change = useWritten(form, pictures);
   const filled = useRef("");
-  const keepDraft = (text: string) => { drafts.set(key, { text, isPrompt }); };
+  const keepDraft = (text: string) => askDrafts.keep(key, { text, isPrompt }, NOT_ASKED);
   // The whole prompt opens on the one written, once: what was changed in it since is kept.
   const choose = (next: boolean) => {
     if (next && change.text && change.text !== filled.current) {
       filled.current = change.text;
       form.fillPrompt(change.text);
-      drafts.set(key, { text: change.text, isPrompt: true });
+      askDrafts.keep(key, { text: change.text, isPrompt: true }, NOT_ASKED);
     }
     setPrompt(next);
   };
-  const clear = () => { if (isPrompt) return; change.drop(); form.setInstruction(""); drafts.delete(key); };
+  const clear = () => { if (isPrompt) return; change.drop(); form.setInstruction(""); askDrafts.forget(key); };
   return { form, isPrompt, change, written: isPrompt ? "" : change.text, choose, keepDraft, clear };
 }
 

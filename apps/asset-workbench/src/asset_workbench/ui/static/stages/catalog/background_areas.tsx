@@ -1,7 +1,8 @@
 // The backgrounds tab in the catalog's frame (TODO canvas 2026-12-19, ok-k4, ok-a1): the areas in the
 // list, the chosen area's head, its layers in the one table (DataTable) and its form as FormRows. A new
 // area is a row of its own at the top of the list and its form in the detail, *add* while it is new;
-// once added, its head says *save* when the form holds a change, and *remove…* is in its ⋯. The
+// once added, its head says *not saved*, *revert* and *save* when the form holds a change (kept while
+// another area or place is looked at, as a character's is), and *remove…* is in its ⋯. The
 // matrix of every area against every layer is coverage's, behind its *backgrounds* switch.
 
 import type { JSX } from "preact";
@@ -15,16 +16,21 @@ import { EmptyState } from "../../ui/empty.js";
 import { IconLayers, IconPlus } from "../../ui/icons.js";
 import { Avatar, StatusTag, areaKindLabel, areaKindOptions } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
+import { createDrafts, useDraft } from "../../lib/unsaved.js";
 import { sizeText } from "../../lib/format.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 import { CatalogRemoveDialog } from "../../shared/catalog_removal.js";
-import { RemoveInMore } from "./fields.js";
+import { RemoveInMore, Unsaved, UnsavedDot } from "./fields.js";
+import { backgroundDrafts } from "./item_drawer.js";
 import { NewItem } from "./character_list.js";
 import type { Act, CatalogData, CatalogDrawer } from "./state.js";
 
 type Area = Schema<"Area">;
 type Background = Schema<"Background">;
 type AreaDraft = { name: string; kind: Area["kind"]; notes: string; preset: string };
+
+// What was typed into an area's form and not saved, by area; "new" for one not added yet.
+const areaDrafts = createDrafts<AreaDraft>();
 
 export const mineOf = (data: CatalogData, areaId: string): Background[] =>
   data.backgrounds.filter((b) => b.area_id === areaId).sort((a, b) => a.depth - b.depth);
@@ -34,6 +40,7 @@ type AreaListProps = { data: CatalogData; shown: Area[]; chosen: string; onChoos
 
 // The areas, each with its kind and how many of its backgrounds are approved.
 export function AreaList({ data, shown, chosen, onChoose }: AreaListProps): JSX.Element {
+  areaDrafts.useChanges();
   return (
     <div class="cat-list">
       {chosen === "new" && <div class="panel"><NewItem name={t("new area")} /></div>}
@@ -42,7 +49,7 @@ export function AreaList({ data, shown, chosen, onChoose }: AreaListProps): JSX.
         return (
           <button type="button" key={area.id} class={"cat-item" + (area.id === chosen ? " on" : "")} aria-pressed={area.id === chosen} onClick={() => onChoose(area.id)}>
             <Avatar name={area.name} />
-            <span class="grow"><b>{area.name}</b><span class="hint">{areaKindLabel(area.kind)}</span></span>
+            <span class="grow"><b>{area.name}{areaDrafts.has(area.id) && <UnsavedDot />}</b><span class="hint">{areaKindLabel(area.kind)}</span></span>
             <span class="hint mono">{approvedOf(mine)}/{mine.length}</span>
           </button>
         );
@@ -55,8 +62,8 @@ type AreaDetailProps = { data: CatalogData; area: Area | null; act: Act; open: (
 
 // One area: its head, its layers and its form; a new one (`area` null): its head and its form.
 export function AreaDetail({ data, area, act, open, onDone, onCancel }: AreaDetailProps): JSX.Element {
-  const form = useAreaForm(area, act, onDone);
   const mine = area ? mineOf(data, area.id) : [];
+  const form = useAreaForm(area, act, onDone, () => mine.forEach((b) => backgroundDrafts.forget(b.id)));
   return (
     <div class="cat-detail cat-form" aria-busy={form.isSaving ? "true" : undefined}>
       <div class="cat-head"><div class="cat-row head">
@@ -66,6 +73,7 @@ export function AreaDetail({ data, area, act, open, onDone, onCancel }: AreaDeta
         {area && <button type="button" class="btn tonal small" onClick={() => open({ kind: "background", id: null, areaId: area.id })}><IconPlus size="sm" /> {t("background")}</button>}
         {area && <RemoveInMore name={area.name}
           dialog={(onClose) => <CatalogRemoveDialog kind="area" id={area.id} name={area.name} onConfirm={form.remove} onClose={onClose} />} />}
+        {area && form.isChanged && <Unsaved onRevert={form.revert} />}
         {!area && onCancel && <button type="button" class="btn text" onClick={onCancel}>{t("cancel")}</button>}
         {(!area || form.isChanged) && <button type="button" class="btn filled" disabled={!form.draft.name.trim() || form.isSaving} onClick={form.save}>{area ? t("save") : t("add")}</button>}
       </div></div>
@@ -75,23 +83,23 @@ export function AreaDetail({ data, area, act, open, onDone, onCancel }: AreaDeta
   );
 }
 
-// The draft, its save (a new area's preset applied once it is added) and its removal.
-function useAreaForm(area: Area | null, act: Act, onDone: (id: string | null) => void) {
+// The draft, its save (a new area's preset applied once it is added), its revert and its removal
+// (`onRemoved` forgets what was typed into the backgrounds that went with it).
+function useAreaForm(area: Area | null, act: Act, onDone: (id: string | null) => void, onRemoved: () => void) {
   const first: AreaDraft = { name: area?.name ?? "", kind: area?.kind ?? "level", notes: area?.notes ?? "", preset: "" };
-  const [draft, setDraft] = useState<AreaDraft>(first);
+  const { draft, set, isUnsaved, forget } = useDraft(areaDrafts, area?.id ?? "new", first);
   const [isSaving, setSaving] = useState(false);
-  const set = (change: Partial<AreaDraft>) => setDraft({ ...draft, ...change });
   const save = async () => {
     setSaving(true);
     const body = { ...(area ? { id: area.id } : {}), name: draft.name, kind: draft.kind, notes: draft.notes };
     const saved = await act(api.catalog.areas.save(body), area ? t("saved {name}", { name: draft.name }) : t("added {name}", { name: draft.name }));
     if (saved && draft.preset) await act(api.catalog.layerPresets.apply({ area_id: saved.id, preset_id: draft.preset }), t("layers added to {name}", { name: draft.name }));
     setSaving(false);
-    if (saved) onDone(saved.id);
+    if (saved) { forget(); onDone(saved.id); }
   };
-  const remove = () => area && act(api.catalog.areas.remove(area.id), t("removed {name}, its backgrounds and its level", { name: area.name })).then((ok) => ok && onDone(null));
-  const isChanged = draft.name !== first.name || draft.kind !== first.kind || draft.notes !== first.notes || !!draft.preset;
-  return { draft, set, save, remove, isSaving, isChanged };
+  const remove = () => area && act(api.catalog.areas.remove(area.id), t("removed {name}, its backgrounds and its level", { name: area.name }))
+    .then((ok) => { if (ok) { forget(); onRemoved(); onDone(null); } });
+  return { draft, set, save, remove, revert: forget, isSaving, isChanged: isUnsaved };
 }
 
 type AreaRowsProps = { data: CatalogData; draft: AreaDraft; set: (change: Partial<AreaDraft>) => void; isNew: boolean };

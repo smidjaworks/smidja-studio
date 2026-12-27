@@ -22,7 +22,8 @@ import type { LibraryById, LibraryEntry } from "./portrait.js";
 import { CueRuler, ScenePicture, ScenePlayer, sceneFileOf, sceneWayOf } from "./scene_player.js";
 import { joined, msText } from "../../lib/format.js";
 import * as api from "../../lib/api.js";
-import { ConfirmButton, Field, NotesField, PriorityField, StatusField } from "./fields.js";
+import { createDrafts, useDraft } from "../../lib/unsaved.js";
+import { ConfirmButton, Field, NotesField, PriorityField, StatusField, Unsaved } from "./fields.js";
 import type { Act, CatalogData, Character, OpenSet } from "./state.js";
 import { t, tn } from "../../lib/i18n.js";
 
@@ -30,6 +31,12 @@ type Scene = Schema<"Scene">;
 type SceneCue = Schema<"SceneCue">;
 type SceneLayer = { animation_id: string | null; label: string };
 type SceneForm = { name: string; status: string; priority: string; source: FieldLink | null; notes: string; layers: SceneLayer[] };
+
+// What was typed into a scene's drawer and not saved, by scene.
+const sceneDrafts = createDrafts<SceneForm>();
+// A character removed takes its scenes with it, and what was typed into them.
+export const forgetScenes = (data: CatalogData, characterId: string): void =>
+  data.scenes.filter((scene) => scene.character_id === characterId).forEach((scene) => sceneDrafts.forget(scene.id));
 
 const gain = (db: number): string => (db ? `${db > 0 ? "+" : "−"}${Math.abs(db)} dB` : "0 dB");
 
@@ -64,22 +71,22 @@ function SceneTop({ data, scene, onView, onOpenSet }: SceneTopProps): JSX.Elemen
 }
 
 function SceneDrawer({ data, scene, character, act, still, viewing, onView, onOpenSet, onClose }: SceneDrawerProps): JSX.Element {
-  const [form, setForm] = useState<SceneForm>({
+  const { draft: form, set, isUnsaved, forget } = useDraft<SceneForm>(sceneDrafts, scene.id, {
     name: scene.name, status: scene.status, priority: scene.priority, source: scene.source,
     notes: scene.notes, layers: scene.layers.map(({ animation_id, label }) => ({ animation_id, label })),
   });
-  const set = (change: Partial<SceneForm>) => setForm((now) => ({ ...now, ...change }));
+  const done = () => { forget(); onClose(); };
   const saving = useAction();
   const save = () => saving.run(() => act(api.catalog.scenes.save({
     id: scene.id, name: form.name, status: form.status as Scene["status"], priority: form.priority as Scene["priority"], // the form's choices are the schema's
     source: form.source || null, notes: form.notes, layers: form.layers,
-  }), t("saved {name}", { name: scene.name })).then((saved) => saved && onClose()));
-  const remove = () => act(api.catalog.scenes.remove(scene.id), t("removed {name}", { name: scene.name })).then((removed) => removed && onClose());
+  }), t("saved {name}", { name: scene.name })).then((saved) => saved && done()));
+  const remove = () => act(api.catalog.scenes.remove(scene.id), t("removed {name}", { name: scene.name })).then((removed) => removed && done());
   const facts = joined(scene.length_ms && msText(scene.length_ms), tn(scene.layers.length, "{n} layer", "{n} layers"),
     tn(scene.cues.length, "{n} sound", "{n} sounds"));
   return (
     <Drawer still={still} escape={!viewing} label={`${character.name} ${scene.name}`} title={`${character.name} · ${scene.name}`} hint={`${t("scene")} · ${facts}`}
-      lead={<Avatar name={character.name} />} onClose={onClose}
+      lead={<Avatar name={character.name} />} actions={isUnsaved && <Unsaved onRevert={forget} />} onClose={onClose}
       foot={<><ConfirmButton what={t("this scene")} kind={t("scene")} onConfirm={remove}
           used={scene.layers.length + scene.cues.length > 0 ? t("it holds {what}", { what: facts }) : ""} />
         <button type="button" class="btn filled" disabled={!form.name.trim() || saving.busy} aria-busy={saving.busy} onClick={save}>{t("save")}</button></>}>

@@ -497,7 +497,8 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   foot says what goes on the line (*you pick one* or *one seed for all*, *a new set*). The results
   step is a tool too, titled the same: the results and the comparison on the left, the new set's
   name in the column; its foot *close*, *let it go* (once done) and *make <name>* (or *add to* /
-  *replace*).
+  *replace*). Closed, either step keeps where it was, by the set: what was asked for until it is
+  sent (`askDrafts`), the result picked and the name typed until the set is made (`pickDrafts`).
 - Edit with a pipeline (feature ideas canvas, 4A·1 and 4A·2, 2026-10-24) is a general edit, not a
   turnaround: the catalog's missing-directions dialog (4A·3) is built on it
   ([catalog](catalog.md)). Not built yet: a slot left out of
