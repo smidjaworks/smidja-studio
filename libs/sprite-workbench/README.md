@@ -177,7 +177,8 @@ uv run asset-workbench
   `size-frames --normalise`); this module hands it a `silhouette` that keys a frame not yet cut with
   background-remover's smooth key, so an uncut frame is measured as a cut would leave it (on a
   magenta or green painted to be keyed by its median and a tolerance of 48, as a model shades it
-  towards the corners; on any other ground by the default 12), `told_apart` says whether the box
+  towards the corners, read along the top alone when a figure drawn to the waist fills the lower edge;
+  on any other ground by the default 12), `told_apart` says whether the box
   found is a figure's or only the whole canvas of a picture not cut, and says
   the tool's `SizeError` as an `Invalid` with the same code.
 - `anchors.py` is `anchors.json` beside a set's frames: a pivot, a hurtbox, a hitbox and named

@@ -981,7 +981,8 @@ that opens is see-through, what passes the edge is cut (`sprite_workbench.size.m
 - **Measuring** (`POST /assets/picture/measure`): each picture's character box
   (`sprite_workbench.size.measure`: its cut, else what a cut would keep, on a magenta or green
   painted to be keyed with room for the corners a model shades, tolerance 48, on any other ground
-  the default 12; on a copy at most 1024 px a side, answered in the picture's pixels), and the catalog character the first is of
+  the default 12; that colour is read along the top alone when a figure drawn to the waist fills the
+  lower edge; on a copy at most 1024 px a side, answered in the picture's pixels), and the catalog character the first is of
   (`AssetsService.character_of`, as `character:` finds it), with its standing height.
   A picture not cut yet whose box comes out as the whole canvas is one whose background was not
   found: it has no height, and its `error` (`picture.figure_not_found`) says to cut the background

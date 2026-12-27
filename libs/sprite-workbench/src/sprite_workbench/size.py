@@ -13,6 +13,7 @@ from functools import partial
 from PIL import Image
 
 from background_remover import (
+    SAMPLE_FROM,
     is_key_colour,
     median_background,
     remove_background,
@@ -81,14 +82,18 @@ def silhouette(image: Image.Image) -> Image.Image:
 
 
 def _ground_to_key(rgba: Image.Image) -> tuple[int, int, int] | None:
-    """The magenta or green an uncut frame stands on; None on any other ground. The frame's edge
-    has to be of it too: a green figure across a small white frame is no green ground."""
-    ground = median_background([rgba])
-    if ground is None or not is_key_colour(ground):
-        return None
-    edge = sample_background(rgba)
-    strays = max(abs(a - b) for a, b in zip(edge, ground, strict=True))
-    return ground if strays <= KEYED_TOLERANCE else None
+    """The magenta or green an uncut frame stands on; None on any other ground. Read along the top
+    and the bottom, then the top alone: a figure drawn to the waist may fill the whole lower edge.
+    The frame's edge there has to be of it too: a green figure across a small white frame is no
+    green ground."""
+    for edges in SAMPLE_FROM:
+        ground = median_background([rgba], sample_from=edges)
+        if ground is not None and is_key_colour(ground):
+            edge = sample_background(rgba, sample_from=edges)
+            strays = max(abs(a - b) for a, b in zip(edge, ground, strict=True))
+            if strays <= KEYED_TOLERANCE:
+                return ground
+    return None
 
 
 def told_apart(image: Image.Image, found: Measure) -> bool:
