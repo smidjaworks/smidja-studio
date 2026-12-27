@@ -130,6 +130,7 @@ BASE = [
     "services/library_keeper",
     "services/llm_reply",
     "services/media_knobs",
+    "services/pipeline_takes",
     "services/model_service",
     # One picture handed to a ComfyUI run: describe, suggest tags, split a level's picture.
     "services/picture_file",

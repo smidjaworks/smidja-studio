@@ -65,6 +65,7 @@ export default {
   "filter pipelines": "filtrovat pipeline",
   "fit the lyrics": "podle textu",
   "the song is exactly this long; longer takes more time and memory": "skladba je přesně takhle dlouhá; delší chce víc času a paměti",
+  "seconds": "sekund",
   "{n} s each": "{n} s každá",
   "the prompt goes to": "prompt jde do",
   "the lyrics go to": "text písně jde do",

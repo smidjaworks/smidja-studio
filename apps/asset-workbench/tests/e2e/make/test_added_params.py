@@ -27,7 +27,10 @@ def song(workbench, tmp_path):
 
 def _params(page):
     fold = page.get_by_role("region", name="optional parameters")
-    fold.locator(".fold-head").click()
+    head = fold.locator(".fold-head")
+    expect(head).to_be_visible()
+    if head.get_attribute("aria-expanded") != "true":  # an open fold stays open over a reload
+        head.click()
     return fold
 
 
