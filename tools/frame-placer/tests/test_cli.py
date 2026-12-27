@@ -87,9 +87,14 @@ def test_force_replaces_the_frames_of_the_run_before_and_nothing_else(frames, tm
     (frames / "jump_2.png").unlink()
     (frames / "jump_3.png").unlink()
 
-    assert run_cli(*asked, "--force", "--dry-run").returncode == 0
+    dry = run_cli(*asked, "--force", "--dry-run")
+    assert dry.returncode == 0
+    assert "2 files of the last run would be taken out of" in dry.stderr
     assert len(list(out.glob("jump_*.png"))) == 4
-    assert run_cli(*asked, "--force").returncode == 0
+    forced = run_cli(*asked, "--force")
+    assert forced.returncode == 0
+    assert "2 files of the last run taken out of" in forced.stderr
+    assert "1 other picture is in" in forced.stderr
 
     assert sorted(p.name for p in out.iterdir()) == [
         "jump_0.png",
@@ -98,6 +103,25 @@ def test_force_replaces_the_frames_of_the_run_before_and_nothing_else(frames, tm
         "mine.png",
     ]
     assert outside.exists()
+
+
+def test_nothing_forces_the_frames_read_to_be_replaced(frames, tmp_path):
+    before = {p.name: p.read_bytes() for p in frames.iterdir()}
+    for more in ((), ("--force",), ("--force", "--dry-run")):
+        result = run_cli(frames, "--size", "40x100", "--at", "0,0", "-o", frames, *more)
+        assert result.returncode == 2
+        assert "cannot be written into the folder they are read from" in result.stderr
+    assert {p.name: p.read_bytes() for p in frames.iterdir()} == before
+
+
+def test_another_tools_manifest_is_never_written_over(frames, tmp_path):
+    out = tmp_path / "exp"
+    out.mkdir()
+    (out / "manifest.json").write_text('{"images": [{"file": "r.png", "seed": 7}]}')
+    result = run_cli(frames, "--size", "40x100", "--at", "0,0", "-o", out, "--force")
+    assert result.returncode == 2 and "is not one this command wrote" in result.stderr
+    assert [p.name for p in out.iterdir()] == ["manifest.json"]
+    assert "seed" in (out / "manifest.json").read_text()
 
 
 def test_marks_left_behind_are_said(frames, tmp_path):

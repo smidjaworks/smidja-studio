@@ -86,7 +86,10 @@ and per frame its `source`, `file`, `at`, and `from` and `to` sizes.
 
 A folder that is not empty is refused without `--force`. With it, the frames an earlier run left there
 (those its `manifest.json` lists) are replaced by the new ones once these are written, so a shorter
-run does not leave the longer one's between them. Any other file stays.
+run does not leave the longer one's between them. Any other file stays, and a
+note counts the pictures no manifest says this command wrote, as a run that was stopped leaves them.
+The summary, and `--dry-run`, say how many files of the last run go. Refused with `--force` too: the
+folder the frames are read from, and a folder whose `manifest.json` is another command's.
 
 ## As a library
 

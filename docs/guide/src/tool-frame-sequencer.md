@@ -67,6 +67,6 @@ sequenced/hurt/
 
 Each picture is an exact copy with its place in front of its old name, so the next tool, which goes by name, plays them in your order. `manifest.json` records the folder, the order, and which frame each copy is.
 
-If you run it again into the same folder with `--force`, the copies of the last run are taken out once the new ones are written, so a shorter order does not end in old frames. Your own files there stay.
+If you run it again into the same folder with `--force`, the copies of the last run are taken out once the new ones are written, so a shorter order does not end in old frames. Your own files there stay. The command tells you how many old files it took out, and `--dry-run` tells you how many it would, so you notice when you named the wrong folder. If a run was stopped halfway, the frames it had written stay too, and a note tells you how many other pictures are there so you can clear them out yourself. Two folders are always refused, even with `--force`: the one your frames are read from, and one that holds the `manifest.json` of another tool.
 
 In Smidja Studio an agent does the same to a frame set with `sequence_frames` (see [What an agent can do](app-agent-tools.md#sprites)), and the recipe **pixel clip to sheet** has a step for it. The examples page shows three orders run on the sample frames.

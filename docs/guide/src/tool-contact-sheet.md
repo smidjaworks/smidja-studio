@@ -122,6 +122,6 @@ A figure is as large beside the first as it was drawn, unless you say how tall i
 
 ## What it writes
 
-The sheet, a PNG, and a `.json` file of the same name beside it. The JSON records the sheet's size, the folder it came from, the settings, the files that were skipped, and for each image its place on the sheet (counted along each row), its file name, and its prompt and seed where known. Neither file is written over an existing one unless you add `--force`, and a manifest the prompts are read from is never written over at all.
+The sheet, a PNG, and a `.json` file of the same name beside it. The JSON records the sheet's size, the folder it came from, the settings, the files that were skipped, and for each image its place on the sheet (counted along each row), its file name, and its prompt and seed where known. Neither file is written over an existing one unless you add `--force`, and a manifest the prompts are read from, or an image shown on the sheet, is never written over at all. So if you put the sheet into the folder it shows, take it out before you make it again.
 
 The examples page shows five runs with their sheets, one of them a folder exported from Smidja Studio, captioned by prompt and seed.

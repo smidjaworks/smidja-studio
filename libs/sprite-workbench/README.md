@@ -177,7 +177,8 @@ uv run asset-workbench
   `size-frames --normalise`); this module hands it a `silhouette` that keys a frame not yet cut with
   background-remover's smooth key, so an uncut frame is measured as a cut would leave it (on a
   magenta or green painted to be keyed by its median and a tolerance of 48, as a model shades it
-  towards the corners; on any other ground by the default 12), `told_apart` says whether the box
+  towards the corners, read along the top alone when a figure drawn to the waist fills the lower edge;
+  on any other ground by the default 12), `told_apart` says whether the box
   found is a figure's or only the whole canvas of a picture not cut, and says
   the tool's `SizeError` as an `Invalid` with the same code.
 - `anchors.py` is `anchors.json` beside a set's frames: a pivot, a hurtbox, a hitbox and named
@@ -412,6 +413,8 @@ top and in a piece.
 
 - The file is checked whole before anything is cut (exit 2): names that are no file names, two pieces
   of one file, a piece that would be written over a picture of the list.
+- With `--this-computer` a list that names a folder or a picture on another computer (`//host/share`)
+  is refused too; the workbench's `files_cut_list` asks for it, since a list can come from anyone.
 - A piece that fails does not stop the others: they are written, it is named, and the exit code is 1.
   That holds for a picture too large for the memory too, which ends the process it is cut in.
 - A cut can go wrong and still make a picture, so one that looks it has a `note` and is named at the

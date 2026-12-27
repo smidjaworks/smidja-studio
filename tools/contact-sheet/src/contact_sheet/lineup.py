@@ -38,6 +38,7 @@ from .sheet import (
     drawable,
     fonts,
     readable,
+    refuse_a_picture_read,
     seen_from,
 )
 
@@ -399,6 +400,7 @@ def write_line_up(
     paths = find_images(folder, recursive=recursive, sort=sort)
     if not paths:
         raise ValueError(f"no images found in {folder}")
+    refuse_a_picture_read(output, paths)
     tiles, skipped = readable([Tile(p, label=p.relative_to(folder).as_posix()) for p in paths])
     if not tiles:
         raise ValueError(f"none of the images in {folder} could be read")

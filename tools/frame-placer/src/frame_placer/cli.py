@@ -9,7 +9,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from .folder import ANCHORS_FILE, Manifest, place_folder
+from .earlier import others_in, refuse_other_manifest, said_others, said_taken_out
+from .folder import ANCHORS_FILE, Manifest, place_folder, refuse_own_frames
 from .images import SORTS
 from .place import PlaceSettings, place_settings
 
@@ -130,11 +131,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         settings = _prepare(args)
         output = args.output or Path("placed") / args.input.resolve().name
+        refuse_own_frames(args.input, output)
+        refuse_other_manifest(output)
         _refuse_dirty_dir(output, dry_run=args.dry_run, force=args.force)
     except ValueError as exc:  # UsageError and the settings' PlaceError are both one
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
+    gone: list[int] = []
     try:
         manifest = place_folder(
             args.input,
@@ -143,6 +147,7 @@ def main(argv: list[str] | None = None) -> int:
             sort=args.sort,
             dry_run=args.dry_run,
             replace=args.force,
+            on_replaced=gone.append,
             on_progress=_make_progress(args.quiet),
         )
     except ValueError as exc:
@@ -153,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if not args.quiet:
-        _summarize(manifest, output, dry_run=args.dry_run)
+        _summarize(manifest, output, dry_run=args.dry_run, gone=sum(gone))
     return 0
 
 
@@ -171,10 +176,12 @@ def _require_directory(path: Path, what: str = "directory") -> None:
 
 def _refuse_dirty_dir(output: Path, *, dry_run: bool, force: bool) -> None:
     if not dry_run and not force and output.is_dir() and any(output.iterdir()):
-        raise UsageError(f"{output} is not empty; pass --force to write into it anyway")
+        raise UsageError(
+            f"{output} is not empty; pass --force to replace what the last run left there"
+        )
 
 
-def _summarize(manifest: Manifest, output: Path, *, dry_run: bool) -> None:
+def _summarize(manifest: Manifest, output: Path, *, dry_run: bool, gone: int) -> None:
     info = manifest["place"]
     count = manifest["source"]["count"]
     places = {(x, y) for x, y in info["at"]}
@@ -191,7 +198,13 @@ def _summarize(manifest: Manifest, output: Path, *, dry_run: bool) -> None:
             f"note: {ANCHORS_FILE} was left behind: the frames moved, so its marks would not fit",
             file=sys.stderr,
         )
+    if gone:
+        print(said_taken_out(gone, output, dry_run=dry_run), file=sys.stderr)
     print("dry run: nothing written" if dry_run else f"written to {output}", file=sys.stderr)
+    if not dry_run:
+        others = others_in(output, [output / file["file"] for file in manifest["files"]])
+        if others:
+            print(said_others(others, output), file=sys.stderr)
 
 
 if __name__ == "__main__":

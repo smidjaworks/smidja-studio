@@ -7,7 +7,14 @@ import sys
 import time
 from pathlib import Path
 
-from .images import SORTS
+from .earlier import (
+    others_in,
+    refuse_other_manifest,
+    refuse_source,
+    said_others,
+    said_taken_out,
+)
+from .images import SORTS, find_images
 from .metrics import HASH_BITS
 from .pick import DEFAULT_BLUR_MARGIN, PICKS, write_count, write_picks
 from .unique import COMPARES, DEFAULT_SCENE_THRESHOLD, DEFAULT_THRESHOLD
@@ -246,11 +253,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         unique, scenes, threshold, scene_threshold, skip_blur, blur_margin = _prepare(args)
         output = args.output or Path("picked") / args.input.resolve().name
+        refuse_source(args.input, output, find_images(args.input, recursive=args.recursive))
+        refuse_other_manifest(output)
         _refuse_dirty_dir(output, dry_run=args.dry_run, force=args.force)
     except ValueError as exc:  # UsageError is one
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
+    gone: list[int] = []
     try:
         if args.count is not None:
             manifest = write_count(
@@ -259,6 +269,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.count,
                 dry_run=args.dry_run,
                 replace=args.force,
+                on_replaced=gone.append,
                 loop=args.loop,
                 stretch=args.stretch,
                 recursive=args.recursive,
@@ -273,6 +284,7 @@ def main(argv: list[str] | None = None) -> int:
                 output,
                 dry_run=args.dry_run,
                 replace=args.force,
+                on_replaced=gone.append,
                 recursive=args.recursive,
                 sort=args.sort,
                 every=args.every,
@@ -296,7 +308,7 @@ def main(argv: list[str] | None = None) -> int:
         # Whichever knob is on is the one worth naming in a hint. With both on,
         # -t is the one that does the fine work.
         knob = "-t" if unique else "--scene-threshold" if scenes else None
-        _summarize(manifest, output, dry_run=args.dry_run, knob=knob)
+        _summarize(manifest, output, dry_run=args.dry_run, knob=knob, gone=sum(gone))
     return 0
 
 
@@ -352,10 +364,12 @@ def _require_directory(path: Path, what: str = "directory") -> None:
 
 def _refuse_dirty_dir(output: Path, *, dry_run: bool, force: bool) -> None:
     if not dry_run and not force and output.is_dir() and any(output.iterdir()):
-        raise UsageError(f"{output} is not empty; pass --force to write into it anyway")
+        raise UsageError(
+            f"{output} is not empty; pass --force to replace what the last run left there"
+        )
 
 
-def _summarize(manifest: dict, output: Path, *, dry_run: bool, knob: str | None) -> None:
+def _summarize(manifest: dict, output: Path, *, dry_run: bool, knob: str | None, gone: int) -> None:
     picked = manifest["frames_picked"]
     found = manifest["source"]["frames_found"]
     of_total = f" of {found}" if found else ""
@@ -364,10 +378,15 @@ def _summarize(manifest: dict, output: Path, *, dry_run: bool, knob: str | None)
     _advise(manifest, knob)
     _say_count(manifest)
 
+    if gone:
+        print(said_taken_out(gone, output, dry_run=dry_run), file=sys.stderr)
     if dry_run:
         print("dry run: nothing written", file=sys.stderr)
-    else:
-        print(f"written to {output}", file=sys.stderr)
+        return
+    print(f"written to {output}", file=sys.stderr)
+    others = others_in(output, [output / frame["file"] for frame in manifest["frames"]])
+    if others:
+        print(said_others(others, output), file=sys.stderr)
 
 
 def _say_count(manifest: dict) -> None:

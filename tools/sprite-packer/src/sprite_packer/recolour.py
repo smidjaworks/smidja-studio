@@ -34,7 +34,7 @@ from typing import NotRequired, TypedDict, cast
 import numpy as np
 from PIL import Image
 
-from .earlier import drop_earlier, files_of_earlier_run
+from .earlier import refuse_source, take_out_earlier
 from .images import find_images, load
 from .paths import folder_seen_from
 from .pixelsnap import hex_colour
@@ -773,6 +773,13 @@ def folder_groups(
     return find_groups(_opened(paths), on_progress=on_progress, total=len(paths))
 
 
+def _targets(folder: Path, output: Path, paths: Sequence[Path]) -> list[Path]:
+    """Where each image of ``folder`` goes; refused (a ValueError) where it would touch one read."""
+    targets = [(output / path.relative_to(folder)).with_suffix(".png") for path in paths]
+    refuse_source(folder, output, paths, targets)
+    return targets
+
+
 def recolour_folder(
     folder: str | Path,
     output: str | Path,
@@ -781,6 +788,7 @@ def recolour_folder(
     table: GroupTable | None = None,
     dry_run: bool = False,
     replace: bool = False,
+    on_replaced: Callable[[int], None] | None = None,
     recursive: bool = False,
     sort: str = "natural",
     on_progress: Progress | None = None,
@@ -791,20 +799,21 @@ def recolour_folder(
     writes nothing and still counts.
 
     With ``replace`` the frames an earlier run wrote there (as its manifest lists them) are removed
-    once the new ones are written, and no other file.
+    once the new ones are written, and no other file; ``on_replaced`` is given how many went (in a
+    dry run, would go).
     """
     folder, output = Path(folder), Path(output)
     paths = find_images(folder, recursive=recursive, sort=sort)
     if not paths:
         raise ValueError(f"no images found in {folder}")
+    targets = _targets(folder, output, paths)
     if table is None:
         table = find_groups(_opened(paths))
     look = check_look(look, table)
     files: list[RecolouredFile] = []
-    for done, path in enumerate(paths, 1):
+    for done, (path, target) in enumerate(zip(paths, targets, strict=True), 1):
         before = load(path).image
         after = recolour_image(before, table, look)
-        target = (output / path.relative_to(folder)).with_suffix(".png")
         changed = int((np.asarray(before) != np.asarray(after)).any(axis=2).sum())
         files.append({"file": target.relative_to(output).as_posix(), "changed": changed})
         if not dry_run:
@@ -820,10 +829,11 @@ def recolour_folder(
         "look": look,
         "files": files,
     }
+    if replace:
+        gone = take_out_earlier(folder, output, [*paths, *targets], dry_run=dry_run)
+        if on_replaced is not None:
+            on_replaced(gone)
     if not dry_run:
-        if replace:
-            written = [output / file["file"] for file in files]
-            drop_earlier(files_of_earlier_run(output), [*paths, *written])
         (output / MANIFEST).write_text(
             json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n"
         )

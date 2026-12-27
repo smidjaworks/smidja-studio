@@ -13,7 +13,7 @@ import json
 import os
 import unicodedata
 from bisect import bisect_right
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import lru_cache
@@ -290,6 +290,15 @@ def tiles_from_folder(
     return tiles, sources
 
 
+def refuse_a_picture_read(output: Path, read: Iterable[Path]) -> None:
+    """The sheet never replaces a picture it shows, whatever was forced: a sheet kept in the folder
+    it was made from would show itself."""
+    if output.is_file() and any(output.samefile(path) for path in read):
+        raise ValueError(
+            f"the sheet would replace {output}, a picture it is made from; pick another output"
+        )
+
+
 def write_contact_sheet(
     folder: str | Path,
     output: str | Path,
@@ -314,6 +323,7 @@ def write_contact_sheet(
     tiles, sources = tiles_from_folder(folder, manifest=manifest, recursive=recursive, sort=sort)
     if not tiles:
         raise ValueError(f"no images found in {folder}")
+    refuse_a_picture_read(output, [one.file for one in tiles])
     sidecar = output.with_suffix(".json")
     if sidecar.resolve() in [source.resolve() for source in sources]:
         raise ValueError(

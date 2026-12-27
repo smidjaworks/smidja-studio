@@ -94,7 +94,7 @@ warped/
 
 Every picture is written as a PNG under its own name. `manifest.json` records the folder, what was asked, and for each picture where its corners went.
 
-To run it again into the same folder, add `--force`. The pictures the last run put there are replaced by the new ones, so a shorter run leaves none of the old ones behind, and your own files in the folder are left alone.
+To run it again into the same folder, add `--force`. The pictures the last run put there are replaced by the new ones, so a shorter run leaves none of the old ones behind, and your own files in the folder are left alone. The command tells you how many old files it took out, and `--dry-run` tells you how many it would, so you notice when you named the wrong folder. If a run was stopped halfway, the pictures it had written stay too, and a note tells you how many other pictures are there so you can clear them out yourself. Two folders are always refused, even with `--force`: the one your pictures are read from, and one that holds the `manifest.json` of another tool.
 
 If the folder holds anchors placed in Smidja Studio's [edit](app-edit.md) (an `anchors.json`), they are not copied, because the marks would no longer fit. In the app itself `warp_frames` moves them along (see [What an agent can do](app-agent-tools.md#sprites)), and the recipe **picture to game piece** has a step for it.
 

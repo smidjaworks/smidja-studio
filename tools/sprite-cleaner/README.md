@@ -146,7 +146,11 @@ nothing for a speck to float in; a note says to cut it first.
 
 A folder that is not empty is refused without `--force`. With it, the pictures an earlier run left there
 (those its `manifest.json` lists) are replaced by the new ones once these are written, so a shorter
-run does not leave the longer one's between them. Any other file stays.
+run does not leave the longer one's between them. Any other file stays, and a
+note counts the pictures no manifest says this command wrote, as a run that was stopped leaves them.
+The summary, and `--dry-run`, say how many files of the last run go. Refused with `--force` too: the
+folder the pictures are read from, or one inside it with `--recursive`, a picture over itself, and a
+folder whose `manifest.json` is another command's.
 
 ## As a library
 

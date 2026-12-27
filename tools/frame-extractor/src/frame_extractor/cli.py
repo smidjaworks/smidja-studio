@@ -7,6 +7,7 @@ import sys
 import time
 from pathlib import Path
 
+from .earlier import others_in, refuse_other_manifest, said_others, said_taken_out
 from .extract import write_frames
 
 PROGRESS_INTERVAL_S = 0.25
@@ -84,19 +85,26 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     output = args.output or Path("frames") / args.input.stem
+    try:
+        refuse_other_manifest(output)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     if not args.dry_run and not args.force and output.is_dir() and any(output.iterdir()):
         print(
-            f"error: {output} is not empty; pass --force to write into it anyway",
+            f"error: {output} is not empty; pass --force to replace what the last run left there",
             file=sys.stderr,
         )
         return 2
 
+    gone: list[int] = []
     try:
         manifest = write_frames(
             args.input,
             output,
             dry_run=args.dry_run,
             replace=args.force,
+            on_replaced=gone.append,
             start=args.start,
             end=args.end,
             max_frames=args.max_frames,
@@ -107,20 +115,25 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if not args.quiet:
-        _summarize(manifest, output, dry_run=args.dry_run)
+        _summarize(manifest, output, dry_run=args.dry_run, gone=sum(gone))
     return 0
 
 
-def _summarize(manifest: dict, output: Path, *, dry_run: bool) -> None:
+def _summarize(manifest: dict, output: Path, *, dry_run: bool, gone: int) -> None:
     extracted = manifest["frames_extracted"]
     decoded = manifest["frames_decoded"]
     of_total = f" of {decoded} decoded" if decoded else ""
     print(f"\r{extracted}{of_total} frames", file=sys.stderr)
 
+    if gone:
+        print(said_taken_out(gone, output, dry_run=dry_run), file=sys.stderr)
     if dry_run:
         print("dry run: nothing written", file=sys.stderr)
-    else:
-        print(f"written to {output}", file=sys.stderr)
+        return
+    print(f"written to {output}", file=sys.stderr)
+    others = others_in(output, [output / frame["file"] for frame in manifest["frames"]])
+    if others:
+        print(said_others(others, output), file=sys.stderr)
 
 
 if __name__ == "__main__":

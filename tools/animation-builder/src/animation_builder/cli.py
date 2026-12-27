@@ -14,6 +14,7 @@ from .animate import (
     DEFAULT_QUALITY,
     DEFAULT_SUFFIX,
     FORMATS,
+    refuse_a_picture_read,
     write_animation,
 )
 from .frames import RESAMPLES
@@ -275,6 +276,7 @@ def main(argv: list[str] | None = None) -> int:
         holds = [parse_hold(text) for text in args.holds]
         repeats = [parse_repeat(text) for text in args.repeats]
         output = _resolve_output(args)
+        refuse_a_picture_read(output, args.input, recursive=args.recursive)
         _refuse_existing(output, dry_run=args.dry_run, force=args.force)
         _refuse_sidecar(output, args.input, dry_run=args.dry_run, force=args.force)
     except ValueError as exc:  # UsageError is one

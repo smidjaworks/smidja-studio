@@ -207,9 +207,12 @@ the folder `-o` names, so two clips never share one.
 A folder that is not empty is refused without `--force`. With it, the cutouts an
 earlier run left there (those its `manifest.json` lists) are replaced by the new
 ones once these are written, so a run over fewer frames does not leave the others
-between them. Any other file stays. A folder cut out before this command wrote a
-manifest has none to go by: nothing in it is deleted, and a note says how many
-other pictures are there.
+between them. Any other file stays, and a note counts the pictures no manifest
+says this command wrote, as a run that was stopped leaves them (or one made
+before the command wrote a manifest). The summary, and `--dry-run`, say how many
+files of the last run go. Refused with `--force` too: the folder the pictures are
+read from, or one inside it with `--recursive`, a cutout over its own picture, and
+a folder whose `manifest.json` is another command's.
 
 ```powershell
 uv run remove-background frames/run --recursive -o clean/

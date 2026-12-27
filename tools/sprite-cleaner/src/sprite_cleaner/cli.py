@@ -19,6 +19,7 @@ from .clean import (
     Cleaned,
     CleanSettings,
 )
+from .earlier import others_in, refuse_other_manifest, said_others, said_taken_out
 from .folder import CleanedFile, clean_files, default_output, plan
 
 # Clearing more of a sprite than this is seldom cleaning: say so.
@@ -213,6 +214,7 @@ def main(argv: list[str] | None = None) -> int:
         output = args.output or default_output(args.input)
         pairs = plan(args.input, output, recursive=args.recursive)
         if args.input.is_dir():
+            refuse_other_manifest(output)
             _refuse_dirty_dir(output, dry_run=args.dry_run, force=args.force)
         else:
             _refuse_existing(pairs[0][1], dry_run=args.dry_run, force=args.force)
@@ -222,6 +224,7 @@ def main(argv: list[str] | None = None) -> int:
 
     batch = args.input.is_dir()
     report = None if args.quiet else (lambda done: _report(done, batch=batch))
+    gone: list[int] = []
 
     try:
         results = clean_files(
@@ -231,6 +234,7 @@ def main(argv: list[str] | None = None) -> int:
             recursive=args.recursive,
             dry_run=args.dry_run,
             replace=args.force,
+            on_replaced=gone.append,
             on_done=report,
         )
     except Exception as exc:  # noqa: BLE001 - surface any failure plainly
@@ -238,7 +242,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if not args.quiet:
-        _summarize(results, output, batch=batch, dry_run=args.dry_run)
+        _summarize(results, output, batch=batch, dry_run=args.dry_run, gone=sum(gone))
+        if batch and not args.dry_run:
+            _note_others(results, output, recursive=args.recursive)
         _advise(results, settings)
     return 0
 
@@ -297,7 +303,9 @@ def _refuse_dirty_dir(output: Path, *, dry_run: bool, force: bool) -> None:
     if output.is_file():
         raise UsageError(f"{output} is a file, not a folder")
     if not dry_run and not force and output.is_dir() and any(output.iterdir()):
-        raise UsageError(f"{output} is not empty; pass --force to write into it")
+        raise UsageError(
+            f"{output} is not empty; pass --force to replace what the last run left there"
+        )
 
 
 _WORDS = {
@@ -327,14 +335,25 @@ def _report(done: CleanedFile, *, batch: bool) -> None:
     print(f"{where}{width}x{height}{grid}: {_said([done.cleaned])}", file=sys.stderr)
 
 
-def _summarize(results: list[CleanedFile], output: Path, *, batch: bool, dry_run: bool) -> None:
+def _summarize(
+    results: list[CleanedFile], output: Path, *, batch: bool, dry_run: bool, gone: int
+) -> None:
     if batch:
         said = _said([done.cleaned for done in results])
         print(f"{len(results)} images: {said}", file=sys.stderr)
+    if gone:
+        print(said_taken_out(gone, output, dry_run=dry_run), file=sys.stderr)
     if dry_run:
         print("dry run: nothing written", file=sys.stderr)
     else:
         print(f"written to {output if batch else results[0].output}", file=sys.stderr)
+
+
+def _note_others(results: list[CleanedFile], output: Path, *, recursive: bool) -> None:
+    known = [path for done in results for path in (done.source, done.output)]
+    others = others_in(output, known, recursive=recursive)
+    if others:
+        print(said_others(others, output), file=sys.stderr)
 
 
 def _advise(results: list[CleanedFile], settings: CleanSettings) -> None:

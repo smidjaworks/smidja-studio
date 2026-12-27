@@ -23,7 +23,7 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from .earlier import drop_earlier, files_of_earlier_run
+from .earlier import refuse_source, take_out_earlier
 from .images import SORTS, find_images
 from .metrics import FrameStats, stats_for
 from .poses import PosePicks, pick_poses
@@ -426,12 +426,13 @@ def write_picks(
     blur_margin: float = DEFAULT_BLUR_MARGIN,
     max_frames: int | None = None,
     replace: bool = False,
+    on_replaced: Callable[[int], None] | None = None,
     on_progress: Callable[[int, int], None] | None = None,
 ) -> dict:
     """Copy the picked frames into ``output`` and write ``manifest.json``.
 
     A dry run does the whole scan and returns the same manifest, having
-    written nothing. ``replace`` is :func:`write_selected`'s.
+    written nothing. ``replace`` and ``on_replaced`` are :func:`write_selected`'s.
     """
     folder = Path(folder)
     output = Path(output)
@@ -494,6 +495,7 @@ def write_picks(
         sort=sort,
         dry_run=dry_run,
         replace=replace,
+        on_replaced=on_replaced,
     )
 
 
@@ -510,10 +512,11 @@ def write_count(
     every: int | None = None,
     min_sharpness: float | None = None,
     replace: bool = False,
+    on_replaced: Callable[[int], None] | None = None,
     on_progress: Callable[[int, int], None] | None = None,
 ) -> dict:
-    """:func:`pick_count`, copied into ``output`` with its ``manifest.json``. ``replace`` is
-    :func:`write_selected`'s."""
+    """:func:`pick_count`, copied into ``output`` with its ``manifest.json``. ``replace`` and
+    ``on_replaced`` are :func:`write_selected`'s."""
     counted = pick_count(
         folder,
         count,
@@ -544,6 +547,7 @@ def write_count(
         sort=sort,
         dry_run=dry_run,
         replace=replace,
+        on_replaced=on_replaced,
     )
 
 
@@ -559,6 +563,7 @@ def write_selected(
     sort: str = "natural",
     dry_run: bool = False,
     replace: bool = False,
+    on_replaced: Callable[[int], None] | None = None,
 ) -> dict:
     """Copy an explicit selection into ``output`` and write ``manifest.json``.
 
@@ -567,8 +572,9 @@ def write_selected(
     given, so a hand-picked manifest can say how it was made.
 
     With ``replace`` the frames an earlier pick wrote there (as its manifest lists
-    them) are removed once the new ones are written, and no other file. Nothing goes
-    from a folder the frames are read from.
+    them) are removed once the new ones are written, and no other file; ``on_replaced``
+    is given how many went (in a dry run, would go). An ``output`` where the frames read
+    would be touched is a ValueError.
     """
     folder = Path(folder)
     output = Path(output)
@@ -576,14 +582,18 @@ def write_selected(
         frames_scanned = frames_found
 
     names = _output_names(picks)
+    written = [output / name for name in names.values()]
+    read = find_images(folder, recursive=recursive)
+    refuse_source(folder, output, read, written)
 
     if not dry_run:
         output.mkdir(parents=True, exist_ok=True)
-        read_from_output = _reads(folder, output, recursive=recursive)
-        earlier = files_of_earlier_run(output) if replace and not read_from_output else []
         for item in picks:
             shutil.copy2(item.path, output / names[item.path])
-        drop_earlier(earlier, [output / name for name in names.values()])
+    if replace:
+        gone = take_out_earlier(folder, output, [*read, *written], dry_run=dry_run)
+        if on_replaced is not None:
+            on_replaced(gone)
 
     manifest = {
         "source": {
@@ -614,12 +624,6 @@ def write_selected(
             json.dumps(manifest, indent=2), encoding="utf-8", newline="\n"
         )
     return manifest
-
-
-def _reads(folder: Path, output: Path, *, recursive: bool) -> bool:
-    """Whether a scan of ``folder`` takes in the files in ``output``."""
-    folder, output = folder.resolve(), output.resolve()
-    return output == folder or (recursive and folder in output.parents)
 
 
 def _seen_from(path: Path, here: Path) -> str:

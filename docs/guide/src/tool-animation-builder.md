@@ -134,6 +134,8 @@ Frames play in `natural` order by default, which reads numbers in names as numbe
 
 ## What it writes
 
+Keep the animation out of the folder your frames are in. The next time you build it, the old one would be one of the frames, so the command refuses to write over it, even with `--force`.
+
 ```
 anims/
   run.gif

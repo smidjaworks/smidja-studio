@@ -120,13 +120,15 @@ def _run(
         except platforms.Stopped:
             raise Invalid(
                 "agent.command_left",
-                "{tool} was stopped, as nobody waits for it any more; what it had written stays",
+                "{tool} was stopped, as nobody waits for it any more; what it had written stays, "
+                "and force does not take it out: delete it by hand",
                 tool=name,
             ) from None
         except subprocess.TimeoutExpired:
             raise Invalid(
                 "agent.command_slow",
-                "{tool} did not finish in {minutes} minutes and was stopped; give it fewer frames",
+                "{tool} did not finish in {minutes} minutes and was stopped; what it had written "
+                "stays, and force does not take it out: delete it by hand, then give it fewer frames",
                 tool=name,
                 minutes=MOST_MINUTES,
             ) from None
@@ -169,8 +171,10 @@ def files_colour_groups(args: JsonObject, caller: Caller) -> Answer:
 
 def files_cut_list(args: JsonObject, caller: Caller) -> Answer:
     """A list with a piece that failed is answered, not refused: the others are cut."""
-    budget = ["--json", f"--minutes={LIST_MINUTES}"]
-    line, printed, beside = _run("files_cut_list", args, caller, budget, part_done=True)
+    # What the list names is held to what the tool's own arguments are (FilesPath): a list can come
+    # from anyone, and a path on another computer would send this one's sign-in there.
+    flags = ["--json", f"--minutes={LIST_MINUTES}", "--this-computer"]
+    line, printed, beside = _run("files_cut_list", args, caller, flags, part_done=True)
     made = cast("JsonObject", json.loads(printed))
     said = shortened(beside)
     done: JsonObject = {

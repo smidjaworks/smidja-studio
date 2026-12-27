@@ -15,7 +15,7 @@ from pathlib import Path
 from PIL import Image
 
 from .crop import CropSettings, crop_set
-from .earlier import drop_earlier, files_of_earlier_run
+from .earlier import refuse_source, take_out_earlier
 from .images import find_images
 from .resize import ResizeSettings, resize_set
 from .size import DEFAULT_FLAG, NormaliseSettings, is_cut, measure, normalise_set, survey
@@ -46,6 +46,12 @@ def load_frames(
         if on_progress is not None:
             on_progress(len(images), len(paths))
     return paths, images
+
+
+def refuse_own_frames(folder: Path, output: Path) -> None:
+    """Refuse (a ValueError) an ``output`` where the frames read from ``folder`` would be touched."""
+    paths = find_images(folder)
+    refuse_source(folder, output, paths, [output / f"{path.stem}.png" for path in paths])
 
 
 def _refuse_shared_stems(paths: list[Path]) -> None:
@@ -92,6 +98,7 @@ def size_folder(
     sort: str = "natural",
     dry_run: bool = False,
     replace: bool = False,
+    on_replaced: Callable[[int], None] | None = None,
     on_progress: Callable[[int, int], None] | None = None,
 ) -> dict:
     """Normalise, resize or crop the folder's frames into ``output``, and answer the manifest.
@@ -100,11 +107,13 @@ def size_folder(
     nothing.
 
     With ``replace`` the frames an earlier run wrote there (as its manifest lists them) are removed
-    once the new ones are written, and no other file.
+    once the new ones are written, and no other file; ``on_replaced`` is given how many went (in a
+    dry run, would go).
     """
     if sum(how is not None for how in (normalise, resize, crop)) != 1:
         raise ValueError("size_folder takes a normalise, a resize or a crop, one of them")
     folder, output = Path(folder), Path(output)
+    refuse_own_frames(folder, output)
     paths, images = load_frames(folder, sort=sort, on_progress=on_progress)
     info: dict
     if normalise is not None:
@@ -128,8 +137,18 @@ def size_folder(
             for index, (path, image, frame) in enumerate(zip(paths, images, frames))
         ],
     }
+    written = [output / entry["file"] for entry in manifest["files"]]
     if not dry_run:
-        _write(output, manifest, frames, paths, replace=replace)
+        output.mkdir(parents=True, exist_ok=True)
+        for path, frame in zip(written, frames):
+            frame.save(path)
+    if replace:
+        gone = take_out_earlier(folder, output, [*paths, *written], dry_run=dry_run)
+        if on_replaced is not None:
+            on_replaced(gone)
+    if not dry_run:
+        text = json.dumps(manifest, indent=2)
+        (output / MANIFEST).write_text(text, encoding="utf-8", newline="\n")
     return manifest
 
 
@@ -144,23 +163,6 @@ def _entry(path: Path, before: Image.Image, after: Image.Image, info: dict, inde
     if scales is not None:
         entry["scale"] = scales[index]
     return entry
-
-
-def _write(
-    output: Path,
-    manifest: dict,
-    frames: list[Image.Image],
-    read: list[Path],
-    *,
-    replace: bool,
-) -> None:
-    output.mkdir(parents=True, exist_ok=True)
-    for entry, frame in zip(manifest["files"], frames):
-        frame.save(output / entry["file"])
-    if replace:
-        written = [output / entry["file"] for entry in manifest["files"]]
-        drop_earlier(files_of_earlier_run(output), [*read, *written])
-    (output / MANIFEST).write_text(json.dumps(manifest, indent=2), encoding="utf-8", newline="\n")
 
 
 def _seen_from(folder: Path, output: Path) -> str:

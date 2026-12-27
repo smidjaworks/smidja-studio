@@ -239,6 +239,13 @@ def test_a_list_told_wrongly_is_refused_in_words(workbench, frames, tmp_path):
     assert "has no tolerence" in refused["message"]
 
 
+def test_a_list_naming_another_computer_is_refused(workbench, frames, tmp_path):
+    listed = _list_file(tmp_path, {"name": "f0"}, output="//host.invalid/art")
+    status, refused = post_json(workbench.base, "/files/files_cut_list", {"input": str(listed)})
+    assert (status, refused["code"]) == (400, "agent.command_refused")
+    assert "is on another computer" in refused["message"]
+
+
 def test_figures_are_lined_up_at_one_scale(workbench, frames, tmp_path):
     cut, out = tmp_path / "cut", tmp_path / "people.png"
     _run(workbench.base, "files_remove_background", {"input": str(frames), "output": str(cut)})

@@ -68,6 +68,15 @@ def test_a_ground_painted_to_be_keyed_is_told_from_the_figure_though_its_corners
         assert told_apart(picture, found)
 
 
+@pytest.mark.parametrize("ground", [(255, 0, 255), (20, 230, 30)])
+def test_a_figure_drawn_to_the_waist_is_told_from_the_ground_its_shoulders_reach_across(ground):
+    noise = np.random.default_rng(1).normal(0, 3, (256, 256, 3))
+    pixels = np.array(ground, float) + noise
+    pixels[60:, 90:160] = pixels[180:, :] = BODY[:3]
+    picture = Image.fromarray(pixels.clip(0, 255).round().astype(np.uint8)).convert("RGBA")
+    assert measure(picture).height == pytest.approx(196, abs=4)
+
+
 @pytest.mark.parametrize("ground", [(255, 255, 255), (235, 235, 235)])
 def test_a_pale_figure_on_white_or_grey_keeps_its_edges(ground):
     # Nearer its ground than the tolerance a magenta or a green gets, which would take it whole.

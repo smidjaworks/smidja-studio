@@ -423,9 +423,14 @@ def test_force_replaces_the_frames_of_the_run_before_and_nothing_else(folder, tm
     (out / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     (folder / "side" / "frame_1.png").unlink()
 
-    assert run_cli(*asked, "--force", "--dry-run").returncode == 0
+    dry = run_cli(*asked, "--force", "--dry-run")
+    assert dry.returncode == 0
+    assert "1 file of the last run would be taken out of" in dry.stderr
     assert (out / "side" / "frame_1.png").exists()
-    assert run_cli(*asked, "--force").returncode == 0
+    forced = run_cli(*asked, "--force")
+    assert forced.returncode == 0
+    assert "1 file of the last run taken out of" in forced.stderr
+    assert "1 other picture is in" in forced.stderr
 
     assert sorted(p.name for p in out.rglob("*") if p.is_file()) == [
         "frame_0.png",
@@ -434,6 +439,25 @@ def test_force_replaces_the_frames_of_the_run_before_and_nothing_else(folder, tm
         "mine.png",
     ]
     assert outside.exists()
+
+
+def test_neither_the_frames_read_nor_another_tools_manifest_is_written_over(folder, tmp_path):
+    look = tmp_path / "same.json"
+    look.write_text('{"groups": {}}')
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
+    for more in ((), ("--force",), ("--force", "--dry-run")):
+        result = run_cli(folder, "--look", look, "-o", folder, *more)
+        assert result.returncode == 2
+        assert "cannot be written into the folder they are read from" in result.stderr
+    assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
+
+    out = tmp_path / "exp"
+    out.mkdir()
+    (out / "manifest.json").write_text('{"images": [{"file": "r.png", "seed": 7}]}')
+    result = run_cli(folder, "--look", look, "-o", out, "--force")
+    assert result.returncode == 2 and "is not one this command wrote" in result.stderr
+    assert [p.name for p in out.iterdir()] == ["manifest.json"]
+    assert "seed" in (out / "manifest.json").read_text()
 
 
 def test_the_command_refuses_bad_usage(folder, tmp_path):

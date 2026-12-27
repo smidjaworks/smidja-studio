@@ -103,9 +103,14 @@ def test_force_replaces_the_frames_of_the_run_before_and_nothing_else(frames, tm
     for index in range(2, 6):
         (frames / f"run_{index}.png").unlink()
 
-    assert run_cli(*asked, "--force", "--dry-run").returncode == 0
+    dry = run_cli(*asked, "--force", "--dry-run")
+    assert dry.returncode == 0
+    assert "4 files of the last run would be taken out of" in dry.stderr
     assert len(list(out.glob("run_*.png"))) == 6
-    assert run_cli(*asked, "--force").returncode == 0
+    forced = run_cli(*asked, "--force")
+    assert forced.returncode == 0
+    assert "4 files of the last run taken out of" in forced.stderr
+    assert "1 other picture is in" in forced.stderr
 
     assert sorted(p.name for p in out.iterdir()) == [
         "manifest.json",
@@ -120,7 +125,6 @@ def test_force_deletes_only_frames_its_own_manifest_lists_in_the_folder(frames, 
     out.mkdir()
     outside = tmp_path / "outside.png"
     outside.write_bytes(b"outside")
-    (out / "other.png").write_bytes(b"other")
     asked = (frames, "--to", "32", "-o", out, "--force")
 
     listed = [{"file": "../outside.png"}, {"file": outside.as_posix()}, {"file": 3}, "odd"]
@@ -128,11 +132,24 @@ def test_force_deletes_only_frames_its_own_manifest_lists_in_the_folder(frames, 
     assert run_cli(*asked).returncode == 0
     assert outside.exists()
 
-    # Another tool's manifest: its files are not this tool's to take out.
-    placed = {"place": {}, "files": [{"file": "other.png"}]}
-    (out / "manifest.json").write_text(json.dumps(placed))
-    assert run_cli(*asked).returncode == 0
-    assert (out / "other.png").exists()
+
+def test_nothing_forces_the_frames_read_to_be_replaced(frames, tmp_path):
+    before = {p.name: p.read_bytes() for p in frames.iterdir()}
+    for more in ((), ("--force",), ("--force", "--dry-run")):
+        result = run_cli(frames, "--to", "32", "-o", frames, *more)
+        assert result.returncode == 2
+        assert "cannot be written into the folder they are read from" in result.stderr
+    assert {p.name: p.read_bytes() for p in frames.iterdir()} == before
+
+
+def test_another_tools_manifest_is_never_written_over(frames, tmp_path):
+    out = tmp_path / "exp"
+    out.mkdir()
+    (out / "manifest.json").write_text('{"images": [{"file": "r.png", "seed": 7}]}')
+    result = run_cli(frames, "--to", "32", "-o", out, "--force")
+    assert result.returncode == 2 and "is not one this command wrote" in result.stderr
+    assert [p.name for p in out.iterdir()] == ["manifest.json"]
+    assert "seed" in (out / "manifest.json").read_text()
 
 
 def test_a_forced_run_that_fails_has_deleted_nothing(frames, tmp_path, monkeypatch):

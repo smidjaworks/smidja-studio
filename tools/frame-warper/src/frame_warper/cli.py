@@ -9,7 +9,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from .folder import ANCHORS_FILE, Manifest, warp_folder
+from .earlier import others_in, refuse_other_manifest, said_others, said_taken_out
+from .folder import ANCHORS_FILE, Manifest, refuse_own_frames, warp_folder
 from .images import SORTS
 from .warp import RESAMPLES, WALLS, WarpSettings, warp_settings
 
@@ -181,11 +182,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         settings = _prepare(args)
         output = args.output or Path("warped") / args.input.resolve().name
+        refuse_own_frames(args.input, output)
+        refuse_other_manifest(output)
         _refuse_dirty_dir(output, dry_run=args.dry_run, force=args.force)
     except ValueError as exc:  # UsageError and the settings' WarpError are both one
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
+    gone: list[int] = []
     try:
         manifest = warp_folder(
             args.input,
@@ -194,6 +198,7 @@ def main(argv: list[str] | None = None) -> int:
             sort=args.sort,
             dry_run=args.dry_run,
             replace=args.force,
+            on_replaced=gone.append,
             on_progress=_make_progress(args.quiet),
         )
     except ValueError as exc:
@@ -204,7 +209,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if not args.quiet:
-        _summarize(args, manifest, output)
+        _summarize(args, manifest, output, gone=sum(gone))
     return 0
 
 
@@ -233,7 +238,9 @@ def _require_directory(path: Path, what: str = "directory") -> None:
 
 def _refuse_dirty_dir(output: Path, *, dry_run: bool, force: bool) -> None:
     if not dry_run and not force and output.is_dir() and any(output.iterdir()):
-        raise UsageError(f"{output} is not empty; pass --force to write into it anyway")
+        raise UsageError(
+            f"{output} is not empty; pass --force to replace what the last run left there"
+        )
 
 
 def _said(args: argparse.Namespace, at: list[int]) -> str:
@@ -247,7 +254,7 @@ def _said(args: argparse.Namespace, at: list[int]) -> str:
     return "made flat"
 
 
-def _summarize(args: argparse.Namespace, manifest: Manifest, output: Path) -> None:
+def _summarize(args: argparse.Namespace, manifest: Manifest, output: Path, *, gone: int) -> None:
     count = manifest["source"]["count"]
     sizes = {(width, height) for width, height in (file["to"] for file in manifest["files"])}
     width, height = next(iter(sizes))
@@ -259,7 +266,13 @@ def _summarize(args: argparse.Namespace, manifest: Manifest, output: Path) -> No
             f"note: {ANCHORS_FILE} was left behind: the pixels moved, so its marks would not fit",
             file=sys.stderr,
         )
+    if gone:
+        print(said_taken_out(gone, output, dry_run=args.dry_run), file=sys.stderr)
     print("dry run: nothing written" if args.dry_run else f"written to {output}", file=sys.stderr)
+    if not args.dry_run:
+        others = others_in(output, [output / file["file"] for file in manifest["files"]])
+        if others:
+            print(said_others(others, output), file=sys.stderr)
 
 
 if __name__ == "__main__":

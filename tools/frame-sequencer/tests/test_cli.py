@@ -72,7 +72,12 @@ def test_a_shorter_run_over_a_longer_one_leaves_none_of_its_frames(frames, tmp_p
 
     again = run_cli(frames, "--frames", "7,8", "-o", out)
     assert again.returncode == 2 and "--force" in again.stderr
-    assert run_cli(frames, "--frames", "7,8", "-o", out, "--force").returncode == 0
+    dry = run_cli(frames, "--frames", "7,8", "-o", out, "--force", "--dry-run")
+    assert "6 files of the last run would be taken out of" in dry.stderr
+    forced = run_cli(frames, "--frames", "7,8", "-o", out, "--force")
+    assert forced.returncode == 0
+    assert "6 files of the last run taken out of" in forced.stderr
+    assert "1 other picture is in" in forced.stderr
     assert read(out) == ["frame 7", "frame 8", "kept by hand"]
 
 
@@ -86,11 +91,14 @@ def test_only_plain_names_of_its_own_manifest_are_cleared(frames, tmp_path):
     assert run_cli(frames, "--frames", "0", "-o", out, "--force").returncode == 0
     assert outside.exists()
 
-    # Another tool's manifest has no order: its files are not this tool's to remove.
+    # Another tool's manifest has no order: neither it nor its files are this tool's to touch.
     (out / "picked.png").write_text("picked")
-    (out / "manifest.json").write_text(json.dumps({"frames": [{"file": "picked.png"}]}))
-    assert run_cli(frames, "--frames", "0", "-o", out, "--force").returncode == 0
-    assert (out / "picked.png").exists()
+    told = json.dumps({"frames": [{"file": "picked.png"}]})
+    (out / "manifest.json").write_text(told)
+    other = run_cli(frames, "--frames", "1", "-o", out, "--force")
+    assert other.returncode == 2 and "is not one this command wrote" in other.stderr
+    assert (out / "manifest.json").read_text() == told
+    assert (out / "picked.png").exists() and not (out / "000_frame_1.png").exists()
 
 
 def test_a_run_that_fails_has_deleted_nothing(frames, tmp_path, monkeypatch):
@@ -150,5 +158,6 @@ def test_a_folder_that_is_not_there_is_empty_or_is_the_output_is_refused(frames,
     (tmp_path / "empty").mkdir()
     empty = run_cli(tmp_path / "empty", "--frames", "0", "-o", tmp_path / "out")
     assert empty.returncode == 2 and "no images found" in empty.stderr
-    same = run_cli(frames, "--frames", "0", "-o", frames, "--force")
-    assert same.returncode == 2 and "cannot be written into the folder" in same.stderr
+    for more in ((), ("--force",)):
+        same = run_cli(frames, "--frames", "0", "-o", frames, *more)
+        assert same.returncode == 2 and "cannot be written into the folder" in same.stderr

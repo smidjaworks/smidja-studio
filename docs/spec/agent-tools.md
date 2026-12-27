@@ -122,10 +122,11 @@ flowchart TB
   the answer is `{command, written, output, said}`. A refusal is `agent.command_refused` with the
   command's words; ten minutes is the most one runs (`agent.command_slow`). Once nobody waits for the
   answer (ctrl+c in a terminal, a call an agent's client took back) the route sees the connection gone
-  (`web/leaving.py`) and the command is killed (`agent.command_left`, in the session); what it had
-  written stays. `dry_run` and `force`
+  (`web/leaving.py`) and the command is killed (`agent.command_left`, in the session). What a killed
+  command had written stays, the last picture perhaps half written, and it left no manifest, so a run
+  with `force` does not clear it: both refusals say to delete it by hand. `dry_run` and `force`
   are the commands' own; the tools that write are marked destructive, since `force` writes over, and takes
-  out the frames the tool's last run left in `output` ([cli-conventions](cli-conventions.md#the-shared-shapes-of-a-check)).
+  out the frames the tool's last run left in `output` ([cli-conventions](cli-conventions.md#what-a-folder-command-replaces-deletes-and-leaves)).
   Left out: `batch-comfy` (the render line does it: `generate`) and `forge-prompts` (it calls a model
   with a key; an agent writes its own prompts).
 - **A list of pictures in one call** (2026-12-26, `files_cut_list`, sprite-workbench's `cut-list`):
@@ -136,7 +137,10 @@ flowchart TB
   those not begun after `LIST_MINUTES` (`left`), which the caller asks for next with `only`. It is
   refused whole, nothing cut, when the list cannot be read, a setting is wrong or would do nothing,
   `only` names a piece the list has not, or a piece is there already and neither the list nor
-  `force` lets it be written over.
+  `force` lets it be written over. So is a list that names a folder or a picture on another computer
+  (`//host/share`), as the tool's own arguments are held to: a list may come from anyone, and opening
+  such a path sends this computer's sign-in there (`cut-list --this-computer`; without the flag a
+  person's own list may name one).
 - **Figures at one scale** (2026-12-26): `files_contact_sheet` takes `layout`, `against` and
   `heights`, an object handed to the command as a JSON file.
 - **The app's own calls** (2026-12-22, `board_tools/routed.py`, `mcp_only`): `read_catalog` (areas,

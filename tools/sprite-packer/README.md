@@ -181,7 +181,11 @@ each file.
 
 A folder that is not empty is refused without `--force`. With it, the frames an earlier run left there
 (those its `manifest.json` lists) are replaced by the new ones once these are written, so a shorter
-run does not leave the longer one's between them. Any other file stays.
+run does not leave the longer one's between them. Any other file stays, and a
+note counts the pictures no manifest says this command wrote, as a run that was stopped leaves them.
+The summary, and `--dry-run`, say how many files of the last run go. Refused with `--force` too: the
+folder the frames are read from, or one inside it with `--recursive`, and a folder whose
+`manifest.json` is another command's.
 
 | flag           | default                  |                                                       |
 | -------------- | ------------------------ | ----------------------------------------------------- |
@@ -298,6 +302,9 @@ Pixel snap leaves it out too, with a note, because it resizes the frames the num
 | `-q, --quiet`   | off                   | no progress or summary output                        |
 
 ## Output
+
+A sheet that is one of the images it is packed from (written into their folder, then packed again) is
+refused, `--force` or not.
 
 ```
 sheets/

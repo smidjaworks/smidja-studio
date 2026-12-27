@@ -131,6 +131,16 @@ def test_cli_refuses_to_overwrite_without_force(renders, tmp_path):
     assert run_cli(renders, "-o", out, "--force").returncode == 0
 
 
+def test_cli_never_shows_a_sheet_on_itself(renders):
+    out = renders / "s.png"
+    assert run_cli(renders, "-o", out).returncode == 0
+    before = out.read_bytes()
+    for more in ((), ("--force",)):
+        again = run_cli(renders, "-o", out, *more)
+        assert again.returncode == 2 and "a picture it is made from" in again.stderr
+    assert out.read_bytes() == before
+
+
 def test_cli_dry_run_writes_nothing(renders, tmp_path):
     result = run_cli(renders, "-o", tmp_path / "s.png", "--dry-run")
     assert result.returncode == 0 and "nothing written" in result.stderr

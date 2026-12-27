@@ -282,6 +282,16 @@ def test_cli_refuses_to_overwrite_without_force(frames, tmp_path):
     assert run_cli(frames, "-o", out, "--force").returncode == 0
 
 
+def test_cli_never_packs_a_sheet_into_itself(frames):
+    out = frames / "sheet.png"
+    assert run_cli(frames, "-o", out).returncode == 0
+    before = out.read_bytes()
+    for more in ((), ("--force",)):
+        again = run_cli(frames, "-o", out, *more)
+        assert again.returncode == 2 and "a picture it is packed from" in again.stderr
+    assert out.read_bytes() == before
+
+
 def test_cli_refuses_to_overwrite_an_atlas_without_force(frames, tmp_path):
     for flags, atlas in (((), "cli.json"), (("--atlas", tmp_path / "other.json"), "other.json")):
         (tmp_path / atlas).write_text("mine", encoding="utf-8")

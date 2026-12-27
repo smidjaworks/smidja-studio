@@ -348,6 +348,21 @@ def test_two_pieces_of_one_file_and_one_over_its_picture_are_refused(folder):
         read_list(_list(folder, {"name": "guest"}, output="pictures"))
 
 
+@pytest.mark.parametrize(
+    "told",
+    [
+        {"pictures": "//host.invalid/share"},
+        {"output": "\\\\host.invalid\\out"},
+        {"pieces": [{"name": "guest"}, {"name": "far", "picture": "/\\host.invalid/a.png"}]},
+    ],
+)
+def test_a_list_may_name_another_computer_only_when_it_is_a_persons_own(folder, told):
+    listed = _list(folder, **{"pieces": [{"name": "guest"}], **told})
+    with pytest.raises(ListError, match="is on another computer"):
+        read_list(listed, this_computer=True)
+    assert read_list(listed).pieces
+
+
 # ---- the command ---------------------------------------------------------------------------
 
 

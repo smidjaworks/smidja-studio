@@ -207,9 +207,13 @@ class ListDone(TypedDict):
 # ---- reading the list ----------------------------------------------------------------------
 
 
-def read_list(path: str | Path, *, output: str | Path | None = None) -> CutList:
+def read_list(
+    path: str | Path, *, output: str | Path | None = None, this_computer: bool = False
+) -> CutList:
     """The list in the JSON file ``path``, checked. Its folders are read from where it lies;
-    ``output`` goes instead of the one it names."""
+    ``output`` goes instead of the one it names. With ``this_computer`` a list that names another
+    computer's share is refused: opening one sends this computer's sign-in to it, which a list
+    from someone else must not decide."""
     source = Path(path)
     try:
         told = json.loads(source.read_text(encoding="utf-8-sig"), object_pairs_hook=_once)
@@ -222,6 +226,8 @@ def read_list(path: str | Path, *, output: str | Path | None = None) -> CutList:
             f"{source} is not JSON: line {wrong.lineno}, column {wrong.colno}: {wrong.msg}"
         ) from None
     listed = _object(told, "the list")
+    if this_computer:
+        _refuse_remote(listed)
     known = ("pictures", "output", "overwrite", "note", "pieces", *SETTINGS)
     _known(listed, known, "the list")
     folder = source.resolve().parent
@@ -239,6 +245,20 @@ def read_list(path: str | Path, *, output: str | Path | None = None) -> CutList:
     made = tuple(_piece(told, at, shared, pictures) for at, told in enumerate(pieces, 1))
     _told_apart(made, into)
     return CutList(source, into, made, _flag(listed.get("overwrite", False), "overwrite"))
+
+
+def _refuse_remote(listed: Mapping[str, object]) -> None:
+    """Refuses a path on another computer (``//host/share``, either slash) in ``listed``, before
+    anything it names is looked at. What is told is asked, not where it leads: a list on a drive
+    of the person's own may well lie on a share."""
+    pieces = listed.get("pieces")
+    paths = [(name, listed.get(name)) for name in ("pictures", "output")]
+    for at, piece in enumerate(pieces if isinstance(pieces, list) else [], 1):
+        if isinstance(piece, dict):
+            paths.append((f"piece {at}: picture", piece.get("picture")))
+    for where, path in paths:
+        if isinstance(path, str) and path.replace("\\", "/").startswith("//"):
+            raise ListError(f"{where}: {path} is on another computer; name a folder on this one")
 
 
 def _piece(told: object, at: int, shared: Mapping[str, object], pictures: Path) -> Piece:
