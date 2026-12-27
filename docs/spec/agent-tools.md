@@ -122,8 +122,9 @@ flowchart TB
   the answer is `{command, written, output, said}`. A refusal is `agent.command_refused` with the
   command's words; ten minutes is the most one runs (`agent.command_slow`). Once nobody waits for the
   answer (ctrl+c in a terminal, a call an agent's client took back) the route sees the connection gone
-  (`web/leaving.py`) and the command is killed (`agent.command_left`, in the session); what it had
-  written stays. `dry_run` and `force`
+  (`web/leaving.py`) and the command is killed (`agent.command_left`, in the session). What a killed
+  command had written stays, the last picture perhaps half written, and it left no manifest, so a run
+  with `force` does not clear it: both refusals say to delete it by hand. `dry_run` and `force`
   are the commands' own; the tools that write are marked destructive, since `force` writes over, and takes
   out the frames the tool's last run left in `output` ([cli-conventions](cli-conventions.md#what-a-folder-command-replaces-deletes-and-leaves)).
   Left out: `batch-comfy` (the render line does it: `generate`) and `forge-prompts` (it calls a model

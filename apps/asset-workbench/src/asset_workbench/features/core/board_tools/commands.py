@@ -120,13 +120,15 @@ def _run(
         except platforms.Stopped:
             raise Invalid(
                 "agent.command_left",
-                "{tool} was stopped, as nobody waits for it any more; what it had written stays",
+                "{tool} was stopped, as nobody waits for it any more; what it had written stays, "
+                "and force does not take it out: delete it by hand",
                 tool=name,
             ) from None
         except subprocess.TimeoutExpired:
             raise Invalid(
                 "agent.command_slow",
-                "{tool} did not finish in {minutes} minutes and was stopped; give it fewer frames",
+                "{tool} did not finish in {minutes} minutes and was stopped; what it had written "
+                "stays, and force does not take it out: delete it by hand, then give it fewer frames",
                 tool=name,
                 minutes=MOST_MINUTES,
             ) from None
