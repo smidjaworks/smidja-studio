@@ -12,6 +12,7 @@
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { t, w } from "../lib/i18n.js";
+import { useSelfPress } from "../lib/hooks.js";
 import { ROWS, useShown } from "../lib/show_parts.js";
 import { TabPanel, Tabs, usePanelId } from "../ui/tabs.js";
 import { useBanner } from "../ui/banner.js";
@@ -23,7 +24,7 @@ import * as api from "../lib/api.js";
 import { useKeys, isOnControl } from "../lib/keys.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { clamp } from "../lib/format.js";
-import { closeOnSelf, StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
+import { StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 import { ViewerPage } from "./viewer_page.js";
 import { indexById } from "../lib/collections.js";
 import { tagsOf } from "./filter_bar.js";
@@ -174,8 +175,9 @@ function LightboxStage({ item, props, compare }: LightboxStageProps): JSX.Elemen
   const turning = props.turnOf ? props.turnOf(item) : null;
   const src = item.fullSrc || item.src;
   const compared = <CompareStage src={src} compare={compare} />;
+  const stagePress = useSelfPress(onClose);
   return (
-    <div class="lbx-stage" onClick={props.page ? undefined : closeOnSelf(onClose)}>
+    <div class="lbx-stage" {...(props.page ? {} : stagePress)}>
       {turning ? <TurnStage key={item.id} item={item} target={turning} compared={compare.shown !== "this" ? compared : null} extra={switchOf(compare)} />
         : compare.shown !== "this" ? compared : <Media item={item} src={src} className="lbx-img" song={true}
         clip={{ onBuild: onBuildClip && ((_clip, range) => onBuildClip(item, range)), onSaved: onFrameSaved,

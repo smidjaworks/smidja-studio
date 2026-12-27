@@ -45,7 +45,7 @@ by its ×, and by a press outside it where that press means "done with this":
 | What                                   | A press outside it                                                           |
 | -------------------------------------- | ---------------------------------------------------------------------------- |
 | a menu, a list, a picker (popovers)    | closes it                                                                    |
-| a `Dialog`                             | on its scrim closes it, unless `locked` while a job runs                     |
+| a `Dialog`                             | on its scrim closes it if it began there too, unless it is `locked`          |
 | a bottom sheet (`Drawer side="bottom"`) | on its page closes it (sliding away) and still reaches the page: it is for the one thing it opened on |
 | a side drawer (`Drawer`)               | stays: the page under it takes the press and the drawer follows the tile picked |
 

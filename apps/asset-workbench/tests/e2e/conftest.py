@@ -257,6 +257,16 @@ def settle(page):
     )
 
 
+def drag_out(page, inside, onto) -> None:
+    """Press on `inside` and let go on the top left corner of `onto`, the box round it: what a
+    selection of text that runs off its box does. To the browser that is a click of `onto`."""
+    inside.hover()
+    page.mouse.down()
+    box = onto.bounding_box()
+    page.mouse.move(box["x"] + 5, box["y"] + 5, steps=4)
+    page.mouse.up()
+
+
 def open_jobs(page):
     """The jobs page (#/jobs), opened from the title bar's pill: every job, one table."""
     jobs = page.locator(".jobs-page")
