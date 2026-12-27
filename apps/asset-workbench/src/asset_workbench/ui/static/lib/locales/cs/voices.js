@@ -54,9 +54,9 @@ export default {
   "The voice server is not reachable, so no voice can be made.": "Hlasový server není dostupný, takže hlas teď vyrobit nejde.",
   "voice settings…": "nastavení hlasů…",
   "starting the voice server…": "spouštím hlasový server…",
-  "Making voices failed.": "Výroba hlasů selhala.",
+  "Making voices failed:": "Výroba hlasů selhala:",
   "Making voices failed: {why}": "Výroba hlasů selhala: {why}",
-  "Recording failed.": "Nahrávání selhalo.",
+  "Recording failed:": "Nahrávání selhalo:",
   "Recording failed: {why}": "Nahrávání selhalo: {why}",
   // ---- the groups ---------------------------------------------------------------------
   "its voice": "její hlas",

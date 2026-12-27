@@ -159,6 +159,18 @@ def server_down(page: Page) -> None:
     page.locator(".service-notice").wait_for()
 
 
+def recording_fails(page: Page) -> None:
+    """The server answers again, and a line recorded once more is given up after one take."""
+    SERVER.health = Health("ok", languages=("english",), speakers=("ryan", "serena"))
+    SERVER.fails_after = 1
+    page.evaluate(
+        "() => fetch('/checks/voice_server/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'})"
+    )
+    page.reload()
+    page.locator(".line-table .dt-row").get_by_role("button", name="record").first.click()
+    page.locator(".service-notice").filter(has_text="Recording failed:").wait_for()
+
+
 def fill_voices(base: str) -> dict[str, str]:
     """The ids the states' routes name: {ember}, {bram}, {tinker}, {pick} (a line whose takes wait
     to be picked) and {named} (one with two takes in use)."""

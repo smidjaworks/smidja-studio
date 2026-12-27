@@ -48,7 +48,7 @@ from atlas.acts import (
     wait,
     writes,
 )
-from atlas.voices import records, server_down
+from atlas.voices import recording_fails, records, server_down
 
 
 def section(name: str) -> Act:
@@ -597,6 +597,7 @@ VOICES = [
     v("voices-recording", "while it records", act=chain(segment("group the lines", "by character"), records)),
     v("voices-jobs", "voices on the jobs page", "#/jobs", click(".jobs-table .dt-row"), page="jobs"),
     v("voices-down", "the voice server is not reachable", act=server_down),
+    v("voices-failed", "a recording failed", act=recording_fails),
     v("catalog-character-voice", "a character's voice", CHAR, chain(click('.cat-item:has-text("Ember")'),
         lambda page: page.get_by_role("button", name="in voices →").scroll_into_view_if_needed()), page="catalog"),
 ]  # fmt: skip

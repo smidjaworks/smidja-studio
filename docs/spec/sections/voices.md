@@ -50,7 +50,7 @@ the intent, in English whatever the line's language, since that is what the mode
   The job waits its turn on the render line and is on the jobs page as *voices*, with its lines.
 - **A job that failed** says why over the lines (`FailedNotice`) until it is dismissed or something is
   asked for again, and in the casting dialog when it was that character's; elsewhere in the app it stays
-  among the jobs, whose *view* leads here.
+  among the jobs, which lead here (*its lines in voices →*).
 - **The voice server not answering**: a `ServiceNotice` with *start it*, *check again* and *voice
   settings…*; writing, directing and picking go on.
 - The catalog's character details have a *voice* row that leads here.

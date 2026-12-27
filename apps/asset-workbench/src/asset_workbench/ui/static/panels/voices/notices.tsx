@@ -37,7 +37,7 @@ export function FailedNotice({ entry }: { entry: RenderEntry }): JSX.Element | n
   const [dismissed, setDismissed] = usePref("voices.failure_seen", "");
   if (dismissed === entry.id) return null;
   return (
-    <ServiceNotice state="down" title={entry.kind === "cast" ? t("Making voices failed.") : t("Recording failed.")} actions={<>
+    <ServiceNotice state="down" title={entry.kind === "cast" ? t("Making voices failed:") : t("Recording failed:")} actions={<>
       <button type="button" class="btn text small" onClick={() => { location.hash = placeHref("jobs", { job: entry.id }); }}>{t("jobs →")}</button>
       <button type="button" class="btn text small" onClick={() => setDismissed(entry.id)}>{t("dismiss")}</button></>}>{whyFailed(entry)}</ServiceNotice>
   );

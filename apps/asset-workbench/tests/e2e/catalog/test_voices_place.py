@@ -162,7 +162,7 @@ def test_a_recording_that_fails_says_why_until_it_is_dismissed(workbench, voice,
     _open(page, workbench)
     page.get_by_role("button", name=re.compile(r"^record 1 line")).click()
     notice = page.locator(".service-notice")
-    expect(notice).to_contain_text("Recording failed.", timeout=IN_TIME)
+    expect(notice).to_contain_text("Recording failed:", timeout=IN_TIME)
     notice.get_by_role("button", name="dismiss").click()
     expect(notice).to_have_count(0)
     page.reload()

@@ -6,7 +6,7 @@
 import { joined, percentOf } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
 import type { JobState } from "../../state/progress_context.js";
-import { isCalled, isCutOff, placeText } from "../../state/progress_model.js";
+import { isCalled, isCutOff, isVoiceWork, placeText } from "../../state/progress_model.js";
 import type { TrackedJob } from "../../state/progress_model.js";
 import type { PageWork } from "../../state/page_work.js";
 import type { PillCounts } from "../../state/jobs_pill.js";
@@ -113,7 +113,8 @@ function trackedRow(job: TrackedJob, state: JobState, review: RunReview): JobRow
   const { cancel, renders, view, shown } = state;
   const stage = job.stage;
   const isHere = !!stage && stage === shown;
-  const viewIt: RowButton[] = stage && view && !isHere ? [{ label: t("view"), onClick: () => view(stage) }] : [];
+  // Voice work is in a place, no step of the project: the jobs page has its own way there.
+  const viewIt: RowButton[] = stage && view && !isHere && !isVoiceWork(job.entry) ? [{ label: t("view"), onClick: () => view(stage) }] : [];
   if (!job.running) return endedRow(job, viewIt, () => state.dismiss(job.id), job.render ? reviewButton([job.id], review) : []);
   const where = job.render || job.queued ? t("render line") : job.phase || "";
   if (job.queued) {
