@@ -1,8 +1,8 @@
 // The prompts step's writer (prompts.tsx): the line it is given (anchor, how many, target model,
 // rules, axes, a song's mode) and its runs, which add to the batch, refill the culled, replace it
-// (with an undo), or rewrite one row.
+// (with an undo), or rewrite one row; and a row's removal, with an undo of its own.
 
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { useBanner } from "../../ui/banner.js";
 import { useProgress } from "../../state/progress.js";
 import { usePref } from "../../lib/prefs.js";
@@ -12,11 +12,12 @@ import { useForges, writesSongs } from "../../lib/target_models.js";
 import type { PipelineShape } from "../clip_sources.js";
 import { axesOf, marked, plain, writtenOf } from "./prompts_model.js";
 import type { BatchRow, Incomplete, SongMode, Undo, Written } from "./prompts_model.js";
-import { markRewriting, placeClipRewrite, placeRewrite, renumbered } from "./rows_model.js";
+import { markRewriting, orderWith, placeClipRewrite, placeRewrite, putBack, renumbered } from "./rows_model.js";
 import type { BatchRows } from "./use_batch.js";
 import { t } from "../../lib/i18n.js";
 
-// How long the undo of a *replace* stays offered: the only way of writing that throws work away.
+// How long an undo stays offered: of a *replace*, the only way of writing that throws work away,
+// and of a prompt removed.
 const UNDO_MS = 30000;
 let rewriteSeq = 0;
 
@@ -72,6 +73,26 @@ export function useUndo(setRows: BatchRows["setRows"]) {
     return () => { clearTimeout(timer); close(); };
   }, [undo]);
   return setUndo;
+}
+
+// Removes one row, unasked: a toast offers it back for a while. Each removal has its own toast, and
+// its undo puts back that row alone, at its place, with every change made since kept.
+export function useRowRemoval({ rows, setRows }: BatchRows): (at: number) => void {
+  const showBanner = useBanner();
+  // The rows' order with the removed ones in it, so several come back in any order of undoing.
+  const order = useRef<string[]>([]);
+  const toasts = useRef<Array<() => void>>([]);
+  // Left, the step's list is no longer here to put anything back into.
+  useEffect(() => () => toasts.current.forEach((close) => close()), []);
+  return (at) => {
+    const row = rows[at];
+    if (!row?.rid) return;
+    order.current = orderWith(order.current, rows);
+    setRows((now) => now.filter((one) => one.rid !== row.rid));
+    const undo = () => setRows((now) => putBack(now, order.current, row));
+    toasts.current.push(showBanner.done(t("removed {name}", { name: row.label || t("a prompt") }),
+      { key: `prompt-removed-${row.rid}`, ms: UNDO_MS, action: { label: t("undo"), onClick: undo } }));
+  };
 }
 
 // One call to the writer: how many, whether the batch goes along, the nudge, and what to do with what comes back.

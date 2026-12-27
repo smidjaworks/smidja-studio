@@ -1,6 +1,6 @@
 """The prompts step as a table (prompts canvas 2026-10-31, P1B2 and O1B2): the writer's split
 button, rows selected and acted on in bulk, a row edited in place, the step's keys, the list
-saved as it is edited, and "+ my own" with braces, unticked rows and the helper's examples."""
+saved as it is edited, a prompt removed and put back, and "+ my own" with braces, unticked rows and the helper's examples."""
 
 from __future__ import annotations
 
@@ -130,6 +130,41 @@ def test_the_keys_move_select_edit_and_delete_rows(workbench, page):
     hints = page.locator(".key-hints")
     expect(hints).to_contain_text("move")
     expect(hints).to_contain_text("X select")
+
+
+def test_a_prompt_removed_by_mistake_is_put_back_at_its_place_with_the_edits_since(workbench, page):
+    batch(workbench, page)
+    texts = [f"a sprite variation {n}" for n in range(1, 9)]
+    rows = page.locator(".prow")
+    # The second by its icon, unasked, then the third, the row after it, by the key.
+    rows.nth(1).get_by_role("button", name="remove this prompt").click()
+    expect(rows).to_have_count(7)
+    expect(page.get_by_role("alertdialog")).to_have_count(0)
+    page.locator(".ptable-head .stage-title").click()
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("ArrowDown")
+    expect(page.locator(".prow.cursor")).to_contain_text(texts[2])
+    page.keyboard.press("d")
+    expect(rows).to_have_count(6)
+    eventually(lambda: saved(workbench) == [texts[0], *texts[3:]])
+    undos = page.locator(".toast").get_by_role("button", name="undo", exact=True)
+    expect(undos).to_have_count(2)
+
+    # Another row edited in between keeps its new text.
+    rows.nth(0).locator(".ptext").click()
+    editor = page.get_by_role("group", name="edit prompt 1")
+    editor.get_by_label("the prompt's text").fill("a deer under the moon")
+    editor.get_by_label("the prompt's text").press("Enter")
+    expect(editor).to_have_count(0)
+
+    # Each toast puts back its own prompt, the first removed first.
+    undos.first.click()
+    expect(rows.nth(1).locator(".ptext")).to_have_text(texts[1])
+    expect(undos).to_have_count(1)
+    undos.first.click()
+    expect(undos).to_have_count(0)
+    expect(rows.locator(".ptext")).to_have_text(["a deer under the moon", *texts[1:]])
+    eventually(lambda: saved(workbench) == ["a deer under the moon", *texts[1:]])
 
 
 def test_the_filter_narrows_the_table(workbench, page):

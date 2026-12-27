@@ -29,6 +29,25 @@ export function withOffer(prompts: Rows, offers: ReadonlyArray<PromptOffer>): Ba
     ...(offer.origin ? { origin: offer.origin.line } : {}) }))];
 }
 
+// The rows' order with the ones removed still in it: `order` as it was held, and any row it does
+// not name where it stands now. A removed one stays after the row it came after.
+export function orderWith(order: ReadonlyArray<string>, rows: Rows): string[] {
+  const all = rows.flatMap((row) => row.rid ?? []);
+  order.forEach((rid, i) => { if (!all.includes(rid)) all.splice(i ? all.indexOf(order[i - 1]) + 1 : 0, 0, rid); });
+  return all;
+}
+
+// A removed row back at its place, before the first row still there that came after it; the
+// others stay as they are now. One that is there already (another undo brought it) is left alone.
+export function putBack(rows: Rows, order: ReadonlyArray<string>, removed: BatchRow): BatchRow[] {
+  if (rows.some((row) => row.rid === removed.rid)) return [...rows];
+  const all = orderWith(order, rows);
+  const later = new Set(all.slice(all.indexOf(removed.rid as string) + 1)); // only a row with its rid is removed with an undo
+  const at = rows.findIndex((row) => !!row.rid && later.has(row.rid));
+  const row = { ...removed, editing: false, before: undefined, rewriting: false };
+  return at < 0 ? [...rows, row] : [...rows.slice(0, at), row, ...rows.slice(at)];
+}
+
 // Editing in place: what the row was is kept, so Escape leaves it as it was; one row at a time.
 export const startEditing = (rows: Rows, at: number): BatchRow[] => rows.map((row, i) => (i === at
   ? { ...row, editing: true, before: { label: row.label, prompt: row.prompt, lyrics: row.lyrics, tags: row.tags } }
@@ -70,16 +89,17 @@ export const markRewriting = (rows: Rows, at: number, uid: string): BatchRow[] =
   updateAt(rows, at, (row) => ({ ...row, uid, regen: false, editing: false, rewriting: true }));
 
 // The rewritten row in place of the one tagged `uid`, or that row back as it was when nothing came.
+// It is still that row to the page (its `rid`): selected, and in its place among the ones removed.
 export function placeRewrite(rows: Rows, uid: string, written: ReadonlyArray<BatchRow>, from: BatchRow): BatchRow[] {
   return rows.map((row) => (row.uid !== uid ? row : written.length
-    ? { ...written[0], source: from.source, from_library: from.from_library, fresh: true, rewritten: true, old: { ...plain(from), tags: from.tags }, tags: from.tags }
+    ? { ...written[0], rid: row.rid, source: from.source, from_library: from.from_library, fresh: true, rewritten: true, old: { ...plain(from), tags: from.tags }, tags: from.tags }
     : { ...row, regen: false, editing: false, rewriting: false }));
 }
 
 // A clip prompt rewritten from its picture keeps its label.
 export function placeClipRewrite(rows: Rows, uid: string, written: ReadonlyArray<BatchRow>): BatchRow[] {
   return rows.map((row) => (row.uid !== uid ? row : written.length
-    ? { ...written[0], label: row.label, from_library: row.from_library, fresh: true, rewritten: true, old: oldOf(row), tags: row.tags }
+    ? { ...written[0], rid: row.rid, label: row.label, from_library: row.from_library, fresh: true, rewritten: true, old: oldOf(row), tags: row.tags }
     : { ...row, rewriting: false }));
 }
 

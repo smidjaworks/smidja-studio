@@ -81,7 +81,7 @@ The filter in the head narrows the list by label or text.
 
 ## Each row
 
-On a row you can render it, copy its text, add it to the saved prompts, keep or cull it, or remove it. Rendering a row waits only on its own render, so you can send other rows while it runs; the line queues them.
+On a row you can render it, copy its text, add it to the saved prompts, keep or cull it, or remove it. A removed prompt goes at once, and a message at the top offers **undo** for half a minute: it comes back where it was, and what you changed in the meantime stays. Rendering a row waits only on its own render, so you can send other rows while it runs; the line queues them.
 
 Rewrite has the writer change one prompt. Give it a quick nudge (*shorter*, *different pose*, *more detail*, *change the element*) or say what you want in your own words. It works in two ways. **new variation** writes a fresh prompt, with the writer seeing the others so it does not repeat them. **edit this one** changes only what you ask for: you see the prompt with the changed words marked, you can keep asking, and **use this** puts the result on the row. Either way the row keeps the old text, and **keep old** brings it back.
 
@@ -152,7 +152,7 @@ Under **⋯** in the list's head, **download prompts.json** saves the batch as a
 - **X** selects the row.
 - **Enter** edits it.
 - **R** renders it.
-- **D** deletes it and moves on to the next.
+- **D** deletes it and moves on to the next; the message at the top offers **undo**.
 - **Esc** clears the selection, then leaves the row.
 
 You can change these in settings › keys.

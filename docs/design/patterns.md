@@ -167,7 +167,8 @@ Concise (desktop look canvas 2026-12-04, G):
   the body says what goes, what uses it and is left without it (`used`: a table under a line in
   `--accent-warn`, counted by the server, never a guess) and what stays, the yes repeats the verb
   in red. A thing still in use can be removed all the same: the dialog says so, the person
-  decides. Any other question is a `ConfirmDialog`.
+  decides. Any other question is a `ConfirmDialog`. One prompt of the batch is removed unasked and a
+  toast offers *undo* (it is only text, and nothing else goes with it); several at once are asked.
 - While a job that cannot outlive it runs inside it (a save, a write), the dialog is
   `locked` and its close is disabled.
 - A dialog that launches renders never holds the window for them. It is opened through

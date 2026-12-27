@@ -15,7 +15,7 @@ written for from pictures; a video pipeline without one takes words written for 
   `h3` for video, `music` for audio, until another is picked; it wins over the settings' default
   however late that arrives; a forge of kind `song` asks for a song's mode), how many, and the write button, a `SplitButton`
   that says what it does: *add 8*, *refill 2 culled*, *replace all 8* (red; the only one that
-  throws work away, so it alone leaves a 30-second undo), or *write 8* for a first batch. Its caret
+  throws work away, so it alone of the ways of writing leaves a 30-second undo), or *write 8* for a first batch. Its caret
   switches the way (each with a line on what it does) and never writes. The rules and axes
   (comma-separated) fold under it in a `FoldSection` whose line says their values, *none* when
   empty, remembered open or shut (`prompts.folds`). A picture the batch was made from, or *made
@@ -38,7 +38,9 @@ written for from pictures; a video pipeline without one takes words written for 
   saved prompts). The actions are icon buttons shown on the hovered row and the keyboard's row:
   render ×N, refine, rewrite, *write variations of this one* (yours and saved ones), copy, *add to
   saved prompts*, keep (one toggle, *keep this prompt*, pressed while kept; pressing it culls the
-  row), remove. What must show stays under the text: *keep old* after a
+  row), remove (unasked: a toast says *removed <label>* with a 30-second *undo* of its own, which puts
+  that row back at its place and leaves every change made since; several removed come back in any
+  order, `useRowRemoval`; the toasts go when the step is left). What must show stays under the text: *keep old* after a
   rewrite, *refined · N rounds*, a clip prompt's picture, a song's sections. The rewrite box and a
   refine loop open in a full-width row under it.
 - **Head**: the count, *N rendered · N kept · saved as you edit* (and yours, culled), a filter
@@ -51,7 +53,7 @@ written for from pictures; a video pipeline without one takes words written for 
   song's caption and lyrics), tags, its axes and *an earlier version · keep old* under the row.
   Enter keeps it (Shift Enter a new line), Esc leaves it as it was.
 - **Keys** (`prompts` scope, settings › keys): ↑ ↓ move the row, x selects it, Enter edits it, r
-  renders it, d deletes it and moves on to the next, Esc clears the selection, then the row.
+  renders it, d deletes it (with the same undo) and moves on to the next, Esc clears the selection, then the row.
 - **Saved as you edit**: a moment after a change the kept rows go to `POST /prompts/edit`, which
   writes the prompts.json of the tab it was edited in (the edit names it, so leaving for another tab
   at once loses nothing); *apply edits* and *save prompts* went. Rows write `label`, `prompt`,
