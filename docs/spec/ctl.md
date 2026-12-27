@@ -94,7 +94,9 @@ Code:
 - When the job has ended it is read once by its id, with `list_renders` or `list_runs`, and its own
   row is the answer: what it made, by the ids other commands take. A job that failed or was stopped is
   1, and so is one of whose pictures any failed: *r7: 1 of 4 failed: CUDA out of memory*, after the
-  answer. A line keeps the last ones that ended; a job no longer on it is 1 too, saying so.
+  answer. A line keeps the last ones that ended; a job no longer on it is 1 too, saying so. One last seen
+  waiting is said to have been taken off the line (the page's stop button does that to a waiting job,
+  and the line keeps nothing of it), before it began or before it was finished.
 - What would need the person ends the wait (1), and leaves the job: a run that is parked, and a
   paused line. The job running on a paused line finishes the picture it is on first, which is said once
   and waited for; seen twice with pictures left and none being made, it is held, and the wait ends. A

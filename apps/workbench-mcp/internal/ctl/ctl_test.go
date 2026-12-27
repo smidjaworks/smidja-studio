@@ -471,6 +471,20 @@ func TestWaitingEndsWhenOnlyThePersonCanGoOn(t *testing.T) {
 	}
 }
 
+func TestAJobTakenOffTheLineIsNotSaidToHaveEnded(t *testing.T) {
+	const waits = `{"entries":[{"id":"r7","state":"waiting"}]}`
+	const runs = `{"entries":[{"id":"r7","state":"running"}]}`
+	for want, looks := range map[string][]string{
+		"error: r7 was taken off the render line before it began, so it made nothing\n":                                            {waits, `{"entries":[]}`},
+		"error: r7 was taken off the render line before it was finished; look for what it had made with smidjactl list-pictures\n": {runs, waits, `{"entries":[]}`},
+	} {
+		got := run(t, queued(looks...), "generate", "--prompt", "x", "--wait")
+		if got.code != 1 || !strings.HasSuffix(got.err, want) {
+			t.Errorf("%v: %+v", looks, got)
+		}
+	}
+}
+
 func TestTheJobAloneIsAskedForOnceItEnded(t *testing.T) {
 	wb := queued(`{"entries":[{"id":"r7","state":"done"}]}`)
 	if got := run(t, wb, "generate", "--prompt", "x", "--wait"); got.code != 0 || wb.sent["list_renders"] != `{"job_id":"r7"}` {
