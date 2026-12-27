@@ -311,8 +311,8 @@ A pipeline runs on the ComfyUI chosen for it, and a generate tab can send its re
 ### One job done two ways, left (review of 2026-12-26)
 
 The twelve serious findings are fixed; the rest are on the
-[review page](https://claude.ai/artifact/UnkHzbP7PQFhbfcA5khZrF), 51 medium and 63 small, to be picked from. Found
-while fixing:
+[review page](https://claude.ai/artifact/UnkHzbP7PQFhbfcA5khZrF), 51 medium and 63 small, to be picked from.
+Fixed since (review of 2026-12-27): B20, D1, D4, D8, DN1, F2, FN1, G4. Found while fixing:
 
 - Files two games shared before copies got files of their own still change for both when one game repacks,
   folds or moves the asset, and go when it removes the sheet's frame set, until the picture is copied from

@@ -174,7 +174,7 @@ def test_a_picture_that_is_not_there_changes_nothing_of_the_character(workbench,
 
 
 def test_a_render_whose_file_is_gone_changes_nothing_of_the_character(workbench):
-    first, gone = render(workbench, count=2)
+    first, gone, *_ = render(workbench)
     Path(gone["file"]).unlink()
     _ok(workbench, "create_character", {"name": "Fox", "description": "a red fox"})
     asked = {"character": "Fox", "description": "a blue fox"}

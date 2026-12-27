@@ -12,8 +12,8 @@ const field = (node: string, widget: string, kind: string, value: unknown) =>
 
 test("a text emptied is sent empty, a number left empty is not sent", () => {
   const changed = [field("7", "text", "text", "blurry"), field("3", "cfg", "float", 4)];
-  assert.deepEqual(paramOverrides(changed, { "7.text": "", "3.cfg": "" }), { 7: { text: "" } });
-  assert.deepEqual(paramOverrides(changed, { "7.text": "grain", "3.cfg": "2.5" }), { 7: { text: "grain" }, 3: { cfg: 2.5 } });
+  assert.deepEqual(paramOverrides(changed, { "7::text": "", "3::cfg": "" }), { 7: { text: "" } });
+  assert.deepEqual(paramOverrides(changed, { "7::text": "grain", "3::cfg": "2.5" }), { 7: { text: "grain" }, 3: { cfg: 2.5 } });
 });
 
 test("a value an asset came with is shown until it is put away, and can be added again", () => {
@@ -21,7 +21,7 @@ test("a value an asset came with is shown until it is put away, and can be added
   const names = (fields: MoreField[]): string[] => fields.map((one) => one.widget);
   const shown = { hidden: new Set<string>(), keys: [], start: { 5: { shift: 4 } }, away: [] };
   assert.deepEqual(names(splitMore(more, shown).added), ["shift"]);
-  const away = splitMore(more, { ...shown, away: ["5.shift"] });
+  const away = splitMore(more, { ...shown, away: ["5::shift"] });
   assert.deepEqual([names(away.added), names(away.addable)], [[], ["shift", "guidance"]]);
-  assert.deepEqual(names(splitMore(more, { ...shown, away: ["5.shift"], keys: ["5.shift"] }).added), ["shift"]);
+  assert.deepEqual(names(splitMore(more, { ...shown, away: ["5::shift"], keys: ["5::shift"] }).added), ["shift"]);
 });

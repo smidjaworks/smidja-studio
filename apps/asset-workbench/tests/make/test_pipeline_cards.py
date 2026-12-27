@@ -192,4 +192,4 @@ def test_an_import_while_comfyui_is_down_is_kept_and_not_checked(workbench, tmp_
     )
 
     assert status == 200
-    assert data["check"] == {"live": False, "missing": [], "values": []}
+    assert data["check"] == {"live": False, "missing": [], "values": [], "unset": []}
