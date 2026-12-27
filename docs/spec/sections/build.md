@@ -282,15 +282,19 @@ sets opened lately as tabs), removes them, and mounts the step pages on whicheve
   comes from `frameset.free_name(<source>-<suffix>)`: `nobg`, `art` / `64` / `64x48`, `h<height>`;
   a name given is cleaned, and a set of it is refused (`frameset.exists`). An `into` neither
   `version` nor `set` is `frameset.into_unknown`; a recolour is always a new set.
-  Duplicate (`POST /build/frames/duplicate`) takes a `mode` like any set made, and `current`
-  copies the frames of the source's current version (its picks, its cutouts) instead of its own,
-  each keeping what the frame of its name records.
+  Mirror and duplicate (`POST /build/frames/{mirror,duplicate}`) take the frames of the source's
+  current version (its picks, its cutouts), each keeping the render, seed and prompt its frame
+  records, whatever version it is read from (`frameset.frame_records`: a version holds PNGs, a
+  sequenced one its frames' places before their names); duplicate's `current: false` copies the
+  frames the set was first made with. Duplicate takes a `mode` like any set made.
+  Mirror, duplicate and `POST /build/recolour/sets` carry the version's `anchors.json` (`services/set_anchors.py`), each
+  frame's marks under the name it has in the new set, a mirror's turned over with its frames; a set
+  added to keeps the marks it had.
 - Recolour is a derive op too (`recolour`, suffix the look's name; the new set's manifest keeps
   the moves and the group table, so it can be made again), and edit's only op that can also
   land in place ([edit](edit.md)). `POST /build/recolour/sets` runs it over several sets: the
   open one first, then any set of the same family (sets sharing a root in the item history,
-  walked up 12 steps), each by the look's own table. `anchors.json` is copied beside the new
-  frames. With `pack`, a new set whose source has a saved sheet is packed as that sheet was:
+  walked up 12 steps), each by the look's own table. The anchors go along, as a copy's do. With `pack`, a new set whose source has a saved sheet is packed as that sheet was:
   the knobs are read back from the source's atlas (layout, trim, padding, columns, background,
   engine files, pixel snap, the other sets on it) and its animations carried; a pack that is
   refused leaves the set made and a `note`. With `variant`, the catalog character whose
@@ -406,7 +410,7 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   `pack.tsx` / `animate.tsx` with its `pack_*` / `animate_*` parts), `compose.tsx` with its `compose_*` parts, with `api.ts` their routes' client,
   `zoom_box.tsx`, `frame_lightbox.tsx` (`Slider` is `static/ui/slider.tsx`), `stage_hooks.ts` (`useKnobs`;
   the undo history is `static/lib/history.ts`),
-  `stage_keys.ts`), `static/build.css`, `features/frames/routes/build_ui.py` (the scoped stylesheet), `features/frames/build_flow.py` (`BuildFlow`: what a save records), `features/frames/layers.py` (the sets a layer may come from), `features/make/render_jobs.py` (the `edit` render), `static/shared/removeset.tsx`, `static/shared/version_remove.tsx` (removing versions), `services/set_admin.py` (footprint and removal), `services/version_holds.py` (what holds a version)
+  `stage_keys.ts`), `static/build.css`, `features/frames/routes/build_ui.py` (the scoped stylesheet), `features/frames/build_flow.py` (`BuildFlow`: what a save records), `features/frames/layers.py` (the sets a layer may come from), `features/make/render_jobs.py` (the `edit` render), `static/shared/removeset.tsx`, `static/shared/version_remove.tsx` (removing versions), `services/set_admin.py` (footprint and removal), `services/set_anchors.py` (the anchors a copy carries), `services/version_holds.py` (what holds a version)
 - `studio.py` (sets, derive, bench), `frameset.py` (the on-disk format), `set_rows.py` (the
   rows), `lineage.py`
 - `libs/sprite-workbench/src/sprite_workbench/chain.py` (`Workbench`: what each stage reads;

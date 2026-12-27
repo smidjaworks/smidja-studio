@@ -750,9 +750,9 @@ class SpriteAsks:
         (``flip``)."""
         self._held(name)
         if flip is None:
-            built = self.studio.duplicate(to, source=name, current=True, opens=False)
+            built = self.studio.duplicate(to, source=name, opens=False)
         else:
-            built = self.studio.mirror(to, flip=flip, source=name, current=True, opens=False)
+            built = self.studio.mirror(to, flip=flip, source=name, opens=False)
         return as_it_stands(self.studio, str(built["name"]))
 
     def renamed(self, name: str, to: str) -> Taken:

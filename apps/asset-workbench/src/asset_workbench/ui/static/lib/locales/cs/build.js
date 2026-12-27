@@ -26,7 +26,7 @@ export default {
   "a number": "počet",
   "a number of frames": "počet snímků",
   "at most": "nejvýš",
-  "Every frame is flipped and keeps its render, seed, prompt and marks. The copy opens with picks, cutouts and sheets of its own; {set} is left as it is.": "Každý snímek se převrátí a ponechá si svůj render, seed, prompt a značky. Kopie začíná s vlastním výběrem, výřezy a listy; {set} zůstane, jak je.",
+  "Every frame of the set as it is now is flipped, its pivots, boxes and points with it, and keeps its render, seed, prompt and marks. The copy starts with versions and sheets of its own; {set} is left as it is.": "Každý snímek sady, jak je teď, se převrátí i se svými pivoty, rámečky a body a ponechá si svůj render, seed, prompt a značky. Kopie začíná s vlastními verzemi a listy; {set} zůstane, jak je.",
   "Frames inside the band keep their pixels. Ticking a row forces it either way, which is how a crouch stays short.": "Snímky uvnitř pásma si ponechají své pixely. Zaškrtnutím řádku ho vynutíš tak či onak; tak zůstane přikrčení nízké.",
   "death": "smrt",
   "find one round": "najít jedno kolo",

@@ -280,6 +280,31 @@ def test_a_derived_set_holds_the_new_pictures_and_says_what_each_was_made_from(t
     assert listed["deer-4"]["from"] == "deer" and listed["deer"]["from"] is None
 
 
+def test_a_frame_s_record_is_found_by_the_name_a_version_gives_it():
+    rows = [{"file": "frame_000.webp", "seed": 1}, {"file": "frame_007.webp", "seed": 7}]
+    recorded = frameset.frame_records(rows)
+    names = ["frame_007.webp", "frame_007.png", "003_frame_007.png", "frame_009.png", "x.png"]
+    assert [recorded(name).get("seed") for name in names] == [7, 7, 7, None, None]
+
+
+def test_a_set_made_of_frames_put_in_order_keeps_what_each_recorded(tmp_path):
+    frameset.build_set(tmp_path, _left_marked(tmp_path, "r"), "deer")
+    version = tmp_path / "versions"
+    version.mkdir()
+    files = [version / name for name in ("000_frame_002.png", "001_frame_000.png")]
+    for file in files:
+        Image.new("RGBA", (8, 6), (9, 9, 9, 255)).save(file)
+
+    for made in (
+        frameset.mirror_set(tmp_path, "deer", "deer-left", files=files),
+        frameset.duplicate_set(tmp_path, "deer", "deer-copy", files=files),
+        frameset.derive_set(
+            tmp_path, "deer", "deer-red", [(f.name, Image.open(f)) for f in files], op="recolour"
+        ),
+    ):
+        assert [(f["render_id"], f["seed"]) for f in made["frames"]] == [("r2", 2), ("r0", 0)]
+
+
 def test_a_derived_set_refuses_its_own_name_a_taken_one_and_an_unknown_op(tmp_path):
     frameset.build_set(tmp_path, _left_marked(tmp_path, "r"), "deer")
     one = [("frame_000.png", Image.new("RGBA", (4, 4)))]
