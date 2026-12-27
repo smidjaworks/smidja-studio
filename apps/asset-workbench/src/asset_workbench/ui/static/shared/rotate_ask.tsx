@@ -33,7 +33,8 @@ function askOf(rotate: Rotate) {
   return {
     asked, total: asked.length * knobs.seeds, hasSeed, isSeedFree, fromSeed: knobs.sameSeed && isSeedFree, edits,
     isEnhanced: !!edits.find((one) => one.ref === knobs.workflow)?.enhancer,
-    isReady: !!knobs.workflow && asked.length > 0 && asked.every((side) => side.instruction) && edits.some((one) => one.ref === knobs.workflow),
+    isReady: !!knobs.workflow && asked.length > 0 && asked.every((side) => side.instruction) && edits.some((one) => one.ref === knobs.workflow)
+      && !knobs.editKnobs.params.isLoading,
   };
 }
 

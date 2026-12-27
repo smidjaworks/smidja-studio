@@ -49,6 +49,7 @@ export type KnobsBody = { size: string; max_side?: number; seed_strategy?: strin
 export function changedWords(field: RenderField, value: unknown): string {
   if (field.widget === "steps") return tn(Number(value), "{n} step", "{n} steps");
   if (field.kind === "text") return t("{what} changed", { what: field.label });
+  if (value === "") return t("{what} changed", { what: field.label }); // emptied: there is no value to say
   return `${field.label} ${String(value)}`;
 }
 

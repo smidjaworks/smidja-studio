@@ -100,7 +100,7 @@ Three folds sit under the card: **palette**, **sweep** and **optional parameters
 
 **Sweep** renders the same prompts with the same seeds over several values of one or two numeric settings, such as cfg at 3, 5 and 7, so you can compare what the setting does. Each setting takes up to 8 values and the run up to 48 combinations. Every combination is an ordinary render in the line, marked with its values. The seed cannot be swept, and a random seed strategy is treated as increment during a sweep so the combinations stay comparable.
 
-**Optional parameters** are the workflow's own settings: steps, cfg, sampler, negative prompt and whatever else it offers. Left alone, the workflow's saved values are used. Only the ones you change are sent.
+**Optional parameters** are the workflow's own settings: steps, cfg, sampler, negative prompt and whatever else it offers. Left alone, the workflow's saved values are used. Only the ones you change are sent. A text you empty, such as the negative prompt, is sent empty; a number left empty goes as the workflow has it.
 
 ### Starting the run
 

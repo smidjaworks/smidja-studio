@@ -176,7 +176,7 @@ export function useEditForm(pictures: EditPicture[], mode: EditMode, text: strin
     skipEnhancer, setSkipEnhancer, one, hasSeed, isSeedFree, fromSeed: sameSeed && isSeedFree,
     // A look's pictures are one set (her and the items she holds); an edit's are each edited.
     total: (mode.kind === LOOK ? 1 : pictures.length) * seeds,
-    isEnhanced: !!chosen?.enhancer, isReady: !!(chosen && instruction.trim()),
+    isEnhanced: !!chosen?.enhancer, isReady: !!(chosen && instruction.trim()) && !knobs.params.isLoading, // what it read last is another pipeline's
   };
 }
 
