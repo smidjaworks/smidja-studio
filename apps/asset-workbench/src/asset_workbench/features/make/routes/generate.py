@@ -144,7 +144,7 @@ def set_workflow_kind(
     return {"workflow": entry, "workflows": comfy.workflows(studio.folder)}
 
 
-@router.get("/generate/workflows/takes")
+@router.get("/generate/workflows/takes", response_model=None)
 def workflow_takes(
     workflow: str,
     studio: Studio = Depends(get_studio),
@@ -154,7 +154,7 @@ def workflow_takes(
     return comfy.takes(workflow, studio.folder)
 
 
-@router.put("/generate/workflows/takes")
+@router.put("/generate/workflows/takes", response_model=None)
 def set_workflow_takes(
     body: TakesBody,
     studio: Studio = Depends(get_studio),
