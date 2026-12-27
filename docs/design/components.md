@@ -754,8 +754,8 @@ the contract, the name the one its component will take.
 | `.line-table` (`.tight`), `.line-said`, `.line-how` | *LineRow*, a line of dialogue as a `DataTable` row: its `.st`, its words over where they are said, its emotion as a chip over its intent, its take as a `TrackLine`; `.tight` while a pane is open beside it |
 | `.cast-head` on `.cat-group-head` | *CastHead*, a group's head: the avatar, the name, the voice in words, the voice to hear, what is owed, ⋯; only its chevron folds. Grouped by dialog it is the dialog's name and place |
 | `.line-pane` on `.dpane` | *LinePane*, a line's one pane on every screen: who and its state, the words, emotion and intent, then the takes with *record again* |
-| `.take-row` (`.dropped`), `.take-top`, `.take-under` | *TakeRow*, a take: hear it, *use this* or *in use*, ⋯; under it what it was recorded as and what the check found |
-| `.voice-tile` (`.picked`), `.voice-tile-top` | *VoiceTile*, one of the voices to pick from: play and its name over a tall waveform |
+| `.take-row` (`.dropped`), `.take-top`, `.take-under` | *TakeRow*, a take: hear it, *use this* or *in use*, ⋯; under it the direction it was recorded with and what the check found |
+| `.voice-tile` (`.picked`), `.voice-tile-top` | *VoiceTile*, one of the voices to pick from: its name and *pick this* over a `TrackLine` with a tall waveform |
 | `.listen-bar` on `.bulk-row` | *ListenBar*, lines heard in order, docked where the selection bar docks: back, pause, on, which line it is, how far |
 | `.track-line.grow` | a `TrackLine` that fills its row, its waveform taking the width left |
 
