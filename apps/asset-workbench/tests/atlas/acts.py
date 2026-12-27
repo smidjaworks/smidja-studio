@@ -221,6 +221,14 @@ def cloud_host(page: Page) -> None:
     page.reload()
 
 
+def open_params(page: Page) -> None:
+    """The render step's optional parameters unfolded; a fold left open stays so over a reload."""
+    head = page.get_by_role("region", name="optional parameters").locator(".fold-head")
+    head.wait_for()
+    if head.get_attribute("aria-expanded") != "true":
+        head.click()
+
+
 def song_pipeline(page: Page) -> None:
     """The tab's pipeline a song's, ACE-Step's workflow as ComfyUI saves it. It stays chosen, so a
     state that takes it comes after the others."""
