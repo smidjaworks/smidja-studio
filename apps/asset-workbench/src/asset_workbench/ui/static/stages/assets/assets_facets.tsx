@@ -112,7 +112,7 @@ function FacetsSearch({ list, tabNames }: FacetsProps): JSX.Element {
   const { address, inCounts, showBanner, fail, changed, layout } = list;
   const { query } = address;
   const saveCollection = (name: string) => api.library.saveCollection(name, query.trim())
-    .then((r) => { showBanner(t("saved the search “{name}”", { name: r.collection.name })); changed(); return true; })
+    .then((r) => { showBanner(r.replaced ? t("replaced the search “{name}”", { name: r.collection.name }) : t("saved the search “{name}”", { name: r.collection.name })); changed(); return true; })
     .catch((e) => { fail(e); return false; });
   const dropCollection = (saved: SavedSearch) => api.library.removeCollection(saved.id).then(changed).catch(fail);
   const layouts = LAYOUTS.filter(([id]) => id !== "sweep" || hasSweeps(asRenders(list.marked.shown)) || layout === "sweep");

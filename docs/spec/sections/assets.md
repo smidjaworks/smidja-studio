@@ -48,7 +48,8 @@ step and the library place of before are this one place.
   with how many hold it (↑↓, Enter, Tab takes the lit one). *filters* (a count of the filter terms)
   opens a `Drawer` of chip rows (project, generate tab, run, pipeline, tags, not tags, marks, date,
   size, used) that add or take away terms; *saved ▾* lists the collections (a saved search with its
-  count), *save this search…* and *remove a saved search…*. Every control writes terms into the one
+  count), *save this search…* (a name already used takes the new search, and the toast says *replaced*) and
+  *remove a saved search…*. Every control writes terms into the one
   text, so a saved search is what the box holds. The state, kind, search and sort are in the address
   (`?state=&kind=&q=&sort=`); one written from outside while the place is open (a link, Back) is
   followed.

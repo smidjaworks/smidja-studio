@@ -153,3 +153,10 @@ export const foldSummary = (rules: string, axes: ReadonlyArray<string>): string 
   rules.trim() && t("rules: {rules}", { rules: rules.trim().split("\n")[0] }),
   axes.length && t("axes: {axes}", { axes: axes.join(", ") }),
 ) || t("none");
+
+// The describe preset a question is saved over; null makes a new one. One of your own keeps its place when the
+// question was corrected under the name it has, or when only the name is new.
+export function savedOver(preset: Schema<"DescribePreset"> | null, name: string, question: string): string | null {
+  if (!preset || preset.builtin) return null;
+  return preset.name === name || preset.text === question ? preset.id : null;
+}
