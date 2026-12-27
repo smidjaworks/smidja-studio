@@ -116,6 +116,8 @@ def test_the_table_lists_a_running_render_and_a_waiting_one_and_escape_goes_back
     expect(running.get_by_role("progressbar")).to_have_count(1)
     expect(job_button(running, "open in generate →")).to_be_visible()
     expect(waiting).to_contain_text("render line · number 1 in line")
+    # With no picture yet its square stays a square, and leaves the title its room.
+    expect(waiting.locator(".jobs-thumb.thumb-none")).to_have_css("width", "28px")
     expect(jobs.locator(".jobs-group.render").get_by_role("button", name="pause")).to_be_visible()
 
     job_button(waiting, "take it off").click()

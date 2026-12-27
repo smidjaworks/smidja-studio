@@ -1682,10 +1682,11 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .jobs-table .jstrip-what { align-items: center; }
 .jobs-table .jobs-time { text-align: right; }
 .jobs-thumb.mark { display: inline-flex; align-items: center; justify-content: center; color: var(--text-secondary); }
-.jobs-thumb { flex: none; width: 28px; height: 28px; border-radius: 4px; object-fit: cover; background: var(--bg-panel-raised); }
+/* Named with the cell they are in: a picture there is none of yet is a .thumb-none, 100% wide. */
+.jstrip-what .jobs-thumb { flex: none; width: 28px; height: 28px; border-radius: 4px; object-fit: cover; background: var(--bg-panel-raised); }
 /* A render asked again: the asset it is one more of, its pipeline and its words, on one line. */
 .jobs-again { display: flex; align-items: center; gap: 8px; margin-top: 4px; min-width: 0; max-width: 620px; }
-.jobs-again-thumb { flex: none; width: 28px; height: 28px; border-radius: 4px; object-fit: cover; background: var(--bg-panel-raised); }
+.jstrip-what .jobs-again-thumb { flex: none; width: 28px; height: 28px; border-radius: 4px; object-fit: cover; background: var(--bg-panel-raised); }
 .jobs-again-words { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jobs-again-words b { color: var(--text-primary); font-weight: 500; }
 .jobs-line-head { display: flex; align-items: center; gap: 10px; }
