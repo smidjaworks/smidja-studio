@@ -364,7 +364,7 @@ MirrorBody:
       $ref: '#/SetMode'
     source:
       type: [string, 'null']
-      description: The set to mirror; the open one when left out.
+      description: The set to mirror, its current version's frames; the open one when left out.
   required:
     - name
 
@@ -381,10 +381,10 @@ DuplicateBody:
       $ref: '#/SetMode'
     current:
       type: boolean
+      default: true
       description: >-
-        Copy the frames of the set's current version (its picks, its cutouts) rather than its
-        own (false when left out); each keeps what the frame of its name records. The pick frames
-        dialog makes its picks into a taken name this way.
+        Copy the frames of the set's current version (its picks, its cutouts); false copies the
+        ones it was first made with. Each keeps what the frame of its name records.
   required:
     - name
 
@@ -973,12 +973,17 @@ StageFolders:
     count:
       type: integer
       minimum: 0
+    version:
+      type: integer
+      minimum: 1
+      description: The number of the version it reads, which its frames' numbers count in.
     revision:
       $ref: '#/StageRevision'
   required:
     - input
     - output
     - count
+    - version
     - revision
 
 StageRevision:

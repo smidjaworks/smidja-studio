@@ -85,3 +85,7 @@ export function versionLine(set: ListedSet): { n: number; mark: string }[] {
 
 // The version a set is at: its current, 1 for a set that has only its own frames.
 export const currentOf = (set: ListedSet): number => (set.versions ? set.versions.current : 1);
+
+// How many frames that version has.
+export const currentCount = (set: ListedSet): number =>
+  set.versions?.versions.find((version) => version.n === currentOf(set))?.count ?? set.count;

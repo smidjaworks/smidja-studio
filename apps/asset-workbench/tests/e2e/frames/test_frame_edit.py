@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import re
 
-from conftest import get_json
+from conftest import get_json, post_json
 from make.test_source_images import _img2img
 from PIL import Image
 from playwright.sync_api import expect
@@ -203,3 +203,27 @@ def test_a_frame_in_pick_offers_the_make_list_and_is_kept_in_assets_when_one_sta
     expect(dialog).to_be_visible()
     library = get_json(workbench.base, "/library.json")
     assert len(library["entries"]) == 1
+
+
+def test_a_frame_in_pick_is_kept_as_shown_and_the_dialog_counts_the_version_the_set_is_at(
+    workbench, page, tmp_path
+):
+    coloured_set(workbench, tmp_path)
+    _img2img(workbench, tmp_path)
+    assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 2]})[0] == 200
+    open_stage(page, workbench, "pick")
+
+    # The pipeline takes the current version's frames, so the two picks are all there is.
+    sheet = open_edit(page)
+    expect(
+        sheet.get_by_role("group", name="frames").get_by_role("button", name="every frame (2)")
+    ).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(sheet).to_have_count(0)
+
+    # Pick still shows all three: its frame 2 is the first version's, not the second pick.
+    page.locator(".grid > div").nth(1).click(button="right")
+    with page.expect_request(re.compile(r"/library/keep$")) as sent:
+        page.get_by_role("menu", name="frame 2").get_by_role("menuitem", name="edit…").click()
+    assert sent.value.post_data_json == {"frames": [{"set": "deer", "index": 1, "version": 1}]}
+    expect(page.get_by_role("dialog", name="edit 1 render with a pipeline")).to_be_visible()

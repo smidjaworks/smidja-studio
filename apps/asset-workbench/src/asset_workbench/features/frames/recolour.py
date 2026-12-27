@@ -16,7 +16,6 @@ The finding and the arithmetic are sprite-packer's, the set operation sprite-wor
 from __future__ import annotations
 
 import json
-import shutil
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
@@ -24,7 +23,6 @@ from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 from pydantic import BaseModel, Field
 
 from sprite_packer.recolour import GroupTable, Move
-from sprite_workbench import anchors as anchor_marks
 from sprite_workbench import colours
 from sprite_workbench.web.errors import Invalid, Missing, Refusal
 from workbench_fs import write_atomic
@@ -32,7 +30,7 @@ from workbench_fs import write_atomic
 from ... import clock, lineage
 from ...catalog.repository import CatalogRepository
 from ...projectdir import project_file
-from ...services import sheets
+from ...services import set_anchors, sheets
 from ...services.catalog_database import CatalogDatabase
 from ...services.set_admin import renamed_sets
 from ...studio import Studio
@@ -279,17 +277,6 @@ class Looks:
 # ---- making the sets --------------------------------------------------------------
 
 
-def _carry_anchors(studio: Studio, source: str, made: str) -> None:
-    """The source's anchors beside the new set's frames: a recolour moves no pixel's place, so
-    they hold as they are."""
-    bench = cast("Workbench", studio.bench(source))
-    for where in (bench.current_folder(), bench.edit.output, bench.edit.folder):
-        file = Path(where) / anchor_marks.FILE
-        if file.is_file():
-            shutil.copyfile(file, Path(studio.frame_files(made)[0]).parent / anchor_marks.FILE)
-            return
-
-
 def _snap_knobs(snapped: object) -> dict[str, object]:
     """The pixel-snap knobs a sheet was saved with, read back from what its atlas says was done."""
     if not isinstance(snapped, dict):
@@ -432,7 +419,7 @@ def derive_sets(
             source=source,
             opens=first and opens,
         )
-        _carry_anchors(studio, source, built["name"])
+        set_anchors.carry(studio.anchors_of(source), built, "derived_from")
         made.append({"source": source, "name": built["name"], "frames": len(built["frames"])})
         if heard is not None:
             heard(place + 1, len(sets))

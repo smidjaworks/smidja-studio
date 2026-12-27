@@ -187,10 +187,17 @@ def make_frame_set(args: JsonObject, caller: Caller) -> Answer:
         end=_seconds(args.get("end")),
         max_frames=_number(args.get("max_frames")),
     )
+    cut_off = ""
+    if made.get("clip_frames"):
+        part = "part asked for" if args.get("start") or args.get("end") else "clip"
+        cut_off = (
+            f": the first {made['frames']} of the {part}'s {made['clip_frames']}, cut off there by "
+            "max_frames"
+        )
     return _answer(
         made,
-        f"made frame set {made['set']} of {made['frames']} frames from the {made['made_from']}; "
-        "pick_frames keeps the ones that stand out",
+        f"made frame set {made['set']} of {made['frames']} frames from the {made['made_from']}"
+        f"{cut_off}; pick_frames keeps the ones that stand out",
     )
 
 

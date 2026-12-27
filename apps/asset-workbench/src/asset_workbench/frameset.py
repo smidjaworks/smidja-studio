@@ -26,7 +26,8 @@ from typing import NotRequired, TypedDict
 
 from PIL import Image
 
-from sprite_workbench import operations
+from frame_sequencer import own_name
+from sprite_workbench import anchors, operations
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 from workbench_fs import current, name_problem, read_json, read_text_shared, same_name, write_atomic
 
@@ -336,6 +337,30 @@ def import_set(
 _NOT_COPIED = ("file", "size", "tags")
 
 
+def frame_records(frames: Iterable[Frame]) -> Callable[[str], Frame]:
+    """What the manifest rows ``frames`` of a set record, asked by the file name of a frame of any
+    of its versions: a version keeps its frames' names, but may hold them as PNGs, or (put in
+    order) with their place before the name (``003_frame_007.png``). Empty for a frame the
+    manifest does not know."""
+    rows: dict[str, Frame] = {}
+    for frame in frames:
+        file = str(frame["file"])
+        rows[Path(file).stem] = rows[file] = frame
+
+    def recorded(name: str) -> Frame:
+        key: str | None = name if name in rows else Path(name).stem
+        while key is not None and key not in rows:
+            key = own_name(key)
+        return {} if key is None else rows[key]
+
+    return recorded
+
+
+def _copied(recorded: Frame) -> Frame:
+    """What a frame copied into another set takes of what its source's ``recorded``."""
+    return {k: v for k, v in recorded.items() if k not in _NOT_COPIED}
+
+
 def mirror_set(
     project: Path,
     source: str,
@@ -371,10 +396,7 @@ def mirror_set(
         held = {"frames": folder_frames(folder), "order": "given"}
     if name == source:
         raise Invalid("frameset.mirror_same_name", "a mirrored copy needs a name of its own")
-    recorded = {
-        frame["file"]: {k: v for k, v in frame.items() if k not in _NOT_COPIED}
-        for frame in held["frames"]
-    }
+    recorded = frame_records(held["frames"])
     pictures = files if files is not None else [folder / frame["file"] for frame in held["frames"]]
     entries: list[Entry] = [
         {
@@ -382,7 +404,7 @@ def mirror_set(
             "key": f"{source}/{picture.name}",
             "flip": flip,
             "meta": {
-                **recorded.get(picture.name, {}),
+                **_copied(recorded(picture.name)),
                 "mirrored_from": f"{source}/{picture.name}",
             },
         }
@@ -415,16 +437,16 @@ def duplicate_set(
         raise Invalid("frameset.copy_same_name", "a copy needs a name of its own")
     held = read_set(project, source)
     folder = set_path(project, source)
-    recorded = {
-        frame["file"]: {k: v for k, v in frame.items() if k not in _NOT_COPIED}
-        for frame in held["frames"]
-    }
+    recorded = frame_records(held["frames"])
     pictures = files if files is not None else [folder / frame["file"] for frame in held["frames"]]
     entries: list[Entry] = [
         {
             "source": picture,
             "key": f"{source}/{picture.name}",
-            "meta": {**recorded.get(picture.name, {}), "copied_from": f"{source}/{picture.name}"},
+            "meta": {
+                **_copied(recorded(picture.name)),
+                "copied_from": f"{source}/{picture.name}",
+            },
         }
         for picture in pictures
     ]
@@ -525,15 +547,15 @@ def derive_set(
             "frameset.derived_same_name", "a set made from another needs a name of its own"
         )
     try:
-        held = {frame["file"]: frame for frame in read_set(project, clean_name(source))["frames"]}
+        recorded = frame_records(read_set(project, clean_name(source))["frames"])
     except (KeyError, ValueError):
-        held = {}  # a folder of frames opened as a set records nothing per frame
+        recorded = frame_records([])  # a folder of frames opened as a set records nothing
     entries: list[Entry] = [
         {
             "source": image,
             "key": f"{source}/{file}",
             "meta": {
-                **{k: v for k, v in held.get(file, {}).items() if k not in ("file", "size")},
+                **{k: v for k, v in recorded(file).items() if k not in ("file", "size")},
                 "derived_from": f"{source}/{file}",
             },
         }
@@ -652,6 +674,8 @@ def _write_set_locked(
         held = list(previous["frames"]) if previous else []
         for frame in held:
             shutil.copy2(destination / frame["file"], staging / frame["file"])
+        if held and (destination / anchors.FILE).is_file():
+            shutil.copy2(destination / anchors.FILE, staging / anchors.FILE)
         frames: list[Frame] = held
         start = len(frames)
         for offset, entry in enumerate(entries):

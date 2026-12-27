@@ -22,6 +22,7 @@ from background_remover import METHODS as KEY_METHODS
 from background_remover import median_background
 from frame_picker.images import find_images
 from sprite_workbench import colours
+from sprite_workbench.outputs import images_in
 from sprite_workbench.pack import MODES as PACK_MODES
 from sprite_workbench.sequence import order_asked
 from sprite_workbench.services.saves import SaveFlow
@@ -32,6 +33,7 @@ from ... import frameset
 from ...services.gallery_service import GalleryService
 from ...services.registry import Registry
 from ...studio import Studio
+from ...thumbs import clip_info
 from ..catalog.catalog_links import known_project
 from . import recolour as recolours
 from . import set_rename
@@ -75,9 +77,14 @@ class SetMade(TypedDict):
     frames: int
     made_from: str
     render_id: NotRequired[str]
+    # How many frames the clip has (between the seconds asked for), when ``max_frames`` cut it off.
+    clip_frames: NotRequired[int]
 
 
 class Picked(TypedDict):
+    """``indices`` count as they were asked: in the version that was the current for frames named,
+    in the frames pick chose from for a suggestion."""
+
     set: str
     indices: list[int]
     frames: int
@@ -165,6 +172,18 @@ def free_name(studio: Studio, asked: str) -> str:
     return studio.free_set_name(frameset.slug(asked.strip() or "sprite", room=60))
 
 
+def _clip_frames(studio: Studio, render_id: str, start: float | None, end: float | None) -> int:
+    """How many frames a rendered clip shows from ``start`` to ``end`` seconds of it."""
+    clip = studio.generate.clip(render_id, "only a clip has frames to count")
+    facts = clip_info(Path(str(clip["file"])))
+    total, fps = int(facts["frames"]), float(facts["fps"])
+    if not fps:
+        return total
+    # The rate is rounded, so a frame on the very edge of the span is let in.
+    first, last = (start or 0) - 0.001, float("inf") if end is None else end + 0.001
+    return sum(first <= n / fps <= last for n in range(total))
+
+
 def made_set(
     studio: Studio,
     name: str,
@@ -177,8 +196,8 @@ def made_set(
     max_frames: int | None = None,
     should_stop: Callable[[], bool] | None = None,
 ) -> SetMade:
-    """A new set from a rendered clip (decoded, ``start`` to ``end`` seconds, at most
-    ``max_frames``), from pictures (``render_ids``, in order) or from a folder of images; the set
+    """A new set from a rendered clip (decoded, ``start`` to ``end`` seconds, stopping after
+    ``max_frames``: ``clip_frames`` says how many there were), from pictures (``render_ids``, in order) or from a folder of images; the set
     the person has open stays open."""
     free = free_name(studio, name)
     if render_id:
@@ -191,12 +210,17 @@ def made_set(
             should_stop=should_stop,
             opens=False,
         )
-        return {
+        made: SetMade = {
             "set": built["name"],
             "frames": len(built["frames"]),
             "made_from": "clip",
             "render_id": render_id,
         }
+        if max_frames is not None and made["frames"] >= max_frames:
+            there = _clip_frames(studio, render_id, start, end)
+            if there > made["frames"]:
+                made["clip_frames"] = there
+        return made
     if render_ids:
         built = studio.build(list(render_ids), free, opens=False)
         return {"set": built["name"], "frames": len(built["frames"]), "made_from": "pictures"}
@@ -304,6 +328,18 @@ def spaced(indices: list[int], keep: int) -> list[int]:
     return [indices[int(i * step_by)] for i in range(keep)]
 
 
+def _where_pick_counts(bench: Workbench, indices: Sequence[int]) -> list[int]:
+    """``indices``, counted in the set's current version (as ``view_frames`` numbers them), as pick
+    counts them. When the current is itself a pick, pick chooses from the frames that one was made
+    from, where its own are still called the same."""
+    names = [path.name for path in images_in(bench.current_folder())]
+    places = {stats.path.name: stats.index for stats in bench.pick.stats}
+    for index in indices:
+        if not 0 <= index < len(names) or names[index] not in places:
+            raise Invalid("pick.no_frame", "no frame {frame}", frame=index)
+    return [places[names[index]] for index in indices]
+
+
 def picked(
     studio: Studio,
     flow: SaveFlow,
@@ -315,12 +351,15 @@ def picked(
     indices: Sequence[int] | None = None,
     check: Callable[[], None] = lambda: None,
 ) -> Picked:
-    """The set's picks saved as its next version: ``indices`` as given, else ``keep`` frames the
-    pick page would suggest (``spread``: one per run of alike frames, spread over the clip;
+    """The set's picks saved as its next version: ``indices`` as given, counted in the current
+    version, else ``keep`` frames the pick page would suggest (``spread``: one per run of alike
+    frames, spread over the clip;
     ``poses``: the frames that say the movement best, from one round of a ``loop``)."""
     bench = _bench(studio, name)
+    kept: list[int] | None = None
     if indices is not None:
         chosen = list(dict.fromkeys(indices))
+        kept = _where_pick_counts(bench, chosen)
     elif way == "poses":
         chosen = bench.pick.poses(keep, loop=loop)
     else:
@@ -328,7 +367,7 @@ def picked(
         suggested = [f["index"] for f in frames if f["suggested"]] or [f["index"] for f in frames]
         chosen = spaced(suggested, keep)
     check()
-    saved = flow.pick(bench, chosen)
+    saved = flow.pick(bench, chosen if kept is None else kept)
     version = cast("Mapping[str, object]", saved["version"])
     return {
         "set": name,
@@ -750,9 +789,9 @@ class SpriteAsks:
         (``flip``)."""
         self._held(name)
         if flip is None:
-            built = self.studio.duplicate(to, source=name, current=True, opens=False)
+            built = self.studio.duplicate(to, source=name, opens=False)
         else:
-            built = self.studio.mirror(to, flip=flip, source=name, current=True, opens=False)
+            built = self.studio.mirror(to, flip=flip, source=name, opens=False)
         return as_it_stands(self.studio, str(built["name"]))
 
     def renamed(self, name: str, to: str) -> Taken:

@@ -423,7 +423,9 @@ KeepRendersBody:
 
 FrameRef:
   type: object
-  description: One frame of a frame set of the open project.
+  description: >
+    One frame of a frame set of the open project, of its current version unless `version` names
+    another (`versions.no_version` when the set has none such).
   required: [set, index]
   properties:
     set:
@@ -433,7 +435,11 @@ FrameRef:
     index:
       type: integer
       minimum: 0
-      description: The frame, counted from 0.
+      description: The frame, counted from 0 in that version.
+    version:
+      type: [integer, 'null']
+      minimum: 1
+      description: The version the frame is of; the set's current one when left out.
 
 SoundUploadBody:
   type: object

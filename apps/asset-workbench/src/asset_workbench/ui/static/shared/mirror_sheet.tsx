@@ -51,7 +51,7 @@ export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): 
         </FormRow>
         <SetNameRow set={setName} label={t("new frame set")} title={t("the mirrored copy's name")} />
         <IfTakenRow set={setName} />
-        <FormNote>{t("Every frame is flipped and keeps its render, seed, prompt and marks. The copy opens with picks, cutouts and sheets of its own; {set} is left as it is.", { set })}</FormNote>
+        <FormNote>{t("Every frame of the set as it is now is flipped, its pivots, boxes and points with it, and keeps its render, seed, prompt and marks. The copy starts with versions and sheets of its own; {set} is left as it is.", { set })}</FormNote>
         <DialogError error={problem} />
       </FormRows>
       <DialogFoot outcome={takenLine(setName) || t("a new set · {set} stays as it is", { set })} onCancel={onClose}

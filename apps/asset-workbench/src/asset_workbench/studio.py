@@ -43,7 +43,7 @@ from .preferences import Preferences
 from .projectdir import DIRNAME, project_file
 from .recipes.recipes import Recipes
 from .recipes.runs import RecipeLine
-from .services import picture_file, set_admin, sheets
+from .services import picture_file, set_admin, set_anchors, sheets
 from .services.references import ref_id, store_reference
 from .services.version_holds import holds as held_versions
 from .set_rows import FoldOffer, SetRows, fold_offer
@@ -340,9 +340,15 @@ class Studio:
             )
         return built
 
-    def _row_of(self, built: dict[str, object], character_id: str | None = None) -> str | None:
+    def _row_of(
+        self,
+        built: dict[str, object],
+        character_id: str | None = None,
+        version: int | None = None,
+    ) -> str | None:
         """The row of the set ``built`` just wrote, made once (``built["id"]``): how it was made,
-        from which set and version, and whose it is (``character_id``, else its source's)."""
+        from which set and ``version`` (its current when none is named), and whose it is
+        (``character_id``, else its source's)."""
         if "id" not in built:
             source = _mapping(built.get("source"))
             render = source.get("render_id")
@@ -354,7 +360,7 @@ class Studio:
             made_from = source.get("set")
             if isinstance(made_from, str) and made_from != built["name"]:
                 how["made_from_set"] = self.set_rows.id_of(made_from)
-                how["made_from_version"] = self._current_version(made_from)
+                how["made_from_version"] = version or self._current_version(made_from)
             built["id"] = self.set_rows.made(str(built["name"]), how)
         made = built["id"]
         return made if isinstance(made, str) else None
@@ -362,7 +368,7 @@ class Studio:
     def _current_version(self, name: str) -> int | None:
         """The number of the version a set is at; None when it cannot be read."""
         try:
-            versions = Versions(self._folder_of(name), self.output_root_of(name))
+            versions = self._versions_of(name)
             return versions.current if versions.exists() else 1
         except (Missing, OSError, ValueError):
             return None
@@ -610,15 +616,30 @@ class Studio:
         clip = self.generate.clip(render_id, "build sprites copies pictures as they are")
         return self.import_video(clip["file"], name, render_id=render_id, **decode)
 
-    def frame_files(self, name: str) -> list[Path]:
-        """The files of a set's frames, in order (a folder opened as a set too).
-        ``frameset.missing`` when there is no such set."""
-        folder = self._folder_of(name)
+    def _versions_of(self, name: str) -> Versions:
+        """A set's versions, read as kept. ``frameset.missing`` when there is no such set."""
+        return Versions(self._folder_of(name), self.output_root_of(name))
+
+    def frame_files(self, name: str, version: int | None = None) -> list[Path]:
+        """The files of a set's frames, in order (a folder opened as a set too): its current
+        version's, the frames every place shows, or those of the ``version`` named (1: the set's
+        own). ``frameset.missing`` when there is no such set, ``versions.no_version`` when it has
+        no such version."""
+        versions = self._versions_of(name)
+        number = versions.current if version is None else versions.known(version).n
+        if number != 1:
+            return images_in(versions.folder_of(number))
+        folder = versions.folder
         try:
             frames = frameset.read_set(self.folder, name)["frames"]
         except Missing:
             frames = frameset.folder_frames(folder)
         return [folder / frame["file"] for frame in frames]
+
+    def anchors_of(self, name: str, *, current: bool = True) -> set_anchors.Marks:
+        """The pivots, boxes and points of a set's current version (its first with ``current``
+        False), for a set made from it to carry (``set_anchors.carry``)."""
+        return set_anchors.held(self._versions_of(name), current=current)
 
     def mirror(
         self,
@@ -627,15 +648,16 @@ class Studio:
         flip: str = "horizontal",
         mode: str = "new",
         source: str | None = None,
-        current: bool = False,
         opens: bool = True,
     ) -> dict:
-        """A flipped copy of a set (the open one by default), opened unless ``opens`` is False.
-        ``current`` flips the frames of the set's current version rather than its own."""
+        """A flipped copy of a set's current version (the open set by default), its anchors
+        flipped with it, opened unless ``opens`` is False."""
         source = source or self.active_set
         if source is None:
             raise Conflict("frameset.none_open", "no frame set is open")
         self._refuse_sheets_name(name)
+        files = self.frame_files(source)
+        marks = set_anchors.flipped(self.anchors_of(source), files, flip)
         built = frameset.mirror_set(
             self.folder,
             source,
@@ -643,8 +665,9 @@ class Studio:
             flip=flip,
             mode=mode,
             folder=self._folder_of(source),
-            files=self._current_files(source) if current else None,
+            files=files,
         )
+        set_anchors.carry(marks, built, "mirrored_from")
         self._link_set(
             built, [{**self.set_node(source), "role": "mirrored from"}], op="mirror", detail=flip
         )
@@ -830,25 +853,19 @@ class Studio:
             )
         return {"set": self.active_set, "pictures": pictures}
 
-    def _current_files(self, source: str) -> list[Path] | None:
-        """The pictures of a set's current version; None while that is its own frames."""
-        versions = Versions(self._folder_of(source), self.output_root_of(source))
-        if not versions.exists() or versions.current == 1:
-            return None
-        return images_in(versions.current_folder())
-
     def duplicate(
         self,
         name: str,
         *,
         source: str | None = None,
         mode: str = "new",
-        current: bool = False,
+        current: bool = True,
         opens: bool = True,
     ) -> dict[str, object]:
-        """An unchanged copy of a set (the open one by default), opened. ``current`` copies the
-        frames of the set's current version (its picks, its cutouts) rather than its own; ``mode``
-        is building's, for a name already taken; ``opens`` False leaves the open set open."""
+        """An unchanged copy of a set (the open one by default), its anchors with it, opened: the
+        frames of its current version (its picks, its cutouts), or with ``current`` False those it
+        was first made with; ``mode`` is building's, for a name already taken; ``opens`` False
+        leaves the open set open."""
         source = source or self.active_set
         if source is None:
             raise Conflict("frameset.none_open", "no frame set is open")
@@ -859,10 +876,14 @@ class Studio:
                 "{name} is a folder of frames opened as it is; import it to get a set to copy",
                 name=source,
             )
-        files = self._current_files(source) if current else None
         self._refuse_sheets_name(name)
+        version = None if current else 1
+        files = self.frame_files(source, version)
+        marks = self.anchors_of(source, current=current)
         built = frameset.duplicate_set(self.folder, source, name, mode=mode, files=files)
-        self._link_set(built, [{**self.set_node(source), "role": "copied from"}], op="copy")
+        set_anchors.carry(marks, built, "copied_from")
+        parent = {**self.set_node(source), "role": "copied from"}
+        self._link_set(built, [parent], op="copy", version=version)
         return self._opened(built, mode, "copy", opens=opens)
 
     def footprint(self, name: str) -> dict:
@@ -946,10 +967,17 @@ class Studio:
         )
 
     def _link_set(
-        self, built: dict, parents: list[dict], *, op: str, detail: str | None = None
+        self,
+        built: dict,
+        parents: list[dict],
+        *,
+        op: str,
+        detail: str | None = None,
+        version: int | None = None,
     ) -> None:
-        """Record what a set was made from. The set stands whether or not the home can be written."""
-        self._row_of(built)
+        """Record what a set was made from, at ``version`` (its current when none is named). The
+        set stands whether or not the home can be written."""
+        self._row_of(built, version=version)
         lineage.link(self.folder, self.set_node(built["name"]), parents, op=op, detail=detail)
 
     def _reset_set(self, name: str, mode: str) -> None:

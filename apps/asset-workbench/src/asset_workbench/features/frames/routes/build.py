@@ -120,8 +120,9 @@ class DuplicateBody(BaseModel):
     source: str | None = None
     # "new", "add" or "replace", for a name already taken; the studio checks it.
     mode: str = "new"
-    # The frames of the set's current version (its picks, its cutouts) rather than its own.
-    current: bool = False
+    # The frames of the set's current version (its picks, its cutouts); false, those it was first
+    # made with.
+    current: bool = True
 
 
 class DeriveBody(BaseModel):
@@ -272,7 +273,7 @@ def import_frames(
 
 @router.post("/frames/mirror")
 def mirror(body: MirrorBody, studio: Studio = Depends(get_studio)) -> dict:
-    """A flipped copy of a frame set, made and opened."""
+    """A flipped copy of a frame set's current version, made and opened."""
     return studio.mirror(body.name, flip=body.flip, mode=body.mode, source=body.source)
 
 
@@ -296,7 +297,7 @@ def layered_set(
 
 @router.post("/frames/duplicate")
 def duplicate(body: DuplicateBody, studio: Studio = Depends(get_studio)) -> dict:
-    """An unchanged copy of a frame set, made and opened."""
+    """An unchanged copy of a frame set's current version, made and opened."""
     return studio.duplicate(body.name, source=body.source, mode=body.mode, current=body.current)
 
 

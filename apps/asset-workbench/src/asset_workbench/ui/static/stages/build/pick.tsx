@@ -143,7 +143,7 @@ export type ToolbarProps = { frames: PickFrame[]; revision: string; selected: Se
 // `standing` ({name, height}) is the catalog height of the character this set belongs to: the picks are
 // compared with it instead of with their own median.
 type PickStageProps = {
-  stage: { input: string; revision: string };
+  stage: { input: string; revision: string; version: number };
   onSaved?: (() => void) | null;
   onContinue?: (() => void) | null;
   marks?: Record<number, Mark> | null;
@@ -215,7 +215,7 @@ export function PickStage(props: PickStageProps): JSX.Element {
       {size.survey && size.offIndices.length > 0 && <SizeNote pick={pick} standing={standing} />}
       <CountNote pick={pick} />
       <FrameGrid pick={pick} revision={stage.revision} marks={props.marks || null} CellAction={props.CellAction || null} onMenu={frameMenu.open} />
-      {props.setName && <FrameMenu set={props.setName} menu={frameMenu} />}
+      {props.setName && <FrameMenu set={props.setName} version={stage.version} menu={frameMenu} />}
       {frames.length > 0 && <PicksTray picks={pick.picks} frames={frames} revision={stage.revision}
         setName={props.setName || setOfFolder(stage.input).name} heights={size.heights}
         standsFor={Object.fromEntries(frames.filter((frame) => frame.stands_for).map((frame) => [frame.index, frame.stands_for!]))} // filtered just before

@@ -43,10 +43,12 @@ router = APIRouter()
 
 
 class FrameRef(BaseModel):
-    """One frame of a frame set of the open project, counted from 0."""
+    """One frame of a frame set of the open project, counted from 0 in ``version`` (the set's
+    current one when none is named)."""
 
     set: str = Field(min_length=1, max_length=200)
     index: int = Field(ge=0)
+    version: int | None = Field(default=None, ge=1)
 
 
 class KeepRendersBody(BaseModel):
@@ -65,9 +67,9 @@ class KeepRendersBody(BaseModel):
 
 
 def _frame_file(studio: Studio, frame: FrameRef) -> Path:
-    """The file of one frame of a set; refused when the set (``frameset.missing``) or the frame
-    is not there."""
-    files = studio.frame_files(frame.set)
+    """The file of one frame of a set; refused when the set (``frameset.missing``), its version
+    (``versions.no_version``) or the frame is not there."""
+    files = studio.frame_files(frame.set, frame.version)
     if frame.index >= len(files):
         raise Invalid(
             "render.no_such_frame",

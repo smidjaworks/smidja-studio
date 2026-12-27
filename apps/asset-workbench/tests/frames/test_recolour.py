@@ -9,6 +9,8 @@ import pytest
 from conftest import get_json, post_json, put_json, save_animation
 from PIL import Image
 
+from sprite_workbench import anchors
+
 RED, DARK_RED, BLUE, GREY = (200, 40, 44), (120, 24, 28), (40, 70, 170), (128, 128, 130)
 
 
@@ -197,6 +199,25 @@ def test_derive_recolour_makes_a_linked_set_changed_only_in_the_moved_group(work
     assert kinds[0] == "built"
     history = get_json(workbench.base, "/build/frames/sets")
     assert {s["name"] for s in history["sets"]} == {"fox", "fox-green"}
+
+
+def test_a_recoloured_pick_keeps_its_anchors_on_the_frames_they_were_on(workbench, tmp_path):
+    import_set(workbench, tmp_path, "fox")
+    status, picked = post_json(workbench.base, "/build/pick/save", {"indices": [0, 2]})
+    assert status == 200, picked
+    marks = {"frame_002": {"pivot": [8, 11]}}
+    anchors.write(Path(picked["output"]), {"version": 1, "points": [], "frames": marks})
+
+    status, made = post_json(
+        workbench.base,
+        "/build/recolour/sets",
+        {"look": green_look(found_table(workbench)), "sets": ["fox"]},
+    )
+
+    assert status == 200, made
+    held = get_json(workbench.base, "/build/frames/sets")["sets"]
+    folder = next(Path(s["path"]) for s in held if s["name"] == "fox-green")
+    assert anchors.read(folder)["frames"] == {"frame_001": {"pivot": [8, 11]}}
 
 
 def test_a_second_recolour_by_the_same_look_takes_the_next_free_name(workbench, tmp_path):

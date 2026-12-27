@@ -603,6 +603,9 @@ def test_the_pick_stage_reports_what_it_chooses_from(frames, tmp_path):
 
     assert pick["input"] == str(frames)
     assert pick["count"] == 9 == workbench.pick.count
+    # Which version those frames are, so whoever names one of them says whose it is.
+    stages = workbench.state()["stages"]
+    assert (pick["version"], stages["edit"]["version"], stages["pack"]["version"]) == (1, 2, 2)
 
 
 def test_the_base_of_the_current_pick_cannot_be_forgotten(frames, tmp_path):

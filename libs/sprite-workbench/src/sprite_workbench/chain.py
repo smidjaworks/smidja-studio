@@ -433,18 +433,21 @@ class Workbench:
                     "input": str(self.pick_folder()),
                     "output": str(self.versions.pick_scratch()),
                     "count": len(images_in(self.pick_folder())),
+                    "version": self.versions.pick_source(),
                     "revision": self.stage_revision("pick"),
                 },
                 "edit": {
                     "input": str(self.edit.folder),
                     "output": str(self.edit.output),
                     "count": self.edit.count,
+                    "version": self.versions.edit_base,
                     "revision": self.stage_revision("edit"),
                 },
                 "pack": {
                     "input": str(self.pack.folder),
                     "output": str(self.sheet_output()),
                     "count": self.pack.count,
+                    "version": self.versions.current,
                     "revision": self.stage_revision("pack"),
                 },
                 "animate": {

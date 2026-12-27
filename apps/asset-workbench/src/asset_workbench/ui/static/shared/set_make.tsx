@@ -16,8 +16,8 @@ import { freeName } from "./replace_set.js";
 
 // A frame set's edit with a pipeline among the dialog sessions (stages/build/frame_edit.tsx draws it).
 export const FRAME_EDIT = "frame-edit";
-// What it is opened with: the set, how many frames it has, the set names in use, and the frame it
-// starts on.
+// What it is opened with: the set, how many frames its current version has, the set names in use,
+// and the frame it starts on.
 export type FrameEditOpen = { set: string; count: number; taken: string[]; frame?: number };
 type MadeSet = Answer<"buildFrameSet">;
 export type FrameEditLive = { onMade: (built: MadeSet) => void };
@@ -27,11 +27,12 @@ export function openFrameEdit(open: FrameEditOpen, live: FrameEditLive | null = 
 }
 
 // One frame of a set as the make list reads a picture: kept in assets when a make starts from it.
-export function frameSubject(set: string, index: number, project: string | null = null): MakeSubject {
+// It is the current version's unless `version` names the one its number counts in.
+export function frameSubject(set: string, index: number, { project = null, version = null }: { project?: string | null; version?: number | null } = {}): MakeSubject {
   return {
-    key: `frame:${set}:${index}`, name: t("{set} · frame {n}", { set, n: index + 1 }), seed: null, isPicture: true,
-    thumb: api.framesets.thumbUrl(project, set, 320, index),
-    keep: () => api.library.keepFrames([{ set, index }]).then((answer) => answer.ids[0]),
+    key: `frame:${set}:${version ?? "current"}:${index}`, name: t("{set} · frame {n}", { set, n: index + 1 }), seed: null, isPicture: true,
+    thumb: api.framesets.thumbUrl(project, set, 320, index, version),
+    keep: () => api.library.keepFrames([version === null ? { set, index } : { set, index, version }]).then((answer) => answer.ids[0]),
   };
 }
 
@@ -74,7 +75,7 @@ export function assignSavedSheet(set: string, kind = "sheet"): Promise<SavedShee
     : { saved: null, missing: t("save the sheet first: nothing from {set} is in assets yet", { set }) }));
 }
 
-// A set as its rows read it, and what the place does for them: `onMirror` opens its mirror sheet,
+// A set as its rows read it (`count` its current version's frames), and what the place does for them: `onMirror` opens its mirror sheet,
 // `onMade` hears a set made from it, `onError` a frame that could not be kept.
 type SetMake = {
   set: { name: string; count: number; project?: string | null };
@@ -87,7 +88,7 @@ type SetMake = {
 // The rows, in the order every place shows them.
 export function setMakeActions({ set, taken, onMirror, onMade, onError }: SetMake): ItemAction[] {
   const group = setMakeGroup();
-  const first = [frameSubject(set.name, 0, set.project ?? null)];
+  const first = [frameSubject(set.name, 0, { project: set.project })];
   return [
     { id: "set:edit", group, label: t("edit with a pipeline…"), icon: <IconWand size="md" />, desc: t("an instruction for one frame or all of them, as a new set"),
       onPick: () => openFrameEdit({ set: set.name, count: set.count, taken }, { onMade }) },
