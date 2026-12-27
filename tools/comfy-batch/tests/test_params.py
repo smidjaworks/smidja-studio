@@ -61,6 +61,30 @@ def test_a_value_asked_for_by_itself_is_not_written_over():
     assert patch == {"94": {"duration": 60}, "98": {"seconds": 90}}
 
 
+def test_a_size_whose_sides_were_saved_as_one_value_is_set_side_by_side():
+    side = {"id": "9", "label": "side", "order": 1}
+    graph = {
+        "2": {"class_type": "CLIPTextEncode", "inputs": {"text": "a fox"}},
+        "5": {
+            "class_type": "EmptyLatentImage",
+            "inputs": {"width": 768, "height": 768},
+            "_meta": {"shared": {"width": side, "height": side}},
+        },
+        "6": {
+            "class_type": "ModelSamplingFlux",
+            "inputs": {"width": 768, "height": 768},
+            "_meta": {"shared": {"width": side, "height": side}},
+        },
+        "3": {
+            "class_type": "KSampler",
+            "inputs": {"seed": 1, "positive": ["2", 0], "latent_image": ["5", 0]},
+        },
+    }
+    patched = inject(graph, auto_map(graph), prompt="a fox", seed=1, width=1344, height=768)
+    for node in ("5", "6"):
+        assert patched[node]["inputs"] == {"width": 1344, "height": 768}
+
+
 def test_equal_numbers_that_are_no_seed_and_no_length_stay_apart():
     graph = without_meta(load_workflow(ACE))
     patch, _ = resolve_overrides(graph, {"3": {"cfg": 4}})  # denoise and batch_size are 1 too
@@ -155,6 +179,18 @@ def test_an_input_a_choice_brought_is_described_by_that_choice():
         }
     }
     assert named(graph, info)["sampling_mode.top_k"]["max"] == 1000
+
+
+def test_a_choice_that_may_bring_inputs_is_not_offered_even_where_the_saved_one_brought_none():
+    choices = [
+        {"key": "flac", "inputs": {}},
+        {"key": "mp3", "inputs": {"required": {"quality": ["COMBO", {"options": ["V0"]}]}}},
+    ]
+    spec = {"format": ["COMFY_DYNAMICCOMBO_V3", {"options": choices}]}
+    info = {"SaveAudioAdvanced": {"input": {"required": spec}}}
+    graph = load_workflow(ACE)
+    assert graph["106"]["inputs"]["format"] == "flac"
+    assert "format" not in named(graph, info)
 
 
 def test_the_sampler_s_choices_are_read_in_the_newer_spelling_too():

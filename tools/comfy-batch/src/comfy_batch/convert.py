@@ -12,18 +12,52 @@ value the author set in one place (a subgraph's input, a primitive), under the n
 
 A save by a recent ComfyUI names its widget values. An older one lists them by position only, and
 is read with ComfyUI's node info (``object_info``); without it :class:`NeedsNodeInfo` is raised.
+A node whose values cannot be told apart for certain is refused by name (:class:`Unreadable`),
+never read by a guess: a setting on the wrong input renders the wrong thing and says nothing.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import TypeGuard, cast
 
 # Nodes that are words on the canvas and never reach the server.
 _NOTES = frozenset({"Note", "MarkdownNote"})
-# Nodes only ComfyUI's page resolves: what they stand for is not in the file as a wire.
-_PAGE_ONLY = frozenset({"SetNode", "GetNode"})
+# Nodes only ComfyUI's page resolves: what they stand for is not in the file as a wire. The
+# "Everywhere" ones (cg-use-everywhere) hand what they are given to every open input.
+_PAGE_ONLY = frozenset(
+    {
+        "SetNode",
+        "GetNode",
+        "easy setNode",
+        "easy getNode",
+        "Anything Everywhere",
+        "Anything Everywhere?",
+        "Anything Everywhere3",
+        "Prompts Everywhere",
+        "Seed Everywhere",
+    }
+)
+# Nodes that help on the canvas and never reach the server (rgthree-comfy's virtual nodes): left
+# out, unless a node that runs is wired from one.
+_HELPERS = frozenset(
+    f"{name} (rgthree)"
+    for name in (
+        "Label",
+        "Bookmark",
+        "Reroute",
+        "Fast Muter",
+        "Fast Bypasser",
+        "Fast Groups Muter",
+        "Fast Groups Bypasser",
+        "Fast Actions Button",
+        "Node Collector",
+        "Mute / Bypass Relay",
+        "Mute / Bypass Repeater",
+        "Random Unmuter",
+    )
+)
 _PRIMITIVE = "PrimitiveNode"
 _REROUTE = "Reroute"
 _MUTED, _BYPASSED = 2, 4
@@ -33,8 +67,16 @@ _INPUT_SIDE, _OUTPUT_SIDE = -10, -20
 _CONTROL = "control_after_generate"
 _CONTROL_WORDS = frozenset({"fixed", "increment", "decrement", "randomize"})
 _SEEDS = frozenset({"seed", "noise_seed"})
-# Input types a widget is drawn for; anything else is a socket.
-_WIDGET_TYPES = frozenset({"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO"})
+# Input types ComfyUI's page draws a widget for, one value each.
+_WIDGET_TYPES = frozenset({"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO", "COLOR"})
+# Widgets that only show something, and how many values each is saved with. None is sent.
+_SHOWN = {"RESOLUTION_PREVIEW": 0, "IMAGECOMPARE": 1}
+# A choice that may bring inputs of its own, whose values are then saved after it.
+_BRINGING_CHOICE = "COMFY_DYNAMICCOMBO_V3"
+# Inputs that grow sockets, never a widget.
+_GROWING = "COMFY_AUTOGROW_V3"
+# The page's own upload button, drawn after the required inputs, and what it is saved as.
+_UPLOAD, _UPLOAD_VALUE = "UPLOAD", "image"
 _MAX_DEPTH = 64
 
 Json = Mapping[str, object]
@@ -46,9 +88,17 @@ class NeedsNodeInfo(ValueError):
     def __init__(self, classes: Iterable[str]) -> None:
         self.classes: list[str] = sorted(set(classes))
         super().__init__(
-            "this workflow was saved without its widgets' names; start ComfyUI so they can be "
-            f"looked up, or use Save (API Format) (nodes: {', '.join(self.classes)})"
+            "this workflow was saved without its widgets' names, as an older ComfyUI saves it; "
+            f"save it with Save (API Format) (nodes: {', '.join(self.classes)})"
         )
+
+
+class Unreadable(ValueError):
+    """A node whose saved values, or what it stands for, cannot be told for certain."""
+
+    def __init__(self, node: str, why: str) -> None:
+        self.node = node
+        super().__init__(f"{node}: {why}; use Save (API Format)")
 
 
 @dataclass(frozen=True)
@@ -122,6 +172,7 @@ class _Converter:
         self.info: Json = object_info or {}
         self.graph: dict[str, dict[str, object]] = {}
         self.unnamed: set[str] = set()
+        self.wired: frozenset[str] | None = None
         self.primitives: dict[str, _Shared] = {}
         self.order: int = 0
 
@@ -195,6 +246,8 @@ class _Converter:
         if node is None or node.get("mode") == _MUTED:
             return None
         kind = _text(node.get("type"))
+        if kind in _HELPERS:
+            raise _page_only(kind)
         if kind == _REROUTE or node.get("mode") == _BYPASSED:
             through = _passed_through(node, slot)
             return self._source(scope, through, depth + 1) if through is not None else None
@@ -228,7 +281,7 @@ class _Converter:
             raise ValueError("the workflow's subgraphs hold each other")
         for node_id, node in scope.nodes.items():
             kind = _text(node.get("type"))
-            if kind in _NOTES or kind in (_PRIMITIVE, _REROUTE):
+            if kind in _NOTES or kind in _HELPERS or kind in (_PRIMITIVE, _REROUTE):
                 continue
             if node.get("mode") in (_MUTED, _BYPASSED):
                 continue
@@ -236,10 +289,7 @@ class _Converter:
                 self._write(self._open(scope, node_id), depth + 1)
                 continue
             if kind in _PAGE_ONLY or kind.startswith(("workflow>", "workflow/")):
-                raise ValueError(
-                    f"the workflow holds a node only ComfyUI's page can resolve ({kind}); "
-                    "use Save (API Format)"
-                )
+                raise _page_only(kind)
             self.graph[f"{scope.prefix}{node_id}"] = self._node(scope, node, kind)
 
     def _node(self, scope: _Scope, node: Json, kind: str) -> dict[str, object]:
@@ -286,34 +336,55 @@ class _Converter:
         if not isinstance(values, list) or not values:
             return {}
         kind = _text(node.get("type"))
-        names = self._widget_names(kind, len(values))
-        if names is None:
+        if kind in self.subgraphs:
+            return dict(zip(self._subgraph_names(kind, len(values)), values, strict=True))
+        spec = self._spec(kind)
+        if spec is None:
             self.unnamed.add(kind)
             return {}
-        return _by_position(names, values)
+        return _by_position(kind, _drawn(spec, _sockets(node), self._wired_types()), values)
 
-    def _widget_names(self, kind: str, count: int) -> list[str] | None:
-        """The names an older save's values go by, in order; None when nothing tells."""
-        definition = self.subgraphs.get(kind)
-        if definition is not None:
-            inputs = _dicts(definition.get("inputs"))
-            names = [_text(i.get("name")) for i in inputs if i.get("type") in _WIDGET_TYPES]
-            if len(names) != count:
-                raise ValueError(
-                    f"the values of the subgraph {_text(definition.get('name'))!r} cannot be told "
-                    "apart in this older save; use Save (API Format)"
-                )
-            return names
+    def _wired_types(self) -> frozenset[str]:
+        """Every type some node hands on: what an input of it takes comes over a wire."""
+        if self.wired is None:
+            outputs = [i.get("output") for i in self.info.values() if isinstance(i, Mapping)]
+            self.wired = frozenset(
+                type_
+                for given in outputs
+                if isinstance(given, list)
+                for type_ in given
+                if isinstance(type_, str)
+            )
+        return self.wired
+
+    def _subgraph_names(self, kind: str, count: int) -> list[str]:
+        """The names the values of a subgraph's instance go by in an older save, in order."""
+        definition = self.subgraphs[kind]
+        inputs = _dicts(definition.get("inputs"))
+        names = [_text(i.get("name")) for i in inputs if i.get("type") in _WIDGET_TYPES]
+        if len(names) != count:
+            raise _uncertain(_text(definition.get("name")) or kind)
+        return names
+
+    def _spec(self, kind: str) -> tuple[Json, Json] | None:
+        """A class's required inputs and its optional ones; None when ComfyUI does not say."""
         info = self.info.get(kind)
         spec = info.get("input") if isinstance(info, Mapping) else None
         if not isinstance(spec, Mapping):
             return None
-        entries: dict[str, object] = {}
-        for part in ("required", "optional"):
-            named = spec.get(part)
-            if isinstance(named, Mapping):
-                entries.update(cast("Json", named))
-        return [name for name, entry in entries.items() if _has_widget(entry)]
+        required, optional = spec.get("required"), spec.get("optional")
+        return (
+            cast("Json", required) if isinstance(required, Mapping) else {},
+            cast("Json", optional) if isinstance(optional, Mapping) else {},
+        )
+
+
+def _page_only(kind: str) -> Unreadable:
+    return Unreadable(kind, "only ComfyUI's page can resolve this node")
+
+
+def _uncertain(kind: str) -> Unreadable:
+    return Unreadable(kind, "its values cannot be told apart in this older save")
 
 
 def _link(link: object) -> tuple[int, int, int, int, int]:
@@ -343,25 +414,99 @@ def _passed_through(node: Json, slot: int) -> int | None:
     return None
 
 
-def _has_widget(entry: object) -> bool:
-    if not isinstance(entry, (list, tuple)):
-        return False
-    kind, options = (*entry, None, None)[:2]
-    if isinstance(options, Mapping) and options.get("forceInput"):
-        return False
-    return isinstance(kind, (list, tuple)) or kind in _WIDGET_TYPES
+def _sockets(node: Json) -> frozenset[str]:
+    """The inputs a save lists as sockets: one drawn as a widget says so, or is not listed."""
+    return frozenset(
+        _text(i.get("name")) for i in _dicts(node.get("inputs")) if not i.get("widget")
+    )
 
 
-def _by_position(names: list[str], values: list[object]) -> dict[str, object]:
-    """Values given their names in order; the word a seed is followed by is stepped over."""
+def _drawn(
+    spec: tuple[Json, Json], sockets: frozenset[str], wired: frozenset[str]
+) -> Iterator[tuple[str, str, Json]]:
+    """The widgets of a class in the order its values are saved in: name, type and options."""
+    for part in spec:
+        has_upload = False
+        for name, entry in part.items():
+            type_, options = _typed(entry)
+            has_upload = has_upload or any(o.endswith("_upload") and options[o] for o in options)
+            if name not in sockets and not _is_socket(type_, options, wired):
+                yield name, type_, options
+        if has_upload:
+            yield "", _UPLOAD, {}
+
+
+def _by_position(
+    kind: str, widgets: Iterable[tuple[str, str, Json]], values: list[object]
+) -> dict[str, object]:
+    """An older save's values given their names in order. What only the page acts on is stepped
+    over; anything else that does not fit, or is left over, means the places are not known."""
     named: dict[str, object] = {}
     at = 0
-    for name in names:
-        if at >= len(values):
+    for name, type_, options in widgets:
+        if at >= len(values):  # the class was given this widget since: nothing was saved for it
             break
-        if values[at] is not None:
-            named[name] = values[at]
-        at += 1
-        if name in _SEEDS and at < len(values) and values[at] in _CONTROL_WORDS:
+        if type_ == _UPLOAD:
+            at += values[at] == _UPLOAD_VALUE
+        elif type_ in _SHOWN:
+            at += _SHOWN[type_]
+        elif not _is_one_value(type_, options, values[at]):
+            raise _uncertain(kind)
+        else:
+            if values[at] is not None:
+                named[name] = values[at]
             at += 1
+            has_control = name in _SEEDS or options.get(_CONTROL)
+            if has_control and any(_text(value) in _CONTROL_WORDS for value in values[at : at + 1]):
+                at += 1
+    if any(value is not None for value in values[at:]):
+        raise _uncertain(kind)
     return named
+
+
+def _typed(entry: object) -> tuple[str, Json]:
+    """An input's type, as its widget is drawn, and its options, from its node info."""
+    if not isinstance(entry, (list, tuple)):
+        return "", {}
+    type_, options = (*entry, None, None)[:2]
+    said = cast("Json", options) if isinstance(options, Mapping) else {}
+    if isinstance(type_, (list, tuple)):  # the choices themselves, in place of a type
+        return "COMBO", said
+    return _text(said.get("widgetType")) or _text(type_), said
+
+
+def _is_socket(type_: str, options: Json, wired: frozenset[str]) -> bool:
+    """Whether an input the save does not list is one all the same: the class got it since."""
+    if options.get("forceInput") or type_ == _GROWING:
+        return True
+    if type_ in _WIDGET_TYPES or options.get("socketless") or "default" in options:
+        return False
+    return type_ in wired
+
+
+def _is_one_value(type_: str, options: Json, value: object) -> bool:
+    """Whether this input is saved as ``value`` and nothing more. A widget of the page's own may
+    not be, nor is a choice that brings inputs."""
+    if type_ == _BRINGING_CHOICE:
+        return _brings_nothing(options, value)
+    return type_ in _WIDGET_TYPES and _fits(type_, value)
+
+
+def _brings_nothing(options: Json, chosen: object) -> bool:
+    """Whether the choice saved is one that has no inputs of its own."""
+    for option in _dicts(options.get("options")):
+        if option.get("key") == chosen:
+            inputs = option.get("inputs")
+            return not isinstance(inputs, Mapping) or not any(inputs.values())
+    return False
+
+
+def _fits(type_: str, value: object) -> bool:
+    """Whether a value can be one of this type; one that cannot was saved for another input."""
+    if value is None:
+        return True
+    if type_ in ("INT", "FLOAT"):
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if type_ == "BOOLEAN":
+        return isinstance(value, bool)
+    return type_ != "STRING" or isinstance(value, str)
