@@ -38,7 +38,9 @@ Each row is titled by the model and the task, for example *qwen image 2.1 · ima
 
 Once you have chosen, a card under the pipeline says what becomes of what it makes. For a music pipeline the card also says that it takes a caption and lyrics, how long a track can be and how it decodes the audio.
 
-For a workflow of your own the card also says where your words go: **the prompt goes to** and, for music, **the lyrics go to**. The app finds both by itself. If it picked the wrong one, or says it found none, choose the right input from the list. The choice is kept for that pipeline, and *find it by itself* takes it back.
+For a workflow of your own the card also says where your words go: **the prompt goes to** and, for music, **the lyrics go to**. The app finds both by itself. If it picked the wrong one, or says it found none, choose the right input from the list. If you give one of them the input the other has, the two swap. The choice is kept for that pipeline, and *find it by itself* takes it back.
+
+If the card says the workflow has no sampler the app knows, it cannot be rendered here, and there is nothing to choose. The app needs one of ComfyUI's own sampler nodes, which the message names.
 
 Bringing in a workflow of your own, copying one between this game and all games, and removing one are done on the [game place](app-game.md)'s pipelines tab. **manage pipelines…** in the list takes you there.
 
@@ -88,7 +90,7 @@ One row holds what most renders need:
 
 A video pipeline adds the clip's own settings: its size as an aspect ratio and megapixels, its length and its steps. The frame rate is shown but not set here; it is the workflow's.
 
-A music pipeline adds a length cap and a **tiled decode** switch instead. The model sets each song's length from its lyrics, so the cap is only an upper limit: **fit the lyrics** allows the longest the model can make, or you can choose a shorter cap. Tiled decode uses less memory on long songs. A music pipeline hides the size, the palette and the seed scope, since each track gets its own seed.
+A music pipeline adds a length cap and a **tiled decode** switch instead. With most of them the model sets each song's length from its lyrics, so the cap is only an upper limit: **fit the lyrics** allows the longest the model can make, or you can choose a shorter cap. Some workflows, such as ACE-Step's, make a song exactly as long as they are told; there the length you choose is the length you get, and *fit the lyrics* is not offered. Tiled decode uses less memory on long songs. A music pipeline hides the size, the palette and the seed scope, since each track gets its own seed.
 
 ### The folds
 
@@ -114,7 +116,7 @@ A **?** after a setting says in a sentence or two what it does, and **read more 
 
 With more than one ComfyUI saved, a small **runs on** list sits beside the render button. It shows where this tab's renders are about to go: where the pipeline runs, unless you pick another. Pick one to send this tab's next renders there, for instance to try a clip in the cloud before you move the whole pipeline over. The tab remembers it until you pick the pipeline's own ComfyUI again or change the pipeline.
 
-If the ComfyUI your renders would go to does not answer, the band above the bar names it, and **render on …** sends them to another one that does. Renders already in the line stay with the ComfyUI they were asked for.
+If the ComfyUI your renders would go to does not answer, the band above the bar names it, and **render on …** sends them to another one that does. Renders already in the line stay with the ComfyUI they were asked for. The exception is a render that was simply sent to the one in use: if you switch to another ComfyUI in settings while it waits, it goes to that one.
 
 Refining a prompt and the dialogs that edit pictures always go where their pipeline runs, whatever this list says.
 

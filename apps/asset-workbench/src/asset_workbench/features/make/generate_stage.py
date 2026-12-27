@@ -43,7 +43,7 @@ from ...services.catalog_database import CatalogDatabase, for_project
 from ...services.comfy_service import comfy_failure
 from ...services.file_facts import file_facts
 from ...services.library_keeper import write_whole
-from ...services.pipeline_takes import load_pipeline
+from ...services.pipeline_takes import load_pipeline, mapped
 from ...services.references import is_ref, origin_of, ref_name, resolve_reference
 from ...sources import norm_file
 from ...stored_paths import from_stored, to_stored
@@ -290,7 +290,8 @@ class GenerateStage:
         choices; without it they fall back to free text.
         """
         graph = load_pipeline(workflow_path)
-        return list(map(dict, param_fields(graph, auto_map(graph), object_info)))
+        node_map = mapped(graph, workflow_path.name)
+        return list(map(dict, param_fields(graph, node_map, object_info)))
 
     def more_params(
         self, workflow_path: Path, object_info: dict[str, object] | None = None
@@ -298,7 +299,7 @@ class GenerateStage:
         """Every other value of the workflow that can be set: what its author put forward
         first, then the rest node by node. What a render sets itself is left out."""
         graph = load_pipeline(workflow_path)
-        return other_params(graph, auto_map(graph), object_info)
+        return other_params(graph, mapped(graph, workflow_path.name), object_info)
 
     def sources(self, workflow_path: Path) -> list[dict]:
         """The ``LoadImage`` nodes of a workflow: each wants a source image, but a ``"reference"``

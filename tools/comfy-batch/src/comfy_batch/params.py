@@ -115,7 +115,7 @@ def other_params(graph: dict, node_map: NodeMap, object_info: dict | None = None
     author: list[tuple[int, Param]] = []
     rest: list[Param] = []
     for at in _literals(graph):
-        if at in taken:
+        if at in taken or _brings_inputs(graph, at, object_info):
             continue
         places = groups.get(at, (at,))
         taken.update(places)
@@ -136,6 +136,8 @@ def text_inputs(graph: dict, object_info: dict | None = None) -> list[Param]:
     """
     found = []
     for at in _literals(graph):
+        if _brings_inputs(graph, at, object_info):
+            continue
         param = _param(graph, at, (at,), object_info, shared_label(graph, *at))
         if param["kind"] not in ("string", "text") or param["widget"] in _CHOICE_WIDGETS:
             continue
@@ -177,6 +179,15 @@ def _literals(graph: dict) -> Iterator[At]:
             if any(other.startswith(f"{name}.") for other in inputs):
                 continue
             yield node_id, name
+
+
+def _brings_inputs(graph: dict, at: At, object_info: dict | None) -> bool:
+    """Whether an input is a choice whose options may bring inputs of their own, also when the one
+    saved brought none (``_literals`` tells the others): another option would come without them."""
+    node_id, widget = at
+    node = graph[node_id]
+    spec = _spec_of(_input_spec(object_info, node.get("class_type")), widget, node["inputs"])
+    return isinstance(spec, (list, tuple)) and bool(spec) and spec[0] == "COMFY_DYNAMICCOMBO_V3"
 
 
 def _param(

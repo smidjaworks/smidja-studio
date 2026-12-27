@@ -6,6 +6,9 @@ get:
     The fields the "edit optional parameters" panel offers, prefilled from the graph, and every
     other value the graph holds (`more`). ComfyUI is asked for the real choices of enum fields
     and the ranges of numbers; offline, choices are free text and `live` is false.
+    Refused when no input for the prompt was found (`pipeline.prompt_unset`), the graph has no
+    sampler the app knows (`pipeline.no_sampler`) or the file cannot be read as it lies in its
+    folder (`pipeline.unread`).
   operationId: getRenderFields
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/WorkflowRef

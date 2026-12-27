@@ -707,6 +707,11 @@ ErrorCode:
     - pipeline.not_json
     - pipeline.not_api_format
     - pipeline.needs_comfy
+    - pipeline.nodes_unknown
+    - pipeline.node_unreadable
+    - pipeline.unread
+    - pipeline.prompt_unset
+    - pipeline.no_sampler
     - pipeline.starter_takes
     - pipeline.input_unknown
     - pipeline.input_twice
@@ -1003,6 +1008,7 @@ ErrorCode:
     - settings.key_provider_unknown
     - settings.name_empty
     - settings.host_unknown
+    - settings.host_ambiguous
     - settings.host_exists
     - settings.host_in_use
     - settings.connection_unknown

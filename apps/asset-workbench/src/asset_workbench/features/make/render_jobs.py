@@ -35,7 +35,7 @@ from ...frameset import frame_records, read_set
 from ...marks import MAX_TAGS
 from ...services.comfy_service import SEED_LIMIT, prompt_enhancer
 from ...services.media_knobs import media_knobs
-from ...services.pipeline_takes import load_pipeline
+from ...services.pipeline_takes import load_pipeline, mapped
 from ...services.progress import Job
 from ...services.references import is_ref, ref_id, store_reference
 from .backdrop import Backdrop, filled_png, snap_colours, still_asked, with_backdrop
@@ -530,7 +530,11 @@ class RenderJobs:
 
     def validate(self, kind: str, body: dict) -> None:
         """Raise a ValueError now for a render that could not run when its turn came."""
-        self._prepare(kind, self.parse(kind, body), dry=True)
+        parsed = self.parse(kind, body)
+        # A queue has no plan of its own and an edit checked only answers none: the body says it.
+        plan = self._prepare(kind, parsed, dry=True).get("plan") or parsed.model_dump()
+        path = self.comfy.resolve_workflow(plan["workflow"], self.studio.folder)
+        mapped(load_pipeline(path), path.name, plan.get("node_map"))
 
     def host_of(self, kind: str, body: Mapping[str, object]) -> str | None:
         """The saved ComfyUI host the pipeline of a job runs on, None for the one in use. More

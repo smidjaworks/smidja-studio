@@ -19,7 +19,7 @@ import { RemoveDialog } from "./remove_dialog.js";
 import { useCompat, useWorkflowList } from "./edit_workflows.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { RunsOnSelect, useSetHost } from "./host_select.js";
-import { WHOSE, importedLine, isChecked, kindCounts, lacksLine, lacksOf, lacksWord, runsHere, shownWorkflows } from "./pipelines_model.js";
+import { WHOSE, importedLine, isChecked, isLacking, kindCounts, lacksLine, lacksOf, lacksWord, runsHere, shownWorkflows } from "./pipelines_model.js";
 import type { Compat, Scope, Workflow, WorkflowCheck } from "./pipelines_model.js";
 import { useComfyHosts } from "../state/comfy_hosts.js";
 import { t, tw } from "../lib/i18n.js";
@@ -28,12 +28,12 @@ export { WHOSE, runsHere } from "./pipelines_model.js";
 
 type PresetProps = { compat: Compat | null; wf: Workflow };
 
-// The badge for a preset this ComfyUI cannot run, or nothing: its missing node or file when it
-// is one, else the counts ("missing 2 nodes · 1 file").
+// The badge for a preset this ComfyUI cannot run, or nothing: its missing node, file or input when
+// it is one, else the counts ("missing 2 nodes · 1 file").
 export function LacksBadge({ compat, wf }: PresetProps): JSX.Element | null {
-  const { nodes, values } = lacksOf(compat, wf);
-  if (!nodes.length && !values.length) return null;
-  return <span class="badge warn" title={lacksLine(nodes, values)}>{t("missing {what}", { what: lacksWord(nodes, values) })}</span>;
+  const lacks = lacksOf(compat, wf);
+  if (!isLacking(lacks)) return null;
+  return <span class="badge warn" title={lacksLine(lacks)}>{t("missing {what}", { what: lacksWord(lacks) })}</span>;
 }
 
 // What the ComfyUI check says about one preset, in a cell.
@@ -60,7 +60,7 @@ function usePipelines({ current, onCleared, onChanged, onCopied }: PipelinesOpti
       onCopied();
       const check = data.check;
       // A pipeline this ComfyUI cannot run is still kept; the toast warns until it is read.
-      (check && check.live && (check.missing.length || check.values.length) ? showBanner.warn : showBanner)(line(data.imported, check));
+      (check && check.live && (check.missing.length || check.values.length || check.unset.length) ? showBanner.warn : showBanner)(line(data.imported, check));
     }).catch((error) => showBanner.error(error));
   const remove = (wf: Workflow) => api.generate.removeWorkflow(wf.ref).then((data) => {
     setWorkflows(data.workflows);

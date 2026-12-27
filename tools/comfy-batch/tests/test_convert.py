@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from comfy_batch import NeedsNodeInfo, load_workflow, to_api
+from comfy_batch import NeedsNodeInfo, Unreadable, load_workflow, to_api
 
 SAMPLES = Path(__file__).resolve().parents[3] / "samples" / "workflows"
 
@@ -104,7 +104,8 @@ INFO = {
                 "sampler_name": [["euler", "heun"], {}],
             }
         },
-    }
+    },
+    "CheckpointLoaderSimple": {"output": ["MODEL", "CLIP", "VAE"]},
 }
 
 
@@ -122,7 +123,71 @@ def test_an_older_save_without_the_node_info_says_which_nodes_it_is_about():
     assert refused.value.classes == ["KSampler"]
 
 
-@pytest.mark.parametrize("kind", ["GetNode", "workflow>my group"])
+def older(kind: str, spec: dict, values: list, **more) -> dict:
+    """What an older save of one node of a class with these inputs is read as."""
+    info = {kind: {"input": {"required": spec}}, "Loader": {"output": ["AUDIO"]}}
+    return to_api(saved([node(1, kind, widgets_values=values, **more)], []), info)["1"]["inputs"]
+
+
+RESIZE = {
+    "input": ["COMFY_MATCHTYPE_V3", {}],
+    "resize_type": [
+        "COMFY_DYNAMICCOMBO_V3",
+        {
+            "options": [
+                {"key": "match", "inputs": {}},
+                {"key": "scale", "inputs": {"required": {"multiplier": ["FLOAT", {}]}}},
+            ]
+        },
+    ],
+    "scale_method": ["COMBO", {"options": ["area", "lanczos"]}],
+}
+
+
+@pytest.mark.parametrize(
+    ("spec", "values"),
+    [
+        (RESIZE, ["scale", 0.5, "lanczos"]),  # the choice brought a value of its own
+        ({"model": ["MODEL", {}]}, [{}, {"lora": "fox.safetensors"}]),  # rows no input names
+        ({"points": ["POINTS", {"default": ""}], "size": ["INT", {}]}, ["[]", 4]),
+        ({"steps": ["INT", {}], "name": ["STRING", {}]}, ["a", 4]),  # not where they were saved
+    ],
+    ids=["choice", "left over", "widget of a pack", "other places"],
+)
+def test_an_older_save_whose_values_cannot_be_placed_is_refused_by_node(spec, values):
+    sockets = [("input", "IMAGE", None), ("model", "MODEL", None)]
+    with pytest.raises(Unreadable, match="API Format") as refused:
+        older("Odd", spec, values, inputs=sockets)
+    assert refused.value.node == "Odd"
+
+
+def test_what_only_the_page_acts_on_is_stepped_over_in_an_older_save():
+    sockets = [("input", "IMAGE", None)]
+    assert older("Resize", RESIZE, ["match", "area"], inputs=sockets) == {
+        "resize_type": "match",
+        "scale_method": "area",
+    }
+    image = {"image": [["a.png"], {"image_upload": True}], "channel": [["red"], {}]}
+    assert older("Load", image, ["a.png", "red", "image"]) == {"image": "a.png", "channel": "red"}
+    number = {"value": ["INT", {"control_after_generate": True}], "step": ["INT", {}]}
+    assert older("Number", number, [7, "fixed", 2]) == {"value": 7, "step": 2}
+    # An input the class was given since: a wire's, by what other nodes hand on.
+    assert older("Clip", {"audio": ["AUDIO", {}], "fps": ["FLOAT", {}]}, [24]) == {"fps": 24}
+
+
+def test_a_helper_of_the_page_is_left_out_and_refused_once_a_node_is_wired_from_it():
+    loader = node(1, "Loader", outputs=["MODEL"], named={"name": "a"})
+    label = node(2, "Label (rgthree)")
+    reroute = node(3, "Reroute (rgthree)", inputs=[("", "*", 10)], outputs=["*"])
+    links = [[10, 1, 0, 3, 0, "*"], [11, 3, 0, 4, 0, "MODEL"]]
+
+    assert set(to_api(saved([loader, label, reroute], links[:1]))) == {"1"}
+    sampler = node(4, "Sampler", inputs=[("model", "MODEL", 11)], named={})
+    with pytest.raises(Unreadable, match="Reroute"):
+        to_api(saved([loader, reroute, sampler], links))
+
+
+@pytest.mark.parametrize("kind", ["GetNode", "Anything Everywhere", "workflow>my group"])
 def test_a_node_only_the_page_resolves_is_refused_by_name(kind):
     with pytest.raises(ValueError, match=kind):
         to_api(saved([node(1, kind, widgets_values=["x"])], []))

@@ -67,10 +67,16 @@ A graph can say itself where its prompt and lyrics go: `with_takes(graph, {"prom
 writes that into the node's `_meta.takes`, and `auto_map` follows it as it does a pin. `text_inputs`
 lists the inputs to choose from.
 
-A save by an older ComfyUI lists its values without their names. The command refuses it, naming the
-nodes; a library caller may hand `load_workflow` ComfyUI's node info (`ComfyClient.object_info()`)
-to read it. A node only ComfyUI's page can resolve (Set/Get nodes, the old group nodes) is refused
-by name: use **Save (API Format)** there.
+A save by an older ComfyUI (before about September 2026) lists its values without their names. The
+command refuses it, naming the nodes; a library caller may hand `load_workflow` ComfyUI's node info
+(`ComfyClient.object_info()`) to read it. Values are then named only where that is certain. A node
+that saves values of its own beside its inputs' (a choice that brings inputs, as *Resize Image/Mask*
+has; a LoRA list drawn by a custom node) raises `Unreadable`, which names the node.
+
+A node only ComfyUI's page can resolve is refused by name too: Set/Get nodes, the *Anything
+Everywhere* family, the old group nodes. Its helpers that change nothing in the render (rgthree's
+labels, group switches, bookmarks) are left out, and refused only when a node that runs is wired
+from one, as from rgthree's reroute. Use **Save (API Format)** for all of these.
 
 ## How it maps a workflow
 

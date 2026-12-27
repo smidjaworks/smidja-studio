@@ -440,10 +440,12 @@ flowchart TB
 - **For an agent from outside only** (2026-12-22; `board_tools/outside.py`, `mcp_only`). In
   `renders`: `list_pipelines` says each pipeline that makes an image, a clip or a track, what it
   `needs` a picture for (a reference may be left out, so it is not said), what this ComfyUI is
-  `missing` to run it, and the one `chosen`; where more than one ComfyUI is saved, the `hosts` and
+  `missing` to run it or its workflow leaves `unset`, and the one `chosen`; where more than one ComfyUI is saved, the `hosts` and
   the `host` a pipeline runs on. `generate` and `retry_render` take a `host` as `queue_render`
-  does. Named one (`pipeline`), it lists its `settings` too: every value of the graph a render
-  does not set itself, each by `<node>.<input>` (`features/make/pipeline_settings.py`), which
+  does, by its id or its name; a name several have is refused with their ids
+  (`settings.host_ambiguous`). Named one (`pipeline`), it lists its `settings` too: every value of the graph a render
+  does not set itself, each by `<node>.<input>` (`features/make/pipeline_settings.py`; a long text is
+  cut, with its `length`), which
   `generate` takes as `settings` and checks before the job is in line (`render.setting_unknown`,
   `render.setting_unfit`; ranges and choices only while ComfyUI answers). `generate` renders a new `prompt` through one that
   needs no picture (`render.pipeline_needs_picture`, `render.pipeline_not_listed`), else the open

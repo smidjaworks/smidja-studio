@@ -29,10 +29,11 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from .convert import is_plain_save, to_api
 from .graph import MAX_DEPTH, is_link, upstream
-from .shared import Groups, shared_inputs
+from .shared import At, Groups, shared_inputs
 
 SAMPLER_CLASSES = frozenset(
     {"KSampler", "KSamplerAdvanced", "SamplerCustom", "SamplerCustomAdvanced"}
@@ -40,6 +41,14 @@ SAMPLER_CLASSES = frozenset(
 SAVE_CLASSES = frozenset({"SaveImage", "SaveImageWebsocket", "PreviewImage"})
 # A latent that comes out of one of these is img2img: there is no size to set.
 IMG2IMG_MARKERS = frozenset({"VAEEncode", "VAEEncodeForInpaint", "VAEEncodeTiled"})
+
+
+class Unmapped(ValueError):
+    """A graph :func:`auto_map` cannot map, and what of it was not found."""
+
+    def __init__(self, what: Literal["sampler", "prompt", "seed"], said: str) -> None:
+        self.what = what
+        super().__init__(said)
 
 
 @dataclass(frozen=True)
@@ -191,9 +200,10 @@ def _find_positive(graph: dict, inputs: dict) -> tuple[str, str]:
         graph, link, PROMPT_WIDGETS + _OTHER_PROMPT_WIDGETS
     )
     if not found:
-        raise ValueError(
+        raise Unmapped(
+            "prompt",
             "could not trace the positive prompt node from the sampler; "
-            "pass --node-map positive=<id>.<input>"
+            "pass --node-map positive=<id>.<input>",
         )
     return found
 
@@ -246,8 +256,9 @@ def _resolve_seed(graph: dict, sampler_id: str, inputs: dict) -> tuple[str, str]
     noise = inputs.get("noise")
     if is_link(noise):
         return _seed_on(graph, str(noise[0]))
-    raise ValueError(
-        f"could not find a seed input on sampler {sampler_id!r}; pass --node-map seed=<id>"
+    raise Unmapped(
+        "seed",
+        f"could not find a seed input on sampler {sampler_id!r}; pass --node-map seed=<id>",
     )
 
 
@@ -402,12 +413,12 @@ def auto_map(graph: dict, overrides: dict[str, str] | None = None) -> NodeMap:
     ``overrides`` maps any of ``sampler``, ``positive``, ``negative``, ``seed``,
     ``latent``, ``lyrics`` to a node id, which wins over detection; a text may be pinned to one
     input of its node, as ``<id>.<input>``. What the graph says itself (:func:`with_takes`) wins
-    over detection too, and ``overrides`` over that.
+    over detection too, and ``overrides`` over that. :class:`Unmapped` says what was not found.
     """
     overrides = {**_said_takes(graph), **(overrides or {})}
     samplers = [nid for nid, node in graph.items() if node.get("class_type") in SAMPLER_CLASSES]
     if not samplers:
-        raise ValueError("no sampler node (KSampler and friends) found in the workflow")
+        raise Unmapped("sampler", "no sampler node (KSampler and friends) found in the workflow")
 
     if "sampler" in overrides:
         sampler_id = overrides["sampler"]
@@ -605,17 +616,22 @@ def inject(
     patched = copy.deepcopy(graph)
     groups = shared_inputs(graph, node_map)
 
-    def put(node_id: str, widget: str, value: object) -> None:
-        for node, name in groups.get((node_id, widget), ((node_id, widget),)):
-            patched[node]["inputs"][name] = value
-
-    put(node_map.positive, node_map.positive_widget, prompt)
+    asked: dict[At, object] = {(node_map.positive, node_map.positive_widget): prompt}
     if lyrics is not None and node_map.lyrics_widget:
-        put(node_map.lyrics_at, node_map.lyrics_widget, lyrics)
-    put(node_map.seed_node, node_map.seed_widget, seed)
+        asked[node_map.lyrics_at, node_map.lyrics_widget] = lyrics
+    asked[node_map.seed_node, node_map.seed_widget] = seed
     if node_map.latent and width and height:
-        put(node_map.latent, "width", width)
-        put(node_map.latent, "height", height)
+        asked[node_map.latent, "width"] = width
+        asked[node_map.latent, "height"] = height
+    # Two asked places may share one saved value (a square's side, in its width and its height),
+    # so the nearest to what was asked is written last: another input, one called the same, itself.
+    writes = [
+        ((place == at, place[1] == at[1]), place, value)
+        for at, value in asked.items()
+        for place in groups.get(at, (at,))
+    ]
+    for _, (node_id, widget), value in sorted(writes, key=lambda write: write[0]):
+        patched[node_id]["inputs"][widget] = value
     for node_id, widgets in (extra or {}).items():
         patched[node_id]["inputs"].update(widgets)
     return patched

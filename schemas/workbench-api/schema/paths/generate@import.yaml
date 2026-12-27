@@ -2,6 +2,9 @@ post:
   tags:
   - Workflows
   summary: Import a workflow file as a preset
+  description: >-
+    A preset of the list copied into the other scope brings what was said of it by hand: its
+    kind, the inputs its prompt and lyrics go to, and the ComfyUI it runs on.
   operationId: importWorkflow
   requestBody:
     required: true
@@ -21,7 +24,8 @@ post:
         The request was refused: an unknown scope, a file that is not a .json, or one that is
         not a workflow that can be read (`pipeline.not_api_format`). ComfyUI's plain save is
         kept as the API graph it makes; one from an older ComfyUI needs it to answer
-        (`pipeline.needs_comfy`). Nothing was copied.
+        (`pipeline.needs_comfy`), to have its nodes (`pipeline.nodes_unknown`), and to say for
+        certain which value is whose (`pipeline.node_unreadable`). Nothing was copied.
       content:
         application/json:
           schema:

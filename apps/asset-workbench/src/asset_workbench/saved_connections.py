@@ -209,10 +209,21 @@ def host(settings: Mapping[str, object], host_id: str) -> ComfyHost:
 
 
 def host_called(settings: Mapping[str, object], said: str) -> ComfyHost:
-    """The saved host ``said`` names, by its id or by its name in any case."""
-    name = said.strip().casefold()
-    named = next((h for h in hosts(settings) if h["name"].casefold() == name), None)
-    return named or host(settings, said.strip())
+    """The saved host ``said`` names, by its id, else by its name in any case. A name several
+    have is refused with their ids: the first may be the one that costs money."""
+    asked = said.strip()
+    listed = hosts(settings)
+    if any(h["id"] == asked for h in listed):
+        return host(settings, asked)
+    named = [h for h in listed if h["name"].casefold() == asked.casefold()]
+    if len(named) > 1:
+        raise Invalid(
+            "settings.host_ambiguous",
+            "several saved hosts are called {name}; name one by its id: {ids}",
+            name=asked,
+            ids=", ".join(h["id"] for h in named),
+        )
+    return named[0] if named else host(settings, asked)
 
 
 def connection(settings: Mapping[str, object], connection_id: str) -> LlmConnection:
