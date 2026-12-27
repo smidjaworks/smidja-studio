@@ -1537,6 +1537,16 @@ and light would lose the step. Orange as text had 2.6 to 3.0:1 in light, where t
 stay bright under dark words, so text and icons take `--accent-brand-ink`. A star over a picture keeps
 `--accent-brand`: what is under it is not the theme's.
 
+## Lines are table rows, and stale is hollow amber (2026-12-27)
+
+The voices place was drawn three ways; A was picked: a place of its own, every line of the game in the one
+table with one pane beside it, instead of a studio per character or voices kept inside the catalog. So a line
+is a `DataTable` row and its takes are in the pane, not cards. The picked row's look moves from the jobs table
+into `DataTable`, since both now pair a table with a pane. A take whose words, direction or voice changed is
+*stale*: it was ready, so neither red (nothing failed) nor grey (there is something to hear), and hollow so it
+is not read as *to pick*, which is amber and filled. The head of a character's lines holds buttons, so only
+its chevron folds it.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private
