@@ -164,6 +164,8 @@ BASE = [
     "services/updates",
     # What holds a set's version (a sheet, a link, the library): the studio, frames and core ask it.
     "services/version_holds",
+    # The voice server on this computer: its check asks it, settings starts it (ADR 0014).
+    "services/voice_server",
     "web/__init__",
     "web/routes/__init__",
     "web/app",

@@ -9,10 +9,19 @@ from conftest import get_json, post_json, until
 from asset_workbench import settings
 from asset_workbench.feature_registry import FEATURES
 
-SWITCHABLE = {"catalog", "recipes", "levels", "story", "board-chat", "web-search", "comfy-cloud"}
+SWITCHABLE = {
+    "catalog",
+    "recipes",
+    "levels",
+    "story",
+    "board-chat",
+    "web-search",
+    "comfy-cloud",
+    "voices",
+}
 # What starts off: the board chat's web search sends queries to Tavily, so it waits to be asked;
-# Comfy Cloud was never tried against the real cloud.
-STARTS_OFF = {"web-search", "recipes", "comfy-cloud"}
+# Comfy Cloud was never tried against the real cloud; voices are being built.
+STARTS_OFF = {"web-search", "recipes", "comfy-cloud", "voices"}
 
 
 def rows(answer: dict) -> dict[str, dict]:
@@ -23,7 +32,7 @@ def kept() -> dict:
     return json.loads(settings.default_path().read_text(encoding="utf-8")).get("features")
 
 
-def test_every_feature_but_three_starts_on_and_only_seven_can_be_turned(bare_workbench):
+def test_every_feature_but_four_starts_on_and_only_eight_can_be_turned(bare_workbench):
     answer = get_json(bare_workbench.base, "/features.json")
     assert answer["version"]
     found = rows(answer)
@@ -38,7 +47,9 @@ def test_every_feature_but_three_starts_on_and_only_seven_can_be_turned(bare_wor
         "board-chat",
         "web-search",
         "comfy-cloud",
+        "voices",
     }
+    assert found["voices"]["kind"] == "part" and found["voices"]["parent"] == "catalog"
     assert found["board-chat"]["kind"] == "part" and found["board-chat"]["parent"] == "board"
     assert found["web-search"]["kind"] == "part" and found["web-search"]["parent"] == "board"
     assert found["comfy-cloud"]["kind"] == "part" and found["comfy-cloud"]["parent"] == "generate"

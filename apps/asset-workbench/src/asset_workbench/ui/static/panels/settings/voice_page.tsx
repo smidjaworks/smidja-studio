@@ -39,7 +39,7 @@ export function VoicePage({ state, section }: PageProps): JSX.Element {
         title={t("runs the copy in the folder below, until the workbench quits")} onClick={start}>{busy ? t("starting…") : t("start it")}</button>}
     </>
   );
-  const why = problem ?? (isDown && !isAsking ? checkReason(check) : null);
+  const why = problem || (isDown && !isAsking ? checkReason(check) : null);
   return (
     <>
       <SectionHead section={section} tools={tools} />
