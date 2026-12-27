@@ -13,6 +13,7 @@ import { Avatar, Ring } from "../../shared/catalog_status.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import type { LibraryById } from "./portrait.js";
 import { castOrder, characterDrafts } from "./character_model.js";
+import { UnsavedDot } from "./fields.js";
 import { ownText, rowOf, variationRowOf } from "./variation_model.js";
 import type { CatalogData, Character, CoverageMatrix } from "./state.js";
 import { t, tn, tw } from "../../lib/i18n.js";
@@ -92,7 +93,7 @@ function CharacterItem({ data, matrix, character: c, byId, isOn, onChoose }: Cha
     <button type="button" class={"cat-item" + (isOn ? " on" : "") + (c.variant_of ? " variant" : "")}
       aria-pressed={isOn} onClick={onChoose}>
       <Avatar name={c.name} size={c.variant_of ? "s" : "m"} src={linkThumb(c.portrait, byId, 96)} starred={isStarred} />
-      <span class="grow"><b>{c.name}{isUnsaved && <span class="tabstrip-dot" title={t("unsaved changes")} aria-label={t("unsaved changes")}></span>}</b>
+      <span class="grow"><b>{c.name}{isUnsaved && <UnsavedDot />}</b>
         <span class="hint">{itemHint(data, matrix, c)}</span></span>
       <Ring percent={rowOf(matrix, c.id)?.percent ?? 0} />
     </button>

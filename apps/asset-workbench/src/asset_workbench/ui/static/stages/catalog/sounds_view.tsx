@@ -6,6 +6,7 @@
 // toast says so: no save of its own (TODO canvas 2026-12-19, ok-a4).
 
 import type { JSX } from "preact";
+import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { IconAudio, IconPlus } from "../../ui/icons.js";
 import { DataTable, oneGroup } from "../../ui/data_table.js";
@@ -19,9 +20,7 @@ import { TextField } from "../../ui/fields.js";
 import { useLibrary } from "./portrait.js";
 import type { LibraryById } from "./portrait.js";
 import { SoundAdd, SoundRow } from "./sound_parts.js";
-import { useCellSounds } from "./cell_sounds.js";
-import type { CellSoundsState } from "./cell_sounds.js";
-import { isFor, soundsFor, withActionSounds } from "./sounds_model.js";
+import { draftOf, isFor, soundsFor, withActionSounds } from "./sounds_model.js";
 import type { SoundAction, SoundDraft } from "./sounds_model.js";
 import type { Act, CatalogData, Character, CoverageMatrix, OpenSoundTab } from "./state.js";
 import { rowOf } from "./variation_model.js";
@@ -38,11 +37,18 @@ function actionsOf(data: CatalogData, matrix: CoverageMatrix, character: Charact
   return [...typed, ...voices];
 }
 
+// The character's whole list, as kept and as just changed.
+function useAllSounds(character: Character) {
+  const [all, setAll] = useState<SoundDraft[]>(() => character.sounds.map(draftOf));
+  return { all, setAll };
+}
+type AllSounds = ReturnType<typeof useAllSounds>;
+
 type SoundsViewProps = { data: CatalogData; matrix: CoverageMatrix; character: Character; act: Act; onSoundTab?: OpenSoundTab };
 
 export function SoundsView({ data, matrix, character, act, onSoundTab }: SoundsViewProps): JSX.Element {
   const { byId } = useLibrary();
-  const sounds = useCellSounds(character, act);
+  const sounds = useAllSounds(character);
   // Kept across the catalog being read again, which each kept change does.
   const [show, setShow] = usePref<string>("catalog.sounds.show", "all", { valid: (value) => value === "all" || value === "missing", scope: "global" });
   const actions = actionsOf(data, matrix, character, sounds.all);
@@ -61,10 +67,10 @@ export function SoundsView({ data, matrix, character, act, onSoundTab }: SoundsV
 }
 
 type Keep = (update: (now: SoundDraft[]) => SoundDraft[], said: string) => void;
-type RowProps = { character: Character; sounds: CellSoundsState; byId: LibraryById; act: Act; onSoundTab?: OpenSoundTab; keep: Keep };
+type RowProps = { character: Character; sounds: AllSounds; byId: LibraryById; act: Act; onSoundTab?: OpenSoundTab; keep: Keep };
 
 // A change kept at once, the toast saying what it was.
-function useKeepSounds(character: Character, sounds: CellSoundsState, act: Act): Keep {
+function useKeepSounds(character: Character, sounds: AllSounds, act: Act): Keep {
   return (update, said) => {
     const next = update(sounds.all);
     sounds.setAll(next);

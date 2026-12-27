@@ -4153,6 +4153,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .cat-drawer { position: absolute; top: 0; right: 0; bottom: 0; z-index: 4; width: min(440px, 100%); display: flex; flex-direction: column;
   background: var(--bg-bar); border-left: 1px solid var(--border-strong); box-shadow: var(--shadow-snackbar); }
 .cat-drawer-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); }
+.cat-drawer-head > [role="status"] { flex: none; }
 .drawer-title { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .drawer-title h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Every drawer slides in from the right (ui/drawer.tsx), and a sheet rises from below; `still` draws

@@ -14,7 +14,7 @@ import { linkThumb, useLibrary } from "./portrait.js";
 import { tiesOf } from "./relation_model.js";
 import type { CharacterStory } from "./story_view.js";
 import { CatalogRemoveDialog } from "../../shared/catalog_removal.js";
-import { RemoveInMore } from "./fields.js";
+import { RemoveInMore, Unsaved } from "./fields.js";
 import { neededOf } from "./character_model.js";
 import type { CharacterDraft } from "./character_model.js";
 import { FamilyStrip } from "./family_strip.js";
@@ -65,16 +65,6 @@ type CharacterHeadProps = {
   onRemove: () => unknown;
   onCancel: (() => void) | null;
 };
-
-// What the head says while the form holds something save has not written, and the way back.
-function Unsaved({ onRevert }: { onRevert: () => void }): JSX.Element {
-  return (
-    <>
-      <span class="hint" role="status"><span class="tabstrip-dot" aria-hidden="true"></span> {t("not saved")}</span>
-      <button type="button" class="btn text small" title={t("put the form back as it is saved")} onClick={onRevert}>{t("revert")}</button>
-    </>
-  );
-}
 
 type MakeMenuProps = { data: CatalogData; live: Character; onFillIn: (id: string) => void; onNewVariation: (base: Character) => void };
 

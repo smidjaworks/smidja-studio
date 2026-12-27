@@ -13,7 +13,8 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { useAction } from "../../ui/action.js";
 import { SheetsView } from "./sheets.js";
-import { ScenesView } from "./scenes.js";
+import { ScenesView, forgetScenes } from "./scenes.js";
+import { forgetCells } from "./cell_drawer.js";
 import { ReelView } from "./reel.js";
 import { SidesTab } from "./sides_tab.js";
 import { MovesTab } from "./moves_tab.js";
@@ -48,15 +49,17 @@ type FormStart = { start: CharacterDraft; draftKey: string };
 // The draft (the character as saved with what was typed since laid over it, kept under `draftKey`
 // so it outlives this form), its save, its removal and its revert. Busy from the click until the
 // catalog is read again: that read makes the form afresh (its key holds the character's `updated`).
-function useCharacterForm({ start, draftKey }: FormStart, act: Act, onSaved: (id: string | null) => void) {
+function useCharacterForm({ start, draftKey, data }: FormStart & { data: CatalogData }, act: Act, onSaved: (id: string | null) => void) {
   const { draft, set, isUnsaved, forget } = useDraft(characterDrafts, draftKey, start);
   const isFresh = !draft.id;
   const saving = useAction();
   const save = () => saving.run(() => act(api.catalog.characters.save(bodyOf(draft)), isFresh ? t("added {name}", { name: draft.name }) : t("saved {name}", { name: draft.name }))
     .then((saved) => { if (saved) { forget(); onSaved(saved.id); } }));
   const remove = () => {
-    if (!draft.id) return;
-    return act(api.catalog.characters.remove(draft.id), t("removed {name}", { name: draft.name })).then((ok) => { if (ok) { forget(); onSaved(null); } });
+    const { id } = draft;
+    if (!id) return;
+    return act(api.catalog.characters.remove(id), t("removed {name}", { name: draft.name }))
+      .then((ok) => { if (ok) { forget(); forgetCells(data, id); forgetScenes(data, id); onSaved(null); } });
   };
   return { draft, set, isFresh, isSaving: saving.busy, save, remove, isUnsaved, revert: forget };
 }
@@ -76,7 +79,7 @@ type CharacterFormProps = CatalogWays & FormStart & {
 
 function CharacterForm(props: CharacterFormProps): JSX.Element {
   const { data, matrix, start, draftKey, act, open, onOpenSet, onOpenBoard, onSoundTab, onGo, onChoose, onSaved, view, onView } = props;
-  const form = useCharacterForm({ start, draftKey }, act, onSaved);
+  const form = useCharacterForm({ start, draftKey, data }, act, onSaved);
   const { draft, set } = form;
   const live = draft.id ? data.characters.find((c) => c.id === draft.id) : undefined;
   const story = useCharacterStory(live?.id);

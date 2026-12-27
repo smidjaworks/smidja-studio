@@ -826,7 +826,8 @@ another branch.
   forgotten. It lives in the page's memory and never in the browser's storage (some of it is a
   key), and a store says (`asks`) whether losing it is worth the question: words typed are, a
   choice made or the ask bar's words are not. A catalog character's form
-  (`character_model.ts`), and the dialogs *edit…*, *edit with a pipeline* (what is asked, and the
+  (`character_model.ts`), an area's and the catalog's drawers (a cell, its sounds, a background, an
+  asset, a scene; [catalog](catalog.md)), and the dialogs *edit…*, *edit with a pipeline* (what is asked, and the
   result picked and the name typed), *a new variation*, *add your own prompts*, *add to the
   catalog* (what describe answers after it was closed lands there too), *an LLM connection* and *a
   ComfyUI host*. The ask bar, the redraw bar, a picture's sides and a voice line's name are held

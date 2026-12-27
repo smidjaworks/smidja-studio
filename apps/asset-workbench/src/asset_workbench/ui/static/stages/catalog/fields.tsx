@@ -94,6 +94,20 @@ export function RemoveAsk({ what, kind, used = "", onConfirm, onClose }: RemoveA
   return <RemoveDialog what={what} kind={kind ?? what.replace(/^(this|the) /, "")} stays={sentence(used) || undefined} onConfirm={onConfirm} onClose={onClose} />;
 }
 
+// What a form says while it holds something save has not written, and the way back: a character's
+// and an area's head, a drawer's.
+export function Unsaved({ onRevert }: { onRevert: () => void }): JSX.Element {
+  return (
+    <>
+      <span class="hint" role="status"><span class="tabstrip-dot" aria-hidden="true"></span> {t("not saved")}</span>
+      <button type="button" class="btn text small" title={t("put the form back as it is saved")} onClick={onRevert}>{t("revert")}</button>
+    </>
+  );
+}
+
+// The dot a list's row carries while its form holds something unsaved.
+export const UnsavedDot = (): JSX.Element => <span class="tabstrip-dot" title={t("unsaved changes")} aria-label={t("unsaved changes")}></span>;
+
 type RemoveInMoreProps = { name: string; dialog: (onClose: () => void) => JSX.Element };
 
 // A thing's head ⋯ (TODO canvas 2026-12-19, ok-a3): "remove…" lives in it, never beside save, and

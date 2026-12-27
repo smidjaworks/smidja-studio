@@ -40,7 +40,3 @@ export async function addSoundFiles(files: ReadonlyArray<File>): Promise<string[
 }
 
 export const SOUND_FILES = ".wav,.ogg,.mp3,.flac,audio/*";
-
-// Same lists, in order: whether a draft differs from what is kept.
-export const isSame = (a: ReadonlyArray<SoundDraft>, b: ReadonlyArray<SoundDraft>): boolean =>
-  JSON.stringify(a) === JSON.stringify(b);
