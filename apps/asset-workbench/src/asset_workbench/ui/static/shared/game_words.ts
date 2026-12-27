@@ -18,6 +18,8 @@ const STATES: Record<string, string> = {
   mixed: w("plays frames of several sets"),
   flip: w("a flip of {flip_of}: give the slot that, the game mirrors it"),
   set_gone: w("set gone"),
+  version_gone: w("v{version} of its set is gone"),
+  animation_gone: w("animation not found"),
   no_frames: w("no frames"),
   height_off: w("height off {percent}%"),
   id_taken: w("id taken"),
@@ -26,6 +28,7 @@ const STATES: Record<string, string> = {
 };
 
 const NOTES: Record<string, string> = {
+  animation_gone: w("{name} is not on its sheet, or its frames are not in the set; ticked, every frame is written"),
   drift: w("frames stand up to {percent}% off {target} px"),
   id_taken: w("{owner} already has this id"),
   not_written_here: w("already in the game's folder, not written by the workbench"),

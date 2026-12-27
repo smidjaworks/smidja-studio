@@ -74,6 +74,22 @@ def current_frames(folder: str | Path, output_root: str | Path) -> Path:
     return versions_of(folder, output_root).current_folder()
 
 
+def shown_frames(folder: str | Path, output_root: str | Path) -> Path:
+    """``current_frames`` for a host that only looks (an export's plan, a thumbnail): where they
+    are, writing nothing. A set from before versions is not read into them, so its frames are
+    where reading it in would copy them from: its cutouts while they are of what edit read then,
+    else its picks, else its own."""
+    folder, output_root = Path(folder), Path(output_root)
+    versions = Versions(folder, output_root)
+    if versions.exists():
+        return versions.current_folder()
+    picked = output_root / "picked" / versions.name
+    cutouts = output_root / "cutouts" / versions.name
+    if images_in(cutouts) and _legacy_cutouts_current(folder, picked, cutouts, False, "natural"):
+        return cutouts
+    return picked if images_in(picked) else folder
+
+
 def _revision(folder: Path, paths: Iterable[Path]) -> str:
     """A stamp of a stage's input files and their manifest: names, sizes, times.
 

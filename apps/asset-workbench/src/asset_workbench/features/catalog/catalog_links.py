@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import cast
 
 from sprite_workbench import versions as set_versions
+from sprite_workbench.chain import shown_frames
 from sprite_workbench.versions import Versions
 from sprite_workbench.web.errors import Missing
 
@@ -36,12 +37,40 @@ def known_project(registry: Registry, path: str) -> KnownFolder:
 def version_folder(project: KnownFolder, held: ListedSet, version: int | None) -> Path:
     """Where version ``version`` of the set ``held`` is (None: its current one), under the
     output root of ``project``, the ``known`` entry it was found in (a footage set's stages
-    write under its own folder's). Read without reading a set from before versions in. A
-    version that is not there is refused."""
-    versions = Versions(Path(held["path"]), set_admin.project_root(project))
+    write under its own folder's). A set from before versions is not read into them: its frames
+    are its cutouts or its picks where they are (``chain.shown_frames``). A version that is not
+    there is refused (``versions.no_version``)."""
+    root = set_admin.project_root(project)
     if version is None:
-        return versions.current_folder()
+        return shown_frames(held["path"], root)
+    versions = Versions(Path(held["path"]), root)
     return versions.folder_of(versions.known(version).n)
+
+
+def linked_set(
+    registry: Registry, link: Mapping[str, object]
+) -> tuple[KnownFolder, ListedSet] | None:
+    """The frame set a catalog link names, with the ``known`` entry it is in; None once it is
+    gone, or its project is no longer known. A removed set's link stays removed, whatever now has
+    its name (ADR 0007)."""
+    if link.get("removed"):
+        return None
+    try:
+        project = known_project(registry, str(link.get("project") or ""))
+    except Missing:
+        return None
+    held = set_named(project, str(link.get("ref") or ""))
+    return None if held is None else (project, held)
+
+
+def linked_frames(registry: Registry, link: Mapping[str, object]) -> Path | None:
+    """The folder of the frames a catalog link to a frame set means: the version it names, else
+    the set's current one, never simply the frames it first came with. None when the set is gone;
+    refused (``versions.no_version``) when the version it names is."""
+    found = linked_set(registry, link)
+    if found is None:
+        return None
+    return version_folder(*found, cast("int | None", link.get("version")))
 
 
 def set_named(project: KnownFolder, name: str) -> ListedSet | None:

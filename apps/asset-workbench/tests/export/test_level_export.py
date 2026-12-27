@@ -4,9 +4,12 @@ edited in Godot left alone unless asked, and the live link."""
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
+from catalog.test_catalog_routes import _walker_set
 from conftest import get_json, post_json
 from e2e.catalog.test_catalog_sheets import built
+from PIL import Image
 
 
 def _game(tmp_path):
@@ -382,3 +385,26 @@ def test_the_godot_text_files_are_byte_for_byte_as_they_were(workbench, tmp_path
     }
     assert found == GODOT_TEXT
     assert sorted(done["written"]) == GODOT_PATHS
+
+
+def test_a_background_made_from_a_set_goes_out_as_the_version_the_set_is_at(workbench, tmp_path):
+    _walker_set(workbench, tmp_path, [40, 30, 20], name="cave")
+    _, made = post_json(
+        workbench.base, "/levels/new", {"name": "Cave", "w": 320, "h": 160, "tile": 32}
+    )
+    source = {"kind": "frameset", "ref": "cave", "project": str(workbench.project)}
+    sky = {"area_id": made["area_id"], "name": "sky", "type": "skybox", "source": source}
+    post_json(workbench.base, "/catalog/backgrounds/save", sky)
+    _, picked = post_json(workbench.base, "/build/pick/save", {"indices": [2]})
+    game = _game(tmp_path)
+
+    status, done = post_json(
+        workbench.base, "/levels/export", {"area_id": made["area_id"], "folder": str(game)}
+    )
+
+    assert status == 200, done
+    with (
+        Image.open(game / "levels" / "cave" / "backgrounds" / "sky.png") as written,
+        Image.open(next(Path(picked["output"]).glob("*.png"))) as shown,
+    ):
+        assert written.convert("RGBA").tobytes() == shown.convert("RGBA").tobytes()

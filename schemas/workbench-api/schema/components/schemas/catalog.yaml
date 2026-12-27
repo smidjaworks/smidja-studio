@@ -1105,10 +1105,10 @@ GameExportSaid:
   type: object
   description: >-
     What a row's `state` and `note` say, for the page to put in its own words: a stable key each (a
-    slot's status, or mixed, flip, set_gone, no_frames, height_off, id_taken,
-    not_written_here, changed_in_game; a note's drift, id_taken, not_written_here,
-    changed_in_game) and the values their English is built from (percent, target, flip_of,
-    owner). A key the page does not know is said in `state`'s or `note`'s English.
+    slot's status, or mixed, flip, set_gone, version_gone, animation_gone, no_frames, height_off,
+    id_taken, not_written_here, changed_in_game; a note's drift, animation_gone, id_taken,
+    not_written_here, changed_in_game) and the values their English is built from (percent,
+    target, flip_of, version, name, owner). A key the page does not know is said in `state`'s or `note`'s English.
   properties:
     state: {type: string}
     note: {type: string}
@@ -1194,7 +1194,9 @@ GameExportRow:
       description: Ticked by default.
     exportable:
       type: boolean
-      description: False when the set is gone, has no frames or its id is taken by another row.
+      description: >-
+        False when the set or the version of it meant is gone, it has no frames, or its id is taken
+        by another row.
     drift:
       type: integer
       description: >-
@@ -1202,13 +1204,17 @@ GameExportRow:
         is held back or noted for it.
     folder:
       type: [string, 'null']
-      description: The frame set's folder on this machine.
+      description: >-
+        The folder of the frames it packs on this machine: the version of the frame set the slot's
+        sheet was packed from when it names one of its animations, else the one its link names,
+        else the set's current one.
     sheet_animation:
       type: object
       description: >
         The slot's sheet animation, which the sheet is exported playing: its frames (as file
-        stems), milliseconds and loop. Absent for a slot that names none, or whose sheet lost it;
-        such a sheet plays every frame at `fps`.
+        stems), milliseconds and loop. Absent for a slot that names none, which plays every frame
+        at `fps`, and for one whose animation or a frame of it is not found: that row is held back
+        (`animation_gone`), and ticked all the same it is written with every frame.
       properties:
         name: {type: string}
         stems:
@@ -1613,7 +1619,9 @@ PortraitHeight:
           type: integer
 CharacterSizes:
   type: object
-  description: A character's linked frame sets, measured.
+  description: >-
+    A character's linked frame sets, measured: the version each link names, else the set's current
+    one. A set linked at two versions is there twice.
   properties:
     character_id: {type: string}
     standing:

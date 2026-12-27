@@ -33,7 +33,7 @@ Under the folders, a table lists what a sync writes. Each row is one thing in yo
 
 A sync writes the same files as the catalog's game export with the options you last chose there: every approved sheet with its atlas and its SpriteFrames, and the game's `assets.json`. If you told the export not to hold back sets whose height drifts, a sync does not either. Each SpriteFrames finds its picture by its path in the project, so it opens in Godot as it is. Every saved level goes too, under `levels/` in the art folder. If two levels' names would give the same folder, the sync stops and names them, so rename one and sync again.
 
-When something stays behind, **not going** under the table names it and says why: a walk whose frames drift from the character's height, a sheet whose frame set is gone, a sprite in a level whose animation is not approved yet. Put it right and sync again. The message after a sync counts what stayed behind too, for example *synced 5 files to Knight Quest; 1 not going*.
+When something stays behind, **not going** under the table names it and says why: a walk whose frames drift from the character's height, a sheet whose frame set is gone, a sheet that no longer has the animation, a sprite in a level whose animation is not approved yet. Put it right and sync again. The message after a sync counts what stayed behind too, for example *synced 5 files to Knight Quest; 1 not going*.
 
 ### Find where a file came from
 

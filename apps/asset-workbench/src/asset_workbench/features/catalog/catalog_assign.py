@@ -4,7 +4,10 @@ sheets had named animations); the page offers sheets."""
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
+from pathlib import Path
+from typing import cast
 
 from sprite_workbench.web.errors import Invalid
 
@@ -15,13 +18,20 @@ from .catalog_service import CatalogService
 
 def atlas_reader(gallery: GalleryService) -> Callable[[str], dict[str, object] | None]:
     """A library sheet's atlas by its entry id, for the slots that name one of its animations
-    (the game export's ``atlas_of``)."""
+    (the game export's ``atlas_of``). The folder it was packed from (``source.dir``), kept from
+    where the atlas is, is named in full."""
 
     def read(entry_id: str) -> dict[str, object] | None:
         entry = gallery.entry(entry_id)
         if entry is None or entry.get("kind") != "sheet":
             return None
-        return manifest_of(entry) or None
+        atlas = manifest_of(entry)
+        held = atlas.get("source")
+        source = cast("dict[str, object]", held) if isinstance(held, dict) else {}
+        if isinstance(packed := source.get("dir"), str) and packed:
+            here = Path(str(entry["manifest_file"])).parent
+            atlas = {**atlas, "source": {**source, "dir": os.path.normpath(here / packed)}}
+        return atlas or None
 
     return read
 

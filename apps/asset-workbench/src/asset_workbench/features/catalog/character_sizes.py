@@ -3,8 +3,9 @@
 An animation of a character links to a frame set (kind ``frameset``, the project's folder and
 the set's name). The character's sets are measured here with ``sprite_workbench.size`` -- each
 frame's character box, on a shrunk copy -- and summarised as a median per set, so the catalog
-can show "2 sets · 62-64 px" next to the height the character is meant to stand at. Measuring
-reads every frame, so a set is measured once per state of its files.
+can show "2 sets · 62-64 px" next to the height the character is meant to stand at. Measured are
+the frames the link means (the version it names, else the set's current one), which the game export
+writes. Measuring reads every frame, so a set is measured once per state of its files.
 """
 
 from __future__ import annotations
@@ -15,14 +16,14 @@ from pathlib import Path
 from PIL import Image
 
 from sprite_workbench.size import Measure, measure, median_height
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Missing
 
 from ... import frameset
 from ...catalog.rows import character_of, find_character
 from ...services import picture_file, picture_size
 from ...services.gallery_service import no_entry, shown_name
 from ...services.registry import Registry
-from .catalog_links import frameset_ref, known_project, set_named
+from .catalog_links import frameset_ref, linked_set, version_folder
 
 SIDE = 320  # px: frames are measured on a copy this long on its longest side
 KEPT = 64  # sets remembered; a measure is a few ints per frame
@@ -75,24 +76,32 @@ def set_size(folder: Path) -> dict | None:
 def character_sizes(snapshot: dict, character_id: str, registry: Registry) -> dict:
     """The sets a character's animations link to, each measured, and the spread across them.
 
-    KeyError when there is no such character. A link to a set that has gone, or to a project
-    the workbench no longer knows, is left out rather than failing the whole answer.
+    KeyError when there is no such character. A link to a set that has gone, to a version of it
+    that has, or to a project the workbench no longer knows, is left out rather than failing the
+    whole answer.
     """
     character = character_of(snapshot, character_id)
-    links: dict[tuple[str, str], None] = {}
-    for animation in snapshot["animations"]:
-        source = animation.get("source")
-        ref = frameset_ref(source)
-        if animation["character_id"] == character_id and source and ref is not None:
-            links[(source["project"], ref)] = None
+    links = {
+        (source["project"], ref, source.get("version")): source
+        for animation in snapshot["animations"]
+        if animation["character_id"] == character_id
+        and (source := animation.get("source"))
+        and (ref := frameset_ref(source)) is not None
+    }
     sets = []
-    for project_path, name in links:
-        try:
-            project = known_project(registry, project_path)
-        except KeyError:
+    # One link may name the version that another, naming none, follows.
+    measured: set[Path] = set()
+    for (project_path, name, version), link in links.items():
+        linked = linked_set(registry, link)
+        if linked is None:
             continue
-        held = set_named(project, name)
-        found = set_size(Path(held["path"])) if held else None
+        project, held = linked
+        try:
+            folder = version_folder(project, held, version)
+        except Missing:
+            continue
+        found = set_size(folder) if folder not in measured else None
+        measured.add(folder)
         if found:
             sets.append({"name": name, "project": project_path, "label": project["label"], **found})
     medians = [s["median"] for s in sets]

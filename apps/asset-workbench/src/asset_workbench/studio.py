@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, cast
 
 from sprite_workbench import operations
 from sprite_workbench import redraw as redraw_frames
+from sprite_workbench.chain import versions_of
 from sprite_workbench.outputs import images_in
 from sprite_workbench.versions import Kept, Versions
 from sprite_workbench.versions import stored as stored_versions
@@ -620,6 +621,11 @@ class Studio:
         """A set's versions, read as kept. ``frameset.missing`` when there is no such set."""
         return Versions(self._folder_of(name), self.output_root_of(name))
 
+    def _read_in(self, name: str) -> None:
+        """A set from before versions read into them, as opening it does (``chain.versions_of``):
+        a copy made of it then has its picks and cutouts, not the frames it first came with."""
+        versions_of(self._folder_of(name), self.output_root_of(name))
+
     def frame_files(self, name: str, version: int | None = None) -> list[Path]:
         """The files of a set's frames, in order (a folder opened as a set too): its current
         version's, the frames every place shows, or those of the ``version`` named (1: the set's
@@ -656,6 +662,7 @@ class Studio:
         if source is None:
             raise Conflict("frameset.none_open", "no frame set is open")
         self._refuse_sheets_name(name)
+        self._read_in(source)
         files = self.frame_files(source)
         marks = set_anchors.flipped(self.anchors_of(source), files, flip)
         built = frameset.mirror_set(
@@ -878,6 +885,8 @@ class Studio:
             )
         self._refuse_sheets_name(name)
         version = None if current else 1
+        if current:
+            self._read_in(source)
         files = self.frame_files(source, version)
         marks = self.anchors_of(source, current=current)
         built = frameset.duplicate_set(self.folder, source, name, mode=mode, files=files)

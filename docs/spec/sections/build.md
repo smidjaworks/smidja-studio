@@ -245,7 +245,9 @@ sets opened lately as tabs), removes them, and mounts the step pages on whicheve
   v3 while they were saved from the frames edit read then (`work.cutouts_of`). Nothing is deleted
   on the way. A look (the set listings, the frame sets place's versions, a thumbnail, the
   catalog's stages, a prune) reads `versions.json` as kept (`versions.stored`) and never reads a
-  set in.
+  set in; the catalog's thumbnail, the game export and the levels find such a set's cutouts or picks
+  where they are (`chain.shown_frames`). A mirrored copy and a duplicate read it in first, so they
+  have its picks and cutouts.
   `GET /build/versions.json`, `GET /build/versions/space.json`, `POST /build/versions/{n}/current`,
   `POST /build/versions/forget {numbers}`, `DELETE /build/versions/{n}`.
 - **A sheet is named.** `Workbench(sheet=)` packs `sheets/<sheet>.png` (the set's own name by

@@ -995,6 +995,22 @@ def test_the_sizes_of_a_character_are_read_from_the_sets_its_animations_link_to(
         raise AssertionError("a character that is not there has no sizes")
 
 
+def test_the_sizes_of_a_character_are_of_the_version_each_link_means(workbench, tmp_path):
+    _walker_set(workbench, tmp_path, [40, 20, 20], name="walk")
+    _, character, t = enemy(workbench, directions=1)
+    post_json(workbench.base, "/build/pick/save", {"indices": [0]})
+    link = {"kind": "frameset", "ref": "walk", "project": str(workbench.project)}
+    for kind, version in (("idle", None), ("walk", 2), ("run", 1), ("attack", 9)):
+        slot = {"character_id": character, "anim_type_id": t[kind]}
+        body = {**slot, "source": {**link, "version": version}}
+        assert post_json(workbench.base, "/catalog/animations/save", body)[0] == 200
+
+    sizes = get_json(workbench.base, f"/catalog/characters/{character}/sizes.json")
+
+    # The current (2, also named as such: once), and the first; the one that is not there is left out.
+    assert sorted((s["frames"], s["median"]) for s in sizes["sets"]) == [(1, 40), (3, 20)]
+
+
 def test_the_open_set_belongs_to_the_character_whose_animation_links_it(workbench, tmp_path):
     _walker_set(workbench, tmp_path, [40, 40], name="walk")
     template, character, t = enemy(workbench, directions=1)

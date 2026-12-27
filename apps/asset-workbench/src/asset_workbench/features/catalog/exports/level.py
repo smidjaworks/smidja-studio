@@ -48,7 +48,7 @@ from ....services import picture_file
 from ....services.gallery_service import GalleryService
 from ....services.registry import Registry
 from .. import levels
-from ..catalog_links import known_project, set_named
+from ..catalog_links import linked_frames
 from . import check_conflicts, chosen_folder, game_root, marks
 from .engines import ENGINES
 
@@ -96,7 +96,8 @@ def game_folder(folder: str, engine: str = LEVEL_ENGINE) -> Path:
 def picture_files(
     registry: Registry, gallery: GalleryService
 ) -> Callable[[Mapping[str, object] | None], Path | None]:
-    """A link's picture as a file: a library entry's, or a frame set's first frame (natural order)."""
+    """A link's picture as a file: a library entry's, or the first frame (natural order) of the
+    version of a frame set it means (``linked_frames``)."""
 
     def find(link: Mapping[str, object] | None) -> Path | None:
         if not link:
@@ -107,9 +108,9 @@ def picture_files(
             path = Path(entry["file"]) if entry and entry.get("file") else None
             return path if path and path.is_file() else None
         try:
-            held = set_named(known_project(registry, str(link.get("project") or "")), ref)
-            frames = frameset.image_files(Path(held["path"])) if held else []
-        except (KeyError, OSError):
+            folder = linked_frames(registry, link)
+            frames = frameset.image_files(folder) if folder else []
+        except (Missing, OSError):
             return None
         return frames[0] if frames else None
 

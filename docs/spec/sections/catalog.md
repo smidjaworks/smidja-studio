@@ -157,7 +157,8 @@ Tabs:
   on the board is linked to it and to the group or things it was made of. A board removed, gone or
   of another game shows as such; `/catalog.json` names the open game's (`here`, `name`, `removed`,
   `things`).
-  Per-character measured heights come from `GET /catalog/characters/{id}/sizes.json`.
+  Per-character measured heights come from `GET /catalog/characters/{id}/sizes.json`, of the
+  version each link names, else the set's current one.
   A saved character's head has a *details / gallery n / sheets n/total / scenes n / story n / ▶ reel /
   sides / moves n/total / sounds n / relations n* switch (`character_head.tsx`, not remembered):
   - **gallery** (`gallery.tsx`, `gallery_panel.tsx`, `gallery_model.ts`; canvas 2026-11-17, G2a):
@@ -633,8 +634,10 @@ uncopied (*followed by Ash form*), with the link mark the coverage's followed ce
 canvas N2). An attached item is not exported yet. A sheet
 is held back (unticked, and says why) when its frames' height drifts from the character's (an
 animation whose type loops only, as in the line-up and the reel: a jump, an attack or a death is
-meant to stand taller or shorter, so it is neither held nor noted for it) or its set
-is gone; any row can be ticked anyway. With no row, the empty line names the cause by *which sheets*:
+meant to stand taller or shorter, so it is neither held nor noted for it), when the animation its
+slot names is not on the sheet or a frame of it is not in the set (*animation not found*: ticked, it
+is written with every frame, never so without a word), or when its set, or the version of it that is
+meant (*v3 of its set is gone*), is gone; one that has frames to pack can be ticked anyway. With no row, the empty line names the cause by *which sheets*:
 no animation made from a frame set is approved yet (a status is set by hand, so this is the usual
 one), none is approved or to review, or, under *all*, none is linked to a frame set. With a folder chosen, a sheet whose file was changed in the
 game since it was exported says *changed in game*, one whose file the workbench never wrote *not
@@ -646,7 +649,13 @@ Nothing outside the game folder is written (an id is `a-z 0-9 _ -` parts). Plan 
 run on the server (`POST /catalog/export/game/plan`, `/catalog/export/game`, `features/catalog/exports/game.py`). A slot that names
 one of its sheet's animations exports that animation (its frames in its order, its milliseconds
 and loop, read from the library sheet's atlas), and `assets.json` names it (`"animation": "walk"`);
-one that names none plays every frame at the slot's fps. Each exported sheet carries one animation,
+one that names none plays every frame at the slot's fps. **Which frames**: a slot naming an
+animation packs the version of the set its sheet was packed from (the atlas's `source.dir`), what the
+sheet plays; any other the version its link names, else the set's current one, as every place shows
+it. The row's count, size, height, pivots and boxes are read from that same folder
+(`_frames_folder`; `catalog_links.linked_frames` for the readers with no sheet: a character's sizes,
+a level's pictures). A set from before versions, not opened since, is read as opening it would show
+it (`chain.shown_frames`), without reading it in. Each exported sheet carries one animation,
 named after its id. A row's state and note come with `said`, a stable key for each (a slot's
 status, `set_gone`, `height_off`, `id_taken`, `changed_in_game` ...) and the values their English
 is built from; the page words them (`shared/game_words.ts`) and says a key it does not know

@@ -107,3 +107,13 @@ def test_a_version_of_a_set_in_any_project_is_made_current_by_its_number(bare_wo
     assert status == 200 and made["current"] == 1 and made["made"]["n"] == 1
     assert [v["n"] for v in made["versions"]] == [2, 1]
     assert refused["code"] == "versions.no_version"
+
+
+def test_a_copy_of_a_set_from_before_versions_has_its_picks(workbench):
+    make_set(Path(workbench.project), "walk")
+    _legacy(Path(workbench.project), "walk")
+
+    _, copy = post_json(workbench.base, "/build/frames/duplicate", {"name": "b", "source": "walk"})
+    _, turned = post_json(workbench.base, "/build/frames/mirror", {"name": "c", "source": "walk"})
+
+    assert len(copy["frames"]) == len(turned["frames"]) == 1

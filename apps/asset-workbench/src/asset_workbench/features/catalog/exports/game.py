@@ -6,8 +6,13 @@ packed: one png with a json atlas beside it, the pivots and boxes set in edit un
 written and writes them, under one id the game loads by (``knight/walk_down``), and keeps an
 ``assets.json`` of them. A sheet is held back, and shown as such, when its frames' height drifts
 from the character's (a set never normalised; only a type that loops is held to it, as in the
-line-up: an attack or a death is meant to stand taller or shorter) or when its set is gone; a
-held-back sheet can still be ticked.
+line-up: an attack or a death is meant to stand taller or shorter), when the animation it names is
+not on its sheet any more, or when its set, or the version of it that is meant, is gone; one that
+still has frames to pack can still be ticked.
+
+The frames packed, counted and measured, with the pivots and boxes beside them, are one version of
+the set (``_frames_folder``): the one the slot's sheet was packed from when the slot names one of
+its animations, since that is what plays; else the one the link names; else the set's current one.
 
 The game's folder is a ``workbench_export.GameFolder``: a ledger (``.workbench.json`` at its root)
 records what was written, so each sheet's files are planned as new, an update of what was written
@@ -19,7 +24,9 @@ would beside the game's copy.
 
 A slot that names one of its sheet's animations (``walk`` on ``fox.png``) exports that animation:
 its frames, in its order, at its own milliseconds and loop, read from the sheet's atlas in the
-library. A slot from before sheets named animations plays every frame at the slot's fps.
+library. A slot from before sheets named animations plays every frame at the slot's fps. One whose
+animation, or a frame of it, is not found is held back and says so: ticked all the same, it is
+written with every frame.
 
 A character's variations (``variant_of``) go under the base's name, each in a folder of its own
 (``{variation}``: its own name, the base's ``variation_label`` or ``base`` for the base itself;
@@ -39,6 +46,7 @@ import re
 import tempfile
 from collections import defaultdict
 from collections.abc import Callable, Iterator, Mapping
+from functools import cache
 from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, cast
 
@@ -46,7 +54,7 @@ from export_model import whole_sheet
 from sprite_workbench import anchors
 from sprite_workbench.pack import PackStage, marked
 from sprite_workbench.size import DEFAULT_FLAG
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Missing
 from workbench_core.jsonstore import read_json
 from workbench_export import (
     FileSet,
@@ -64,10 +72,11 @@ from ....catalog.repository.items import ItemRow
 from ....catalog.repository.mapper import LinkRow
 from ....catalog.rows import AnimationRow, AnimTypeRow, CharacterRow, Snapshot, find_character
 from ....frameset import ListedSet
-from ....services import picture_file
+from ....services import picture_file, sheets
 from ....services.registry import Registry
+from ....sources import same_path
 from ..catalog_assign import fps_of
-from ..catalog_links import known_project, set_named
+from ..catalog_links import linked_set, version_folder
 from ..character_sizes import measures
 from . import check_conflicts, game_root, marks
 from .engines import ENGINES, PLAIN, sheet_engines, sheet_suffixes
@@ -316,6 +325,14 @@ def _conflicts(body: ExportSent) -> str:
 _WORST = ("new", "unchanged", "update", "changed")
 
 
+AtlasOf = Callable[[str], Mapping[str, object] | None]
+
+
+def _read_once(atlas_of: AtlasOf | None) -> AtlasOf | None:
+    """``atlas_of`` with each sheet's atlas read once a plan, however many slots name it."""
+    return None if atlas_of is None else cache(atlas_of)
+
+
 def _files_of(row: ExportRow) -> list[str]:
     return [f"{row['id']}{ext}" for ext in row["files"]]
 
@@ -501,6 +518,7 @@ def plan(
     characters = {c["id"]: c for c in snapshot["characters"]}
     taken: dict[str, str] = {}
     rows: list[ExportRow] = []
+    atlas_of = _read_once(atlas_of)
 
     def add(
         animation: AnimationRow,
@@ -701,43 +719,70 @@ def _fill(
     """The row's frames and size from its set; False (and the row held back, saying why)
     when there is nothing to pack."""
     found = _sheet_animation(animation, atlas_of)
-    named: Played | None = None
-    if found is not None:
-        if "stems" not in found:
-            # Only a flip or a mixed animation has no stems.
-            if found.get("mixed"):
-                _held_back(row, "mixed", "plays frames of several sets")
-            else:
-                flip_of = str(found.get("flip_of"))
-                _held_back(
-                    row,
-                    "flip",
-                    f"a flip of {flip_of}: give the slot that, the game mirrors it",
-                    flip_of=flip_of,
-                )
-            return False
-        named = found
-    if named:
-        row["sheet_animation"] = named
-        row["frames_played"] = len(named["stems"])
-        if fps := fps_of(named["durations"]):
-            row["fps"] = fps
-        row["loop"] = named["loop"] == 0
-    source = animation["source"]
-    held = _held_set(registry, source, named) if source is not None else None
-    frames = _frames(Path(held["path"])) if held else []
-    if held is None or not frames:
-        if held is None:
-            _held_back(row, "set_gone", "set gone")
-        else:
-            _held_back(row, "no_frames", "no frames")
+    if found is not None and "stems" not in found:
+        _hold_unplayable(row, found)
         return False
-    row["folder"] = held["path"]
+    folder = _frames_folder(row, registry, animation, found, atlas_of)
+    if folder is None:
+        return False
+    frames = _frames(folder)
+    if not frames:
+        _held_back(row, "no_frames", "no frames")
+        return False
+    if found is not None and _all_there(found, frames):
+        _play(row, found)
+    elif atlas_of is not None and (name := animation.get("anim_name")):
+        _hold_unfound(row, name)
+    row["folder"] = str(folder)
     row["frames"] = len(frames)
     cell = picture_file.measured(frames[0], frames[0].name)
     row["size"] = f"{len(frames)} × {cell[1]} px"
     row["cell"] = list(cell)
     return True
+
+
+def _hold_unplayable(row: ExportRow, found: Unplayable) -> None:
+    """Held back: a flip or a mixed animation, the two that have no stems."""
+    if found.get("mixed"):
+        _held_back(row, "mixed", "plays frames of several sets")
+        return
+    flip_of = str(found.get("flip_of"))
+    _held_back(
+        row,
+        "flip",
+        f"a flip of {flip_of}: give the slot that, the game mirrors it",
+        flip_of=flip_of,
+    )
+
+
+def _all_there(named: Played, frames: list[Path]) -> bool:
+    """Whether every frame the animation plays is among ``frames``, each with its milliseconds."""
+    stems = {path.stem for path in frames}
+    return stems.issuperset(named["stems"]) and len(named["durations"]) == len(named["stems"])
+
+
+def _play(row: ExportRow, named: Played) -> None:
+    row["sheet_animation"] = named
+    row["frames_played"] = len(named["stems"])
+    if fps := fps_of(named["durations"]):
+        row["fps"] = fps
+    row["loop"] = named["loop"] == 0
+
+
+def _hold_unfound(row: ExportRow, name: str) -> None:
+    """Held back, but still to be ticked: the animation the slot names is not on its sheet, or a
+    frame of it is not in the set. Never written as every frame without a word."""
+    row.update(
+        {
+            "state": "animation not found",
+            "tone": "warn",
+            "on": False,
+            "note": f"{name} is not on its sheet, or its frames are not in the set; "
+            "ticked, every frame is written",
+        }
+    )
+    _say(row, "state", "animation_gone", {"name": name})
+    _say(row, "note", "animation_gone", {})
 
 
 def _check_height(
@@ -755,6 +800,8 @@ def _check_height(
     row["drift"] = percent
     if percent <= DEFAULT_FLAG or kind is None or not kind["loops"]:
         return
+    if not row["on"]:  # held back already, and says why
+        return
     row["note"] = f"frames stand up to {percent}% off {target} px"
     _say(row, "note", "drift", {"percent": percent, "target": target})
     if opts["hold_drift"]:
@@ -762,18 +809,42 @@ def _check_height(
         _say(row, "state", "height_off", {})
 
 
-def _held_set(registry: Registry, source: LinkRow, named: Played | None) -> ListedSet | None:
-    """The frame set the slot is made from, or None when it is gone. An animation of a set that
-    joined the sheet plays that set's frames, not the slot's own."""
-    held: ListedSet | None
-    try:
-        held = set_named(known_project(registry, source.get("project") or ""), source["ref"])
-    except KeyError:
+def _frames_folder(
+    row: ExportRow,
+    registry: Registry,
+    animation: AnimationRow,
+    named: Played | None,
+    atlas_of: AtlasOf | None,
+) -> Path | None:
+    """The folder of the frames the slot is made from; None, and the row held back, when its set
+    or the version meant is gone. An animation of a set that joined the sheet plays that set's
+    frames; one of the sheet's own set, the version the sheet was packed from, as its atlas says.
+    Else it is the version the link names, or the set's current one."""
+    source = animation["source"]
+    linked = linked_set(registry, source) if source is not None else None
+    if source is None or linked is None:
+        _held_back(row, "set_gone", "set gone")
         return None
-    folder = named.get("folder") if named else None
-    if held and folder:
-        held = {**held, "path": folder}
-    return held
+    if named is not None and (joined := named.get("folder")):
+        return Path(joined)
+    project, held = linked
+    atlas = atlas_of(animation["sheet_ref"] or "") if named is not None and atlas_of else None
+    version = _packed_version(held, atlas or {}) or source.get("version")
+    try:
+        return version_folder(project, held, version)
+    except Missing:
+        _held_back(row, "version_gone", f"v{version} of its set is gone", version=version or 0)
+        return None
+
+
+def _packed_version(held: ListedSet, atlas: Mapping[str, object]) -> int | None:
+    """The version of the set ``held`` a sheet was packed from (``sheets.packed_version``), a
+    footage folder's own frames its first; None when the atlas does not say."""
+    source = atlas.get("source")
+    folder = cast("dict[str, object]", source).get("dir") if isinstance(source, dict) else None
+    if isinstance(folder, str) and folder and same_path(folder, held["path"]):
+        return 1
+    return sheets.packed_version(Path(held["path"]), atlas, held["name"])
 
 
 def _claim_id(row: ExportRow, taken: dict[str, str], label: str) -> None:
@@ -907,15 +978,11 @@ def manifest_text(document: Mapping[str, object]) -> str:
 
 def _animations(row: ExportRow, paths: list[Path]) -> list[dict]:
     """The one animation an exported sheet carries, named after the slot's id: the slot's sheet
-    animation where its frames are all in the set, else every frame at the slot's fps."""
+    animation (the plan found its frames in the set), else every frame at the row's fps."""
     name = row["id"].rsplit("/", 1)[-1]
     named = row.get("sheet_animation")
     index = {p.stem: i for i, p in enumerate(paths)}
-    if (
-        named
-        and all(stem in index for stem in named["stems"])
-        and len(named["durations"]) == len(named["stems"])
-    ):
+    if named:
         return [
             {
                 "name": name,
