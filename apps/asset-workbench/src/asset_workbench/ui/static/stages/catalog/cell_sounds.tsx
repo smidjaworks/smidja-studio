@@ -2,7 +2,9 @@
 // 2026-11-06): the frames as a strip, a tick where a sound starts, and the sounds, each with the
 // frame it starts on (none: as the animation starts). Several on one frame are takes the game
 // picks between. Kept with the drawer's save, in the character's whole list as it is by then; until
-// then only this animation's are held, so two cells' unsaved sounds never undo each other.
+// then only this animation's are held, so two cells' unsaved sounds never undo each other, and what
+// is saved is the sounds put in and taken out here, over the ones it has by then (lib/unsaved.ts):
+// one added to it in the *sounds* view meanwhile stays.
 
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";

@@ -15,7 +15,7 @@ import type { ItemDraft } from "./item_fields.js";
 import { typesUnder } from "./items_model.js";
 import type { FieldLink } from "./link_field.js";
 import * as api from "../../lib/api.js";
-import { createDrafts, useDraft } from "../../lib/unsaved.js";
+import { createDrafts, onOwnerGone, useDraft } from "../../lib/unsaved.js";
 import { useAction } from "../../ui/action.js";
 import { Drawer } from "../../ui/drawer.js";
 import { ConfirmButton, Field, NotesField, PriorityField, StatusField, TagsField, Unsaved, counted, usedBy } from "./fields.js";
@@ -39,8 +39,16 @@ type AssetDraft = Provenance & ItemDraft & { name: string; type_id: string; stat
 type DrawerOf<Kind> = Extract<CatalogDrawer, { kind: Kind }>;
 type ItemDrawerProps = Pick<CatalogContext, "data" | "act" | "open"> & { drawer: DrawerOf<"background" | "asset">; still?: boolean; onClose: () => void };
 
-// What was typed and not saved: by id, a new one by where it was asked for.
-export const backgroundDrafts = createDrafts<BackgroundDraft>();
+// What was typed and not saved: a background's by its area and id, an asset's by id; a new one by
+// where it was asked for.
+const backgroundDrafts = createDrafts<BackgroundDraft>();
+const backgroundKey = (areaId: string, id: string): string => `${areaId}:${id}`;
+// An area removed takes its backgrounds with it, and what was typed into them and into a new one for it.
+onOwnerGone((owner) => { if (owner.kind === "area") backgroundDrafts.forgetWhere((key) => key.startsWith(backgroundKey(owner.id, ""))); });
+const newAssetKey = (typeId: string): string => `new:${typeId}`;
+// Asset types removed: no new one is asked for under them any more.
+export const forgetNewAssets = (typeIds: ReadonlySet<string | null>): void =>
+  typeIds.forEach((id) => { if (id) assetDrafts.forget(newAssetKey(id)); });
 const assetDrafts = createDrafts<AssetDraft>();
 
 // "Sprite > Prop > Furniture" for an asset type, from the tree.
@@ -59,7 +67,7 @@ function backgroundDraft(data: CatalogData, drawer: DrawerOf<"background">, foun
 
 function BackgroundDrawer({ data, drawer, act, still, onClose }: ItemDrawerProps & { drawer: DrawerOf<"background"> }): JSX.Element {
   const found = data.backgrounds.find((b) => b.id === drawer.id);
-  const { draft, set, isUnsaved, forget } = useDraft(backgroundDrafts, drawer.id ?? `new:${drawer.areaId ?? ""}:${drawer.name ?? ""}`, backgroundDraft(data, drawer, found));
+  const { draft, set, isUnsaved, forget } = useDraft(backgroundDrafts, backgroundKey(found?.area_id ?? drawer.areaId ?? "", found?.id ?? `new:${drawer.name ?? ""}`), backgroundDraft(data, drawer, found));
   const done = () => { forget(); onClose(); };
   const saving = useAction();
   const save = () => saving.run(() =>
@@ -126,7 +134,7 @@ const isItem = (data: CatalogData, draft: AssetDraft): boolean =>
 
 function AssetDrawer({ data, drawer, act, open, still, onClose }: ItemDrawerProps & { drawer: DrawerOf<"asset"> }): JSX.Element {
   const found = data.assets.find((a) => a.id === drawer.id);
-  const { draft, set, isUnsaved, forget } = useDraft(assetDrafts, drawer.id ?? `new:${drawer.typeId ?? ""}`, assetDraft(drawer, found));
+  const { draft, set, isUnsaved, forget } = useDraft(assetDrafts, drawer.id ?? newAssetKey(drawer.typeId ?? ""), assetDraft(drawer, found));
   const saving = useAction();
   const save = () => saving.run(() =>
     act(api.catalog.assets.save({
@@ -136,7 +144,7 @@ function AssetDrawer({ data, drawer, act, open, still, onClose }: ItemDrawerProp
       grip: draft.grip, slot_id: draft.slot_id, usually: draft.usually, layer: draft.layer,
     }), t("saved {name}", { name: draft.name })).then((saved) => { if (saved) { forget(); if (found) onClose(); else open({ kind: "asset", id: saved.id }); } }));
   const remove = () => act(api.catalog.assets.remove((found as Asset).id), t("removed {name}", { name: (found as Asset).name })) // only a saved asset offers remove
-    .then((removed) => { if (removed) { forget(); forgetCells(data, (found as Asset).id); onClose(); } });
+    .then((removed) => { if (removed) { forget(); forgetCells({ ownerId: (found as Asset).id }); onClose(); } });
   const mine = found ? data.animations.filter((a) => a.asset_id === found.id) : [];
   return (
     <Drawer still={still} title={found ? found.name : t("new asset")} hint={found ? typePath(data.asset_types, found.type_id) || t("asset") : t("a prop, item, pickup, effect or UI element")} onClose={onClose}

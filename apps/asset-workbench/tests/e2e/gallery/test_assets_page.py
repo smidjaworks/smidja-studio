@@ -162,6 +162,16 @@ def test_a_search_is_saved_and_picked_from_saved(workbench, page):
     page.get_by_role("menuitem", name=re.compile("^foxes")).click()
     expect(page.locator(".gallery-tile")).to_have_count(2)
 
+    # Another search saved under a name already used takes that one's place, and says so.
+    page.get_by_role("button", name="remove tag:fox").click()
+    search.fill("-tag:fox ")
+    expect(page.locator(".gallery-tile")).to_have_count(6)
+    page.get_by_role("button", name="saved").click()
+    page.get_by_role("menuitem", name="save this search…").click()
+    dialog.get_by_label("name").fill("foxes")
+    dialog.get_by_role("button", name="save").click()
+    expect(page.locator(".toast", has_text="replaced the search “foxes”")).to_be_visible()
+
 
 def test_drop_puts_one_aside_and_restore_brings_it_back(workbench, page):
     rendered(workbench)

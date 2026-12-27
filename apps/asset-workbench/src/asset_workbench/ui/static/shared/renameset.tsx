@@ -7,6 +7,7 @@ import type { JSX } from "preact";
 import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
+import { tellOwnerGone } from "../lib/unsaved.js";
 import { NameDialog } from "./name_dialog.js";
 import { SET_NAME_MAX } from "./replace_set.js";
 import { footprint, type Footprint, type SetRef } from "./set_ref.js";
@@ -67,7 +68,11 @@ export function RenameSetDialog({ set, onClose, onDone }: RenameSetDialogProps):
   const showBanner = useBanner();
   const [found] = useAnswer(() => footprint(set), [set.project || "", set.name],
     { onError: (error) => { showBanner.error(error); onClose(); } });
-  const rename = (to: string) => renameOne(set, to).then((renamed) => { onDone(renamed); return renamed; });
+  const rename = (to: string) => renameOne(set, to).then((renamed) => {
+    tellOwnerGone({ kind: "set", id: renamed.was, now: renamed.name, game: set.game });
+    onDone(renamed);
+    return renamed;
+  });
   return (
     <NameDialog title={tn(set.count, "rename {name} · {n} frame", "rename {name} · {n} frames", { name: set.name })} label={t("new name")} max={SET_NAME_MAX}
       value={set.name} yes={t("rename")} onYes={rename} onClose={onClose}>

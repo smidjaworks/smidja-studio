@@ -123,25 +123,26 @@ function fieldsOf({ status, priority, frames, fps, frame_w, frame_h, ...rest }: 
   };
 }
 
-// What was typed into a cell and not saved: the fields and files changed, and the directions they are for.
-type CellDraft = { picked: string[]; typed: Partial<CellForm>; files: FileChanges };
+// What was typed into a cell and not saved: the fields and files changed, and the directions they are
+// for (null: nothing was typed for any).
+type CellDraft = { picked: string[] | null; typed: Partial<CellForm>; files: FileChanges };
 const cellDrafts = createDrafts<CellDraft>();
 const holdsAny = (changes: object): boolean => Object.keys(changes).length > 0;
 
-// An owner removed takes its cells with it, and what was typed into them.
-export function forgetCells(data: CatalogData, ownerId: string): void {
-  for (const type of data.anim_types) {
-    cellDrafts.forget(cellKeyOf(ownerId, type.id));
-    cellSoundDrafts.forget(cellKeyOf(ownerId, type.id));
-  }
+// An owner removed takes its cells with it, and what was typed into them; so does an animation type,
+// of every owner.
+export function forgetCells(owner: { ownerId: string } | { typeId: string }): void {
+  const isGone = (key: string): boolean => ("ownerId" in owner ? key.startsWith(cellKeyOf(owner.ownerId, "")) : key.endsWith(cellKeyOf("", owner.typeId)));
+  cellDrafts.forgetWhere(isGone);
+  cellSoundDrafts.forgetWhere(isGone);
 }
 
 // The cell's draft. The directions picked are held only with something typed for them: with
 // nothing typed, a drawer opens on all of them.
 function useCellDraft(cellKey: string, directions: string[]) {
-  const { draft, set, forget } = useDraft<CellDraft>(cellDrafts, cellKey, { picked: directions, typed: {}, files: {} });
+  const { draft, set, forget } = useDraft<CellDraft>(cellDrafts, cellKey, { picked: null, typed: {}, files: {} });
   const { typed, files } = draft;
-  const [picked, showPicked] = useState(() => draft.picked.filter((d) => directions.includes(d)));
+  const [picked, showPicked] = useState(() => (draft.picked ?? directions).filter((d) => directions.includes(d)));
   const keep = (change: Partial<CellDraft>): void => {
     const next = { picked, typed, files, ...change };
     if (holdsAny(next.typed) || holdsAny(next.files)) set(next); else forget();

@@ -104,7 +104,7 @@ There is one search box. Type a word to find it in prompts, tags and labels. Or 
 
 As you type, the box offers the keys, and then each key's values with how many assets hold each. Move with the arrows and take one with **Enter** or **Tab**.
 
-**filters** opens the same terms as rows of chips to click, for when you would rather not type. **saved** keeps a search under a name and brings it back later; **save this search…** and **remove a saved search…** are in its list.
+**filters** opens the same terms as rows of chips to click, for when you would rather not type. **saved** keeps a search under a name and brings it back later (saved under a name you already used, it replaces that search); **save this search…** and **remove a saved search…** are in its list.
 
 ## A picture up close
 

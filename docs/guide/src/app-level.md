@@ -14,7 +14,7 @@ The place opens on a card for each level: its drawn layers stacked as a picture,
 
 ## The editor
 
-The editor has a head and three columns. The head shows the level's name and numbers, says *saved*, *saving…* or *not saved*, and switches between **edit**, **▶ play** and **budget**. The level saves itself a moment after each change.
+The editor has a head and three columns. The head shows the level's name and numbers, says *saved*, *saving…* or *not saved*, and switches between **edit**, **▶ play** and **budget**. The level saves itself a moment after each change, and at once when you leave it or close the window.
 
 ![a level open in the editor: its layers listed on the left from in front to behind, the level in the middle with a dusk backdrop, a character on the floor at the spawn marker and the camera strip under it, and the selected character's settings on the right](../figures/place-level.png)
 

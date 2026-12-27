@@ -28,6 +28,7 @@ import { useSaveStyle } from "../../shared/save_style.js";
 import { isSendable, sourceOf } from "../../shared/sources.js";
 import { AskForm, Result } from "./describe_parts.js";
 import type { AnswerLine, AskSettings, DescribePreset, DescribeState, Description } from "./describe_parts.js";
+import { savedOver } from "./prompts_model.js";
 import { t, tx } from "../../lib/i18n.js";
 import { guardUnload } from "../../lib/unsaved.js";
 
@@ -98,10 +99,9 @@ function usePresets(question: string, setQuestion: (text: string) => void, prese
   // A refused save or remove is said in the ask's DialogError.
   const action = useAction({ inline: true });
   const save = () => {
-    const name = (presetName || "").trim();
+    const name = (presetName || "").trim().replace(/\s+/g, " "); // as the server keeps it
     if (!name) return;
-    const id = preset && !preset.builtin && !isEdited ? preset.id : null;
-    action.run(() => api.describe.savePreset(name, question, id), {
+    action.run(() => api.describe.savePreset(name, question, savedOver(preset, name, question)), {
       say: (answer) => t("saved “{name}”", { name: answer.saved.name }),
       onDone: (answer) => { withPresets(answer); setPresetId(answer.saved.id); setPresetName(null); },
     });

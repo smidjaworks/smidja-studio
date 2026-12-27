@@ -10,6 +10,7 @@ import * as api from "../lib/api.js";
 import { RemoveDialog, type UsedRow } from "./remove_dialog.js";
 import { footprint, type Footprint, type SetRef } from "./set_ref.js";
 import { useAnswer } from "../lib/hooks.js";
+import { tellOwnerGone } from "../lib/unsaved.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
 type Counted = "frames" | "versions" | "cutouts" | "hand_work" | "sheets" | "animations" | "scenes" | "pictures" | "bytes";
@@ -30,7 +31,8 @@ const EXTRA_ROWS: ReadonlyArray<[Counted, string]> = [
   ["pictures", w("added pictures")],
 ];
 
-const removeOne = ({ name, project }: SetRef): Promise<unknown> => (project ? api.framesets.remove(project, name) : api.build.remove(name));
+const removeOne = ({ name, project, game }: SetRef): Promise<unknown> =>
+  (project ? api.framesets.remove(project, name) : api.build.remove(name)).then((removed) => { tellOwnerGone({ kind: "set", id: name, game }); return removed; });
 
 // What stays, in words: the sets made from these that are not going too, and the renders.
 function staysLine(found: ReadonlyArray<Footprint> | null, sets: ReadonlyArray<SetRef>): string {

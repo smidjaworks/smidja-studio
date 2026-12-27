@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Catalog
+  summary: Take pictures out of a character's gallery
+  description: >-
+    Takes the pictures named by their ids out of the character's gallery and leaves every other as
+    it is, one added since the gallery was read too. The files stay. A picture that is not there
+    any more is passed over; an unknown character is a 404.
+  operationId: removeCharacterRefs
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/RemoveRefsBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/RefsRemoved
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

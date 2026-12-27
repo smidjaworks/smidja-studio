@@ -821,14 +821,19 @@ another branch.
 
   **What is typed into a form outlives the form** (`createDrafts`, `lib/unsaved.ts`): one store a
   form, by the game and the thing the form is about, holding only the fields that differ from the
-  thing as it is saved; `useDraft(store, key, start)` is the form's state read from it. Closing
+  thing as it is saved; `useDraft(store, key, start)` is the form's state read from it. A list
+  (tags, sounds, a scene's layers) is held as what was put in and taken out, laid over the list as
+  it is saved by then, so what another place saved into it since stays. Closing
   the form, or opening another thing in between, throws nothing away; saved, sent or made, it is
-  forgotten. It lives in the page's memory and never in the browser's storage (some of it is a
+  forgotten, and so it is when the thing is removed, or what it belongs to (`forgetWhere`; an area
+  or a frame set removed where the form is not known is told with `tellOwnerGone`); a frame set
+  renamed keeps it. It lives in the page's memory and never in the browser's storage (some of it is a
   key), and a store says (`asks`) whether losing it is worth the question: words typed are, a
   choice made or the ask bar's words are not. A catalog character's form
   (`character_model.ts`), an area's and the catalog's drawers (a cell, its sounds, a background, an
   asset, a scene; [catalog](catalog.md)), and the dialogs *edit…*, *edit with a pipeline* (what is asked, and the
-  result picked and the name typed), *a new variation*, *add your own prompts*, *add to the
+  result picked and the name typed), *a new variation* (its bar's sentence too, which is the
+  dialog's words for *her picture*), *add your own prompts*, *add to the
   catalog* (what describe answers after it was closed lands there too), *an LLM connection* and *a
   ComfyUI host*. The ask bar, the redraw bar, a picture's sides and a voice line's name are held
   the same way.

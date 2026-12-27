@@ -115,13 +115,15 @@ per setup, shown on every generate step.
 - **Knobs**: size (`W×H`, typed with × or x), seed and seed strategy (`increment`, ...), seed scope, images per
   prompt (max 64), and the workflow's optional parameters (`/generate/params`, read once their
   fold is first opened and kept while it is folded again; only those changed from the workflow's
-  saved value are sent, as `overrides` per node and widget). `fields` are the sampler's and the
+  saved value are sent, as `overrides` per node and widget; a text emptied is sent empty, a number
+  left empty is not sent). Until a pipeline just chosen has been read, none of the one before shows
+  or is sent, and *edit…*, *change view* and *a new variation* wait with their render. `fields` are the sampler's and the
   negative prompt; `more` is every other value the graph holds, what its author put forward first,
   with ranges, hints and the inputs set along with it (`also`), less what the card shows already.
   One of `more` is added by name (**add a parameter…**, a searched list), and stays for that
   pipeline, in every game, until its × puts it away (the shared pref `render.added`, keys by
   pipeline); put away it renders as saved. A tab that took an asset's settings shows those the
-  asset had set, added or not, so nothing is sent unseen. A changed parameter's caption is in
+  asset had set, added or not, so nothing is sent unseen, until their × puts them away. A changed parameter's caption is in
   `--accent-info`, with an undo that names the saved value. An agent reaches `more` as
   `list_pipelines`' `settings`. Setting a value that
   stands in several inputs sets them all, in comfy-batch, whoever asks. Each parameter kind

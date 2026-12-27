@@ -62,7 +62,7 @@ export function useAskSides(host: PictureHost, item: Entry, form: EditForm, draf
   const track = useProgress();
   const action = useAction();
   const camera = cameraOf(useGameView());
-  const isSet = !!form.edits?.some((one) => one.ref === form.workflow);
+  const isSet = !!form.edits?.some((one) => one.ref === form.workflow) && !form.knobs.params.isLoading;
   const asked = (ids: ReadonlyArray<SideId>) => (isSet ? askedOf(draft, ids, camera) : []);
   const ask = (ids: ReadonlyArray<SideId>) => action.run(async () => {
     const source = pictureSource(item, host.isHere(item));

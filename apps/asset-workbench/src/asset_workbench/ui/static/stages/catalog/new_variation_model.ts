@@ -23,6 +23,17 @@ export const STARTS: ReadonlyArray<[Start, string]> = [
 // The ways that put a render on the line.
 export const renders = (start: Start): boolean => start === "her" || start === "items";
 
+// What a render was asked with. Kept over a reload, so one asked before the way and the item were
+// kept too has neither.
+export type Asked = { instruction: string; total: number; start?: Start; itemId?: string };
+
+// What a way's words are kept by: the way, and the item they are said with.
+export const wordsKeyOf = (start: Start, itemId: string): string => start + (start === "items" ? itemId : "");
+
+// The form as it was when it asked `asked`, for a render that failed.
+export const askedAgain = ({ start = "her", itemId = "", instruction }: Asked): { start: Start; itemId: string; words: Record<string, string> } =>
+  ({ start, itemId, words: { [wordsKeyOf(start, itemId)]: instruction } });
+
 // What the base requires: its template's types, without those it does not need, with those added.
 export function requiredTypes(data: CatalogData, base: Character): AnimType[] {
   const template = data.templates.find((one) => one.id === base.template_id);

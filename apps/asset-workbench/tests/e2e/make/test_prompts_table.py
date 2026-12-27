@@ -273,3 +273,12 @@ def test_rendering_one_row_leaves_another_rows_editor_open(workbench, page):
 
     expect(page.locator(".toast", has_text=re.compile(r"rendered \d+ images?"))).to_be_visible()
     expect(editor).to_be_visible()
+
+
+def test_a_change_to_the_list_is_kept_when_the_page_is_left_right_after_it(workbench, page):
+    batch(workbench, page)
+    first, second = page.locator(".prow").nth(0), saved(workbench)[1]
+    first.get_by_role("button", name="remove this prompt").click()
+    expect(page.locator(".prow")).to_have_count(7)
+    page.reload()
+    eventually(lambda: saved(workbench)[0] == second)

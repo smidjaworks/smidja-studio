@@ -15,6 +15,7 @@ import { useAction } from "../../ui/action.js";
 import { SheetsView } from "./sheets.js";
 import { ScenesView, forgetScenes } from "./scenes.js";
 import { forgetCells } from "./cell_drawer.js";
+import { forgetNewVariation } from "./new_variation.js";
 import { ReelView } from "./reel.js";
 import { SidesTab } from "./sides_tab.js";
 import { MovesTab } from "./moves_tab.js";
@@ -44,7 +45,19 @@ export const showCharacter = (id: string, view: View | null = null): void => { w
 
 type CatalogWays = { open: (drawer: CatalogDrawer) => void; onOpenSet?: OpenSet; onOpenBoard?: OpenBoard; onSoundTab?: OpenSoundTab; onGo: (tab: string) => void };
 
+// What a character's form is kept by while it is new: a variation's by its base.
+const newKey = (variantOf: string): string => "new" + variantOf;
+
 type FormStart = { start: CharacterDraft; draftKey: string };
+
+// What was typed for a character removed goes with it: into its cells, its scenes and the forms of a
+// new variation of it (the dialog's and the list's).
+function forgetWithCharacter(data: CatalogData, id: string): void {
+  forgetCells({ ownerId: id });
+  forgetScenes(data, id);
+  forgetNewVariation(id);
+  characterDrafts.forget(newKey(id));
+}
 
 // The draft (the character as saved with what was typed since laid over it, kept under `draftKey`
 // so it outlives this form), its save, its removal and its revert. Busy from the click until the
@@ -59,7 +72,7 @@ function useCharacterForm({ start, draftKey, data }: FormStart & { data: Catalog
     const { id } = draft;
     if (!id) return;
     return act(api.catalog.characters.remove(id), t("removed {name}", { name: draft.name }))
-      .then((ok) => { if (ok) { forget(); forgetCells(data, id); forgetScenes(data, id); onSaved(null); } });
+      .then((ok) => { if (ok) { forget(); forgetWithCharacter(data, id); onSaved(null); } });
   };
   return { draft, set, isFresh, isSaving: saving.busy, save, remove, isUnsaved, revert: forget };
 }
@@ -147,7 +160,7 @@ export function CharactersTab({ data, matrix, act, open, askVariation, onOpenSet
       <CharacterList data={data} matrix={matrix} chosen={chosen} onChoose={choose} onNewVariation={onNewVariation}
         isShown={filter.isShown} onClear={filter.clear} newName={variantOf ? t("New variation") : t("New character")} />
       <CharacterForm key={chosen + variantOf + (selected ? selected.updated : "")} data={data} matrix={matrix} start={start} act={act}
-        draftKey={chosen + variantOf}
+        draftKey={chosen === "new" ? newKey(variantOf) : chosen}
         open={open} onOpenSet={onOpenSet} onOpenBoard={onOpenBoard} onSoundTab={onSoundTab} onGo={onGo} onChoose={choose}
         view={view} onView={setView}
         onSaved={(id) => choose(id || data.characters.find((c) => c.id !== chosen)?.id || "new")}

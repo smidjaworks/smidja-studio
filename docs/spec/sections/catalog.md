@@ -185,7 +185,8 @@ Tabs:
     *open in assets →* (the assets on `character:<name>`, the picture open) and *take out of the
     gallery…* (asks; the picture stays in assets). Several picked bring up the selection bar, floating at the foot
     (`.cat-gallery-dock`): *they are …* (`Segmented`), *open in assets →* and *take out…*. Roles and captions go
-    by `POST /catalog/characters/refs/update`. An *export…* of the promotional pictures was not built.
+    by `POST /catalog/characters/refs/update`, taking out by `refs/remove`, so a picture given to the
+    character meanwhile stays. An *export…* of the promotional pictures was not built.
   - **sheets** (`sheets.tsx`): a grid of cards, one per anim type it requires or has rows for
     (sheet cards canvas, S2), each its name, its status and a slot per direction
     (`sheet_slot.tsx`; with several directions the card is two columns wide and each slot says its
@@ -685,7 +686,7 @@ sync, `export/godot.json`, `export/godot/art`, `export/godot[/plan]`, is
 `dump`, `restore`, `sheet-animations`, `played` (what a library sheet or animation file plays, by
 its library id: a sheet's named animations and the frames of one, for a place that draws it live,
 such as a picture on a board; `played.py`); a `save` and `remove` per kind: anim-types (and `reorder`),
-templates, characters (and `from-images`, `add-references`, `refs/update`, `sound-tab`, `items/save`,
+templates, characters (and `from-images`, `add-references`, `refs/update`, `refs/remove`, `boards/add`, `boards/remove`, `sound-tab`, `items/save`,
 `variation`; a save's `sounds` replaces the list), item-slots, animations (and `assign`), scenes, areas, layer-presets
 (and `apply`), tag-rules (and `apply`), backgrounds (and `from-images`), asset-types, assets (and `from-images`), relations (a tie between two characters); `requirements/set` and
 `apply-template`). Bodies are in `catalog/models.py`.

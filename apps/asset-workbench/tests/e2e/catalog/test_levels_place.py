@@ -451,3 +451,14 @@ def test_the_level_reads_saved_only_once_its_last_change_is(workbench, page):
     held[1].continue_()
     expect(word).to_have_text("saved")
     assert len(saved_level(workbench, made["area_id"])["markers"]) == 2
+
+
+def test_a_change_is_kept_when_the_page_is_left_right_after_it(workbench, page):
+    _, made = post_json(
+        workbench.base, "/levels/new", {"name": "Moss Cave", "w": 640, "h": 320, "tile": 32}
+    )
+    page.goto(workbench.base + f"/#/levels?level={made['area_id']}")
+    add(page, "marker")
+    expect(page.locator(".lv-saved")).to_have_text("saving…")  # it has not been sent yet
+    page.reload()
+    eventually(lambda: len(saved_level(workbench, made["area_id"])["markers"]) == 1)

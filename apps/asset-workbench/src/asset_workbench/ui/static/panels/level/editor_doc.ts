@@ -3,7 +3,8 @@
 // which are its background's (saved as that background).
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
-import { useAnswer, useDebounced, useInOrder, useLatestAsk } from "../../lib/hooks.js";
+import { useAnswer, useLatestAsk } from "../../lib/hooks.js";
+import { useSendSoon, whenLeftSent } from "../../lib/send_soon.js";
 import { createHistory } from "../../lib/history.js";
 import { indexById } from "../../lib/collections.js";
 import { goneOr, useBanner } from "../../ui/banner.js";
@@ -37,24 +38,28 @@ function slotsById(data: LevelView | null): Map<string, Slot> {
   return known;
 }
 
-// A save, a moment after the last change: the level without what the server fills in.
+// A save, a moment after the last change (at once on the way out): the level without what the
+// server fills in.
 function useStore(areaId: string, setSaved: (state: SaveState) => void, setWritten: (written: Written) => void) {
   const showBanner = useBanner();
-  // One save at a time, in the order made: a slow save cannot land after the one that followed it.
-  const inOrder = useInOrder();
   // Only the last change's save says how it stands: an earlier one answers while that one waits.
   const begin = useLatestAsk();
-  const send = useDebounced((next: Level, isLatest: () => boolean) => {
+  const sendSoon = useSendSoon(500);
+  const send = (next: Level, isLatest: () => boolean, leaving: api.Leaving): Promise<unknown> => {
     const { id, area_id, created, updated, ...rest } = next;
-    inOrder(() => api.levels.save({ area_id: areaId, ...rest, props: (rest.props || []).map(({ draw, ...kept }) => kept) }))
+    return api.levels.save({ area_id: areaId, ...rest, props: (rest.props || []).map(({ draw, ...kept }) => kept) }, leaving)
       .then((answer) => {
         if (isLatest()) setSaved("saved");
         if (answer.exported) setWritten(answer.exported);
         if (answer.exported && "error" in answer.exported) showBanner.warn(t("not written to Godot: {why}", { why: errorText(answer.exported.error) }));
       })
       .catch((error) => { if (isLatest()) setSaved("not saved"); showBanner.error(error); });
-  }, 500);
-  return (next: Level): void => { setSaved("saving…"); send(next, begin()); };
+  };
+  return (next: Level): void => {
+    setSaved("saving…");
+    const isLatest = begin();
+    sendSoon((leaving) => send(next, isLatest, leaving));
+  };
 }
 
 // The steps back and forward (lib/history.ts). `remember(before)` keeps a step; with `merge`,
@@ -78,7 +83,7 @@ function useLevelHistory() {
 export function useLevelDoc(areaId: string, version: number, onBack: () => void) {
   const showBanner = useBanner();
   const [fresh, setFresh] = useState(0); // a split placed: read the level again
-  const asked = useAnswer(() => api.levels.level(areaId), [areaId, version, fresh], goneOr(showBanner, onBack));
+  const asked = useAnswer(() => whenLeftSent().then(() => api.levels.level(areaId)), [areaId, version, fresh], goneOr(showBanner, onBack));
   const data = asked.answer;
   const [level, setLevel] = useState<Level | null>(null);
   const [layers, setLayers] = useState<Layer[]>([]);
@@ -118,17 +123,17 @@ export function useLayerChanges(areaId: string, doc: LevelDoc) {
   // Every layer's changes since the last save, merged, so a second layer (or a second field)
   // changed within the moment is saved too, not dropped for the last one.
   const pending = useRef(new Map<string, Partial<Layer>>());
-  const flushLayers = useDebounced(() => {
+  const sendSoon = useSendSoon(400);
+  const sendLayers = (leaving: api.Leaving): Promise<unknown> => {
     const patches = [...pending.current];
     pending.current.clear();
-    for (const [id, patch] of patches) {
-      api.catalog.backgrounds.save({ id, ...patch } as BodyOf<"saveBackground">).catch((error) => showBanner.error(error)); // a layer's patch is its background's fields
-    }
-  }, 400);
+    return Promise.all(patches.map(([id, patch]) =>
+      api.catalog.backgrounds.save({ id, ...patch } as BodyOf<"saveBackground">, leaving).catch((error) => showBanner.error(error)))); // a layer's patch is its background's fields
+  };
   const changeLayer = (id: string, patch: Partial<Layer>): void => {
     doc.setLayers(doc.layers.map((layer) => (layer.id === id ? { ...layer, ...patch } : layer)));
     pending.current.set(id, { ...pending.current.get(id), ...patch });
-    flushLayers();
+    sendSoon(sendLayers);
   };
   const reloadLayers = (): Promise<unknown> => api.levels.level(areaId).then((view) => doc.setLayers(view.layers)).catch((e) => showBanner.error(e));
   return { changeLayer, reloadLayers };

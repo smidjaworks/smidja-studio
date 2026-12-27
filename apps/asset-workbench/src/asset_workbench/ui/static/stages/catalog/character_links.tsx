@@ -1,5 +1,6 @@
 // Two parts of a character's details: the pictures it is drawn from (References) and the boards it
-// came from (FromBoard). Both lists are written at once.
+// came from (FromBoard). Both lists are written at once, one picture or board at a time: what the
+// character was given since the page read it is not on this list, and stays.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
@@ -17,6 +18,7 @@ import { RemoveInMore } from "./fields.js";
 import { CatFold } from "./cat_fold.js";
 import { linkThumb, sameLink, useLibrary } from "./portrait.js";
 import { drawnFrom } from "../../shared/character_refs.js";
+import type { GalleryRef } from "./gallery_model.js";
 import type { Act, CatalogLink, Character, OpenBoard } from "./state.js";
 import { t, tn } from "../../lib/i18n.js";
 
@@ -30,12 +32,10 @@ type ReferencesProps = { character: Character; act: Act; onGallery?: () => void 
 // more added, several at once (ReferencesDialog). The ringed one is the portrait.
 export function References({ character, act, onGallery }: ReferencesProps): JSX.Element {
   const { byId } = useLibrary();
-  const [removing, setRemoving] = useState<CatalogLink | null>(null);
+  const [removing, setRemoving] = useState<GalleryRef | null>(null);
   const [isAdding, setAdding] = useState(false);
-  const all = character.references || [];
-  const refs = drawnFrom(all);
-  const write = (next: CatalogLink[], message: string) =>
-    act(api.catalog.characters.save({ id: character.id, references: next.map(({ kind, ref, project }) => ({ kind, ref, project })) }), message);
+  const refs = drawnFrom(character.references || []);
+  const remove = (ref: GalleryRef) => act(api.catalog.characters.removeRefs({ character_id: character.id, ids: [ref.id] }), t("removed a reference"));
   const classOf = (link: CatalogLink) =>
     "cat-ref" + (character.portrait && sameLink(link, character.portrait) ? " portrait" : "") + (link.ok === false ? " broken" : "");
   return (
@@ -55,7 +55,7 @@ export function References({ character, act, onGallery }: ReferencesProps): JSX.
       {isAdding && <ReferencesDialog character={character} act={act} onClose={() => setAdding(false)} />}
       {removing && <RemoveDialog what={t("this reference")} kind={t("reference")}
         stays={t("The picture stays where it is; only its link to this character goes.")}
-        onConfirm={() => write(all.filter((other) => other !== removing), t("removed a reference"))} onClose={() => setRemoving(null)} />}
+        onConfirm={() => remove(removing)} onClose={() => setRemoving(null)} />}
     </CatFold>
   );
 }
@@ -71,19 +71,20 @@ export function FromBoard({ character, act, onOpenBoard }: FromBoardProps): JSX.
   // A failed read offers no board to link, and says why.
   const [boards] = useAnswer(() => api.board.boards().then((list): BoardSummary[] => list.boards), [], { onError: (e) => showBanner.error(e), empty: [] });
   const links = character.boards || [];
-  const write = (next: Array<{ project: string | null; board_id: string; item_ids: string[] }>, message: string) =>
-    act(api.catalog.characters.save({ id: character.id, boards: next.map(({ project, board_id, item_ids }) => ({ project, board_id, item_ids })) }), message);
+  const unlink = ({ project, board_id }: CharacterBoard) =>
+    act(api.catalog.characters.unlinkBoard({ character_id: character.id, board: { project, board_id } }), t("unlinked the board"));
+  const link = (board_id: string) => act(api.catalog.characters.linkBoard({ character_id: character.id, board: { board_id } }), t("linked the board"));
   const linkable = (boards || []).filter((b) => !links.some((l) => l.here && l.board_id === b.id));
   return (
     <CatFold id="boards" className="cat-boards" title={t("from the board")}
       summary={links.length ? tn(links.length, "{n} board", "{n} boards") : t("not linked to a board")}>
       <div class="cat-row">
         <span class="hint">{links.length === 0 ? t("not linked to a board") : t("the board it was made on, and its things there")}</span></div>
-      {links.map((link) => <BoardLink key={link.project + link.board_id} link={link} onOpenBoard={onOpenBoard}
-        onUnlink={() => write(links.filter((other) => other !== link), t("unlinked the board"))} />)}
+      {links.map((held) => <BoardLink key={held.project + held.board_id} link={held} onOpenBoard={onOpenBoard}
+        onUnlink={() => unlink(held)} />)}
       {linkable.length > 0 && <SelectBox label={t("link a board")} placeholder={t("link a board…")} value=""
         options={linkable.map((b) => ({ value: b.id, label: b.name, detail: tn(b.things, "{n} thing", "{n} things") }))}
-        onChange={(e) => write([...links, { project: null, board_id: e.currentTarget.value, item_ids: [] }], t("linked the board"))} />}
+        onChange={(e) => link(e.currentTarget.value)} />}
     </CatFold>
   );
 }

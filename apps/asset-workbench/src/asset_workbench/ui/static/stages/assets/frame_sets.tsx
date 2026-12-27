@@ -299,9 +299,9 @@ export function FrameSetsPlace({ game, onChanged, onOpenSet }: FrameSetsPlacePro
         </div>
       </div>
       {viewed && <FrameSetViewer key={viewing} set={viewed} onClose={() => setViewing(null)} onOpen={actions.open} onStep={actions.step}
-        onRemove={viewed.external ? undefined : (set) => { setViewing(null); actions.ask([set]); }} />}
+        onRemove={viewed.external ? undefined : () => { setViewing(null); actions.ask([viewed]); }} />}
       {removing && <RemoveSheet sets={removing} onClose={() => setRemoving(null)} onDone={actions.done} />}
-      {state.renaming && <RenameSetDialog set={{ name: state.renaming.name, count: state.renaming.count, project: state.renaming.project_path }}
+      {state.renaming && <RenameSetDialog set={{ name: state.renaming.name, count: state.renaming.count, project: state.renaming.project_path, game: state.renaming.project_id }}
         onClose={() => state.setRenaming(null)} onDone={actions.renamed} />}
       {state.assigning && <AssignDialog entry={state.assigning} onClose={() => state.setAssigning(null)}
         onDone={actions.assigned} />}

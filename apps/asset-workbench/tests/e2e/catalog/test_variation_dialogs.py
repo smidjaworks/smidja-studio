@@ -277,3 +277,26 @@ def test_the_export_folders_each_variation_and_copies_what_one_follows_when_aske
     manifest = json.loads((game / "assets.json").read_text(encoding="utf-8"))
     assert set(manifest["moss_imp"]["variations"]) == {"fire_form", "ash_form"}
     assert (game / "moss_imp" / "ash_form" / "idle.png").stat().st_size > 0
+
+
+def test_the_bars_sentence_stays_when_it_is_closed_and_is_in_the_dialog_too(
+    workbench, page, tmp_path
+):
+    entries = library_of_three(workbench)
+    _edit_pipeline(workbench, tmp_path)
+    _imp_with_portrait(workbench, entries[0])
+    open_characters(workbench, page)
+    bar = _variation_bar(page)
+    words = bar.get_by_role("textbox", name="Moss Imp, but…")
+    words.fill("made of embers")
+    page.keyboard.press("Escape")
+    expect(bar).to_have_count(0)
+
+    dialog = _new_variation(page)
+    expect(dialog.get_by_label(re.compile("^prompt · the words that made it"))).to_have_value(
+        "made of embers"
+    )
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    _variation_bar(page)
+    expect(words).to_have_value("made of embers")

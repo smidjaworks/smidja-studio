@@ -627,6 +627,25 @@ def test_a_character_made_on_the_board_remembers_the_board_and_its_things(workbe
         ("1", "ideas", []),
     ]
 
+    # One linked or unlinked by itself leaves the others, whatever the page had read.
+    for way, board, done in [
+        ("remove", {"board_id": "9"}, {"removed": 1}),
+        ("remove", {"board_id": "9"}, {"removed": 0}),
+        ("add", {"board_id": "8", "item_ids": ["g"]}, {"added": 1}),
+        ("add", {"board_id": "1", "item_ids": ["g"]}, {"added": 0}),
+    ]:
+        status, answer = post_json(
+            workbench.base,
+            f"/catalog/characters/boards/{way}",
+            {"character_id": made["id"], "board": board},
+        )
+        assert (status, answer) == (200, {"id": made["id"], **done})
+    (character,) = get_json(workbench.base, "/catalog.json")["characters"]
+    assert [(b["board_id"], b["item_ids"]) for b in character["boards"]] == [
+        ("1", []),
+        ("8", ["g"]),
+    ]
+
 
 # ---- the server alone writes a board: changes as operations (docs/spec/sync.md) ----
 

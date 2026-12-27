@@ -141,7 +141,7 @@ CharacterRef:
     properties:
       id:
         type: string
-        description: The picture's own id in the gallery, as `/catalog/characters/refs/update` takes it.
+        description: The picture's own id in the gallery, as `/catalog/characters/refs/update` and `refs/remove` take it.
       role:
         $ref: '#/RefRole'
       caption:
@@ -1943,6 +1943,57 @@ CharacterRefsBody:
       type: [string, 'null']
       maxLength: 240
   required: [character_id, ids]
+
+RemoveRefsBody:
+  type: object
+  description: Some pictures of one character's gallery to take out, by their ids.
+  properties:
+    character_id: {type: string}
+    ids:
+      type: array
+      minItems: 1
+      maxItems: 2000
+      items: {type: string}
+  required: [character_id, ids]
+
+RefsRemoved:
+  type: object
+  properties:
+    id: {type: string, description: The character.}
+    removed:
+      type: integer
+      minimum: 0
+      description: How many pictures went; one that was not there any more is not counted.
+  required: [id, removed]
+
+CharacterBoardBody:
+  type: object
+  description: One board to link to a character or to unlink from it; its game and id say which.
+  properties:
+    character_id: {type: string}
+    board:
+      $ref: '#/BoardLinkInput'
+  required: [character_id, board]
+
+CharacterBoardAdded:
+  type: object
+  properties:
+    id: {type: string, description: The character.}
+    added:
+      type: integer
+      minimum: 0
+      description: 1, or 0 when the board was linked already.
+  required: [id, added]
+
+CharacterBoardRemoved:
+  type: object
+  properties:
+    id: {type: string, description: The character.}
+    removed:
+      type: integer
+      minimum: 0
+      description: 1, or 0 when the board was not linked any more.
+  required: [id, removed]
 
 RefsUpdated:
   type: object

@@ -13,7 +13,7 @@ from conftest import capture_comfy, get_json
 from make.test_source_images import _edit_pipeline, _img2img
 from playwright.sync_api import expect
 
-from e2e.conftest import eventually, job_button, open_jobs, render_options
+from e2e.conftest import eventually, job_button, open_jobs, page_until, render_options
 from e2e.gallery.test_add_to_catalog import _gallery
 
 SNOW = ", covered in snow"
@@ -260,3 +260,17 @@ def test_open_in_generate_makes_the_picture_and_the_prompt_a_row(workbench, page
     (prompt,) = get_json(workbench.base, "/prompts.json")["prompts"]
     held = {i["id"] for i in get_json(workbench.base, "/generate/images.json")["images"]}
     assert prompt["source"]["render_id"] in held and prompt["label"].startswith("variant · ")
+
+
+def test_an_edit_waits_until_its_pipelines_parameters_are_read(workbench, page, tmp_path):
+    _edit_pipeline(workbench, tmp_path)
+    _gallery(workbench, page)
+    held = []
+    page.route(re.compile(r"/generate/params\?"), lambda route: held.append(route))
+    dialog, _, _ = _variant(page)
+    go = dialog.get_by_role("button", name=re.compile(r"^render \d+ variants?$"))
+    page_until(page, lambda: held)
+    expect(go).to_be_disabled()
+    for route in held:
+        route.continue_()
+    expect(go).to_be_enabled()

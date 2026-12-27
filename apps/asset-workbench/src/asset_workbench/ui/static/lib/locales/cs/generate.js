@@ -32,7 +32,7 @@ export default {
   "the workflow's saved values": "uložené hodnoty workflow",
   "{n} changed": { one: "{n} změněn", few: "{n} změněny", other: "{n} změněno" },
   "added to this pipeline": "přidané k téhle pipeline",
-  "kept for the next run of it": "zůstanou i pro její další běh",
+  "they stay here for its next run": "zůstanou i pro její další běh",
   "add a parameter": "přidat parametr",
   "add a parameter…": "přidat parametr…",
   "put forward by the workflow's author": "nabízí autor workflow",

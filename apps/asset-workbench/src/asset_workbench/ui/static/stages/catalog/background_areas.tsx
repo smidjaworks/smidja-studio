@@ -16,12 +16,11 @@ import { EmptyState } from "../../ui/empty.js";
 import { IconLayers, IconPlus } from "../../ui/icons.js";
 import { Avatar, StatusTag, areaKindLabel, areaKindOptions } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
-import { createDrafts, useDraft } from "../../lib/unsaved.js";
+import { createDrafts, onOwnerGone, tellOwnerGone, useDraft } from "../../lib/unsaved.js";
 import { sizeText } from "../../lib/format.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 import { CatalogRemoveDialog } from "../../shared/catalog_removal.js";
 import { RemoveInMore, Unsaved, UnsavedDot } from "./fields.js";
-import { backgroundDrafts } from "./item_drawer.js";
 import { NewItem } from "./character_list.js";
 import type { Act, CatalogData, CatalogDrawer } from "./state.js";
 
@@ -31,6 +30,7 @@ type AreaDraft = { name: string; kind: Area["kind"]; notes: string; preset: stri
 
 // What was typed into an area's form and not saved, by area; "new" for one not added yet.
 const areaDrafts = createDrafts<AreaDraft>();
+onOwnerGone((owner) => { if (owner.kind === "area") areaDrafts.forget(owner.id); });
 
 export const mineOf = (data: CatalogData, areaId: string): Background[] =>
   data.backgrounds.filter((b) => b.area_id === areaId).sort((a, b) => a.depth - b.depth);
@@ -63,7 +63,7 @@ type AreaDetailProps = { data: CatalogData; area: Area | null; act: Act; open: (
 // One area: its head, its layers and its form; a new one (`area` null): its head and its form.
 export function AreaDetail({ data, area, act, open, onDone, onCancel }: AreaDetailProps): JSX.Element {
   const mine = area ? mineOf(data, area.id) : [];
-  const form = useAreaForm(area, act, onDone, () => mine.forEach((b) => backgroundDrafts.forget(b.id)));
+  const form = useAreaForm(area, act, onDone);
   return (
     <div class="cat-detail cat-form" aria-busy={form.isSaving ? "true" : undefined}>
       <div class="cat-head"><div class="cat-row head">
@@ -84,8 +84,8 @@ export function AreaDetail({ data, area, act, open, onDone, onCancel }: AreaDeta
 }
 
 // The draft, its save (a new area's preset applied once it is added), its revert and its removal
-// (`onRemoved` forgets what was typed into the backgrounds that went with it).
-function useAreaForm(area: Area | null, act: Act, onDone: (id: string | null) => void, onRemoved: () => void) {
+// (told, so what was typed into the area and the backgrounds that went with it is forgotten).
+function useAreaForm(area: Area | null, act: Act, onDone: (id: string | null) => void) {
   const first: AreaDraft = { name: area?.name ?? "", kind: area?.kind ?? "level", notes: area?.notes ?? "", preset: "" };
   const { draft, set, isUnsaved, forget } = useDraft(areaDrafts, area?.id ?? "new", first);
   const [isSaving, setSaving] = useState(false);
@@ -98,7 +98,7 @@ function useAreaForm(area: Area | null, act: Act, onDone: (id: string | null) =>
     if (saved) { forget(); onDone(saved.id); }
   };
   const remove = () => area && act(api.catalog.areas.remove(area.id), t("removed {name}, its backgrounds and its level", { name: area.name }))
-    .then((ok) => { if (ok) { forget(); onRemoved(); onDone(null); } });
+    .then((ok) => { if (ok) { tellOwnerGone({ kind: "area", id: area.id }); onDone(null); } });
   return { draft, set, save, remove, revert: forget, isSaving, isChanged: isUnsaved };
 }
 

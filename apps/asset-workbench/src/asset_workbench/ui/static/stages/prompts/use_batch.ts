@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
+import { useSendOnLeaving } from "../../lib/send_soon.js";
 import { useBanner } from "../../ui/banner.js";
 import { onPromptOffer, takeOfferedPrompts } from "../../state/prompt_offer.js";
 import type { Offered } from "./use_offer.js";
@@ -35,40 +36,44 @@ export type BatchRows = ReturnType<typeof useBatchRows>;
 const asRows = (prompts: ReadonlyArray<Schema<"Prompt">>): BatchRow[] => prompts as BatchRow[];
 // what is sent: the plain rows and the picture, as the edit route takes them
 // of `tab`, the generate tab the step was drawn for (left out while the tabs are not read yet)
-const sendEdit = (rows: ReadonlyArray<BatchRow>, picture: SourcePicture | null, tab: string | undefined) =>
-  api.prompts.edit(keptPlain(rows) as Array<Record<string, unknown>>, picture, tab);
+const sendEdit = (rows: ReadonlyArray<BatchRow>, picture: SourcePicture | null, tab: string | undefined, leaving?: api.Leaving) =>
+  api.prompts.edit(keptPlain(rows) as Array<Record<string, unknown>>, picture, tab, leaving);
 
 // What the server holds, as the page last sent or read it (null before the first read), and the
 // one way the step sends its list. Counted as sent while it is on its way (no second send of the
 // same); a failure takes that back, so leaving the page or the next change sends it again.
 function useSender(tab: string | undefined) {
   const synced = useRef<string | null>(null);
-  const send = (rows: ReadonlyArray<BatchRow>, picture: SourcePicture | null) => {
+  const onItsWay = useRef(0); // sends not answered yet; one may still wait for the one before it
+  const send = (rows: ReadonlyArray<BatchRow>, picture: SourcePicture | null, leaving?: api.Leaving) => {
     const before = synced.current;
     const sent = snapshot(rows, picture);
     synced.current = sent;
-    return sendEdit(rows, picture, tab).catch((error) => {
+    onItsWay.current += 1;
+    return sendEdit(rows, picture, tab, leaving).catch((error) => {
       if (synced.current === sent) synced.current = before;
       throw error;
-    });
+    }).finally(() => { onItsWay.current -= 1; });
   };
-  return { synced, send };
+  return { synced, onItsWay, send };
 }
 
-// What leaving sends: what is still unsent, unless the page left for another project or writes now.
-// It goes to the step's own `tab`: the server may already be on the next one.
-function useSaveOnLeave(batch: BatchRows, synced: { current: string | null }, isWriting: boolean, tab: string | undefined): void {
+// What leaving sends (the step, the page, or the game before another opens): what is still unsent,
+// unless the writer writes now. It goes to the step's own `tab`: the server may already be on the
+// next one.
+function useSaveOnLeave({ rows, reference }: BatchRows, { synced, onItsWay, send }: ReturnType<typeof useSender>, isWriting: boolean): void {
   const showBanner = useBanner();
-  const latest = useRef({ rows: batch.rows, reference: batch.reference, isWriting });
   const project = useRef(api.addressGame());
-  latest.current = { rows: batch.rows, reference: batch.reference, isWriting };
-  useEffect(() => () => {
-    const { rows, reference, isWriting: isWritingNow } = latest.current;
-    // Left for another project: the page's address already names that one, so this list stays unsent.
+  const sendUnsent = async (leaving: api.Leaving): Promise<void> => {
+    // Another project's address by now (the browser's back): this list is not that one's.
     if (api.addressGame() !== project.current) return;
-    if (isWritingNow || synced.current === null || snapshot(rows, reference) === synced.current) return;
-    sendEdit(rows, reference, tab).catch((error) => showBanner.error(error)); // the page is gone; the toast is not
-  }, []);
+    if (isWriting || synced.current === null) return;
+    // A page going away cannot count on a send that has not been answered: that one goes again.
+    const isSent = snapshot(rows, reference) === synced.current && !(leaving.keepalive && onItsWay.current);
+    if (isSent) return;
+    await send(rows, reference, leaving).catch((error) => showBanner.error(error)); // the step is gone; the toast is not
+  };
+  useSendOnLeaving({ flush: () => sendUnsent({}), leave: () => void sendUnsent({ keepalive: true }) });
 }
 
 type UseBatchSyncOptions = {
@@ -100,9 +105,10 @@ function useLiveOffer(batch: BatchRows, isRead: () => boolean, offered: UseBatch
 // (`apply`, before a render or the refine panel, and `saveNow`).
 export function useBatchSync(batch: BatchRows, { tab, isWriting, onChanged, onRead, offered }: UseBatchSyncOptions) {
   const showBanner = useBanner();
-  const { synced, send } = useSender(tab);
+  const sender = useSender(tab);
+  const { synced, send } = sender;
   const { rows, setRows, reference } = batch;
-  useSaveOnLeave(batch, synced, isWriting, tab);
+  useSaveOnLeave(batch, sender, isWriting);
   useLiveOffer(batch, () => synced.current !== null, offered);
 
   useEffect(() => {

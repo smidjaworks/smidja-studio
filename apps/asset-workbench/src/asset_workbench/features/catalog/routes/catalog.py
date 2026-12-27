@@ -33,6 +33,7 @@ from ....catalog.models import (
     AssignBody,
     BackgroundBody,
     BackgroundFromImagesBody,
+    CharacterBoardBody,
     CharacterBody,
     CharacterFromImagesBody,
     CharacterItemBody,
@@ -44,6 +45,7 @@ from ....catalog.models import (
     ItemSlotBody,
     LayerPresetBody,
     PicturesBody,
+    RemoveRefsBody,
     RequirementBody,
     SceneBody,
     SoundTabBody,
@@ -653,6 +655,37 @@ def update_character_refs(
         raise Invalid("catalog.reference_no_change", "say a role or a caption to set")
     changed = service.update_refs(body.character_id, body.ids, body.role, body.caption)
     return {"id": body.character_id, "changed": changed}
+
+
+@router.post("/catalog/characters/refs/remove")
+def remove_character_refs(
+    body: RemoveRefsBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict[str, str | int]:
+    """Take some pictures out of a character's gallery, and no other; the files stay."""
+    return {"id": body.character_id, "removed": service.remove_refs(body.character_id, body.ids)}
+
+
+@router.post("/catalog/characters/boards/add")
+def add_character_board(
+    body: CharacterBoardBody,
+    request: Request,
+    service: CatalogService = Depends(get_catalog_writer),
+) -> dict[str, str | int]:
+    """Link a board to the character it was made on, after the boards it has."""
+    (link,) = _boards([body.board.model_dump()], request)
+    return {"id": body.character_id, "added": service.add_board(body.character_id, link)}
+
+
+@router.post("/catalog/characters/boards/remove")
+def remove_character_board(
+    body: CharacterBoardBody,
+    request: Request,
+    service: CatalogService = Depends(get_catalog_writer),
+) -> dict[str, str | int]:
+    """Unlink one board from a character; the board and the other links stay as they are."""
+    (link,) = _boards([body.board.model_dump()], request)
+    removed = service.remove_board(body.character_id, link["project"], link["board_id"])
+    return {"id": body.character_id, "removed": removed}
 
 
 @router.get("/catalog/removal", response_model=None)

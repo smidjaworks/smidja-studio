@@ -50,3 +50,43 @@ test("another game's form of the same name holds nothing of this one's", () => {
   assert.deepEqual(drafts.of("new", SAVED), { name: "Imp" });
   drafts.forget("new");
 });
+
+test("a list changed here keeps what another place saved into it since, and does not bring back what it took out", () => {
+  const drafts = createDrafts<Form>();
+  const start = { ...SAVED, tags: ["swamp", "small", "old"] };
+  drafts.keep("a", { tags: ["swamp", "small", "mine"] }, start); // "old" taken out, "mine" put in
+  assert.deepEqual(drafts.of("a", { ...start, tags: ["swamp", "old", "theirs"] }).tags, ["swamp", "mine", "theirs"]);
+  // The very same change saved elsewhere: nothing is unsaved.
+  assert.deepEqual(drafts.of("a", { ...start, tags: ["swamp", "small", "mine"] }), {});
+  drafts.forget("a");
+});
+
+test("a list may hold two of the same, and one of them taken out takes one", () => {
+  const drafts = createDrafts<Form>();
+  drafts.keep("a", { tags: ["step"] }, { ...SAVED, tags: ["step", "step"] });
+  assert.deepEqual(drafts.of("a", { ...SAVED, tags: ["step", "step", "growl"] }).tags, ["step", "growl"]);
+  drafts.forget("a");
+});
+
+test("an answer that comes once another game is shown is kept in the game it was asked in", () => {
+  const drafts = createDrafts<Form>();
+  inGame("second");
+  drafts.keep("new", { name: "Imp" }, SAVED, "first");
+  assert.deepEqual(drafts.of("new", SAVED), {});
+  assert.deepEqual(drafts.of("new", SAVED, "first"), { name: "Imp" });
+  drafts.forget("new", "first");
+  assert.equal(holdsUnsaved(), false);
+});
+
+test("what was typed for things that went with another is forgotten, and a renamed one keeps it", () => {
+  const drafts = createDrafts<Form>();
+  drafts.keep("swamp:new:", { name: "Reeds" }, SAVED);
+  drafts.keep("cave:new:", { name: "Moss" }, SAVED);
+  drafts.forgetWhere((key) => key.startsWith("swamp:"));
+  assert.equal(drafts.has("swamp:new:"), false);
+  drafts.move("cave:new:", "hall:new:");
+  assert.equal(drafts.has("cave:new:"), false);
+  assert.deepEqual(drafts.of("hall:new:", SAVED), { name: "Moss" });
+  drafts.forget("hall:new:");
+  assert.equal(holdsUnsaved(), false);
+});

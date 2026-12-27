@@ -20,6 +20,8 @@ import { useAction } from "../../ui/action.js";
 import { IconArrowRight, IconLevel, IconPlus } from "../../ui/icons.js";
 import * as api from "../../lib/api.js";
 import { useAnswer } from "../../lib/hooks.js";
+import { whenLeftSent } from "../../lib/send_soon.js";
+import { tellOwnerGone } from "../../lib/unsaved.js";
 import { usePlaceStatus } from "../../lib/place_status.js";
 import { CouldNotLoad, EmptySlot, EmptyState, Loading } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
@@ -136,13 +138,13 @@ export function LevelsPlace({ version, onChanged }: LevelsPlaceProps): JSX.Eleme
   const open = useHashParam("level");
   const [isMaking, setMaking] = useState(false);
   const [removing, setRemoving] = useState<Card | null>(null);
-  const overview = useAnswer(() => (open ? null : api.levels.overview()), [version, open], { onErrorShown: showBanner.error });
+  const overview = useAnswer(() => (open ? null : whenLeftSent().then(api.levels.overview)), [version, open], { onErrorShown: showBanner.error });
   const { answer: data, reload: load } = overview;
   const go = (areaId: string): void => setHashParams({ level: areaId }, { push: true });
   usePlaceStatus([!open && data !== null && tn(data.levels.length, "{n} level", "{n} levels")]);
   if (open) return <LevelEditor key={open} areaId={open} version={version} onBack={() => setHashParams({ level: null })} />;
   const remove = (card: Card) => api.catalog.areas.remove(card.area.id)
-    .then(() => { showBanner.done(t("removed {name}", { name: card.area.name })); load(); onChanged(); })
+    .then(() => { tellOwnerGone({ kind: "area", id: card.area.id }); showBanner.done(t("removed {name}", { name: card.area.name })); load(); onChanged(); })
     .catch(refusedBy(showBanner));
   return (
     <div class="stage">

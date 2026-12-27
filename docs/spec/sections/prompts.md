@@ -56,7 +56,8 @@ written for from pictures; a video pipeline without one takes words written for 
   renders it, d deletes it (with the same undo) and moves on to the next, Esc clears the selection, then the row.
 - **Saved as you edit**: a moment after a change the kept rows go to `POST /prompts/edit`, which
   writes the prompts.json of the tab it was edited in (the edit names it, so leaving for another tab
-  at once loses nothing); *apply edits* and *save prompts* went. Rows write `label`, `prompt`,
+  at once loses nothing); leaving the page or the game sends what still waits as well, unless the
+  writer is writing, and each edit waits for the one before it; *apply edits* and *save prompts* went. Rows write `label`, `prompt`,
   `axes`, `yours`, `refine`, `source`, `from_library`; tags belong to the library, not the batch.
   Rows added before the step's first read answers (the list opens empty) go after what it reads,
   numbered on, and are saved as any change is; the read never replaces them.
@@ -141,7 +142,8 @@ written for from pictures; a video pipeline without one takes words written for 
   (`shared/copy_from_game.tsx`) picks a game, ticks its prompts and saves them here (the toast says how many were copied and how many were already here): a picker in two panes (the one set's D16, approved 2026-12-19; `TwoPane`, 880 for prompts, 1120 for pictures): the game it copies from on its own line (*1 of 2 other games*), then the search, how many there are and *tick all* (S M L for pictures), then a ticked list of prompts or the pickers' grid; the right column shows the one pointed at in full and what is chosen so far (a picture clicked there is left out). With no other game the button is off and says *no other game yet* (`CopyFromGameButton`).
 - Removing a saved prompt, a style, a saved search (its ×) or a describe preset is asked first with
   the shared `RemoveDialog` (canvas 2026-10-24, 1A). A
-  describe question is saved as a preset by naming it in place (no browser prompt).
+  describe question is saved as a preset by naming it in place (no browser prompt): one of your own
+  corrected and saved under the name it has is saved over (`savedOver`), another name makes a new one.
 
 - **Songs** (`music` target, MiniMax Music 3; `prompts/prompt_song.tsx`): *what the writer is given*
   (an idea / my lyrics / instrumental, sent as `song`). A prompt is a song's caption, and its

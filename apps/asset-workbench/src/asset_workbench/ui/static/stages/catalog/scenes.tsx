@@ -71,10 +71,12 @@ function SceneTop({ data, scene, onView, onOpenSet }: SceneTopProps): JSX.Elemen
 }
 
 function SceneDrawer({ data, scene, character, act, still, viewing, onView, onOpenSet, onClose }: SceneDrawerProps): JSX.Element {
-  const { draft: form, set, isUnsaved, forget } = useDraft<SceneForm>(sceneDrafts, scene.id, {
+  const { draft, set, isUnsaved, forget } = useDraft<SceneForm>(sceneDrafts, scene.id, {
     name: scene.name, status: scene.status, priority: scene.priority, source: scene.source,
     notes: scene.notes, layers: scene.layers.map(({ animation_id, label }) => ({ animation_id, label })),
   });
+  // A slot added as a layer and reset to missing before the save is no layer any more.
+  const form = { ...draft, layers: draft.layers.filter((layer) => !layer.animation_id || data.animations.some((slot) => slot.id === layer.animation_id)) };
   const done = () => { forget(); onClose(); };
   const saving = useAction();
   const save = () => saving.run(() => act(api.catalog.scenes.save({

@@ -53,14 +53,13 @@ const linkOf = ({ kind, ref, project }: GalleryRef) => ({ kind, ref, project });
 
 // The writes of the gallery; each reads the catalog again (act) and says what it did.
 export function galleryWrites(character: Character, act: Act) {
-  const refs = character.references || [];
   const update = (ids: string[], change: { role?: RefRole; caption?: string }, said: string) =>
     act(api.catalog.characters.updateRefs({ character_id: character.id, ids, ...change }), said);
   return {
     setRole: (ids: string[], role: RefRole) => update(ids, { role }, tn(ids.length, "{n} picture is {role} now", "{n} pictures are {role} now", { role: tw(role) })),
     setCaption: (id: string, caption: string) => update([id], { caption }, t("saved the caption")),
     usePortrait: (ref: GalleryRef) => act(api.catalog.characters.save({ id: character.id, portrait: linkOf(ref) }), t("{name} has a new portrait", { name: character.name })),
-    takeOut: (ids: Set<string>) => act(api.catalog.characters.save({ id: character.id, references: refs.filter((ref) => !ids.has(ref.id)).map(linkOf) }),
+    takeOut: (ids: Set<string>) => act(api.catalog.characters.removeRefs({ character_id: character.id, ids: [...ids] }),
       tn(ids.size, "took {n} picture out of the gallery", "took {n} pictures out of the gallery")),
     addFiles: (files: File[], role: RefRole) => act(Promise.all(files.map((file) => readImageFile(file)
       .then((read) => api.board.picture({ upload: { name: read.name, data: read.data } }))))

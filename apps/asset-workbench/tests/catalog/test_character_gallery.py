@@ -105,6 +105,20 @@ def test_added_pictures_take_the_role_asked_and_one_it_has_keeps_its_own(catalog
     assert [r["role"] for r in gallery(catalog, character)] == ["concept", "promotional"]
 
 
+def test_a_picture_added_leaves_the_others_as_they_are_and_one_taken_out_takes_no_other(catalog):
+    character = fox(catalog, {**LIB[0], "role": "concept", "caption": "early"}, LIB[1])
+    before = gallery(catalog, character)
+
+    assert catalog.add_references(character, [LIB[1], LIB[2]]) == 1
+    after = gallery(catalog, character)
+    assert after[:2] == before and after[2]["ref"] == "c3"
+
+    # A page read before the third came takes out the first: the third stays.
+    assert catalog.remove_refs(character, [before[0]["id"]]) == 1
+    assert gallery(catalog, character) == after[1:]
+    assert catalog.remove_refs(character, [before[0]["id"]]) == 0  # gone already
+
+
 def test_a_dump_carries_the_roles_and_restores_them(catalog):
     character = fox(catalog, {**LIB[0], "role": "promotional", "caption": "poster"})
     dump = catalog.dump()
@@ -163,3 +177,12 @@ def test_the_route_sets_a_role_and_says_no_with_a_code(workbench):
     for body, want, code in refused:
         status, answer = post_json(workbench.base, "/catalog/characters/refs/update", body)
         assert (status, answer["code"]) == (want, code)
+
+    status, answer = post_json(
+        workbench.base,
+        "/catalog/characters/refs/remove",
+        {"character_id": made["id"], "ids": ids[:1]},
+    )
+    assert (status, answer) == (200, {"id": made["id"], "removed": 1})
+    (character,) = get_json(workbench.base, "/catalog.json")["characters"]
+    assert [r["id"] for r in character["references"]] == ids[1:]
