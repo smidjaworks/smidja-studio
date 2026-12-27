@@ -2039,7 +2039,9 @@ MakeFrameSetInput:
       type: integer
       minimum: 2
       maximum: 240
-      description: For a clip only, how many frames to keep at most, spread over the span; every frame when left out.
+      description: >-
+        For a clip only, stop after this many frames from the start of the span; every frame when
+        left out. To keep a few frames spread over the movement, leave it out and use pick_frames.
 
 FrameSetMade:
   type: object
@@ -2056,6 +2058,11 @@ FrameSetMade:
     render_id:
       type: string
       description: The clip it was decoded from.
+    clip_frames:
+      type: integer
+      description: >-
+        How many frames the clip has (from `start` to `end`), only when `max_frames` cut it off: the
+        set holds the first of them.
   required: [set, frames, made_from]
 
 ListFrameSetsInput:

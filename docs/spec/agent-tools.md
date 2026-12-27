@@ -373,7 +373,8 @@ flowchart TB
   repo's tools do it all). Group `sprites` (with `list_pictures` and `list_characters`, whose ids
   they take): a kept clip, pictures or a folder taken to a clean, steady sheet assigned in the
   catalog, one tool a step of the build pages, in order. `make_frame_set` makes a set from exactly
-  one of `render_id` (a clip, decoded `start` to `end` seconds, at most `max_frames`), `render_ids`
+  one of `render_id` (a clip, decoded `start` to `end` seconds, stopping after `max_frames`: the
+  answer then says how many there were, `clip_frames`, and its text *24 of the clip's 120*), `render_ids`
   (pictures, a frame each) and `folder` (files on this computer: `agent.no_files` for a chat,
   `agent.remote_file` for a UNC path); none or two is `sprites.choose_source`. A taken name is
   numbered on, and the set the person has open stays open (`Studio.build`, `import_folder` and

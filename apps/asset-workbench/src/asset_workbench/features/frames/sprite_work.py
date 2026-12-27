@@ -33,6 +33,7 @@ from ... import frameset
 from ...services.gallery_service import GalleryService
 from ...services.registry import Registry
 from ...studio import Studio
+from ...thumbs import clip_info
 from ..catalog.catalog_links import known_project
 from . import recolour as recolours
 from . import set_rename
@@ -76,6 +77,8 @@ class SetMade(TypedDict):
     frames: int
     made_from: str
     render_id: NotRequired[str]
+    # How many frames the clip has (between the seconds asked for), when ``max_frames`` cut it off.
+    clip_frames: NotRequired[int]
 
 
 class Picked(TypedDict):
@@ -169,6 +172,18 @@ def free_name(studio: Studio, asked: str) -> str:
     return studio.free_set_name(frameset.slug(asked.strip() or "sprite", room=60))
 
 
+def _clip_frames(studio: Studio, render_id: str, start: float | None, end: float | None) -> int:
+    """How many frames a rendered clip shows from ``start`` to ``end`` seconds of it."""
+    clip = studio.generate.clip(render_id, "only a clip has frames to count")
+    facts = clip_info(Path(str(clip["file"])))
+    total, fps = int(facts["frames"]), float(facts["fps"])
+    if not fps:
+        return total
+    # The rate is rounded, so a frame on the very edge of the span is let in.
+    first, last = (start or 0) - 0.001, float("inf") if end is None else end + 0.001
+    return sum(first <= n / fps <= last for n in range(total))
+
+
 def made_set(
     studio: Studio,
     name: str,
@@ -181,8 +196,8 @@ def made_set(
     max_frames: int | None = None,
     should_stop: Callable[[], bool] | None = None,
 ) -> SetMade:
-    """A new set from a rendered clip (decoded, ``start`` to ``end`` seconds, at most
-    ``max_frames``), from pictures (``render_ids``, in order) or from a folder of images; the set
+    """A new set from a rendered clip (decoded, ``start`` to ``end`` seconds, stopping after
+    ``max_frames``: ``clip_frames`` says how many there were), from pictures (``render_ids``, in order) or from a folder of images; the set
     the person has open stays open."""
     free = free_name(studio, name)
     if render_id:
@@ -195,12 +210,17 @@ def made_set(
             should_stop=should_stop,
             opens=False,
         )
-        return {
+        made: SetMade = {
             "set": built["name"],
             "frames": len(built["frames"]),
             "made_from": "clip",
             "render_id": render_id,
         }
+        if max_frames is not None and made["frames"] >= max_frames:
+            there = _clip_frames(studio, render_id, start, end)
+            if there > made["frames"]:
+                made["clip_frames"] = there
+        return made
     if render_ids:
         built = studio.build(list(render_ids), free, opens=False)
         return {"set": built["name"], "frames": len(built["frames"]), "made_from": "pictures"}

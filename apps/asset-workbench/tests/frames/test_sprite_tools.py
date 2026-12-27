@@ -393,3 +393,17 @@ def test_a_clip_span_is_decoded_into_a_set_and_the_open_set_stays_open(workbench
     assert get_json(workbench.base, "/state.json")["build"]["active"] == before
     again = _ok(workbench, "make_frame_set", {"render_id": clip, "name": "clip walk"})
     assert again["result"]["set"] == "clip walk-2"
+
+
+def test_a_clip_cut_off_by_max_frames_says_how_many_there_were(workbench):
+    workbench.fakes.comfy = MediaComfyClient  # three frames, 8 a second
+    clip = {"render_id": render(workbench, count=1)[0]["id"], "name": "clip walk"}
+
+    cut = _ok(workbench, "make_frame_set", {**clip, "max_frames": 2})
+    assert (cut["result"]["frames"], cut["result"]["clip_frames"]) == (2, 3)
+    assert "the first 2 of the clip's 3, cut off there by max_frames" in cut["text"]
+
+    span = _ok(workbench, "make_frame_set", {**clip, "start": 0.125, "max_frames": 1})
+    assert span["result"]["clip_frames"] == 2 and "the part asked for's 2" in span["text"]
+    for whole in ({"max_frames": 3}, {"max_frames": 9}, {}):
+        assert "clip_frames" not in _ok(workbench, "make_frame_set", {**clip, **whole})["result"]
