@@ -23,7 +23,7 @@ from typing import Annotated, Any, Literal, TypedDict, cast
 from PIL import Image
 from pydantic import BaseModel, Field, ValidationError
 
-from comfy_batch import load_workflow, seed_sequence
+from comfy_batch import seed_sequence
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_audit import audited
 from workbench_events import Rendered
@@ -35,6 +35,7 @@ from ...frameset import read_set
 from ...marks import MAX_TAGS
 from ...services.comfy_service import SEED_LIMIT, prompt_enhancer
 from ...services.media_knobs import media_knobs
+from ...services.pipeline_takes import load_pipeline
 from ...services.progress import Job
 from ...services.references import is_ref, ref_id, store_reference
 from .backdrop import Backdrop, filled_png, snap_colours, still_asked, with_backdrop
@@ -947,7 +948,7 @@ class RenderJobs:
         (the plan's ``size``) instead, and one asked without a canvas keeps its own."""
         if body.canvas is None:
             return None
-        size = media_knobs(load_workflow(workflow_path), self.comfy.object_info())["size"]
+        size = media_knobs(load_pipeline(workflow_path), self.comfy.object_info())["size"]
         if not size or size["mode"] != "aspect":
             return None
         aspect = size["aspect"]

@@ -368,6 +368,10 @@ export const generate = {
   setKind: (ref: string, kind: string): Promise<Answer<"setWorkflowKind">> => sendJson("PUT", "/generate/workflows/kind", { ref, kind }),
   // The saved ComfyUI every render of it goes to; null, and it goes to the one in use.
   setHost: (ref: string, host: string | null): Promise<Answer<"setWorkflowHost">> => sendJson("PUT", "/generate/workflows/host", { ref, host }),
+  // Which inputs of its graph take the prompt and the lyrics; saying one, null to find it again.
+  takes: (workflow: string): Promise<Answer<"getWorkflowTakes">> => getJson(`/generate/workflows/takes${query({ workflow })}`),
+  setTakes: (ref: string, said: { prompt: string | null; lyrics: string | null }): Promise<Answer<"setWorkflowTakes">> =>
+    sendJson("PUT", "/generate/workflows/takes", { ref, ...said }),
   params: (workflow: string): Promise<Answer<"getRenderFields">> => getJson(`/generate/params${query({ workflow })}`),
   sources: (workflow: string): Promise<Answer<"getSourceFields">> => getJson(`/generate/sources${query({ workflow })}`),
   // A source picture that is not a render, kept in the project: {upload: {name, data}} or {library_id}.

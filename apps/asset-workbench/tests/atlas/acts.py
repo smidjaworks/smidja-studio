@@ -12,7 +12,7 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
-from conftest import FakeComfyClient, get_json, post_json, until
+from conftest import SAMPLES, FakeComfyClient, get_json, post_json, until
 from e2e.conftest import painted_art
 from playwright.sync_api import Locator, Page
 
@@ -218,6 +218,18 @@ def cloud_host(page: Page) -> None:
         assert status == 200, answer
         runs_on = {"ref": "global:flux.json", "host": answer["comfy_hosts"][-1]["id"]}
         assert post_json(base, "/generate/workflows/host", runs_on, method="PUT")[0] == 200
+    page.reload()
+
+
+def song_pipeline(page: Page) -> None:
+    """The tab's pipeline a song's, ACE-Step's workflow as ComfyUI saves it. It stays chosen, so a
+    state that takes it comes after the others."""
+    base = page.url.split("/#")[0]
+    source = SAMPLES / "workflows" / "audio_ace_step_1_5_text_to_song.json"
+    body = {"path": str(source), "scope": "project"}
+    assert post_json(base, "/generate/import", body)[0] in (200, 409)
+    chosen = {"pipeline": f"project:{source.name}"}
+    assert post_json(base, "/generate/pipeline", chosen, method="PUT")[0] == 200
     page.reload()
 
 

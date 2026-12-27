@@ -12,11 +12,12 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from comfy_batch import ComfyClient, enhancer_graph, load_workflow, write_prompt
+from comfy_batch import ComfyClient, enhancer_graph, write_prompt
 from sprite_workbench.web.errors import Invalid
 
 from ...jobs.comfy_turn import node_phase
 from ...services.comfy_service import SEED_LIMIT
+from ...services.pipeline_takes import load_pipeline
 from .edit_slots import check_held, check_slots, slot_sources
 from .generate_stage import without_unfilled_references
 
@@ -38,7 +39,7 @@ def writing(
 ) -> Callable[[StoppableClient, Job], dict[str, object]]:
     """The run, for its turn on the render line (``comfy_turn.in_turn``): ``{written}``. What it
     cannot do is refused now, before it is put in line."""
-    graph = load_workflow(workflow_path)
+    graph = load_pipeline(workflow_path)
     if enhancer_graph(graph) is None:
         raise Invalid(
             "written.no_enhancer",

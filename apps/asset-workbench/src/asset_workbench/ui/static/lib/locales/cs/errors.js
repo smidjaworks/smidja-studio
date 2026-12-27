@@ -783,6 +783,9 @@ export default {
   "pipeline.not_json": "předvolba je soubor workflow ComfyUI .json",
   "pipeline.scope_unknown": "neznámý rozsah pipeline: {scope}",
   "pipeline.starter_kept": "přibalené startéry nejde odstranit",
+  "pipeline.starter_takes": "vstupy startéru nejdou změnit; nejdřív ho přidej do projektu nebo globálně",
+  "pipeline.input_unknown": "workflow nemá textový vstup {input}",
+  "pipeline.input_twice": "prompt a text písně nemůžou jít do stejného vstupu",
   "pipeline.starter_kind": "druh startéru nejde změnit; nejdřív ho přidej do projektu nebo globálně",
 
   // ---- preferences, projects, prompts ---------------------------------------------

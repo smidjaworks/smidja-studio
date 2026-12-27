@@ -401,9 +401,10 @@ def auto_map(graph: dict, overrides: dict[str, str] | None = None) -> NodeMap:
 
     ``overrides`` maps any of ``sampler``, ``positive``, ``negative``, ``seed``,
     ``latent``, ``lyrics`` to a node id, which wins over detection; a text may be pinned to one
-    input of its node, as ``<id>.<input>``.
+    input of its node, as ``<id>.<input>``. What the graph says itself (:func:`with_takes`) wins
+    over detection too, and ``overrides`` over that.
     """
-    overrides = overrides or {}
+    overrides = {**_said_takes(graph), **(overrides or {})}
     samplers = [nid for nid, node in graph.items() if node.get("class_type") in SAMPLER_CLASSES]
     if not samplers:
         raise ValueError("no sampler node (KSampler and friends) found in the workflow")
@@ -515,6 +516,38 @@ def find_prompt_enhancer(graph: dict, node_map: NodeMap) -> dict | None:
             ):
                 return {"node": node_id, "widget": "switch", "bypass": bypass, "text": other}
     return None
+
+
+# What a node's ``_meta.takes`` may say one of its inputs is for, and the role it pins.
+_TAKES = {"prompt": "positive", "lyrics": "lyrics"}
+
+
+def with_takes(graph: dict, takes: dict[str, str]) -> dict:
+    """A copy of ``graph`` that says itself where its ``prompt`` and its ``lyrics`` go
+    (``{"prompt": "<id>.<input>"}``), for :func:`auto_map` to follow wherever it is read next.
+
+    Kept as ``_meta.takes`` on the node, which ComfyUI ignores. An input the graph does not have,
+    or that is wired, is left out: the file may have changed since it was said.
+    """
+    marked = copy.deepcopy(graph)
+    for what, at in takes.items():
+        node_id, _, widget = at.partition(".")
+        node = marked.get(node_id, {})
+        if what in _TAKES and isinstance(node.get("inputs", {}).get(widget), str):
+            node.setdefault("_meta", {}).setdefault("takes", {})[widget] = what
+    return marked
+
+
+def _said_takes(graph: dict) -> dict[str, str]:
+    """The pins a graph carries (:func:`with_takes`), as ``auto_map`` takes them."""
+    pins: dict[str, str] = {}
+    for node_id, node in graph.items():
+        meta = node.get("_meta")
+        takes = meta.get("takes") if isinstance(meta, dict) else None
+        for widget, what in (takes if isinstance(takes, dict) else {}).items():
+            if what in _TAKES and widget in node.get("inputs", {}):
+                pins[_TAKES[what]] = f"{node_id}.{widget}"
+    return pins
 
 
 def _shared_in(graph: dict) -> Groups:

@@ -12,6 +12,7 @@ Nothing here knows a model. What a field may be set to is read from ComfyUI's no
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from typing import Literal, TypedDict
 
@@ -125,6 +126,29 @@ def other_params(graph: dict, node_map: NodeMap, object_info: dict | None = None
         else:
             rest.append(param)
     return [param for _, param in sorted(author, key=lambda one: one[0])] + rest
+
+
+def text_inputs(graph: dict, object_info: dict | None = None) -> list[Param]:
+    """Every input of the graph that holds words, for choosing where a prompt or lyrics go.
+
+    One whose choices ComfyUI lists is not words. Without ``object_info`` the names of models and
+    files are told by their looks, so a choice may slip through.
+    """
+    found = []
+    for at in _literals(graph):
+        param = _param(graph, at, (at,), object_info, shared_label(graph, *at))
+        if param["kind"] not in ("string", "text") or param["widget"] in _CHOICE_WIDGETS:
+            continue
+        if not _FILE_NAME.search(str(param["value"])):
+            found.append(param)
+    return found
+
+
+# Choices every sampler has, and what a file is called: neither is words to a model.
+_CHOICE_WIDGETS = frozenset({"sampler_name", "scheduler", "filename_prefix", "format", "device"})
+_FILE_NAME = re.compile(
+    r"^\S+\.(safetensors|gguf|sft|pt|pth|ckpt|bin|png|jpe?g|webp|wav|mp3|flac|mp4)$"
+)
 
 
 def _set_elsewhere(graph: dict, node_map: NodeMap, groups: Groups) -> set[At]:

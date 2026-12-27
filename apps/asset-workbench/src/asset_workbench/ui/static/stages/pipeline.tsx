@@ -15,6 +15,7 @@ import type { PipelineKind } from "../shared/pipeline_kind.js";
 import { PipelineDialog } from "./pipeline_dialog.js";
 import { RunsOnSelect, useSetHost } from "../shared/host_select.js";
 import { useComfyHosts } from "../state/comfy_hosts.js";
+import { PipelineTakes } from "../shared/pipeline_takes.js";
 import { useWorkflowList } from "../shared/edit_workflows.js";
 import { workflowOf } from "../shared/pipelines_model.js";
 import type { Workflow } from "./generate_tabs.js";
@@ -90,6 +91,7 @@ function Shape({ workflow, onHost }: { workflow: Workflow; onHost: (host: string
           <dd class="shape-source">{workflow.scope === "project" ? t("every render of this pipeline") : t("every render of this pipeline, in every game")}</dd>
         </div>}
       </dl>
+      <PipelineTakes workflow={workflow} />
     </div>
   </section>;
 }

@@ -41,6 +41,7 @@ from atlas.acts import (
     rclick_at,
     segment,
     select_tiles,
+    song_pipeline,
     tab,
     wait,
     writes,
@@ -628,6 +629,18 @@ HOSTS = [
       chain(cloud_down, wait(".render-bar .service-notice"))),
 ]  # fmt: skip
 
+# A song's pipeline chosen: after every state that has the picture one.
+_PARAMS = button(re.compile("^optional parameters"))
+SONG = [
+    s("generate-pipeline-song", "generate", "step › pipeline, a song › where the prompt goes", f"{GEN}/pipeline",
+      chain(song_pipeline, wait(".shape-takes"))),
+    s("generate-params-add", "generate", "step › render, a song › add a parameter…", f"{GEN}/render",
+      chain(song_pipeline, _PARAMS, click(".param-add [role=combobox]"))),
+    s("generate-params-added", "generate", "step › render, a song › an added parameter", f"{GEN}/render",
+      chain(song_pipeline, _PARAMS, click(".param-add [role=combobox]"), click(".dd-opt:has-text('bpm')"),
+            wait(".param-group"))),
+]  # fmt: skip
+
 STATES: list[State] = [
     State("landing", "landing", "no game open", "#/", scene="landing"),
     *_places(),
@@ -661,4 +674,5 @@ STATES: list[State] = [
     s("game-sources-missing", "game", "tab › sources, a footage folder not found here",
       "#/game?tab=sources", missing_footage),
     *HOSTS,
+    *SONG,
 ]  # fmt: skip

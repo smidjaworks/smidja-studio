@@ -491,6 +491,15 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 .adv-params { margin-top: 20px; display: flex; flex-direction: column; gap: 8px; }
 .adv-params .fields { margin-top: 4px; }
 .adv-params .param-wide { grid-column: 1 / -1; }
+/* A parameter's buttons after its caption (shared/param_marks.tsx), and the ones added by name. */
+.param-marks { display: inline-flex; gap: 2px; margin-left: 4px; vertical-align: middle; }
+.param-marks .icon-btn.small { min-width: 18px; height: 18px; padding: 2px; }
+.knob-label:has(.param-back) { color: var(--accent-info); }
+.shape-takes { display: flex; flex-direction: column; gap: 8px; }
+.shape-takes .fields { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.shape-takes .hint { margin: 0; }
+.param-group { display: flex; align-items: baseline; gap: 10px; margin-top: 8px; }
+.param-add { width: 340px; max-width: 100%; }
 .adv-params .note { margin: 4px 0 0; padding: 8px 10px; font-size: 12px; line-height: 1.45;
   color: var(--text-body); background: var(--accent-info-bg); border: 1px solid var(--accent-info);
   border-radius: var(--radius-sm); }

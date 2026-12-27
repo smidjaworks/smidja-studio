@@ -11,10 +11,14 @@ import * as api from "../lib/api.js";
 import { unreadOf, useAnswer } from "../lib/hooks.js";
 import type { Unread } from "../lib/hooks.js";
 import { t } from "../lib/i18n.js";
+import { AddParam, useAddedKeys } from "./added_params.js";
+import type { MoreField } from "./added_params.js";
+import { ParamMarks } from "./param_marks.js";
 import { paramKind } from "./param_kinds.js";
 import type { ParamField } from "./param_kinds.js";
 
-export type RenderField = Schema<"RenderField">;
+// The sampler's and the negative prompt's; or, added by name, any other value of the workflow.
+export type RenderField = Schema<"RenderField"> | MoreField;
 // Values patched into the graph, {node: {widget: value}}.
 export type Overrides = Record<string, Record<string, unknown>>;
 
@@ -41,7 +45,8 @@ export function paramOverrides(changed: ReadonlyArray<RenderField>, values: Reco
   for (const field of changed) {
     const raw = values[paramKey(field)];
     if (raw === "" || raw == null) continue;
-    const value = paramKind(field.kind).parse(raw as string); // a field's value is what its input typed
+    // a field's value is what its input typed; a choice goes back as ComfyUI lists it, a number as one
+    const value = field.options?.find((option) => String(option) === String(raw)) ?? paramKind(field.kind).parse(raw as string);
     if (value === undefined) continue;
     (overrides[field.node] || (overrides[field.node] = {}))[field.widget] = value;
   }
@@ -49,6 +54,19 @@ export function paramOverrides(changed: ReadonlyArray<RenderField>, values: Reco
 }
 
 const NO_FIELDS: RenderField[] = [];
+const NO_MORE: MoreField[] = [];
+
+// Whether the card shows this value already: itself, or another input it is set along with.
+const isShownElsewhere = (field: MoreField, hidden: ReadonlySet<string>): boolean =>
+  hidden.has(paramKey(field)) || field.also.some((other) => hidden.has(paramKey(other)));
+
+// The workflow's other values: those added for this pipeline (or set by `start`, so nothing goes
+// with a render unseen), and those still to add.
+function splitMore(more: ReadonlyArray<MoreField>, hidden: ReadonlySet<string>, keys: string[], start: Overrides | null) {
+  const offered = more.filter((field) => !isShownElsewhere(field, hidden));
+  const isAdded = (field: MoreField) => keys.includes(paramKey(field)) || start?.[field.node]?.[field.widget] !== undefined;
+  return { added: offered.filter(isAdded), addable: offered.filter((field) => !isAdded(field)) };
+}
 
 // The fields of `pipeline`, read once `isWanted` and kept after, so what was changed still goes
 // with the render; `hidden` are the keys shown elsewhere (generate's clip knobs), `start` the
@@ -58,26 +76,37 @@ export function useRenderParams(pipeline: string | null | undefined, isWanted: b
   const read = useAnswer(() => (pipeline && isWanted ? api.generate.params(pipeline) : null), [pipeline, isWanted],
     { empty: null });
   const [values, setValues] = useState<Record<string, unknown>>({});
+  const { keys, add, putAway } = useAddedKeys(pipeline);
   useEffect(() => {
-    setValues(Object.fromEntries((read.answer?.fields ?? []).map((field) => [paramKey(field), start?.[field.node]?.[field.widget] ?? field.value])));
+    const all: RenderField[] = [...(read.answer?.fields ?? []), ...(read.answer?.more ?? [])];
+    setValues(Object.fromEntries(all.map((field) => [paramKey(field), start?.[field.node]?.[field.widget] ?? field.value])));
   }, [read.answer, start]);
   const fields = read.answer?.fields ?? NO_FIELDS;
   const isLive = read.answer?.live ?? true;
   const isLoading = isAsked && read.loading;
-  const optional = fields.filter((field) => !hidden.has(paramKey(field)));
-  return { fields, values, isLive, isLoading, unread: unreadOf(read), optional, changed: optional.filter((field) => isChanged(field, values)),
-    setValue: (key: string, value: unknown) => setValues((now) => ({ ...now, [key]: value })) };
+  const own = fields.filter((field) => !hidden.has(paramKey(field)));
+  const { added, addable } = splitMore(read.answer?.more ?? NO_MORE, hidden, keys, start);
+  const optional: RenderField[] = [...own, ...added];
+  const setValue = (key: string, value: unknown) => setValues((now) => ({ ...now, [key]: value }));
+  return { fields, values, isLive, isLoading, unread: unreadOf(read), own, added, addable, optional,
+    changed: optional.filter((field) => isChanged(field, values)), setValue, add,
+    // Put away, it renders as saved: a value nobody sees is never sent.
+    putAway: (field: RenderField) => { setValue(paramKey(field), field.value); putAway(paramKey(field)); } };
 }
 
 export type RenderParams = ReturnType<typeof useRenderParams>;
 
-// The fields of the optional parameters, one per field.
-export function ParamInputs({ params }: { params: RenderParams }): JSX.Element {
-  return <>{params.optional.map((field) => {
+// The fields of the optional parameters (or the `fields` given of them), one per field, each with
+// its way back to the saved value, an added one with its ×.
+export function ParamInputs({ params, fields = params.optional }: { params: RenderParams; fields?: ReadonlyArray<RenderField> }): JSX.Element {
+  return <>{fields.map((field) => {
     const key = paramKey(field);
     const { Field } = paramKind(field.kind);
-    // a RenderField is a ParamField whose options may be null (none), and its value is what was typed or saved
-    return <Field key={key} field={field as ParamField} value={(params.values[key] ?? "") as string} onChange={(raw) => params.setValue(key, raw)} />;
+    const isAdded = params.added.some((each) => paramKey(each) === key);
+    const marks = <ParamMarks label={field.label} saved={field.value} isChanged={isChanged(field, params.values)}
+      onBack={() => params.setValue(key, field.value)} onAway={isAdded ? () => params.putAway(field) : null} />;
+    // a RenderField is a ParamField, and its value is what was typed or saved
+    return <Field key={key} field={field as ParamField} value={(params.values[key] ?? "") as string} onChange={(raw) => params.setValue(key, raw)} marks={marks} />;
   })}</>;
 }
 
@@ -96,10 +125,15 @@ export function ParamsUnread({ unread }: { unread: Unread }): JSX.Element {
 export function ParamFields({ params, skipped = [] }: { params: RenderParams; skipped?: string[] }): JSX.Element {
   if (params.isLoading) return <Loading inline>{t("reading the workflow…")}</Loading>;
   if (params.unread) return <ParamsUnread unread={params.unread} />;
-  if (params.fields.length === 0) return <p class="hint">{t("this workflow exposes no overridable parameters")}</p>;
+  if (params.fields.length === 0 && !params.added.length && !params.addable.length) return <p class="hint">{t("this workflow exposes no overridable parameters")}</p>;
   return <>
     {!params.isLive && <SavedValuesNotice />}
-    <div class="fields"><ParamInputs params={params} /></div>
+    <div class="fields"><ParamInputs params={params} fields={params.own} /></div>
+    {params.added.length > 0 && <>
+      <div class="param-group"><span class="card-label">{t("added to this pipeline")}</span><span class="hint">{t("kept for the next run of it")}</span></div>
+      <div class="fields"><ParamInputs params={params} fields={params.added} /></div>
+    </>}
+    <AddParam fields={params.addable} keyOf={paramKey} onAdd={params.add} />
     {skipped.length > 0 && <p class="note">{t("note: left {fields} unchanged — the mapped node has no such widget. Pin it in the pipeline step.",
       { fields: skipped.join(", ") })}</p>}
   </>;

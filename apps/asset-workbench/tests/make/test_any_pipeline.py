@@ -10,6 +10,7 @@ import pytest
 from conftest import SAMPLES, TrackComfyClient, capture_comfy, get_json, post_json
 
 from asset_workbench.features.make import pipeline_settings
+from asset_workbench.services.media_knobs import track_knobs
 from comfy_batch import load_workflow
 from make.test_comfy_health import Down
 from make.test_outside_tools import _made, _ok, _tool
@@ -155,3 +156,66 @@ def test_a_range_and_a_choice_are_held_to_when_comfyui_says_them():
     assert pipeline_settings.overrides(graph, info, fits, "song.json") == {
         "94": {"bpm": 300, "keyscale": "C major"}
     }
+
+
+def _takes(workbench, **said):
+    body = {"ref": "project:song.json", **said}
+    return post_json(workbench.base, "/generate/workflows/takes", body, method="PUT")
+
+
+def test_where_the_words_go_is_found_said_by_hand_and_found_again(workbench, tmp_path):
+    _imported(workbench, tmp_path, ACE)
+    path = "/generate/workflows/takes?workflow=project:song.json"
+    found = get_json(workbench.base, path)
+    assert found["prompt"] == {"input": "94.tags", "by_hand": False}
+    assert found["lyrics"] == {"input": "94.lyrics", "by_hand": False}
+    assert {"94.tags", "94.lyrics"} <= {each["input"] for each in found["inputs"]}
+
+    status, said = _takes(workbench, prompt="94.lyrics", lyrics="94.tags")
+    assert (status, said["prompt"]) == (200, {"input": "94.lyrics", "by_hand": True})
+
+    clients = capture_comfy(workbench, TrackComfyClient)
+    asked = {"prompt": "doom", "pipeline": "song", "lyrics": LYRICS}
+    _made(workbench, _ok(workbench, "generate", asked)["result"]["job_id"])
+    assert (_sent(clients)["94"]["lyrics"], _sent(clients)["94"]["tags"]) == ("doom", LYRICS)
+
+    assert _takes(workbench)[1] == found
+    assert not list((workbench.project / "pipelines").glob("*.takes"))
+
+
+def test_a_workflow_whose_prompt_is_not_found_renders_once_it_is_said(workbench, tmp_path):
+    graph = load_workflow(ACE)
+    graph["94"]["inputs"]["mood"] = graph["94"]["inputs"].pop("tags")
+    source = tmp_path / "odd.json"
+    source.write_text(json.dumps(graph), encoding="utf-8")
+    _imported(workbench, tmp_path, source)
+    found = get_json(workbench.base, "/generate/workflows/takes?workflow=project:song.json")
+    assert found["prompt"] is None
+    assert "94.mood" in {each["input"] for each in found["inputs"]}
+
+    status, said = _takes(workbench, prompt="94.mood")
+    assert (status, said["lyrics"]["input"]) == (200, "94.lyrics")
+    clients = capture_comfy(workbench, TrackComfyClient)
+    asked = {"prompt": "doom", "pipeline": "song"}
+    _made(workbench, _ok(workbench, "generate", asked)["result"]["job_id"])
+    assert _sent(clients)["94"]["mood"] == "doom"
+
+
+@pytest.mark.parametrize(
+    ("said", "code"),
+    [
+        ({"prompt": "94.bpm"}, "pipeline.input_unknown"),
+        ({"prompt": "7.text"}, "pipeline.input_unknown"),
+        ({"prompt": "94.tags", "lyrics": "94.tags"}, "pipeline.input_twice"),
+        ({"ref": "starter:any.json", "prompt": "94.tags"}, "pipeline.starter_takes"),
+    ],
+)
+def test_an_input_that_cannot_take_the_words_is_refused(workbench, tmp_path, said, code):
+    _imported(workbench, tmp_path, ACE)
+    status, answer = _takes(workbench, **said)
+    assert (status, answer["code"]) == (400, code)
+
+
+@pytest.mark.parametrize(("source", "exact"), [(ACE, True), (YUE, False)], ids=["ace", "yue"])
+def test_a_length_says_whether_it_is_the_song_s_own_or_a_cap(source, exact):
+    assert track_knobs(load_workflow(source))["length"]["exact"] is exact

@@ -20,7 +20,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import NotRequired, TypedDict, TypeVar, cast
 
-from comfy_batch import load_workflow, media_of
+from comfy_batch import media_of
 from sprite_workbench.web.errors import Conflict, Gone, Invalid, Missing, Refusal
 from workbench_files import Reason, Refused
 
@@ -31,6 +31,7 @@ from ...preferences import Preferences
 from ...services.comfy_service import SEED_LIMIT, ComfyService
 from ...services.gallery_service import GalleryService
 from ...services.media_knobs import length_override
+from ...services.pipeline_takes import load_pipeline
 from ...services.references import library_origin, ref_id, remember_origin, store_reference
 from ...studio import Studio
 from ...web.wire import Upload
@@ -484,7 +485,7 @@ class RenderAsks:
         """A pipeline's graph, and the node info of the ComfyUI it runs on when that answers."""
         with self.comfy.on(host or cast("str | None", workflow.get("host"))):
             info = self.comfy.object_info()
-        return load_workflow(Path(str(workflow["path"]))), info
+        return load_pipeline(Path(str(workflow["path"]))), info
 
     def _makers(self) -> list[Workflow]:
         """The pipelines that make something to look at or listen to."""
@@ -513,7 +514,7 @@ class RenderAsks:
         """The clip's length as the knobs of its pipeline's graph; one that has none is refused."""
         if seconds is None:
             return {}
-        length = length_override(load_workflow(Path(str(workflow["path"]))), seconds)
+        length = length_override(load_pipeline(Path(str(workflow["path"]))), seconds)
         if length is None or workflow["type"] != "video":
             raise Invalid(
                 "render.no_length",

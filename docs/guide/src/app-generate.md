@@ -38,6 +38,8 @@ Each row is titled by the model and the task, for example *qwen image 2.1 · ima
 
 Once you have chosen, a card under the pipeline says what becomes of what it makes. For a music pipeline the card also says that it takes a caption and lyrics, how long a track can be and how it decodes the audio.
 
+For a workflow of your own the card also says where your words go: **the prompt goes to** and, for music, **the lyrics go to**. The app finds both by itself. If it picked the wrong one, or says it found none, choose the right input from the list. The choice is kept for that pipeline, and *find it by itself* takes it back.
+
 Bringing in a workflow of your own, copying one between this game and all games, and removing one are done on the [game place](app-game.md)'s pipelines tab. **manage pipelines…** in the list takes you there.
 
 While ComfyUI does not answer, a warning band above the render bar says *ComfyUI is not reachable*, with **ComfyUI settings…** and **check again**. The bar does not say *ready*, and the render button stays off until ComfyUI answers, so nothing waits on a program that is not running. The same band, in a thinner one-line form, appears wherever else something is rendered or described (editing frames with a pipeline, changing a view, making moves, describing a portrait, checking likeness, rendering from the prompts list), and their render buttons are off too. Over a pipeline's optional parameters it says the fields show the saved values, since ComfyUI could not be asked for its own.
@@ -91,6 +93,8 @@ A music pipeline adds a length cap and a **tiled decode** switch instead. The mo
 ### The folds
 
 Three folds sit under the card: **palette**, **sweep** and **optional parameters**. A fold's line turns blue when it is not at its default, so you can see at a glance what you changed. Each fold has a pin; a pinned fold stays open. Which folds are open and pinned is remembered, for every game.
+
+**Optional parameters** starts with the ones most people change: the steps, the sampler and the negative prompt. A workflow usually holds many more, such as a song's tempo and key. **add a parameter…** lists them all, with a search; choose one and it joins the fold. It stays there the next time you use that pipeline, until its × puts it away. A parameter you changed has its name in blue, and the arrow beside it takes it back to the value saved in the workflow.
 
 **Palette** is for image pipelines and is off until you turn it on. While it is off it changes nothing. It is described under *Palette* below.
 

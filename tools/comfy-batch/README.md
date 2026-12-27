@@ -63,6 +63,10 @@ The plain save is the better one to hand over: it still says which inputs share 
 the author called it (*Song Duration*, *ABC_planning*), which the API export loses. That is kept in
 each node's `_meta.shared`, which ComfyUI does not read.
 
+A graph can say itself where its prompt and lyrics go: `with_takes(graph, {"prompt": "94.tags"})`
+writes that into the node's `_meta.takes`, and `auto_map` follows it as it does a pin. `text_inputs`
+lists the inputs to choose from.
+
 A save by an older ComfyUI lists its values without their names. The command refuses it, naming the
 nodes; a library caller may hand `load_workflow` ComfyUI's node info (`ComfyClient.object_info()`)
 to read it. A node only ComfyUI's page can resolve (Set/Get nodes, the old group nodes) is refused

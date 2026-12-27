@@ -210,6 +210,68 @@ HostBody:
   required:
     - ref
 
+TakesBody:
+  type: object
+  properties:
+    ref:
+      type: string
+      description: A preset of the project or the global folder; a bundled starter is refused.
+    prompt:
+      type: [string, 'null']
+      minLength: 3
+      maxLength: 200
+      description: The input the prompt goes to, `<node>.<input>`; null finds it by itself.
+    lyrics:
+      type: [string, 'null']
+      minLength: 3
+      maxLength: 200
+      description: The input the lyrics go to, `<node>.<input>`; null finds it by itself.
+  required:
+    - ref
+
+Take:
+  type: object
+  properties:
+    input:
+      type: string
+      description: "`<node>.<input>` in the graph."
+    by_hand:
+      type: boolean
+      description: Whether a person said so; false when it was found by itself.
+  required: [input, by_hand]
+
+Takes:
+  type: object
+  description: Which inputs of a preset's graph take the prompt and the lyrics.
+  properties:
+    prompt:
+      description: Null when none could be found, and the preset cannot render until one is said.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/Take'
+    lyrics:
+      description: Null when the graph takes no lyrics, or none were found.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/Take'
+    inputs:
+      type: array
+      description: Every input that holds words, for saying another.
+      items:
+        type: object
+        properties:
+          input:
+            type: string
+            description: "`<node>.<input>` in the graph."
+          label:
+            type: string
+            description: What the workflow's author called it, else the input's name.
+          node:
+            type: string
+            description: Its node's title, else its class.
+        required: [input, label, node]
+  required: [prompt, lyrics, inputs]
+
 KindChanged:
   allOf:
     - $ref: '#/Workflows'
@@ -563,7 +625,12 @@ TrackKnobs:
               properties:
                 max:
                   type: integer
-              required: [max]
+                exact:
+                  type: boolean
+                  description: >-
+                    Whether the song is exactly this long (ACE-Step's `duration`); false for a
+                    cap (`max_duration`), which a song may end before.
+              required: [max, exact]
     tiled:
       oneOf:
         - type: 'null'

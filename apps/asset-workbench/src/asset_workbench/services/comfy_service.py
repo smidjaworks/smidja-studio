@@ -42,6 +42,7 @@ from .. import media as media_kinds
 from ..feature_registry import COMFY_CLOUD
 from .feature_service import FeatureService
 from .media_knobs import combo_options
+from .pipeline_takes import Takes, said, say, takes_file, takes_of
 from .settings_service import SettingsService
 
 # Where a preset can live, in the order the dialog lists them.
@@ -292,9 +293,9 @@ def _source_labels(path: Path) -> list[str]:
 def prompt_enhancer(path: Path) -> dict | None:
     """The switch that sends the prompt through an LLM that rewrites it, or None (comfy-batch's
     ``find_prompt_enhancer``): an edit may skip it, which is far quicker."""
-    from comfy_batch import auto_map, find_prompt_enhancer
+    from comfy_batch import auto_map, find_prompt_enhancer, with_takes
 
-    graph = read_graph(path)
+    graph = with_takes(read_graph(path), said(path))
     if not graph:
         return None
     try:
@@ -909,6 +910,27 @@ class ComfyService:
         # Listed rather than built here, so a bare (pre-scope) ref still comes back with its scope.
         return next(w for w in self.workflows(project) if w["path"] == str(path))
 
+    def takes(self, ref: str, project: Path | None = None) -> Takes:
+        """Where a preset's prompt and lyrics go, and what other inputs could take them."""
+        path = self.resolve_workflow(ref, project)
+        with self.on(self.host_for(ref, project)):
+            return takes_of(path, self.object_info())
+
+    def set_takes(
+        self, ref: str, prompt: str | None, lyrics: str | None, project: Path | None = None
+    ) -> Takes:
+        """Say which input takes a preset's prompt and which its lyrics; None finds it again.
+
+        A starter is the app's own file and maps as it should: import it to change it.
+        """
+        if ref.partition(":")[0] == "starter":
+            raise Invalid(
+                "pipeline.starter_takes",
+                "a starter's inputs cannot be changed; add it to this project or globally first",
+            )
+        say(self.resolve_workflow(ref, project), {"prompt": prompt, "lyrics": lyrics})
+        return self.takes(ref, project)
+
     def set_host(
         self, ref: str, host_id: str | None, project: Path | None = None
     ) -> dict[str, object]:
@@ -1033,6 +1055,7 @@ class ComfyService:
         key = self._pipeline_key(ref, project)
         path.unlink()
         _kind_file(path).unlink(missing_ok=True)
+        takes_file(path).unlink(missing_ok=True)
         if saved_connections.pipeline_host(self._settings.get(), key) is not None:
             self._settings.rewrite(lambda kept: saved_connections.run_pipeline_on(kept, key, None))
 
@@ -1107,5 +1130,7 @@ class ComfyService:
             write_atomic(dest, json.dumps(graph, ensure_ascii=False, indent=2) + "\n")
         else:
             shutil.copyfile(src, dest)
-        _kind_file(dest).unlink(missing_ok=True)  # a kind left by a preset once of this name
+        # What was said by hand of a preset once of this name.
+        _kind_file(dest).unlink(missing_ok=True)
+        takes_file(dest).unlink(missing_ok=True)
         return self._listed(dest, scope, project)

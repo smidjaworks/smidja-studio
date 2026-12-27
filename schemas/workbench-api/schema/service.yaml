@@ -424,6 +424,8 @@ paths:
     $ref: ./paths/generate@workflows.yaml
   /generate/workflows/kind:
     $ref: ./paths/generate@workflows@kind.yaml
+  /generate/workflows/takes:
+    $ref: ./paths/generate@workflows@takes.yaml
   /generate/workflows/host:
     $ref: ./paths/generate@workflows@host.yaml
   /generate/import:

@@ -4,7 +4,15 @@ from pathlib import Path
 
 import pytest
 
-from comfy_batch import auto_map, inject, load_workflow, other_params, param_fields
+from comfy_batch import (
+    auto_map,
+    inject,
+    load_workflow,
+    other_params,
+    param_fields,
+    text_inputs,
+    with_takes,
+)
 from comfy_batch.workflow import resolve_overrides
 
 SAMPLES = Path(__file__).resolve().parents[3] / "samples" / "workflows"
@@ -171,3 +179,26 @@ def test_a_text_is_pinned_to_an_input_by_name():
 def test_a_pin_with_nothing_to_set_is_refused_rather_than_added(pin):
     with pytest.raises(ValueError, match=f"positive={pin}"):
         auto_map(load_workflow(ACE), {"positive": pin})
+
+
+def test_a_graph_says_itself_where_its_words_go_and_a_pin_wins_over_it():
+    graph = load_workflow(ACE)
+    marked = with_takes(graph, {"prompt": "94.lyrics", "lyrics": "94.tags"})
+
+    said = auto_map(marked)
+    assert (said.positive_widget, said.lyrics_widget) == ("lyrics", "tags")
+    assert auto_map(marked, {"positive": "94.tags"}).positive_widget == "tags"
+    assert auto_map(graph).positive_widget == "tags"  # the graph handed in is as it was
+    # What the file no longer has, or never held as words, is not said.
+    assert with_takes(graph, {"prompt": "7.text", "lyrics": "94.bpm"}) == graph
+
+
+@pytest.mark.parametrize("source", [ACE, YUE], ids=["ace", "yue"])
+def test_the_inputs_that_hold_words_have_the_prompt_s_and_the_lyrics_and_no_file(source):
+    graph = load_workflow(source)
+    node_map = auto_map(graph)
+    found = {(p["node"], p["widget"]) for p in text_inputs(graph)}
+
+    assert (node_map.positive, node_map.positive_widget) in found
+    assert (node_map.lyrics_at, node_map.lyrics_widget) in found
+    assert not {widget for _, widget in found} & {"ckpt_name", "sampler_name", "filename_prefix"}

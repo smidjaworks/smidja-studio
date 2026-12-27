@@ -100,6 +100,7 @@ def test_the_knobs_route_finds_the_length_cap_and_the_tiled_decode(workbench, tm
         "widget": "max_duration",
         "value": 60,
         "max": 360,
+        "exact": False,
         "source": "MiniMax Music3 Text Encode",
     }
     assert (track["tiled"]["node"], track["tiled"]["value"], track["tiled"]["on"]) == (

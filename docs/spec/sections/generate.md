@@ -97,13 +97,25 @@ per setup, shown on every generate step.
   to last: the prompt's own, the choice, what the kind of work starts from, the setting. The render keeps it in
   `made_with.backdrop`, so again, retry, more like this and a resumed render ask the same. A palette's snap keeps the
   colour among those it moves pixels to, and *from an image* leaves it out of the colours it finds.
+- **Where the prompt goes** (`shared/pipeline_takes.tsx`, on the pipeline step's card; not for a
+  starter or a text pipeline): the input of the graph that takes the prompt and, for music, the one
+  that takes the lyrics, each found by comfy-batch or said by hand. `GET /generate/workflows/takes`
+  answers both and every input that holds words; `PUT` says one, null finds it again. It is kept in
+  `<preset>.json.takes` beside the preset, as a kind set by hand is, and `pipeline_takes.load_pipeline`
+  puts it in the graph's `_meta`, so every render, sweep and agent follows it. A workflow whose
+  prompt was not found says so there, and renders once an input is chosen.
 - **Knobs**: size (`W×H`, typed with × or x), seed and seed strategy (`increment`, ...), seed scope, images per
   prompt (max 64), and the workflow's optional parameters (`/generate/params`, read once their
   fold is first opened and kept while it is folded again; only those changed from the workflow's
   saved value are sent, as `overrides` per node and widget). `fields` are the sampler's and the
   negative prompt; `more` is every other value the graph holds, what its author put forward first,
-  with ranges, hints and the inputs set along with it (`also`). The page does not draw `more` yet
-  (next-steps §2); an agent reaches it as `list_pipelines`' `settings`. Setting a value that
+  with ranges, hints and the inputs set along with it (`also`), less what the card shows already.
+  One of `more` is added by name (**add a parameter…**, a searched list), and stays for that
+  pipeline, in every game, until its × puts it away (the shared pref `render.added`, keys by
+  pipeline); put away it renders as saved. A tab that took an asset's settings shows those the
+  asset had set, added or not, so nothing is sent unseen. A changed parameter's caption is in
+  `--accent-info`, with an undo that names the saved value. An agent reaches `more` as
+  `list_pipelines`' `settings`. Setting a value that
   stands in several inputs sets them all, in comfy-batch, whoever asks. Each parameter kind
   (int, float, bool, enum, text, a plain line) is one record in `shared/param_kinds.tsx`: its
   field, how what was typed is sent, and whether a sweep can vary it. For a **video**
@@ -114,6 +126,8 @@ per setup, shown on every generate step.
   encoder's highest `max_duration`, 360 s, or 30 s / 1 min / 2 min, or any number) and a
   **tiled decode** switch (the graph's `ComfySwitchNode` between the tiled and plain audio
   decode). The encoder sets each song's own length from its lyrics, so the cap is only a cap.
+  Where the graph holds a length that is none (`track.length.exact`: ACE-Step's `duration`), the
+  number is *seconds*, *fit the lyrics* is not offered and the card says the song is that long.
   Size, palette and seed scope are hidden (each track gets its own seed); steps and cfg stay
   in the optional parameters. Each prompt's lyrics go to the encoder's `lyrics` widget.
 - **Source image** (`generate_sources.tsx`) for a workflow that starts from a picture, a slot per

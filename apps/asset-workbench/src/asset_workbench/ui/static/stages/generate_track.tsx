@@ -54,6 +54,7 @@ export function trackOverrides(track: Track | null | undefined, values: TrackVal
 export function trackEach(track: Track | null | undefined, values: TrackValues): string {
   const seconds = track && track.length ? num(values.length) : null;
   if (!track || !track.length || !isPositive(seconds)) return "";
+  if (track.length.exact) return t("{n} s each", { n: seconds });
   return seconds >= track.length.max ? t("as long as each song's lyrics") : t("≤ {n} s each", { n: seconds });
 }
 
@@ -61,23 +62,27 @@ const minutes = (seconds: number): string => (seconds % 60 === 0 && seconds >= 6
 
 type LengthKnobsProps = { length: LengthKnob; value: string | undefined; disabled?: boolean; onLength: (text: string) => void };
 
-// The cap as chips (fit the lyrics, 30 s, 1 min, 2 min) and as a number.
+// What a length means: the song's own, or a cap it may end before.
+function lengthWords(length: LengthKnob, isFit: boolean): string {
+  if (length.exact) return t("the song is exactly this long; longer takes more time and memory");
+  return isFit ? t("each song ends when its lyrics run out; an instrumental one may run to the cap")
+    : t("the song ends at the cap, or sooner when its lyrics run out; longer takes more time and memory");
+}
+
+// The length as chips (fit the lyrics, only of a cap; 30 s, 1 min, 2 min) and as a number.
 function LengthKnobs({ length, value, disabled, onLength }: LengthKnobsProps): JSX.Element {
   const seconds = num(value);
-  const chosen = seconds !== null && seconds >= length.max ? FIT : seconds !== null && LENGTHS.includes(seconds) ? seconds : null;
+  const chosen = !length.exact && seconds !== null && seconds >= length.max ? FIT : seconds !== null && LENGTHS.includes(seconds) ? seconds : null;
   return <>
     <Knob label={t("length")} className="wide">
       <Segmented label={t("length")} value={chosen} disabled={disabled}
-        options={[[FIT, t("fit the lyrics")], ...LENGTHS.map((s): Segment => [s, minutes(s)])]}
+        options={[...(length.exact ? [] : [[FIT, t("fit the lyrics")] as Segment]), ...LENGTHS.map((s): Segment => [s, minutes(s)])]}
         onChange={(picked) => onLength(String(picked === FIT ? length.max : picked))} />
     </Knob>
-    <NumberField label={t("cap")} min="1" max={length.max} step="1" unit="s" value={value} disabled={disabled}
+    <NumberField label={length.exact ? t("seconds") : t("cap")} min="1" max={length.max} step="1" unit="s" value={value} disabled={disabled}
       onInput={(event) => onLength(event.currentTarget.value)} />
     <div class="knob-readout wide">
-      <span class="hint">{chosen === FIT
-        ? t("each song ends when its lyrics run out; an instrumental one may run to the cap")
-        : t("the song ends at the cap, or sooner when its lyrics run out; longer takes more time and memory")}
-        · {length.source}</span>
+      <span class="hint">{lengthWords(length, chosen === FIT)} · {length.source}</span>
     </div>
   </>;
 }

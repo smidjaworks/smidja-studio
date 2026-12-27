@@ -25,7 +25,6 @@ from comfy_batch import (
     auto_map,
     drop_nodes,
     find_source_images,
-    load_workflow,
     media_of,
     other_params,
     param_fields,
@@ -44,6 +43,7 @@ from ...services.catalog_database import CatalogDatabase, for_project
 from ...services.comfy_service import comfy_failure
 from ...services.file_facts import file_facts
 from ...services.library_keeper import write_whole
+from ...services.pipeline_takes import load_pipeline
 from ...services.references import is_ref, origin_of, ref_name, resolve_reference
 from ...sources import norm_file
 from ...stored_paths import from_stored, to_stored
@@ -289,19 +289,21 @@ class GenerateStage:
         reachable, so enum fields (sampler, scheduler) carry the install's real
         choices; without it they fall back to free text.
         """
-        graph = load_workflow(workflow_path)
+        graph = load_pipeline(workflow_path)
         return list(map(dict, param_fields(graph, auto_map(graph), object_info)))
 
-    def more_params(self, workflow_path: Path, object_info: dict | None = None) -> list[Param]:
+    def more_params(
+        self, workflow_path: Path, object_info: dict[str, object] | None = None
+    ) -> list[Param]:
         """Every other value of the workflow that can be set: what its author put forward
         first, then the rest node by node. What a render sets itself is left out."""
-        graph = load_workflow(workflow_path)
+        graph = load_pipeline(workflow_path)
         return other_params(graph, auto_map(graph), object_info)
 
     def sources(self, workflow_path: Path) -> list[dict]:
         """The ``LoadImage`` nodes of a workflow: each wants a source image, but a ``"reference"``
         (``role``) may be left out (:func:`without_unfilled_references`)."""
-        return find_source_images(load_workflow(workflow_path))
+        return find_source_images(load_pipeline(workflow_path))
 
     def use_sources(
         self,
@@ -1513,7 +1515,7 @@ class _Adopting:
 def _render_setup(workflow_path, prompt_overrides, node_map_overrides, overrides, size, sweep):
     """``(graph, batch_params, roles)`` for a render. The batch's settings are worked out up
     front: images are held as each one lands, before the manifest exists."""
-    graph = without_unfilled_references(load_workflow(workflow_path), prompt_overrides)
+    graph = without_unfilled_references(load_pipeline(workflow_path), prompt_overrides)
     batch_params = _batch_params(
         graph, node_map_overrides, overrides, Path(workflow_path).name, size
     )

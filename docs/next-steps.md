@@ -288,13 +288,7 @@ Every approved step is on main. Not answered yet:
 Any workflow imports as saved, and every value of it can be set (comfy-batch's `convert.py`,
 `params.py`, `shared.py`; `more` of `GET /generate/params`; `list_pipelines`' `settings`). Left:
 
-- **The panel (M).** Generate draws `fields` only. `more` is drawn on a
-  [canvas](https://claude.ai/artifact/3z3efpypWFdnnqPEkw2FQL), not picked: C (added by name from a
-  list, kept per pipeline) is advised over A (one fold) and B (a second fold).
-- **A prompt field chosen by hand (S).** `node_map` takes `positive=<id>.<input>`; no page offers
-  it, so a workflow whose prompt has an unknown name is still refused on the page (Q of the canvas).
-- **A length that is no cap (S).** The track card says *fit the lyrics* and *the song ends at the
-  cap*, true of Music 3 and YuE2 (`max_duration`); ACE-Step's `duration` is the song's exact length.
+- **A sweep over an added parameter (S).** The sweep's axes are the sampler's only (`fields`).
 - **A real render** of ACE-Step 1.5 and YuE2: checked against the fake ComfyUI only.
 - `queue_render` and `again` take no `settings` yet.
 

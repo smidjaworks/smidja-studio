@@ -1,0 +1,51 @@
+get:
+  tags:
+  - Workflows
+  summary: Which inputs take a preset's prompt and lyrics
+  description: >-
+    The inputs of the graph the prompt and the lyrics are written to, each found by itself or
+    said by hand, and every other input that holds words. ComfyUI is asked for its node info, to
+    leave out the inputs that are choices; offline, they are told by their names.
+  operationId: getWorkflowTakes
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/WorkflowRef
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/Takes
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+put:
+  tags:
+  - Workflows
+  summary: Say which inputs take a preset's prompt and lyrics
+  description: >-
+    For a preset whose prompt or lyrics were found in the wrong input, or not at all. Kept beside
+    the preset, and followed by every render of it. A null one is found by itself again. Refused
+    for a bundled starter (`pipeline.starter_takes`), an input the graph does not have
+    (`pipeline.input_unknown`) and one input for both (`pipeline.input_twice`).
+  operationId: setWorkflowTakes
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/workflows.yaml#/TakesBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/Takes
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

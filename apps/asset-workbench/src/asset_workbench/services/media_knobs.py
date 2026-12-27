@@ -233,6 +233,8 @@ def _track_length(graph: dict) -> dict | None:
                     "widget": widget,
                     "value": value,
                     "max": TRACK_MAX_SECONDS,
+                    # Only a cap lets a song end sooner, when its lyrics run out.
+                    "exact": not widget.startswith("max_"),
                     "source": _title(graph, node_id),
                 }
     return None

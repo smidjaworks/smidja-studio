@@ -9,7 +9,6 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from comfy_batch import load_workflow
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_events import Deleted
 from workbench_fs import current
@@ -20,6 +19,7 @@ from ....exports.bundle import contact_sheet, export_folder, export_zip
 from ....services.comfy_service import SEED_LIMIT, ComfyService
 from ....services.gallery_service import GalleryService
 from ....services.media_knobs import media_knobs
+from ....services.pipeline_takes import Takes, load_pipeline
 from ....services.references import (
     is_ref,
     ref_id,
@@ -94,6 +94,13 @@ class HostBody(BaseModel):
     host: str | None = Field(None, min_length=1, max_length=80)
 
 
+class TakesBody(BaseModel):
+    ref: str
+    # An input of the graph, "<node>.<input>"; None finds it by itself again.
+    prompt: str | None = Field(None, min_length=3, max_length=200)
+    lyrics: str | None = Field(None, min_length=3, max_length=200)
+
+
 class ChoiceBody(BaseModel):
     pipeline: str | None = None
 
@@ -135,6 +142,26 @@ def set_workflow_kind(
     """Correct a preset's guessed kind (image, video, audio, text); a null kind clears it."""
     entry = comfy.set_kind(body.ref, body.kind, studio.folder)
     return {"workflow": entry, "workflows": comfy.workflows(studio.folder)}
+
+
+@router.get("/generate/workflows/takes")
+def workflow_takes(
+    workflow: str,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+) -> Takes:
+    """Which inputs of a preset take the prompt and the lyrics, and which others could."""
+    return comfy.takes(workflow, studio.folder)
+
+
+@router.put("/generate/workflows/takes")
+def set_workflow_takes(
+    body: TakesBody,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+) -> Takes:
+    """Say which input takes the prompt, and which the lyrics; a null one is found by itself."""
+    return comfy.set_takes(body.ref, body.prompt, body.lyrics, studio.folder)
 
 
 @router.put("/generate/workflows/host")
@@ -225,7 +252,7 @@ def knobs(
     with comfy.on(comfy.host_for(workflow, studio.folder)):
         object_info = comfy.object_info()  # None while ComfyUI cannot be asked
     return {
-        **media_knobs(load_workflow(workflow_path), object_info),
+        **media_knobs(load_pipeline(workflow_path), object_info),
         "live": object_info is not None,
     }
 

@@ -8,9 +8,10 @@ import { paramOverrides } from "../../shared/render_params.js";
 import type { Prompt, Slot, SlotPicture, Source } from "../generate_sources.js";
 import type { Overrides } from "../generate_track.js";
 import { t } from "../../lib/i18n.js";
+import type { RenderField } from "../../shared/render_params.js";
 
 export type Render = Schema<"Render">;
-export type Field = Schema<"RenderField">;
+export type Field = RenderField;
 // The choice of each node, by the node.
 export type Chosen = Record<string, Slot>;
 // Which picker is open: a node's one picture (`index` null) or one prompt's, and who hears the choice.

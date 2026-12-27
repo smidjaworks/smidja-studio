@@ -15,7 +15,7 @@ from .convert import NeedsNodeInfo, is_plain_save, to_api
 from .describe import describe_image, describe_workflow_ok, patch_describe
 from .enhance import enhancer_graph, write_prompt, written_text
 from .images import media_of, output_name, save_image
-from .params import other_params, param_fields
+from .params import other_params, param_fields, text_inputs
 from .seeds import seed_sequence
 from .shared import shared_inputs
 from .workflow import (
@@ -27,6 +27,7 @@ from .workflow import (
     inject,
     load_workflow,
     resolve_overrides,
+    with_takes,
 )
 
 __all__ = [
@@ -60,7 +61,9 @@ __all__ = [
     "save_image",
     "seed_sequence",
     "shared_inputs",
+    "text_inputs",
     "to_api",
+    "with_takes",
     "write_manifest",
     "write_prompt",
     "written_text",
