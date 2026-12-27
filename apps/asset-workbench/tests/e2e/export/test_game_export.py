@@ -24,7 +24,11 @@ def steady(n: int) -> Image.Image:
     return image
 
 
-def link(workbench, character, kind, ref, status="approved"):
+def link(workbench, character, kind, ref, status="approved", *, loops=False):
+    """The slot made from set ``ref``; ``loops`` makes its type one that loops, so its height is
+    held to the character's."""
+    if loops:
+        post_json(workbench.base, "/catalog/anim-types/save", {"id": kind, "loops": True})
     post_json(
         workbench.base,
         "/catalog/animations/save",
@@ -57,7 +61,7 @@ def test_the_export_menu_plans_the_sheets_holds_back_the_drifting_one_and_writes
     character, kinds = enemy(workbench, directions=1)
     post_json(workbench.base, "/catalog/characters/save", {"id": character, "standing_height": 64})
     link(workbench, character, kinds["idle"], "idle-set")
-    link(workbench, character, kinds["attack"], "attack-set")
+    link(workbench, character, kinds["attack"], "attack-set", loops=True)
     game = tmp_path / "knight-quest"
     game.mkdir()
 

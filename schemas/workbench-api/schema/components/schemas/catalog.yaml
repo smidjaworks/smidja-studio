@@ -1080,7 +1080,9 @@ GameExportBody:
     hold_drift:
       type: boolean
       default: true
-      description: Untick (hold back) a sheet whose frames' height drifts past 10% of the character's.
+      description: >-
+        Untick (hold back) a sheet whose animation's type loops and whose frames' height drifts
+        past 10% of the character's.
     conflicts:
       type: [string, 'null']
       enum: [ask, keep, replace, null]
@@ -1098,6 +1100,23 @@ GameExportBody:
       description: The animations ticked, by id. Left out, the plan's own ticks.
       items:
         type: string
+
+GameExportSaid:
+  type: object
+  description: >-
+    What a row's `state` and `note` say, for the page to put in its own words: a stable key each (a
+    slot's status, or mixed, flip, set_gone, no_frames, height_off, id_taken,
+    not_written_here, changed_in_game; a note's drift, id_taken, not_written_here,
+    changed_in_game) and the values their English is built from (percent, target, flip_of,
+    owner). A key the page does not know is said in `state`'s or `note`'s English.
+  properties:
+    state: {type: string}
+    note: {type: string}
+    params:
+      type: object
+      additionalProperties:
+        type: [string, integer]
+  required: [state, params]
 
 GameExportRow:
   type: object
@@ -1169,21 +1188,7 @@ GameExportRow:
     note:
       type: string
     said:
-      type: object
-      description: >-
-        What `state` and `note` say, for the page to put in its own words: a stable key each (a
-        slot's status, or mixed, flip, set_gone, no_frames, height_off, id_taken,
-        not_written_here, changed_in_game; a note's drift, id_taken, not_written_here,
-        changed_in_game) and the values their English is built from (percent, target, flip_of,
-        owner). A key the page does not know is said in `state`'s or `note`'s English.
-      properties:
-        state: {type: string}
-        note: {type: string}
-        params:
-          type: object
-          additionalProperties:
-            type: [string, integer]
-      required: [state, params]
+      $ref: '#/GameExportSaid'
     on:
       type: boolean
       description: Ticked by default.
@@ -1192,7 +1197,9 @@ GameExportRow:
       description: False when the set is gone, has no frames or its id is taken by another row.
     drift:
       type: integer
-      description: How far the character's height strays inside the set, in percent.
+      description: >-
+        How far the character's height strays inside the set, in percent. Only a type that loops
+        is held back or noted for it.
     folder:
       type: [string, 'null']
       description: The frame set's folder on this machine.

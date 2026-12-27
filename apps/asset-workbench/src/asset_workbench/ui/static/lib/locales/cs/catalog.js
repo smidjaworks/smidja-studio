@@ -378,7 +378,7 @@ export default {
   "{from} to {to}": "{from} na {to}",
   "{id} is held back.": "{id} je zadržený.",
   "{id} is held back: {why}.": "{id} je zadržený: {why}.",
-  // what a row says of itself (game_words.ts, the server's said keys)
+  // what a row says of itself (shared/game_words.ts, the server's said keys)
   "plays frames of several sets": "hraje snímky z více sad",
   "a flip of {flip_of}: give the slot that, the game mirrors it": "převrácení {flip_of}: dej slotu tu animaci, hra ji zrcadlí",
   "set gone": "sada je pryč",

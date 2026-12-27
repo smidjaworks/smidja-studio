@@ -974,11 +974,15 @@ that opens is see-through, what passes the edge is cut (`sprite_workbench.size.m
   table scrolls on its own), *keep as* new assets or in their place in the column,
   and *match N pictures · new assets*. Anything but a picture is left out, saying so. A picture
   already at the height is left as it is; one with nothing to measure refuses the lot
-  (`size.no_character`, naming it), before anything is kept.
+  (`size.no_character` or `picture.figure_not_found`, naming it), before anything is kept.
 - **Measuring** (`POST /assets/picture/measure`): each picture's character box
-  (`sprite_workbench.size.measure`: its cut, else what a default cut keeps; on a copy at most
-  1024 px a side, answered in the picture's pixels), and the catalog character the first is of
+  (`sprite_workbench.size.measure`: its cut, else what a cut would keep, on a magenta or green
+  painted to be keyed with room for the corners a model shades, tolerance 48, on any other ground
+  the default 12; on a copy at most 1024 px a side, answered in the picture's pixels), and the catalog character the first is of
   (`AssetsService.character_of`, as `character:` finds it), with its standing height.
+  A picture not cut yet whose box comes out as the whole canvas is one whose background was not
+  found: it has no height, and its `error` (`picture.figure_not_found`) says to cut the background
+  out first, in the dialog and in the bar, before anything is scaled by the canvas.
 - **Keeping** (`POST /assets/picture/match`): as the quick turn keeps, a new asset *<label> ·
   edited* or in the picture's place; the item history says *matched to N px tall (×s)*.
 

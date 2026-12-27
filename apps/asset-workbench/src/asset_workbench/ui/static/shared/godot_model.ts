@@ -92,22 +92,29 @@ export const changing = (plan: SyncPlan): SyncRow[] => plan.rows.filter((row) =>
 // How many files a sync writes: the new ones and the updates (a file changed in Godot is kept).
 export const writes = (plan: SyncPlan): number => plan.counts.new + plan.counts.update;
 
+// How many of the game's sheets and pictures a sync leaves out; "" when all of them go.
+export const leftOut = (plan: SyncPlan): string =>
+  (plan.held.length ? tn(plan.held.length, "{n} not going", "{n} not going") : "");
+
 // When the game was last synced, in a few words.
 export const syncedLine = (synced: string | null): string =>
   (synced ? t("last synced {when}", { when: agoText(synced) }) : t("never synced"));
 
-// The toast after a sync, in the past tense, with what was kept as Godot has it.
+// The toast after a sync, in the past tense, with what was kept as Godot has it and what was left out.
 export function syncedSaid(done: Synced, game: string): string {
   const wrote = tn(done.written.length, "synced {n} file to {game}", "synced {n} files to {game}", { game });
-  return done.kept.length ? wrote + "; " + tn(done.kept.length, "kept {n} changed in Godot", "kept {n} changed in Godot", {}) : wrote;
+  const kept = done.kept.length ? tn(done.kept.length, "kept {n} changed in Godot", "kept {n} changed in Godot", {}) : "";
+  return [wrote, kept, leftOut(done)].filter(Boolean).join("; ");
 }
 
 // What about's sync row says of the plan: how much a sync would change.
 export function changesLine(plan: SyncPlan | null): string {
   if (!plan) return t("reading what a sync would write…");
   const n = writes(plan);
-  if (n === 0) return t("Everything in the art folder is as the workbench has it.");
-  return tn(n, "{n} file changed since the last sync.", "{n} files changed since the last sync.");
+  const out = leftOut(plan);
+  if (n === 0 && !out) return t("Everything in the art folder is as the workbench has it.");
+  const changed = n === 0 ? t("Nothing to write.") : tn(n, "{n} file changed since the last sync.", "{n} files changed since the last sync.");
+  return out ? `${changed} ${out}.` : changed;
 }
 
 // ---- where the open Godot game's exports start ----

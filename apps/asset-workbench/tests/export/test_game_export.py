@@ -9,13 +9,16 @@ from catalog.test_catalog_routes import _built_slot, _walker_set, enemy
 from conftest import post_json, save_animation
 
 
-def _linked_enemy(wb, tmp_path, statuses=("approved", "approved")):
+def _linked_enemy(wb, tmp_path, statuses=("approved", "approved"), *, attack_loops=True):
     """Moss Imp, 40 px tall: idle links an even set, attack a set with one frame 50% taller; both
-    approved unless `statuses` (idle's, attack's) say otherwise."""
+    approved unless `statuses` (idle's, attack's) say otherwise. Attack is a type that loops here,
+    so it is held to the height, unless `attack_loops` is off (as a new catalog has it)."""
     _walker_set(wb, tmp_path, [40, 40, 40], name="idle-set")
     _walker_set(wb, tmp_path, [40, 60, 40], name="attack-set")
     template, character, t = enemy(wb, directions=1)
     post_json(wb.base, "/catalog/characters/save", {"id": character, "standing_height": 40})
+    if attack_loops:
+        post_json(wb.base, "/catalog/anim-types/save", {"id": t["attack"], "loops": True})
     for (anim, ref), status in zip(
         (("idle", "idle-set"), ("attack", "attack-set")), statuses, strict=True
     ):
@@ -69,6 +72,19 @@ def test_the_export_plan_lists_a_sheet_per_approved_animation_and_holds_back_the
     assert list(json.loads(plan["manifest"])["moss_imp"]) == ["idle"]
     _, loose = post_json(workbench.base, "/catalog/export/game/plan", {"hold_drift": False})
     assert all(r["on"] for r in loose["rows"])
+
+
+def test_a_type_that_plays_once_is_not_held_back_nor_noted_for_its_height(workbench, tmp_path):
+    # As the line-up and the reel: an attack or a death is meant to stand taller or shorter.
+    _linked_enemy(workbench, tmp_path, attack_loops=False)
+
+    _, plan = post_json(workbench.base, "/catalog/export/game/plan", {"engine": "godot"})
+
+    attack = _rows(plan)["moss_imp/attack"]
+    assert attack["on"] and attack["state"] == "approved" and attack["tone"] == "ok"
+    assert "note" not in attack and attack["said"] == {"state": "approved", "params": {}}
+    assert attack["drift"] == 50
+    assert list(json.loads(plan["manifest"])["moss_imp"]) == ["attack", "idle"]
 
 
 def test_the_export_plan_counts_the_sheets_each_which_would_list(workbench, tmp_path):

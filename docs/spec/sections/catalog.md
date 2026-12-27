@@ -113,10 +113,11 @@ Tabs:
   caption): the linked sets' chip and *use median* (their median), and
   *measure the portrait* (`GET /catalog/characters/{id}/portrait-height.json`,
   `character_sizes.portrait_height`): the character's silhouette box in its portrait, the
-  picture's own cut or a default background cut, as `sprite_workbench.size` measures frames, so a
+  picture's own cut or a background cut, as `sprite_workbench.size` measures frames, so a
   character no set is linked to yet gets a height in the pixels its renders share. A portrait not
   from the assets is `catalog.no_portrait`; one with nothing standing out of its background
-  `size.no_character`, as a picture's match size says it.
+  `size.no_character`, and one not cut whose background was not told from the figure
+  `picture.figure_not_found`, as a picture's match size says them.
   The lower sections, *requires*, *references*, *items*, *frame sets* and *from the board*, each fold to one
   line saying what they hold (`cat_fold.tsx`, `FoldSection`: *Bronze · 6 animations*, *3 pictures*,
   *2 of 4 slots filled*, *1 board*); *requires* and *from the board* open until folded,
@@ -623,7 +624,9 @@ the base only) copies a followed type's sheet into the variation's folder. A row
 variation's portrait; a copy says *the base's, copied* and a base row the variations that follow it
 uncopied (*followed by Ash form*), with the link mark the coverage's followed cells use (variations
 canvas N2). An attached item is not exported yet. A sheet
-is held back (unticked, and says why) when its frames' height drifts from the character's or its set
+is held back (unticked, and says why) when its frames' height drifts from the character's (an
+animation whose type loops only, as in the line-up and the reel: a jump, an attack or a death is
+meant to stand taller or shorter, so it is neither held nor noted for it) or its set
 is gone; any row can be ticked anyway. With no row, the empty line names the cause by *which sheets*:
 no animation made from a frame set is approved yet (a status is set by hand, so this is the usual
 one), none is approved or to review, or, under *all*, none is linked to a frame set. With a folder chosen, a sheet whose file was changed in the
@@ -639,7 +642,7 @@ and loop, read from the library sheet's atlas), and `assets.json` names it (`"an
 one that names none plays every frame at the slot's fps. Each exported sheet carries one animation,
 named after its id. A row's state and note come with `said`, a stable key for each (a slot's
 status, `set_gone`, `height_off`, `id_taken`, `changed_in_game` ...) and the values their English
-is built from; the page words them (`stages/catalog/game_words.ts`) and says a key it does not know
+is built from; the page words them (`shared/game_words.ts`) and says a key it does not know
 in the server's English.
 
 ## Auto-tag rules

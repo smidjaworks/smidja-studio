@@ -41,7 +41,7 @@ import { Avatar } from "../../shared/catalog_status.js";
 import { useEngines } from "../../shared/engines.js";
 import { EXPORT_PREF, ID_PATTERN, VARIATION_IDS } from "../../shared/export_options.js";
 import { t, tc, tn, tw, w } from "../../lib/i18n.js";
-import { noteOf, stateOf } from "./game_words.js";
+import { noteOf, stateOf } from "../../shared/game_words.js";
 
 type Plan = Answer<"planGameExport">;
 type PlanRow = Plan["rows"][number];

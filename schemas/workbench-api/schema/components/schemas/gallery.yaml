@@ -688,7 +688,7 @@ PictureHeight:
   type: object
   description: >
     One picture's character, measured: its silhouette's box in the picture's pixels (`height` 0
-    and the rest naught when nothing stands out of it), and the picture's size.
+    and the rest naught when no character was found in it), and the picture's size.
   properties:
     id: {type: string}
     label: {type: string}
@@ -698,7 +698,15 @@ PictureHeight:
     left: {type: integer}
     canvas_width: {type: integer}
     canvas_height: {type: integer}
-  required: [id, label, height, width, top, left, canvas_width, canvas_height]
+    error:
+      description: >-
+        Why no character was found: `size.no_character` (nothing stands out of the background) or
+        `picture.figure_not_found` (a picture not cut yet, its background not told from the
+        figure); null when one was.
+      oneOf:
+        - $ref: common.yaml#/Error
+        - type: 'null'
+  required: [id, label, height, width, top, left, canvas_width, canvas_height, error]
 
 PictureCharacter:
   type: object

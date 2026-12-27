@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import os
 
-import pytest
 from conftest import get_json, render
 from PIL import Image, ImageDraw
 
-from asset_workbench.backdrops import is_key_colour
 from asset_workbench.features.make import backgrounds
 from asset_workbench.features.make.backgrounds import BackgroundCheck, check_file
 
@@ -57,23 +55,6 @@ def test_a_shaded_magenta_is_not_busy_but_a_grey_shaded_as_much_is(tmp_path):
 
 def test_scenery_on_a_magenta_is_still_busy(tmp_path):
     assert check_file(shaded(tmp_path / "s.png", (254, 51, 229), (60, 120, 40)))["busy"] is True
-
-
-@pytest.mark.parametrize(
-    ("rgb", "is_key"),
-    [
-        ((254, 51, 229), True),  # what Qwen Image painted for "magenta"
-        ((254, 77, 178), True),
-        ((59, 205, 60), True),  # and for "green"
-        ((255, 0, 255), True),
-        ((90, 30, 160), False),  # a purple
-        ((220, 30, 40), False),
-        ((250, 200, 230), False),  # a pale pink
-        ((250, 250, 250), False),
-    ],
-)
-def test_which_colours_are_made_to_be_keyed(rgb, is_key):
-    assert is_key_colour(rgb) is is_key
 
 
 def test_each_render_is_looked_at_once_per_version_and_clips_are_left_out(tmp_path, monkeypatch):

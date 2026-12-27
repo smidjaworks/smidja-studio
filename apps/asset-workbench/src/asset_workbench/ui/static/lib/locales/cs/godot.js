@@ -23,6 +23,8 @@ export default {
   "every file {n}": "všechny soubory {n}",
   "files to sync": "soubory k synchronizaci",
   "Nothing to write: every file is as the workbench has it.": "Není co zapsat: každý soubor je takový, jaký ho má aplikace.",
+  "Nothing to write.": "Není co zapsat.",
+  "{n} not going": { one: "{n} nepůjde", few: "{n} nepůjdou", other: "{n} nepůjde" },
   "comes from": "pochází z",
   "every source": "všechny zdroje",
   "every sheet": "všechny listy",

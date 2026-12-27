@@ -138,13 +138,16 @@ programs, the look, the log) stays in the title bar's settings.
     `warn`. Files that differ show the one to look at first and how many (*1 · changed in Godot ·
     kept*). A `TreeFold` unfolds a source to a row per file, each with its own badge; the one in the
     head unfolds or folds them all. `assets.json` is *every sheet*; what was removed since, *no longer
-    in the game*.
+    in the game*. Under the table, *not going* (`NotGoing`, `shared/not_going.tsx`, the level
+    export's too) lists what the sync leaves out and why, the plan's `held`: a sheet held back
+    for any reason in the game export's own words, and what a level leaves out.
   - a file dropped on the tab (`shared/godot_find.ts`, C1; a `DropVeil`, *drop to find what made it*)
     is asked what made it (`POST /catalog/made-by`): a toast *idle.png comes from Moss Imp · idle*
     with *open*. Of several, the first is asked.
 
   The sync (`POST /catalog/export/godot`) is the game export, with its last options
-  (`export.game`), into the art folder, plus every saved level under `<art>/levels/<slug>/`,
+  (`export.game`, *hold back sets whose height drifts* among them; a sheet ticked by hand there is
+  not remembered), into the art folder, plus every saved level under `<art>/levels/<slug>/`,
   through `GameFolder` with conflicts `keep`. Two levels of one slug stop it, naming both
   (`level.folder_shared`), and what was synced under a name's old spelling stays
   ([catalog](../catalog.md#export)). The merged `assets.json` is replaced. A file changed
@@ -156,11 +159,11 @@ programs, the look, the log) stays in the title bar's settings.
   palette ([shell](shell.md)) and a dropped file: the slot, level or background, the frame set, the
   picture; for another listed game's file, that game. A file that lost its ids is found by the path a
   sync wrote it at, kept in `godot-origins.json`. A path outside the project is read only when it is
-  whole and on this computer. Done, a toast says *synced 5 files to Knight Quest*, and the
+  whole and on this computer. Done, a toast says *synced 5 files to Knight Quest* (*; 2 not going* when some are left out), and the
   game's `godot.json` keeps `synced` and what was written.
   - **In the status panel** (`shared/godot_status.ts`, [shell](shell.md)): a *Godot* row
     under *this game*, *N files to sync · last synced 12 minutes ago* (`warn`, so the status bar's
-    *more* counts it) or *in sync · …* (`ok`), with *sync…*, which opens this tab. The plan is read when the
+    *more* counts it) or *in sync · …* (`ok`; *2 not going · …* in its place while a sync leaves something out, `warn` when a sheet is among it), with *sync…*, which opens this tab. The plan is read when the
     game opens, after a sync or a new art folder (`godotPlanChanged`), every two minutes and when
     the page is shown again. Any other game has no row.
 - **about** (`panels/game_about.tsx`): the game's name and folder, and **view**, how the game is
@@ -173,7 +176,7 @@ programs, the look, the log) stays in the title bar's settings.
   camera above at a 30 degree angle*).
   Below it (`shared/godot_about.tsx`):
   - In a Godot game (2B): the project's facts, and a *sync* row whose hint says *N files changed
-    since the last sync*. Its `btn filled` *sync to Godot…* opens a `rows` dialog whose one wide row,
+    since the last sync*, and *N not going* when something is left out. Its `btn filled` *sync to Godot…* opens a `rows` dialog whose one wide row,
     *what changes*, is the Godot tab's table, then *cancel* and *sync N files*. The art folder is edited in the Godot tab only.
   - In any other listed game (5A): a *Godot project* row with `btn tonal` *move into a Godot
     project…*. It opens a `rows` dialog: a wide *Godot project* row with a `FolderField` (until a

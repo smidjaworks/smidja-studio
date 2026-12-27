@@ -309,6 +309,10 @@ bottom, of one picture or of a whole clip. Their background is noise round one
 colour, so the commonest exact colour of the edge can be that of a post which
 stands on it.
 
+`is_key_colour(rgb)` says whether a colour is a magenta or green a background is
+painted in to be keyed: one no sprite is likely to hold, so a wide `tolerance`
+takes what a model shades towards the corners and nothing of the figure.
+
 `background_mask` returns the per-pixel alpha multiplier on its own, for a
 different notion of what to do with it, and `edge_connected` is just a flood
 fill over a boolean array.

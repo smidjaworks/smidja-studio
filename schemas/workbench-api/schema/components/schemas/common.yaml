@@ -332,6 +332,7 @@ ErrorCode:
     - picture.not_working_set
     - picture.nothing_saved
     - picture.no_character
+    - picture.figure_not_found
     - picture.side_is_its_own
     - stage.no_folder
     - edit.layer_kind_unknown
@@ -1185,6 +1186,9 @@ HeldBack:
   properties:
     name: {type: string}
     why: {type: string}
+    said:
+      $ref: './catalog.yaml#/GameExportSaid'
+      description: A sheet's reason as its export row says it; left out for a level's picture.
   required: [name, why]
 
 FolderExportBody:

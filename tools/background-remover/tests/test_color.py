@@ -3,6 +3,7 @@ import pytest
 from PIL import Image
 
 from background_remover.color import (
+    is_key_colour,
     median_background,
     parse_color,
     sample_background,
@@ -151,3 +152,20 @@ def test_sample_checker_does_not_split_one_noisy_colour_into_two():
 
     with pytest.raises(ValueError):
         sample_checker(image)
+
+
+@pytest.mark.parametrize(
+    ("rgb", "is_key"),
+    [
+        ((254, 51, 229), True),  # what Qwen Image painted for "magenta"
+        ((254, 77, 178), True),
+        ((59, 205, 60), True),  # and for "green"
+        ((255, 0, 255), True),
+        ((90, 30, 160), False),  # a purple
+        ((220, 30, 40), False),
+        ((250, 200, 230), False),  # a pale pink
+        ((250, 250, 250), False),
+    ],
+)
+def test_which_colours_are_made_to_be_keyed(rgb, is_key):
+    assert is_key_colour(rgb) is is_key

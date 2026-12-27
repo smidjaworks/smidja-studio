@@ -6,12 +6,19 @@ would leave it, and a setting the tool refuses is an ``Invalid`` carrying the to
 
 from __future__ import annotations
 
+import numpy as np
 import pytest
-from PIL import Image
+from PIL import Image, ImageFilter
 
 from sprite_workbench.refusals import Invalid
 from sprite_workbench.resize import resize_settings
-from sprite_workbench.size import match_height, measure, normalise_set, normalise_settings
+from sprite_workbench.size import (
+    match_height,
+    measure,
+    normalise_set,
+    normalise_settings,
+    told_apart,
+)
 
 BODY = (200, 110, 50, 255)
 
@@ -31,6 +38,52 @@ def cutout(height: int) -> Image.Image:
 
 def test_a_frame_with_no_cut_is_measured_by_what_a_cut_would_keep():
     assert measure(uncut()).height == pytest.approx(50, abs=2)
+
+
+def rendered(ground: tuple[int, int, int], *, shade: int, body=BODY[:3]) -> Image.Image:
+    """A figure 150 tall with a soft edge, as a model paints one: never cut, its ground up to
+    ``shade`` a channel off in the corners, two of them less than the others."""
+    drawn = Image.new("L", (256, 256), 0)
+    drawn.paste(255, (90, 60, 160, 210))
+    share = np.asarray(drawn.filter(ImageFilter.GaussianBlur(1)))[..., None] / 255
+    y, x = np.mgrid[0:256, 0:256]
+    corner = np.clip(np.hypot(x - 128, y - 128) / 181 - 0.7, 0, 0.3) / 0.3
+    off = (corner * np.where(x > y, 1.0, 0.5) * shade)[..., None]
+    main = np.array(ground, float)
+    painted = np.where(main > 128, main - off, main + off)
+    pixels = painted * (1 - share) + np.array(body, float) * share
+    return Image.fromarray(pixels.round().astype(np.uint8)).convert("RGBA")
+
+
+@pytest.mark.parametrize("ground", [(254, 51, 229), (255, 0, 255), (20, 230, 30)])
+def test_a_ground_painted_to_be_keyed_is_told_from_the_figure_though_its_corners_shade(ground):
+    picture = rendered(ground, shade=40)
+    for side in (None, 128):
+        found = measure(picture, max_side=side)
+        assert found.height == pytest.approx(150, abs=4), side
+        assert told_apart(picture, found)
+
+
+@pytest.mark.parametrize("ground", [(255, 255, 255), (235, 235, 235)])
+def test_a_pale_figure_on_white_or_grey_keeps_its_edges(ground):
+    # Nearer its ground than the tolerance a magenta or a green gets, which would take it whole.
+    pale = tuple(channel - 25 for channel in ground)
+    assert measure(rendered(ground, shade=0, body=pale)).height == pytest.approx(150, abs=4)
+
+
+def test_a_green_figure_wide_across_a_small_white_frame_is_not_taken_for_the_ground():
+    frame = Image.new("RGBA", (32, 32), (255, 255, 255, 255))
+    frame.paste((60, 205, 60, 255), (4, 2, 28, 30))
+    assert measure(frame).height == 28
+
+
+def test_a_picture_not_cut_that_comes_out_whole_is_not_told_apart_and_a_cut_one_is():
+    shaded = rendered((255, 255, 255), shade=60)
+    assert not told_apart(shaded, measure(shaded))
+
+    full = Image.new("RGBA", (32, 32), BODY)
+    full.putpixel((0, 0), (0, 0, 0, 0))  # its own cut says where it is, to every edge
+    assert measure(full).height == 32 and told_apart(full, measure(full))
 
 
 def test_a_normalise_keys_an_uncut_frame_too():
