@@ -219,7 +219,13 @@ Around the code:
   page file only those that read the page, marked `page`), those that read the whole source (`guard`), the
   smoke set and the browser tests you edited; name the browser files your change is about yourself, `--full`
   runs the areas' whole. After a failure rerun with `--run --failed`, not the lot. Runs queue, one at a time
-  on this machine: never start one around the queue. Run `--all` once before fast-forwarding `main`. See [tests/README.md](apps/asset-workbench/tests/README.md).
+  on this machine: never start one around the queue. Run it once, when the change is done.
+- Whether `--all` (every project, about half an hour) is needed before fast-forwarding `main` is yours to
+  decide. A targeted change does without it. Run it when a mistake could show where nobody would think to
+  look: a shared part much of the app stands on changed how it behaves (a dialog, a hook, the base, a lib
+  several projects take), the dependencies moved, or a release is being made. When only one area is in
+  doubt, `--full` or its browser files by name are enough. Say which you ran and why.
+  See [tests/README.md](apps/asset-workbench/tests/README.md#running-only-what-a-change-touches).
 - Tests run in Docker, not on this machine (antivirus). One file:
   `python scripts/docker_tests.py apps/asset-workbench tests/e2e/frames/test_edit_resize.py -x`.
   Where a README says a bare `uv run pytest`, run `python scripts/docker_tests.py <project>` instead.
