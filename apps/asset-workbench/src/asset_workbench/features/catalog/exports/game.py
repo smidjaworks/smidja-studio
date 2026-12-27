@@ -5,8 +5,9 @@ packed: one png with a json atlas beside it, the pivots and boxes set in edit un
 ``data``, and -- for Godot or Unity -- the file that engine loads. This plans which sheets would be
 written and writes them, under one id the game loads by (``knight/walk_down``), and keeps an
 ``assets.json`` of them. A sheet is held back, and shown as such, when its frames' height drifts
-from the character's (a set never normalised) or when its set is gone; a held-back sheet can still
-be ticked.
+from the character's (a set never normalised; only a type that loops is held to it, as in the
+line-up: an attack or a death is meant to stand taller or shorter) or when its set is gone; a
+held-back sheet can still be ticked.
 
 The game's folder is a ``workbench_export.GameFolder``: a ledger (``.workbench.json`` at its root)
 records what was written, so each sheet's files are planned as new, an update of what was written
@@ -513,7 +514,8 @@ def plan(
         if following is not None:
             row["animation_id"] = f"{animation['id']}:{following}"
             row["follows"] = True
-        if _fill(row, animation, entity, registry, opts, atlas_of):
+        if _fill(row, animation, registry, atlas_of):
+            _check_height(row, animation, kind, entity, opts)
             _claim_id(row, taken, f"{owner} {row['animation']} {row['direction']}".strip())
             if game is not None and row["exportable"]:
                 _plan_files(game, row)
@@ -693,12 +695,10 @@ def _say(
 def _fill(
     row: ExportRow,
     animation: AnimationRow,
-    entity: Owner | None,
     registry: Registry,
-    opts: Options,
     atlas_of,
 ) -> bool:
-    """The row's frames, size and drift from its set; False (and the row held back, saying why)
+    """The row's frames and size from its set; False (and the row held back, saying why)
     when there is nothing to pack."""
     found = _sheet_animation(animation, atlas_of)
     named: Played | None = None
@@ -737,16 +737,29 @@ def _fill(
     cell = picture_file.measured(frames[0], frames[0].name)
     row["size"] = f"{len(frames)} × {cell[1]} px"
     row["cell"] = list(cell)
-    height = entity.get("effective_height") if entity and animation.get("character_id") else None
-    percent, target = _drift(Path(held["path"]), height if isinstance(height, int) else None)
-    row["drift"] = percent
-    if percent > DEFAULT_FLAG:
-        row["note"] = f"frames stand up to {percent}% off {target} px"
-        _say(row, "note", "drift", {"percent": percent, "target": target})
-        if opts["hold_drift"]:
-            row.update({"state": f"height off {percent}%", "tone": "warn", "on": False})
-            _say(row, "state", "height_off", {})
     return True
+
+
+def _check_height(
+    row: ExportRow,
+    animation: AnimationRow,
+    kind: AnimTypeRow | None,
+    entity: Owner | None,
+    opts: Options,
+) -> None:
+    """How far the filled row's frames stand from the character's height. Only a type that loops
+    (idle, walk, run) is noted and held back for it, as in the line-up and the reel: a jump, an
+    attack or a death is meant to stand taller or shorter."""
+    height = entity.get("effective_height") if entity and animation.get("character_id") else None
+    percent, target = _drift(Path(row["folder"] or ""), height if isinstance(height, int) else None)
+    row["drift"] = percent
+    if percent <= DEFAULT_FLAG or kind is None or not kind["loops"]:
+        return
+    row["note"] = f"frames stand up to {percent}% off {target} px"
+    _say(row, "note", "drift", {"percent": percent, "target": target})
+    if opts["hold_drift"]:
+        row.update({"state": f"height off {percent}%", "tone": "warn", "on": False})
+        _say(row, "state", "height_off", {})
 
 
 def _held_set(registry: Registry, source: LinkRow, named: Played | None) -> ListedSet | None:

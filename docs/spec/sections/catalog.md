@@ -624,7 +624,9 @@ the base only) copies a followed type's sheet into the variation's folder. A row
 variation's portrait; a copy says *the base's, copied* and a base row the variations that follow it
 uncopied (*followed by Ash form*), with the link mark the coverage's followed cells use (variations
 canvas N2). An attached item is not exported yet. A sheet
-is held back (unticked, and says why) when its frames' height drifts from the character's or its set
+is held back (unticked, and says why) when its frames' height drifts from the character's (an
+animation whose type loops only, as in the line-up and the reel: a jump, an attack or a death is
+meant to stand taller or shorter, so it is neither held nor noted for it) or its set
 is gone; any row can be ticked anyway. With no row, the empty line names the cause by *which sheets*:
 no animation made from a frame set is approved yet (a status is set by hand, so this is the usual
 one), none is approved or to review, or, under *all*, none is linked to a frame set. With a folder chosen, a sheet whose file was changed in the

@@ -1080,7 +1080,9 @@ GameExportBody:
     hold_drift:
       type: boolean
       default: true
-      description: Untick (hold back) a sheet whose frames' height drifts past 10% of the character's.
+      description: >-
+        Untick (hold back) a sheet whose animation's type loops and whose frames' height drifts
+        past 10% of the character's.
     conflicts:
       type: [string, 'null']
       enum: [ask, keep, replace, null]
@@ -1192,7 +1194,9 @@ GameExportRow:
       description: False when the set is gone, has no frames or its id is taken by another row.
     drift:
       type: integer
-      description: How far the character's height strays inside the set, in percent.
+      description: >-
+        How far the character's height strays inside the set, in percent. Only a type that loops
+        is held back or noted for it.
     folder:
       type: [string, 'null']
       description: The frame set's folder on this machine.
