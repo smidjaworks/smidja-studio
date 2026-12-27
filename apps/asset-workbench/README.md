@@ -883,6 +883,8 @@ describe different schemas. [`spec/catalog.md`](../../docs/spec/catalog.md) is t
 | `llm_models`        | what a model can do, as you say it (`{provider: {model: {tools?, sees?, temperature?, thinking?, context?, max_output?}}}`), over `model_catalog.json` and the provider's listing; a refusal of tools is written here |
 | `llm_tested`        | each saved connection's last test (`{connection id: {ok, at, model, base_url}}`; a connection seeded from an older file has its provider's id), written by settings › LLM's *test*; the board chat offers only providers whose test passed |
 | `search_tested`     | each web search provider's last test (`{ok, at, reads, address, detail}`), written by settings › web search's *test*                                           |
+| `voice_address`     | where the voice server, smidja-voice, answers (default `http://127.0.0.1:8645`); settings › voice server, while voices are on |
+| `voice_folder`      | the copy of smidja-voice *start it* runs there; what it prints goes to `voice-server.log` in the home          |
 | `check_every`       | how often each connection is asked whether it answers (`{check id: minutes}`, 0 only at the start), only where it differs from the default; settings › connections (docs/spec/checks.md) |
 | `target_model`      | default formatting rules: `qwen` or `h3`                                                                       |
 | `workflow_dir`      | folder of API-format workflow templates; read as typed (`~`, quotes round it, `%NAME%` or `$NAME`)             |

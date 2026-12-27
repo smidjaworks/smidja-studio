@@ -2,15 +2,15 @@
 
 A feature is one thing the page shows: each place of the rail (``lib/nav.json``), one
 ``Feature`` each, with the same id and label (``tests/ui/test_nav.py`` holds them together), and a
-part of a place (kind ``part``, under its place): the board's chat, its web search, and Comfy
-Cloud as generate's ComfyUI. The guide
+part of a place (kind ``part``, under its place): the board's chat, its web search, Comfy
+Cloud as generate's ComfyUI, and the characters' voices. The guide
 is a place too (the docs beside the app), at the rail's foot below the game. Only the
-recipes, the catalog, the levels, the story, the board's chat, its web search and Comfy Cloud can
-be turned off; every other place is locked on, since the flow runs through it. The levels and the story
-stand on the catalog (a level is one of its areas, a step is where its characters are), so each
-requires it: with the catalog off they are not enabled, whatever their own switch. The recipes, the levels, the
-story, the board's chat, its web search and Comfy Cloud are experimental; the recipes, web search
-and Comfy Cloud are off until they are turned on. A switch is kept in
+recipes, the catalog, the levels, the story, the board's chat, its web search, Comfy Cloud and the
+voices can be turned off; every other place is locked on, since the flow runs through it. The levels and the story
+stand on the catalog (a level is one of its areas, a step is where its characters are), as the
+voices do, so each requires it: with the catalog off they are not enabled, whatever their own
+switch. The recipes, the levels, the story, the board's chat, its web search, Comfy Cloud and the voices are experimental; the recipes,
+web search, Comfy Cloud and the voices are off until they are turned on. A switch is kept in
 ``settings.json`` under ``features`` only while it differs from the default
 (``services/feature_service.py``).
 
@@ -35,6 +35,7 @@ FIRST = "1.0.0"
 RECIPES = "recipes"
 WEB_SEARCH = "web-search"
 COMFY_CLOUD = "comfy-cloud"
+VOICES = "voices"
 
 
 def _place(id: str, hint: str, *, label: str | None = None, **rules) -> Feature:
@@ -104,6 +105,20 @@ FEATURES = Registry(
                 "settings › ComfyUI"
             ),
             parent="generate",
+            experimental=True,
+            default=False,
+        ),
+        Feature(
+            VOICES,
+            "part",
+            "voices",
+            FIRST,
+            hint=(
+                "characters speak their lines, in voices made on this computer; the voice server "
+                "is set up in settings › voice server"
+            ),
+            parent="catalog",
+            requires=("catalog",),
             experimental=True,
             default=False,
         ),

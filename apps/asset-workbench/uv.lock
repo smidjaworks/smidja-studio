@@ -122,6 +122,7 @@ dependencies = [
     { name = "workbench-llm" },
     { name = "workbench-prompts" },
     { name = "workbench-sync" },
+    { name = "workbench-voice" },
     { name = "workbench-websearch" },
 ]
 
@@ -166,6 +167,7 @@ requires-dist = [
     { name = "workbench-llm", editable = "../../libs/workbench-llm" },
     { name = "workbench-prompts", editable = "../../libs/workbench-prompts" },
     { name = "workbench-sync", editable = "../../libs/workbench-sync" },
+    { name = "workbench-voice", editable = "../../libs/workbench-voice" },
     { name = "workbench-websearch", editable = "../../libs/workbench-websearch" },
 ]
 
@@ -2865,6 +2867,20 @@ requires-dist = [{ name = "workbench-fs", editable = "../../libs/workbench-fs" }
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8.3.0" }]
+
+[[package]]
+name = "workbench-voice"
+version = "1.0.0"
+source = { editable = "../../libs/workbench-voice" }
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "jsonschema", specifier = ">=4.23" },
+    { name = "pytest", specifier = ">=8.3.0" },
+    { name = "pyyaml", specifier = ">=6.0" },
+]
 
 [[package]]
 name = "workbench-websearch"

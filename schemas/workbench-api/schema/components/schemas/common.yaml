@@ -381,6 +381,11 @@ ErrorCode:
     - web.search_unreachable
     - web.search_unauthorized
     - web.search_rate_limited
+    - voice.server_down
+    - voice.not_here
+    - voice.no_folder
+    - voice.not_installed
+    - voice.not_started
     - web.search_down
     - web.read_failed
     - web.read_unknown_address

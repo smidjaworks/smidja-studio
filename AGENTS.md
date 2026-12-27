@@ -65,7 +65,7 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
 - `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet, palette-extractor,
   sprite-workbench, workbench-core, workbench-events, workbench-agent,
   workbench-audit, workbench-export, workbench-files, workbench-fs, workbench-flags, workbench-llm,
-  workbench-prompts, workbench-sync, workbench-websearch, export-model,
+  workbench-prompts, workbench-sync, workbench-voice, workbench-websearch, export-model,
   export-godot, export-unity, export-tiled and export-json, all through uv path sources. It repeats
   sprite-workbench's (frame-sizer and sprite-cleaner among them) and sprite-packer's own path sources (the export
   adapters too), since uv reads those from the root project only.

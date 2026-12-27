@@ -56,7 +56,7 @@ def fill(workbench, page: Page) -> dict[str, str]:
     workbench.fakes.comfy = FoxComfy
     _cut_set(workbench.base)  # first: building deer-walk then makes that the current set
     built(workbench)
-    turn(workbench, recipes=True)
+    turn(workbench, recipes=True, voices=True)
     for picked in ([0, 1], [0, 1, 2], [0, 2], [0, 1, 2]):  # versions, the newest whole
         post_json(workbench.base, "/build/pick/save", {"indices": picked})
     put_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"})

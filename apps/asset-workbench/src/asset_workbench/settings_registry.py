@@ -27,6 +27,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 from urllib.parse import urlsplit
 
+import workbench_voice as voice
+
 import workbench_websearch as websearch
 from sprite_workbench.web.errors import Invalid
 from workbench_fs import current
@@ -471,6 +473,29 @@ SETTINGS: tuple[Setting, ...] = (
         hint="only when your service asks for one · kept in the OS keyring, never shown back",
         kind="secret",
         feature="web-search",
+    ),
+    # The voice server (smidja-voice, ADR 0014): where it answers, and the copy of it the
+    # workbench may start there (services/voice_server.py).
+    Setting(
+        "voice_address",
+        voice.ADDRESS,
+        url,
+        section="voice_server",
+        label="voice server address",
+        hint="where smidja-voice answers",
+        kind="text",
+        feature="voices",
+    ),
+    Setting(
+        "voice_folder",
+        None,
+        folder,
+        section="voice_server",
+        label="smidja-voice folder",
+        hint="the copy on this computer, so the workbench can start it",
+        kind="folder",
+        wide=True,
+        feature="voices",
     ),
     # Seconds one request to the writer's model may take before it is called unreachable.
     # Left to the SDK it is ten minutes, which a wrong URL spends entirely with a spinner on.

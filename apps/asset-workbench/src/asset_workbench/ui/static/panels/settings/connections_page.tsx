@@ -45,11 +45,16 @@ function searchConnection(state: SettingsState, section: Section): Connection {
   return { section, what: t("the board chat's web line"), where: search.label, test: search.test, ok: searchAnswers(search.provider, search.test), err: t("failed"), run: search.runTest };
 }
 
+// Asked through its check alone (settings › voice server's own page has it and *start it*).
+function voiceConnection(state: SettingsState, section: Section): Connection {
+  return { section, what: t("makes voices and records lines"), where: String(state.settings?.voice_address ?? ""), test: { status: "idle" }, ok: "", err: t("no answer"), run: () => {} };
+}
+
 const CONNECTIONS: Record<string, (state: SettingsState, section: Section) => Connection> = {
-  comfyui: comfyConnection, llm: llmConnection, web_search: searchConnection,
+  comfyui: comfyConnection, llm: llmConnection, web_search: searchConnection, voice_server: voiceConnection,
 };
 
-// The connections there are now, in the side list's order (web search only while it has a section).
+// The connections there are now, in the side list's order (web search and the voice server only while each has a section).
 const connectionsOf = (state: SettingsState): Connection[] =>
   state.pages.filter((section) => section.id in CONNECTIONS).map((section) => CONNECTIONS[section.id](state, section));
 

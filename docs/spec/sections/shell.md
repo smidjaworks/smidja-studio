@@ -224,7 +224,7 @@ another branch.
   the dialog and stacks over it. The side list (256px) and the section's column (at most 900px) each
   scroll on their own; the foot says *each change is kept as you make it*.
   A side list of sections under two heads, *services*
-  (connections, ComfyUI, LLM, web search while its feature is on, model prompts, models) and *workbench* (assets, tiles
+  (connections, ComfyUI, LLM, web search and voice server while their features are on, model prompts, models) and *workbench* (assets, tiles
   and viewer, sound, programs, window, appearance, palettes, features, keys, behaviour, log, updates, about the app), `SECTIONS` in
   `sections.ts`, drawn by `Tabs vertical`
   (arrow keys up and down), with the section's page beside it. A section tagged with a `feature`
@@ -411,11 +411,11 @@ another branch.
 - **Settings › connections** (settings canvas 2026-11-14, 2B; `connections_page.tsx`): the first
   section, and the one settings opens on the first time (afterwards the section last shown). One
   `SettingGroup`, a `SettingRow` per thing the workbench talks to, in the side list's order:
-  ComfyUI, LLM, and web search while its feature is on. A row is the section's icon and name, a
+  ComfyUI, LLM, and web search and the voice server while their features are on. A row is the section's icon and name, a
   hint saying what it is for and where it points now: the host or connection in use (*renders
   pictures, clips and music · this PC · http://127.0.0.1:8188*; *writes and rewrites prompts,
   answers in the board chat · <connection> · <provider>*, the provider only when it is not the name;
-  *the board chat's web line · <provider>*), the shared `Status` (never the pill; *not tested*
+  *the board chat's web line · <provider>*; *makes voices and records lines · <address>*), the shared `Status` (never the pill; *not tested*
   while nothing is known, from the same tests the sections show: ComfyUI's health, `llm_tested`,
   `search_tested`) and *set up →*, which goes to that section. Each row also says how often its
   connection is asked whether it still answers (TODO canvas 2026-11-16 (2), HB; *Connection
@@ -429,6 +429,18 @@ another branch.
   one is asked when the workbench starts, then again on its own interval; one that stops answering
   is marked in the status bar. Only at start: after that it is asked only
   when you press check now or test.*, then *Keys are kept in the OS keyring and never shown back.*
+- **Settings › voice server** (voices canvas 2026-12-27; `voice_page.tsx`): smidja-voice, the
+  program that makes the characters' voices ([ADR 0014](../../adr/0014-voices-from-smidja-voice.md)),
+  under *services* after web search while the `voices` feature is on. Its head holds its check's
+  answer (a `Status` pill), *check now*, and, unless it answered, *start it*: `POST
+  /voice-server/start` runs the copy in *smidja-voice folder* (`voice_folder`) on *voice server
+  address* (`voice_address`, `http://127.0.0.1:8645`) with no window, waits until it answers (at most
+  90 s) and asks the check again. One that answers there already is used as it is, whoever started it;
+  one started here ends with the workbench, and what it printed is in `voice-server.log` in the home.
+  Why it is down, or was not started, is one line under the head: `voice.server_down`,
+  `voice.not_here` (an address on another computer), `voice.no_folder`, `voice.not_installed`,
+  `voice.not_started` with the program's last line. There is no key setting: a server that asks for
+  one is said to.
 - **Settings › web search** (settings canvas 2026-11-14, 2A; `service_pages.tsx`): the board
   chat's web search has a section of its own under *services*, after LLM, there only while the
   `web-search` feature is on. Its head says what it is for and holds the test as the LLM's does
@@ -519,10 +531,10 @@ another branch.
   and the held lines' notes are its *paused* state. The word is *not reachable* in a sentence,
   *offline* only as a short state.
 - **Connection checks** (`state/checks.tsx`; the server's registry and
-  scheduler in [checks](../checks.md)): the server asks ComfyUI, the LLM and the web search (while
-  its feature is on) whether each still answers, each once as the server starts (when it is set up: a model, a key),
+  scheduler in [checks](../checks.md)): the server asks ComfyUI, the LLM, the web search and the voice
+  server (each of the two while its feature is on) whether each still answers, each once as the server starts (when it is set up: a model, a key),
   then on its own interval (ComfyUI every minute,
-  a local LLM every 5 min, smidja-search every 15 min; a hosted LLM and Tavily not again until an
+  a local LLM every 5 min, the voice server every 5 min, smidja-search every 15 min; a hosted LLM and Tavily not again until an
   interval is chosen, since a run may be billed), while the server runs. The page reads
   `GET /checks` every 10 s, sooner while one is being asked (not while the tab is hidden). A check asked on an interval
   whose last run found no answer is a red row of the status panel and is said in the status bar
@@ -1058,7 +1070,8 @@ another branch.
   board's chat, `board-chat`, experimental, and its web search, `web-search`, experimental, off
   by default and enabled only with the chat; Comfy Cloud, `comfy-cloud` under generate,
   experimental and off by default, since it was written from the cloud's published API and never
-  tried against it; all added in 1.0.0), with `libs/workbench-flags`.
+  tried against it; the characters' voices, `voices` under the catalog, which it requires,
+  experimental and off by default while they are being built; all added in 1.0.0), with `libs/workbench-flags`.
   The levels and the story stand on the catalog (a level is one of its areas, a step is where
   its characters are, what a step owes is made there), so each `requires` it: with the catalog
   off they are not enabled, whatever their own switch, and their rows in settings › features

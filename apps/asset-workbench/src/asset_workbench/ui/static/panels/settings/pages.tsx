@@ -20,6 +20,7 @@ import type { FoundRow } from "./sections.js";
 import { RowGroup, SectionHead, rowsOf } from "./section_parts.js";
 import type { PageProps } from "./section_parts.js";
 import { ComfyPage, LlmPage, WebSearchPage } from "./service_pages.js";
+import { VoicePage } from "./voice_page.js";
 import { ConnectionsPage } from "./connections_page.js";
 import { ModelsPage } from "./models_page.js";
 import type { Resettable, SettingsState } from "./state.js";
@@ -109,6 +110,7 @@ export function SectionPage({ state, section }: PageProps): JSX.Element {
     case "comfyui": return <ComfyPage state={state} section={section} />;
     case "llm": return <LlmPage state={state} section={section} />;
     case "web_search": return <WebSearchPage state={state} section={section} />;
+    case "voice_server": return <VoicePage state={state} section={section} />;
     default: return <><SectionHead section={section} /><SectionRows state={state} section={section} /></>;
   }
 }

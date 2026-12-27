@@ -1,7 +1,7 @@
 # Checks: whether each connection still answers
 
-The workbench asks what it talks to (ComfyUI, the writer's LLM, the board chat's web search)
-whether it still answers: each once as the server starts, then on its own interval while it runs. Before this a service
+The workbench asks what it talks to (ComfyUI, the writer's LLM, the board chat's web search, the
+voice server) whether it still answers: each once as the server starts, then on its own interval while it runs. Before this a service
 was tested only when someone pressed *test*, and an LLM that had stopped answering was found only
 when a prompt was written (TODO canvas 2026-11-16 (2), row H; built: HB).
 
@@ -17,8 +17,8 @@ the app uses it):
   whether there is anything to ask yet; until there is, the start skips it.
 - A **provider** is a function that answers the checks there are now. `CheckRegistry.add(provider)`
   registers one; `checks()` asks every provider each time, so a check follows the settings (the
-  LLM check names the provider chosen today; the web search's is there only while its feature is
-  on). A provider that raises is left out and logged. **A new kind of service is one provider
+  LLM check names the provider chosen today; the web search's and the voice server's are there only
+  while their features are on). A provider that raises is left out and logged. **A new kind of service is one provider
   added, never an edit of the scheduler.**
 - The **scheduler** (`Scheduler`) runs on the server's event loop (`async with` it in the app's
   `lifespan`). Every 5 s it starts each check whose interval has come round since it last started
@@ -36,14 +36,15 @@ the app uses it):
 `checks/kinds.py`, one provider each. A check asks what its section's *test* asks, the same way,
 and leaves the same record, so a check and a test never disagree:
 
-| id           | kind        | asks                                                          | keeps                    | default                                            |
-| ------------ | ----------- | ------------------------------------------------------------- | ------------------------ | -------------------------------------------------- |
-| `comfyui`    | `comfy`     | its health, afresh (`ComfyService.health(force=True)`)        | the health answer        | every minute                                       |
-| `llm`        | `llm`       | one tiny completion on the saved settings (`LlmService.test`) | `llm_tested`             | every 5 min asked with no key; only at start with a key |
-| `web_search` | `websearch` | the provider's own health, searching nothing (`ask_search`)   | `search_tested`          | every 15 min for smidja-search; only at start for Tavily |
+| id             | kind        | asks                                                          | keeps             | default                                                  |
+| -------------- | ----------- | ------------------------------------------------------------- | ----------------- | -------------------------------------------------------- |
+| `comfyui`      | `comfy`     | its health, afresh (`ComfyService.health(force=True)`)        | the health answer | every minute                                             |
+| `llm`          | `llm`       | one tiny completion on the saved settings (`LlmService.test`) | `llm_tested`      | every 5 min asked with no key; only at start with a key  |
+| `web_search`   | `websearch` | the provider's own health, searching nothing (`ask_search`)   | `search_tested`   | every 15 min for smidja-search; only at start for Tavily |
+| `voice_server` | `voice`     | its own health, making no sound (`VoiceServer.health`)        | nothing           | every 5 min                                              |
 
 The LLM is set up with a model chosen and, where its provider needs one, a key kept; the web search
-with its key or address. A hosted LLM (a provider that needs a key, or a Custom connection given
+with its key or address; the voice server with its folder, or an address of the person's own. A hosted LLM (a provider that needs a key, or a Custom connection given
 one) is asked once at the start and not
 again until the person chooses an
 interval, since each run is a request that may be billed (`paid` says so); Tavily is a hosted
@@ -58,7 +59,7 @@ chosen later.
 A failed check's `error` is a coded body the page translates: ComfyUI's `upstream.comfy` (or
 `comfy.key_refused` / `comfy.key_needed` when a hosted one would not take the key), the
 LLM's `upstream.llm` (or the test's own code), the web search's `web.search_down` (params
-`provider`, `why`).
+`provider`, `why`), the voice server's `voice.server_down` (`why`).
 
 ## Routes
 

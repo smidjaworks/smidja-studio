@@ -81,7 +81,7 @@ class SmidjaVoice:
     def check(self) -> Health:
         """Whether the service can speak. It never raises: a service that is not there is down."""
         try:
-            return health_of(self._read("GET", "/v1/health"))
+            return health_of(self._read("GET", "/v1/health"), has_key=self.key is not None)
         except VoiceFailed as failed:
             return Health("down", failed.why)
 
@@ -200,17 +200,22 @@ def clip_of(said: object) -> Clip:
     )
 
 
-def health_of(said: object) -> Health:
-    """The service's health; one that speaks another API, or is no smidja-voice, is down."""
+def health_of(said: object, has_key: bool = False) -> Health:
+    """The service's health; one that speaks another API, or is no smidja-voice, is down. One that
+    asks for a key it was not given answers, and refuses everything else: degraded."""
     try:
         health = fields_of(said)
         api = text_of(health["api"])
         if api != API:
             return Health("down", f"the service speaks API {api}, this studio {API}")
         missing = texts_of(health["missing"])
+        no_key = health["key"] is True and not has_key
+        lacks = [f"not downloaded yet: {', '.join(missing)}"] if missing else []
+        if no_key:
+            lacks.append("it asks for a key")
         return Health(
-            status="degraded" if missing or health["status"] != "ok" else "ok",
-            detail=f"not downloaded yet: {', '.join(missing)}" if missing else "",
+            status="degraded" if lacks or health["status"] != "ok" else "ok",
+            detail="; ".join(lacks),
             missing=missing,
             languages=texts_of(health["languages"]),
             speakers=texts_of(health["speakers"]),

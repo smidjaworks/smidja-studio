@@ -21,7 +21,7 @@ const READ_MS = 10000;
 const READ_SOON_MS = 1500;
 
 // What the page calls a check: its section's name for the workbench's own, else the server's label.
-const NAMES: Record<string, () => string> = { comfyui: () => "ComfyUI", llm: () => t("LLM"), web_search: () => t("web search") };
+const NAMES: Record<string, () => string> = { comfyui: () => "ComfyUI", llm: () => t("LLM"), web_search: () => t("web search"), voice_server: () => t("voice server") };
 export const checkName = (check: CheckState): string => NAMES[check.id]?.() ?? check.label;
 
 // A check's provider, the part of its label after its name (`LLM · DeepSeek`).

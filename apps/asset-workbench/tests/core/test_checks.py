@@ -14,6 +14,7 @@ from asset_workbench.checks.kinds import app_checks
 from asset_workbench.services.feature_service import FeatureService
 from asset_workbench.services.llm_service import LlmService
 from asset_workbench.services.settings_service import SettingsService
+from asset_workbench.services.voice_server import VoiceServer
 from asset_workbench.web import app as web_app
 
 
@@ -266,7 +267,8 @@ def test_the_start_leaves_alone_an_llm_or_a_search_with_no_key(workbench):
     settings.update({"llm_provider": "deepseek", "llm_model": "deepseek-chat"})
     features = FeatureService(settings)
     features.change({"web-search": True})
-    registry = app_checks(settings, LlmService(settings, None), None, features)
+    llm = LlmService(settings, None)
+    registry = app_checks(settings, llm, None, features, VoiceServer(settings))
 
     def set_up():
         return {c.id for c in registry.checks() if c.id != "comfyui" and c.is_set_up()}

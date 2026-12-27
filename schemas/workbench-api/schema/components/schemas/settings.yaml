@@ -217,6 +217,14 @@ Settings:
       description: Where a self-hosted search service (smidja-search) answers.
       examples:
         - http://127.0.0.1:8644
+    voice_address:
+      type: string
+      description: Where the voice server (smidja-voice) answers.
+      examples:
+        - http://127.0.0.1:8645
+    voice_folder:
+      type: [string, 'null']
+      description: The copy of smidja-voice the workbench may start at that address.
     search_service_key_set:
       type: boolean
       description: Whether the keyring holds the search service's (smidja-search) key.
@@ -271,6 +279,8 @@ Settings:
     - search_key_set
     - search_provider
     - search_address
+    - voice_address
+    - voice_folder
     - search_service_key_set
     - search_providers
     - described
@@ -306,7 +316,7 @@ SettingDescribed:
         `search_service_key`, kept in the keyring).
     section:
       type: string
-      enum: [comfyui, llm, web_search, gallery, library, appearance, log, updates]
+      enum: [comfyui, llm, web_search, voice_server, gallery, library, appearance, log, updates]
       description: The settings page's section the row is in.
     label:
       type: string
@@ -465,6 +475,10 @@ SettingsBody:
     search_service_key:
       type: [string, 'null']
       writeOnly: true
+    voice_address:
+      type: [string, 'null']
+    voice_folder:
+      type: [string, 'null']
     target_model:
       type: [string, 'null']
     workflow_dir:
@@ -683,6 +697,17 @@ ClearKeyBody:
       description: >-
         The address whose key to forget, for a provider that `takes_key`; left out, the one it is
         asked at now.
+
+VoiceServer:
+  type: object
+  description: How the voice server stands once it answers.
+  required: [status, detail]
+  properties:
+    status:
+      type: string
+      enum: [ok, degraded]
+      description: '`degraded`: it answers and cannot speak yet, `detail` says why.'
+    detail: { type: string }
 
 SearchTestBody:
   type: object

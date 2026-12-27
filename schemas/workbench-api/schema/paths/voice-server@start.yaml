@@ -1,0 +1,18 @@
+post:
+  tags:
+  - Settings
+  summary: Start the voice server
+  description: >-
+    Starts the copy of smidja-voice in `voice_folder` on `voice_address`, and answers once it does
+    (the first start may take a minute). One that answers there already is left as it is, whoever
+    started it. The server started here ends with the workbench.
+  operationId: startVoiceServer
+  responses:
+    '200':
+      description: It answers.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/settings.yaml#/VoiceServer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

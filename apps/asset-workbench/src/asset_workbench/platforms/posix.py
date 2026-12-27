@@ -12,6 +12,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from . import Command, Example, Installed, waited_for
+from .beside import Beside, start_beside
 from .unseen import run_to_end
 
 
@@ -47,6 +48,9 @@ class PosixPrograms:
     def can_start(self, path: Path) -> bool:
         return os.access(path, os.X_OK)
 
+    def python_in(self, environment: Path) -> Path:
+        return environment / "bin" / "python"
+
 
 class PosixProcesses:
     """All but the file manager, which each system has its own way to."""
@@ -66,6 +70,11 @@ class PosixProcesses:
         left: Callable[[], bool] = waited_for,
     ) -> subprocess.CompletedProcess[str]:
         return run_to_end(command, cwd=cwd, env=env, timeout=timeout, left=left)
+
+    def run_beside(
+        self, command: list[str], *, cwd: Path, env: Mapping[str, str], says: Path
+    ) -> Beside:
+        return start_beside(command, cwd=cwd, env=env, says=says)
 
 
 class PosixInstall:

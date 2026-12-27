@@ -48,6 +48,7 @@ NO_GAME = (
     "/providers",
     "/connections",
     "/checks",
+    "/voice-server",
     "/audit",
     "/files",
     "/guide",

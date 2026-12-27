@@ -75,8 +75,8 @@ def s(
 NAV = json.loads((SRC / "ui/static/lib/nav.json").read_text("utf-8"))
 PLACES = [(entry["id"], entry["path"]) for entry in NAV]
 SETTINGS = [
-    "connections", "comfyui", "llm", "model_prompts", "models", "library", "gallery", "sound",
-    "programs", "window", "appearance", "palettes", "features", "keys", "behaviour", "log", "updates",
+    "connections", "comfyui", "llm", "voice_server", "model_prompts", "models", "library", "gallery",
+    "sound", "programs", "window", "appearance", "palettes", "features", "keys", "behaviour", "log", "updates",
     "about",
 ]  # fmt: skip
 

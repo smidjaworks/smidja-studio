@@ -52,6 +52,7 @@ from ..features.core.routes import (
     system,
     updates,
     vectors,
+    voice,
 )
 from ..features.frames.build_flow import BuildFlow
 from ..features.frames.routes import build, build_ui, framesets, recolour, recolour_picture
@@ -91,6 +92,7 @@ from ..services.saves import SaveFlow
 from ..services.settings_service import SettingsService
 from ..services.thumbs_cache import ThumbCache
 from ..services.updates import Updates
+from ..services.voice_server import VoiceServer
 from . import errors
 from .deps import get_bench, get_build_flow, get_layers
 from .game_scope import GameScope
@@ -108,6 +110,7 @@ ROUTERS = (
     saved_connections.router,
     features.router,
     checks.router,
+    voice.router,
     health.router,
     system.router,
     busy.router,
@@ -257,7 +260,14 @@ def _connections(app: FastAPI, llm_service: LlmService, comfy_service: ComfyServ
     own interval (checks/; run while the app runs, in ``lifespan``)."""
     app.state.llm = llm_service
     app.state.comfy = comfy_service
-    registry = app_checks(app.state.settings, llm_service, comfy_service, app.state.features)
+    app.state.voice_server = VoiceServer(app.state.settings)
+    registry = app_checks(
+        app.state.settings,
+        llm_service,
+        comfy_service,
+        app.state.features,
+        app.state.voice_server,
+    )
     app.state.checks = Scheduler(
         registry, every_of(app.state.settings), asks_at_start=CHECKS_AT_START
     )
@@ -351,6 +361,8 @@ def create_app(
         # Each connection asked now, then on its own interval (checks/), on this loop, till the end.
         async with app.state.checks:
             yield
+        # One started here ends here, and gives the graphics card back.
+        app.state.voice_server.stop()
         # A quit soon after the start finds it still finding the keyring's backend (imports,
         # native libraries, a forked ldconfig). Left running, the interpreter's exit kills it
         # mid-call, and on Linux that unwinding through native code aborts the process.

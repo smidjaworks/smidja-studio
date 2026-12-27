@@ -162,6 +162,13 @@ def test_the_check_names_the_models_that_are_missing(health):
     assert read.status == "degraded" and "voice-print.safetensors" in read.detail
 
 
+def test_the_check_says_when_a_key_is_asked_for_and_none_was_given(health):
+    health["key"] = True
+    read = SmidjaVoice(send=Service(health)).check()
+    assert (read.status, read.detail) == ("degraded", "it asks for a key")
+    assert SmidjaVoice(key="let me in", send=Service(health)).check().status == "ok"
+
+
 @pytest.mark.parametrize(
     ("answer", "why"),
     [

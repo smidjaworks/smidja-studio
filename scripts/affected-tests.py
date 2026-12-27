@@ -482,8 +482,8 @@ LIB_DEPENDENTS = {
     # The board's store and the page's sync stream; the page's ops copy is checked against it.
     # workbench-mcp changes boards through it, against a real workbench.
     "workbench-sync": ({MCP}, {"core", "ui"}),
-    # Nothing in the app takes it yet (the voices place, being built).
-    "workbench-voice": (set(), set()),
+    # The voice server, asked and started (services/voice_server.py).
+    "workbench-voice": (set(), {"core"}),
     # The board chat's web search (board_tools/web.py) asks through it.
     "workbench-websearch": (set(), {"core"}),
 }

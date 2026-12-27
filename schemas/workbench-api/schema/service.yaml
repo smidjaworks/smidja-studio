@@ -272,6 +272,8 @@ paths:
     $ref: ./paths/features.json.yaml
   /features:
     $ref: ./paths/features.yaml
+  /voice-server/start:
+    $ref: ./paths/voice-server@start.yaml
   /checks:
     $ref: ./paths/checks.yaml
   /checks/{check_id}:

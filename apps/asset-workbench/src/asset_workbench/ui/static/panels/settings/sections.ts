@@ -4,7 +4,7 @@
 
 import type { ComponentType } from "preact";
 import {
-  IconChat, IconChecklist, IconComfy, IconDownload, IconExternal, IconFlag, IconGlobe, IconGrid, IconInfo, IconKeyboard, IconLibrary, IconPalette, IconPipette, IconPlug, IconSliders, IconSparkles,
+  IconChat, IconChecklist, IconComfy, IconDownload, IconExternal, IconFlag, IconGlobe, IconGrid, IconInfo, IconKeyboard, IconLibrary, IconMic, IconPalette, IconPipette, IconPlug, IconSliders, IconSparkles,
   IconTerminal, IconVolume, IconWindowRestore,
 } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
@@ -54,6 +54,7 @@ export const SECTIONS: (string | Section)[] = [
   { id: "comfyui", name: w("ComfyUI"), icon: IconComfy, about: w("generate, refine and describe render here") },
   { id: "llm", name: w("LLM"), icon: IconSparkles, about: w("writes and rewrites prompts, and answers in the board chat") },
   { id: "web_search", name: w("web search"), icon: IconGlobe, about: w("the board chat's web line searches through this"), feature: "web-search" },
+  { id: "voice_server", name: w("voice server"), icon: IconMic, about: w("makes the characters' voices and records their lines, on this computer"), feature: "voices" },
   { id: "model_prompts", name: w("model prompts"), icon: IconChat, about: w("what the workbench says to a model, in its own words; edit one to change what every later call sends") },
   { id: "models", name: w("models"), icon: IconChecklist, about: w("the models the starter pipelines run, and others known to work; what each licence lets you do") },
   w("workbench"),

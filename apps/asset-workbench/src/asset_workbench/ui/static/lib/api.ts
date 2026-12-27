@@ -613,6 +613,11 @@ export const checks = {
     sendJson("PUT", `/checks/${encodeURIComponent(id)}`, { every }),
 };
 
+// The voice server on this computer (settings › voice server); whether it answers is its check's.
+export const voiceServer = {
+  start: (): Promise<Answer<"startVoiceServer">> => postJson("/voice-server/start", {}),
+};
+
 // Which version this is and whether a newer one is out (state/updates.tsx); `auto` asks the
 // release feed first when the check setting says it is time.
 export const updates = {

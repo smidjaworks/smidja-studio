@@ -1,5 +1,5 @@
-"""The workbench's own checks: ComfyUI, the writer's LLM and the board chat's web search, one
-provider each on a :class:`~asset_workbench.checks.CheckRegistry` (docs/spec/checks.md).
+"""The workbench's own checks: ComfyUI, the writer's LLM, the board chat's web search and the voice
+server, one provider each on a :class:`~asset_workbench.checks.CheckRegistry` (docs/spec/checks.md).
 
 Each asks what settings › connections' *test* asks, the same way, so a check and a test say the
 same thing and leave the same record: the LLM's is ``LlmService.test`` on the saved settings
@@ -14,7 +14,9 @@ Each is asked once as the server starts, when it has the model, key or address i
   provider needs one or a Custom connection was given one (a hosted provider: each check is a
   request that may be billed);
 - the web search every 15 minutes for smidja-search (your own service), not again for
-  Tavily (a hosted search on a key).
+  Tavily (a hosted search on a key);
+- the voice server every 5 minutes, and at the start only once it was given its folder or another
+  address (until then nobody said there is one).
 
 A new kind is one more provider added in :func:`app_checks`.
 """
@@ -23,16 +25,20 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping
 
+from workbench_voice import ADDRESS as VOICE_ADDRESS
+
 from sprite_workbench.web.errors import error_body
 from workbench_websearch import PROVIDERS as SEARCH_PROVIDERS
 from workbench_websearch import UnknownProvider
 
 from .. import providers, saved_connections
+from ..feature_registry import VOICES
 from ..services.comfy_service import ComfyService
 from ..services.feature_service import FeatureService
 from ..services.llm_service import LlmService
 from ..services.search_check import ask_search, configured
 from ..services.settings_service import SettingsService
+from ..services.voice_server import VoiceServer
 from . import INTERVALS, Check, CheckRegistry, Outcome
 
 # The setting the person's intervals are kept in (settings_registry.py).
@@ -42,6 +48,7 @@ EVERY = "check_every"
 COMFY_EVERY = 1
 LOCAL_LLM_EVERY = 5
 OWN_SEARCH_EVERY = 15
+VOICE_EVERY = 5
 
 
 def every_of(settings: SettingsService) -> Callable[[Check], int]:
@@ -56,13 +63,18 @@ def every_of(settings: SettingsService) -> Callable[[Check], int]:
 
 
 def app_checks(
-    settings: SettingsService, llm: LlmService, comfy: ComfyService, features: FeatureService
+    settings: SettingsService,
+    llm: LlmService,
+    comfy: ComfyService,
+    features: FeatureService,
+    voice: VoiceServer,
 ) -> CheckRegistry:
     """The registry of the workbench's checks."""
     registry = CheckRegistry()
     registry.add(lambda: _comfy(comfy))
     registry.add(lambda: _llm(settings, llm))
     registry.add(lambda: _web_search(settings, features))
+    registry.add(lambda: _voice_server(settings, features, voice))
     return registry
 
 
@@ -147,5 +159,37 @@ def _web_search(settings: SettingsService, features: FeatureService) -> Iterator
         run,
         every=0 if provider.sends_queries_away else OWN_SEARCH_EVERY,
         what="asks whether it answers; searches nothing",
+        is_set_up=is_set_up,
+    )
+
+
+def _voice_server(
+    settings: SettingsService, features: FeatureService, voice: VoiceServer
+) -> Iterator[Check]:
+    if not features.state().is_enabled(VOICES):
+        return
+
+    def run() -> Outcome:
+        health = voice.health()
+        if health.status == "ok":
+            return Outcome(True, "")
+        error = error_body(
+            "voice.server_down",
+            f"the voice server cannot be used: {health.detail}",
+            {"why": health.detail},
+        )
+        return Outcome(False, str(error["message"]), error)
+
+    def is_set_up() -> bool:
+        saved = settings.get()
+        return bool(saved["voice_folder"]) or saved["voice_address"] != VOICE_ADDRESS
+
+    yield Check(
+        "voice_server",
+        "voice",
+        "voice server",
+        run,
+        every=VOICE_EVERY,
+        what="asks whether it answers; makes no sound",
         is_set_up=is_set_up,
     )

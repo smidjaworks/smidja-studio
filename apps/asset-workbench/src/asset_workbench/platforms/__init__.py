@@ -29,6 +29,8 @@ from functools import cache
 from pathlib import Path
 from typing import Protocol
 
+from .beside import Beside
+
 # A command as its words, or (Windows only) one command line said as it is.
 Command = list[str] | str
 
@@ -99,6 +101,10 @@ class Programs(Protocol):
         """Whether the system would start the existing file ``path`` at all."""
         ...
 
+    def python_in(self, environment: Path) -> Path:
+        """Where the virtual environment in ``environment`` has its interpreter, there or not."""
+        ...
+
 
 class Processes(Protocol):
     """Programs started, the file manager among them."""
@@ -127,6 +133,13 @@ class Processes(Protocol):
         """Run ``command`` to its end with no window of its own, and answer what it printed.
         Past ``timeout`` seconds it is killed: ``subprocess.TimeoutExpired``; and so it is once
         ``left()`` says nobody waits for it any more: :class:`Stopped`."""
+        ...
+
+    def run_beside(
+        self, command: list[str], *, cwd: Path, env: Mapping[str, str], says: Path
+    ) -> Beside:
+        """Start ``command`` with no window of its own and let it run until it is stopped; what
+        it prints goes to the file ``says``, written anew."""
         ...
 
 

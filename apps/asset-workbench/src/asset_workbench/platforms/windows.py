@@ -14,6 +14,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from . import Command, Example, Installed, waited_for
+from .beside import Beside, start_beside
 from .unseen import run_to_end
 
 # Where Windows keeps the path a program's installer recorded for it.
@@ -84,6 +85,9 @@ class WindowsPrograms:
     def can_start(self, path: Path) -> bool:
         return True
 
+    def python_in(self, environment: Path) -> Path:
+        return environment / "Scripts" / "python.exe"
+
 
 def explorer_line(path: Path) -> str:
     """What has Explorer show ``path`` selected: one command line said as it is. Explorer splits
@@ -126,6 +130,12 @@ class WindowsProcesses:
             left=left,
             creationflags=subprocess.CREATE_NO_WINDOW,
         )
+
+    def run_beside(
+        self, command: list[str], *, cwd: Path, env: Mapping[str, str], says: Path
+    ) -> Beside:
+        flags = subprocess.CREATE_NO_WINDOW
+        return start_beside(command, cwd=cwd, env=env, says=says, creationflags=flags)
 
 
 class WindowsInstall:

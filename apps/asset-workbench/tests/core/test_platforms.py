@@ -105,6 +105,25 @@ def test_a_command_run_unseen_is_killed_once_nobody_waits_for_it(tmp_path):
     assert not late.exists()
 
 
+def test_a_program_beside_the_workbench_runs_until_it_is_stopped(tmp_path):
+    says = tmp_path / "says.log"
+    script = "import os, time; print(os.getcwd(), flush=True); time.sleep(60)"
+    run = platforms.current().processes.run_beside
+    runs = run([sys.executable, "-c", script], cwd=tmp_path, env=os.environ, says=says)
+    until = time.monotonic() + 20
+    while not says.read_text() and time.monotonic() < until:
+        time.sleep(0.05)
+    assert Path(says.read_text().strip()).resolve() == tmp_path.resolve()
+    assert not runs.has_ended()
+    runs.stop()
+    assert runs.has_ended()
+
+
+def test_an_environments_interpreter_is_where_each_system_puts_it():
+    assert WINDOWS.programs.python_in(Path("v")) == Path("v/Scripts/python.exe")
+    assert LINUX.programs.python_in(Path("v")) == Path("v/bin/python")
+
+
 def test_a_command_that_prints_more_than_a_pipe_holds_is_read_to_its_end(tmp_path):
     much = [sys.executable, "-c", "print('x' * 1_000_000)"]
     done = platforms.current().processes.run_unseen(

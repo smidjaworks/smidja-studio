@@ -38,6 +38,7 @@ from ..services.saved_palettes import SavedPalettes
 from ..services.saves import SaveFlow
 from ..services.settings_service import SettingsService
 from ..services.thumbs_cache import ThumbCache
+from ..services.voice_server import VoiceServer
 from ..studio import Studio
 from .inside import Inside
 
@@ -211,6 +212,11 @@ def get_comfy(request: Request) -> ComfyService:
 def get_checks(request: Request) -> Scheduler:
     """Whether each connection still answers, asked on its own interval (checks/)."""
     return request.app.state.checks
+
+
+def get_voice_server(request: Request) -> VoiceServer:
+    """The voice server on this computer, asked and started."""
+    return request.app.state.voice_server
 
 
 def progress_id(request: Request) -> str | None:
