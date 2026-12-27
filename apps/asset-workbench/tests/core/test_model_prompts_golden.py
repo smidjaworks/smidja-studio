@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from asset_workbench.features.catalog import story_writer
+from asset_workbench.features.catalog import story_writer, voice_jobs, voice_lines
 from asset_workbench.features.core import board_chat
 from asset_workbench.features.gallery import likeness_service, tag_suggest
 from asset_workbench.features.make import (
@@ -270,6 +270,10 @@ def _cases(tmp_path: Path) -> dict[str, object]:
         "stage.music_instrumental": _stage_messages(
             tmp_path / "f", **{**stage, "target_model": "music"}, song="instrumental"
         ),
+        "voice.direction": voice_lines.direction_of(render, "furious", "wants him gone"),
+        "voice.direction.emotion": voice_lines.direction_of(render, "furious", ""),
+        "voice.direction.intent": voice_lines.direction_of(render, "", "wants him gone."),
+        "voice.samples": [render(prompt) for prompt in voice_jobs.SAMPLE_WORDS.values()],
     }
 
 

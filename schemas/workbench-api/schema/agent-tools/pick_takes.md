@@ -1,0 +1,1 @@
+Say which takes a line uses (`pick`), and put aside those that failed (`drop`); `unpick` and `undrop` take that back. A named line may have several and the game varies between them; a line of the story has one. The words `heard` and the `likeness` tell a broken take, not a good one: let the person choose when they are there.

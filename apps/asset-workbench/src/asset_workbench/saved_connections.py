@@ -64,11 +64,16 @@ def new_id() -> str:
     return uuid.uuid4().hex[:8]
 
 
+def is_here(url: str) -> bool:
+    """Whether a host is on this computer, by its address."""
+    return urlsplit(url).hostname in ("127.0.0.1", "localhost", "0.0.0.0", "::1")
+
+
 def host_name(url: str) -> str:
     """A host's first name: *this PC* for one on this computer, *Comfy Cloud*, else its address."""
-    netloc = urlsplit(url).netloc
-    if netloc.split(":")[0] in ("127.0.0.1", "localhost", "0.0.0.0", "[::1]"):
+    if is_here(url):
         return "this PC"
+    netloc = urlsplit(url).netloc
     return "Comfy Cloud" if netloc == "cloud.comfy.org" else netloc or url
 
 

@@ -241,6 +241,14 @@ def test_a_prompt_that_is_not_in_the_queue_is_left_alone(monkeypatch):
     assert posted == []
 
 
+def test_freeing_the_memory_unloads_the_models(monkeypatch):
+    client = ComfyClient("http://127.0.0.1:1")
+    posted = _scripted_queue(monkeypatch, client)
+
+    client.free_memory()
+    assert posted == [("/free", {"unload_models": True, "free_memory": True})]
+
+
 def test_waiting_for_a_prompt_that_was_stopped_raises_interrupted(monkeypatch):
     from comfy_batch import Interrupted
 

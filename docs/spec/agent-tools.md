@@ -3,7 +3,7 @@
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by workbench-api's `scripts/agent_tools.py`; the server's registry
-(`agent_tools.py`) and the 81 tools in Python (`features/core/board_tools/`: 26 on the board and
+(`agent_tools.py`) and the 86 tools in Python (`features/core/board_tools/`: 26 on the board and
 its game's catalog, 3 on the recipes, 2 on the render line, 12 that make sprites, 6 only an agent from
 outside is offered, 15 command-line tools on files and 14 that ask the app's own routes for such an agent too, and the chat's `web_search`, `web_read` and `add_web_picture`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
@@ -88,11 +88,12 @@ says when it is only for one of the two callers, and the parts a caller carries 
 
 ```mermaid
 flowchart TB
-  list["<b>one list</b>: schema/agent-tools/tools.yaml, a .md of words per tool<br/>81 tools, written into agent_tools.json"]
+  list["<b>one list</b>: schema/agent-tools/tools.yaml, a .md of words per tool<br/>86 tools, written into agent_tools.json"]
   list --> registry["<b>one registry</b>: agent_tools.py<br/>one handler per tool, features/core/board_tools/"]
 
   registry --> shared["<b>shared</b> · 43 tools<br/>boards, catalog, tags, recipes,<br/>render again or edit, sprites"]
   registry --> only["<b>mcp_only</b> · 6 tools<br/>list_pipelines, generate, stop_render,<br/>keep_pictures, view_frames, set_frame_version"]
+  registry --> voices["<b>mcp_only, while the voices feature is on</b> · 5 tools<br/>design_voice, list_lines, write_lines,<br/>record_lines, pick_takes"]
   registry --> files["<b>mcp_only, group files</b> · 15 tools<br/>files_extract_frames … files_extract_palette<br/>a command line each, in a process of its own"]
   registry --> web["<b>chat_only</b> · 3 tools<br/>web_search, web_read,<br/>add_web_picture"]
 
@@ -100,6 +101,7 @@ flowchart TB
   only -- "part: agent" --> agent
   registry --> routed["<b>mcp_only, the app's own calls</b> · 14 tools<br/>read_catalog … import_files<br/>through the routes the page uses"]
   routed -- "parts: agent, routes" --> agent
+  voices -- "parts: agent, routes, voices" --> agent
   files -- "part: agent; POST /files/{name},<br/>no game needed" --> agent
   shared -- "less new_board; less what writes<br/>at once while it only proposes" --> chat["<b>the board's chat</b><br/>features/core/board_chat.py, in the server<br/>names no files"]
   web -- "part: web, when the line<br/>asks for the web" --> chat
@@ -129,6 +131,13 @@ flowchart TB
   out the frames the tool's last run left in `output` ([cli-conventions](cli-conventions.md#what-a-folder-command-replaces-deletes-and-leaves)).
   Left out: `batch-comfy` (the render line does it: `generate`) and `forge-prompts` (it calls a model
   with a key; an agent writes its own prompts).
+- **The voice tools** (2026-12-27, group `voices`, `board_tools/voices.py`, `mcp_only`): `design_voice`
+  makes voices for a character to choose from, `list_lines` reads the lines with their states and takes
+  (and one character's voices to choose from), `write_lines`, `record_lines` and `pick_takes` do what the
+  voices place does, and `edit_character` takes a `voice`. They need the part `voices`, given while that
+  feature is on, and ask the place's own routes. No agent can hear a take, so an answer has its file, the
+  words a listening model heard in it and its likeness to the voice; the choice by ear is the person's.
+  The two that start a job answer its `job_id` (`list_renders`, `smidjactl --wait`).
 - **A list of pictures in one call** (2026-12-26, `files_cut_list`, sprite-workbench's `cut-list`):
   what a game's script did picture by picture with four calls each, from one JSON file
   ([sprite-workbench](../../libs/sprite-workbench/README.md#a-list-of-pictures-cut-list)). The answer

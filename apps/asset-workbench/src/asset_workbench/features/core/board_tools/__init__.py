@@ -14,7 +14,8 @@ which the routes hand in (``renders.py``). The sprite tools need the part ``spri
 a sprite of a frame set, the frames area's, which the routes hand in too (``sprites.py``). The
 tools of ``outside.py`` need the part ``agent``, which only an agent's call over ``/agent/tools``
 carries, so the board's chat is never offered them; the command-line tools of ``commands.py`` need
-it alone, since they act on files and no game.
+it alone, since they act on files and no game. The voice tools (``voices.py``) need the part
+``voices``, given while that feature is on.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ from . import (
     runs,
     sprites,
     tools,
+    voices,
     web,
 )
 from .outside import Keeper
@@ -48,6 +50,7 @@ from .workbench import (
     RENDERS,
     ROUTES,
     SPRITES,
+    VOICES,
     Kept,
     Live,
     Proposed,
@@ -67,6 +70,7 @@ __all__ = [
     "ROUTES",
     "SPRITES",
     "TOOLS",
+    "VOICES",
     "WEB",
     "Keeper",
     "Kept",
@@ -160,6 +164,14 @@ for _handler in (
     TOOLS.register(_handler.__name__, _handler, needs=(AGENT, PART, KEEPS, ROUTES))
 for _handler in (outside.view_frames, outside.set_frame_version, outside.change_frame_set):
     TOOLS.register(_handler.__name__, _handler, needs=(AGENT, PART, SPRITES))
+for _handler in (
+    voices.design_voice,
+    voices.list_lines,
+    voices.write_lines,
+    voices.record_lines,
+    voices.pick_takes,
+):
+    TOOLS.register(_handler.__name__, _handler, needs=(AGENT, PART, ROUTES, VOICES))
 for _name, _run in commands.HANDLERS.items():
     TOOLS.register(_name, _run, needs=(AGENT,))
 TOOLS.register(web.web_search.__name__, web.web_search, needs=(WEB,))

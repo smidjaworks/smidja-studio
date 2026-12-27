@@ -29,6 +29,18 @@ from sprite_workbench.web.errors import Invalid
             },
         ),
         (
+            "Old Tinker (gruff, wants her gone): Keys are for people who pay.",
+            {
+                "expression": "gruff",
+                "intent": "wants her gone",
+                "text": "Keys are for people who pay.",
+            },
+        ),
+        (
+            "Old Tinker (, wants her gone): Keys are for people who pay.",
+            {"expression": "", "intent": "wants her gone"},
+        ),
+        (
             "Fox Girl: The water's not running.",
             {"kind": "say", "speaker": "Fox Girl", "expression": ""},
         ),

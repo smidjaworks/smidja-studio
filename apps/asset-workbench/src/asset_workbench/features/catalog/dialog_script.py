@@ -3,8 +3,10 @@
 The grammar a row is written in (story canvas 2026-10-29, 3E; ``parse`` reads it, ``format_line``
 writes it back the one canonical way, so a row round-trips):
 
-- ``Old Tinker (gruff) [door creak]: Keys are for people who pay their way.`` -- a character's
-  words; the expression in brackets and a sound cue in square brackets are optional;
+- ``Old Tinker (gruff, wants her gone) [door creak]: Keys are for people who pay their way.`` -- a
+  character's words. In brackets the expression, and after its first comma the intent, what they
+  want from whoever listens (``(, wants her gone)`` has no expression); in square brackets a sound
+  cue. All are optional;
 - ``♪ tense theme`` / ``▣ mill yard`` / ``🔊 door creak`` -- a state change (music, background, a
   sound), ``music:``, ``background:`` (``bg:``) and ``sound:`` (``sfx:``) say the same;
 - ``‣ "I'll clear them." → clear if imps cleared`` -- one option of a choice (``>`` or ``-`` also
@@ -33,6 +35,7 @@ from ...catalog.repository.story import (
     MAX_EXPRESSION,
     MAX_FLAG,
     MAX_FLAGS,
+    MAX_INTENT,
     MAX_NAME,
     MAX_WORDS,
     within,
@@ -67,6 +70,7 @@ EMPTY = {
     "kind": "say",
     "speaker": "",
     "expression": "",
+    "intent": "",
     "cue": "",
     "what": "",
     "text": "",
@@ -174,10 +178,12 @@ def _say(text: str) -> dict | None:
     head = _HEAD.match(found.group(1).strip())
     if head is None or not (speaker := head.group(1).strip()):
         raise Invalid("story.line.unknown", "a line starts with who says it: Name: words")
+    expression, _, intent = (head.group(2) or "").partition(",")
     return {
         "kind": "say",
         "speaker": within(speaker, MAX_NAME, "a name"),
-        "expression": within((head.group(2) or "").strip(), MAX_EXPRESSION, "an expression"),
+        "expression": within(expression.strip(), MAX_EXPRESSION, "an expression"),
+        "intent": within(intent.strip(), MAX_INTENT, "an intent"),
         "cue": within((head.group(3) or "").strip(), MAX_CUE, "a cue"),
         "text": within(found.group(2).strip(), MAX_WORDS, "a line"),
     }
@@ -205,7 +211,9 @@ def format_line(line: Line) -> str:
 
 def _format_say(line: Line) -> str:
     head = line["speaker"]
-    if line.get("expression"):
+    if line.get("intent"):
+        head += f" ({line.get('expression') or ''}, {line['intent']})"
+    elif line.get("expression"):
         head += f" ({line['expression']})"
     if line.get("cue"):
         head += f" [{line['cue']}]"

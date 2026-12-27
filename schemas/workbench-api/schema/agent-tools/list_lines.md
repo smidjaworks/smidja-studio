@@ -1,0 +1,1 @@
+The lines characters say, their own named ones and the story's, each with its state (`none`: nobody can say it yet, `to_record`, `to_pick`, `ready`, `stale`: the words, the direction or the voice changed since) and its takes, with the words that were heard in each and how much it sounds like the voice. `cast` says who speaks with which voice.

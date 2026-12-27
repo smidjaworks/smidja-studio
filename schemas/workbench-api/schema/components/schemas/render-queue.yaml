@@ -11,7 +11,7 @@ RenderKind:
 
 LineKind:
   type: string
-  enum: [queue, retry, more, prompts, items, edit, describe, split]
+  enum: [queue, retry, more, prompts, items, edit, describe, split, cast, record]
   description: >
     What a job of the render line is: a render (`RenderKind`), or ComfyUI work that is not a
     render and takes its turn on the line all the same, `describe` (a picture read by the
@@ -20,7 +20,9 @@ LineKind:
     (`POST /levels/split`). Those two are put in line by their own routes, never by
     `POST /renders`; their `body` says what they read (`picture`, `workflow`, a split's
     `area`). They answer their caller, which waits for them; one still in line when the server
-    stops ends `stopped` as it starts again, with `error` *cut off by a restart*.
+    stops ends `stopped` as it starts again, with `error` *cut off by a restart*. `cast`
+    (`POST /voices/cast`) and `record` (`POST /voices/record`) are the voice server's work, on the
+    same graphics card: they make takes, not images, and go on after a restart as a render does.
 
 RenderEntryItem:
   type: object
@@ -50,6 +52,17 @@ RenderEntryItem:
       enum: [queued, running, done, failed, aborted, skipped, null]
     image_id:
       type: [string, 'null']
+    line:
+      type: [string, 'null']
+      description: For a voice job, the line said; null for a voice to choose.
+    who:
+      type: [string, 'null']
+      description: For a voice job, who says it.
+    words:
+      type: [string, 'null']
+    take:
+      type: [string, 'null']
+      description: For a voice job, the take it became.
 
 RenderEntryResult:
   type: object
@@ -60,6 +73,13 @@ RenderEntryResult:
     run_image_ids:
       type: array
       description: Every image it made, those from before a restart it was resumed after first.
+      items:
+        type: string
+    takes:
+      type: array
+      description: >
+        For a voice job, in place of `run_image_ids`: every take it made (`VoiceTake.id`), those
+        from before a restart first.
       items:
         type: string
     failed:

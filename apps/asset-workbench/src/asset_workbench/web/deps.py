@@ -232,14 +232,17 @@ def get_studio(request: Request) -> Studio:
 
 def bind_lines(state, studio: Studio) -> None:
     """Give the project's lines what runs their jobs, the first time it is reached: the render
-    line what renders, the recipes line its runner. Their workers start then. Cheap after that,
+    line what renders and what records, the recipes line its runner. Their workers start then. Cheap after that,
     so every route that opens the studio does it."""
+    from ..features.catalog.voice_jobs import VoiceJobs
     from ..features.make.render_jobs import RenderJobs
+    from ..jobs.voice_turn import VOICE_KINDS, ByKind
     from ..recipes.runs import RecipeRunner
 
     jobs = RenderJobs(state, studio)
     studio.renders.host_of, studio.renders.on_host = jobs.host_of, jobs.on_host
-    studio.renders.bind(jobs, state.progress)
+    voices = VoiceJobs(state, studio)
+    studio.renders.bind(ByKind(jobs, dict.fromkeys(VOICE_KINDS, voices)), state.progress)
     owners = {"refine": studio.refine}
     studio.recipe_runs.bind(RecipeRunner(state, studio, state.progress, owners), state.progress)
 

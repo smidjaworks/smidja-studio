@@ -55,3 +55,4 @@ from .story import (  # noqa: F401
     QuestStep,
     QuestStepWho,
 )
+from .voice import Voice, VoiceLine, VoiceSample, VoiceTake  # noqa: F401

@@ -1,0 +1,16 @@
+get:
+  tags:
+  - Voices
+  summary: The voices place
+  description: >-
+    Everyone with the voice they speak with, every line with where it is and its takes, the voices made to choose from, and what a voice can be made of.
+  operationId: getVoices
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/voices.yaml#/VoicesPlace
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

@@ -15,6 +15,9 @@ The page only asks (``POST /renders``) and watches (``GET /renders``, and ``GET
   (``host``) from the moment it is in line, and goes there when its turn comes whichever host is
   in use by then. One that says none goes to the host in use when its turn comes;
 - a stopped render answers with the images it had made;
+- a voice job (``VOICE_KINDS``) makes takes, not images, on the same graphics card: it waits its
+  turn here, goes on after a restart with the takes it had not made, and one the voice server
+  failed fails alone, since the renders behind it do not need that server;
 - a describe or a split (``CALLED``) waits its turn here with its work, as ``jobs/comfy_turn.py``
   puts it.
 
@@ -30,10 +33,11 @@ from pathlib import Path
 from typing import cast
 
 from comfy_batch import Unreachable
-from sprite_workbench.web.errors import Missing, error_body
+from sprite_workbench.web.errors import Missing, Refusal, error_body
 
 from ...jobs.comfy_turn import DESCRIBE, SPLIT
 from ...jobs.line import ENDED, MAX_WAITING, RENDER_LINE, STATES, WAIT_S, Filed, Line
+from ...jobs.voice_turn import TAKE_KEYS, VOICE_KINDS, take_left, takes_of
 from ...services.comfy_service import Failure, comfy_failure
 
 __all__ = ["CALLED", "ENDED", "KINDS", "MAX_WAITING", "STATES", "WAIT_S", "RenderQueue"]
@@ -90,7 +94,7 @@ def _why_failed(answer: Mapping[str, object]) -> str:
 class RenderQueue(Line):
     """One project's line of renders, backed by render_queue.json in its folder."""
 
-    KINDS = (*KINDS, *CALLED)
+    KINDS = (*KINDS, *VOICE_KINDS, *CALLED)
     CALLED = CALLED
     STATE_FILE = RENDER_LINE
     NOUN = "render"
@@ -119,16 +123,21 @@ class RenderQueue(Line):
         with super().around(entry), self.on_host(cast("str | None", entry.get("host"))):
             yield
 
+    def item_keys(self, kind: str) -> tuple[str, ...]:
+        return TAKE_KEYS if kind in VOICE_KINDS else super().item_keys(kind)
+
     def pictures_of(self, entry: Mapping[str, object]) -> list[str]:
-        """The images a render has made so far, before a restart and since; a describe or a
-        split makes none."""
-        if entry.get("kind") in CALLED:
+        """The images a render has made so far, before a restart and since; a describe, a split
+        or a voice job makes none."""
+        if entry.get("kind") in (*CALLED, *VOICE_KINDS):
             return []
         return _made_so_far(dict(entry))
 
     def resume_as(self, entry: dict) -> dict | None:
         """An interrupted render back in line, as exactly the images it had still to make. What
         it had made goes with it (``made``), so its answer still names every image of it."""
+        if entry["kind"] in VOICE_KINDS:
+            return take_left(entry)
         plan, items, body = entry.get("plan"), entry.get("items"), entry["body"]
         is_edit = entry["kind"] == "edit"
         if not items or not (plan or is_edit):
@@ -160,13 +169,17 @@ class RenderQueue(Line):
     def _end(
         self, entry: dict, state: str, *, result: dict | None = None, error: str | None = None
     ) -> None:
-        if state == "stopped" and result is None and _made_so_far(entry):
+        if state == "stopped" and result is None and entry["kind"] in VOICE_KINDS:
+            result = {"takes": [one["take"] for one in takes_of(entry)], "stopped": True}
+        elif state == "stopped" and result is None and _made_so_far(entry):
             # Stopped while a restart held it: what it made before the restart is still its own.
             result = self.summary({"run_image_ids": _made_so_far(entry), "stopped": True})
         super()._end(entry, state, result=result, error=error)
 
     def summary(self, answer: dict) -> dict:
         """What the file keeps of a render's answer: enough to say how it went."""
+        if "takes" in answer:
+            return {"takes": answer["takes"], "stopped": bool(answer.get("stopped"))}
         why = _why_failed(answer)
         return {
             "run_image_ids": list(answer.get("run_image_ids") or []),
@@ -210,6 +223,8 @@ class RenderQueue(Line):
                     "the ComfyUI host it was put in line for is no longer saved",
                 ),
             )
+        if isinstance(error, Refusal) and error.code.startswith("voice."):
+            return cast("Failure", error.body())
         # ComfyUI forgot the render it waited on, or never came back: said in the page's words.
         return comfy_failure(error)
 

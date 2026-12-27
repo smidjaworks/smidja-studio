@@ -45,6 +45,7 @@ MAX_WORDS = 2000
 MAX_NAME = 120
 MAX_EXPRESSION = 60
 MAX_CUE = 120
+MAX_INTENT = 160
 MAX_CONDITION = 160
 MAP_REACH = 100_000
 
@@ -496,6 +497,7 @@ class StoryRepository(RepositoryPart):
         item.kind = kind
         item.speaker = _text(data, "speaker", MAX_NAME, "a name") if said else ""
         item.expression = _text(data, "expression", MAX_EXPRESSION, "an expression") if said else ""
+        item.intent = _text(data, "intent", MAX_INTENT, "an intent") if said else ""
         item.cue = _text(data, "cue", MAX_CUE, "a cue") if said else ""
         item.what = one_of(data.get("what"), STATE_WHATS, "what") if kind == "state" else ""
         item.text = _text(data, "text", MAX_WORDS, "a line") if kind != "end" else ""

@@ -175,6 +175,8 @@ tags:
     description: Each area of the catalog drawn as a level, with its parallax layers, the characters and props placed in it and its markers.
   - name: Story
     description: The game's story as acts, quests and their steps; what each step still needs from the catalog; the map of how the quests hang together through the flags they give and need; a step's dialog as a screenplay of lines and the flow read from them.
+  - name: Voices
+    description: Who speaks with which voice, every line there is to say (the characters' own and the story's), and the takes recorded of them by the voice server.
   - name: Pick
     description: sprite-workbench's pick stage, for the open frame set.
   - name: Sheets
@@ -832,6 +834,22 @@ paths:
     $ref: ./paths/story@lines@remove.yaml
   /story/lines/reorder:
     $ref: ./paths/story@lines@reorder.yaml
+  /voices.json:
+    $ref: ./paths/voices.json.yaml
+  /voices/cast:
+    $ref: ./paths/voices@cast.yaml
+  /voices/choose:
+    $ref: ./paths/voices@choose.yaml
+  /voices/take-back:
+    $ref: ./paths/voices@take-back.yaml
+  /voices/lines:
+    $ref: ./paths/voices@lines.yaml
+  /voices/record:
+    $ref: ./paths/voices@record.yaml
+  /voices/mark:
+    $ref: ./paths/voices@mark.yaml
+  /voices/takes/{take_id}.wav:
+    $ref: ./paths/voices@takes@{take_id}.wav.yaml
   /story/relations/remove:
     $ref: ./paths/story@relations@remove.yaml
   /build/frames/derive:

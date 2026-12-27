@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Voices
+  summary: Choose a voice
+  description: >-
+    Has the character speak with a voice made for it, or as a built-in speaker. Its lines go stale; the voice it had can be taken back. A take of its own voice in another language becomes that language's sample, and the voice stays.
+  operationId: chooseVoice
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/voices.yaml#/ChooseBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/voices.yaml#/VoiceChosen
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

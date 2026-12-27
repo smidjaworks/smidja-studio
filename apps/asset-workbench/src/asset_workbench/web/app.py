@@ -20,7 +20,7 @@ from workbench_core import JsonFile, install_middleware
 from ..audit import AuditLog
 from ..checks import Scheduler
 from ..checks.kinds import app_checks, every_of
-from ..features.catalog.routes import catalog, godot, levels, made_by, story
+from ..features.catalog.routes import catalog, godot, levels, made_by, story, voices
 from ..features.core.editors import EditorService
 from ..features.core.routes import (
     about,
@@ -156,6 +156,7 @@ ROUTERS = (
     godot.router,
     made_by.router,
     story.router,
+    voices.router,
     build_ui.router,
     updates.router,
     quit.router,

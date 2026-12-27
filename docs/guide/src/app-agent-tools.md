@@ -143,6 +143,20 @@ These are for an agent only. They do what you would do by hand in the app, and f
 | `import_files`       | Brings pictures and sounds from your computer into your assets                    | changes      |
 | `change_frame_set`   | Copies, mirrors, recolours or renames a frame set                                 | changes      |
 
+## Voices
+
+These come while **voices** is on in settings › **features**, which is still being tried. An agent cannot hear a recording, so it can check that the right words were said, but the choosing is yours.
+
+| Tool           | What it does                                                                  | Kind         |
+| -------------- | ----------------------------------------------------------------------------- | ------------ |
+| `design_voice` | Makes a few voices for a character to choose from, from your description      | starts a job |
+| `list_lines`   | Lists the lines characters say, which still need recording, and their takes   | reads        |
+| `write_lines`  | Writes a character's lines, with the emotion and the intent each is said with | changes      |
+| `record_lines` | Records lines, a few takes of each                                            | starts a job |
+| `pick_takes`   | Says which takes a line uses, and puts the bad ones aside                     | changes      |
+
+`edit_character` gives a character one of the voices made for it, or the one it had before.
+
 ## Files
 
 These work on files and folders on your computer rather than on a game, so an agent can use them in any folder you are working in. The app has to be running, but no game has to be open. The board's chat does not have them. They never write over what is already there unless the agent asks for that outright.

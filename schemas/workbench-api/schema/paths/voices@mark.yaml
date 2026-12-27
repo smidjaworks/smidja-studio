@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Voices
+  summary: Pick or put aside takes
+  description: >-
+    Uses some takes for their lines, puts some aside, or takes either back. A script line has one picked take; a named line may have several, and the game varies between them. A take picked for the first time becomes a track among the assets.
+  operationId: markVoiceTakes
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/voices.yaml#/TakeMarkBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/voices.yaml#/TakesMarked
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

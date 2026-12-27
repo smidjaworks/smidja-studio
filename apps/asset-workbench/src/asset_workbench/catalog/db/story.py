@@ -150,7 +150,7 @@ class DialogLine(SQLModel, table=True):
     """One row of a dialog's screenplay. Which columns mean something depends on ``kind``:
 
     - ``say``: ``speaker`` (the name as written), ``speaker_id`` (the character it matched, null
-      when none does or once it is removed), ``expression``, ``cue`` (a sound on the line),
+      when none does or once it is removed), ``expression``, ``intent``, ``cue`` (a sound on the line),
       ``text`` (the words);
     - ``state``: ``what`` (background, music, sound) and ``text`` (its value);
     - ``choice``: ``text`` (the option's words), ``target`` (the label it goes to, empty to fall
@@ -183,6 +183,10 @@ class DialogLine(SQLModel, table=True):
         ),
     )
     expression: str = Field(default="", sa_column=Column(VARCHAR(60), nullable=False))
+    # What the speaker wants from whoever listens; it directs the line's recording.
+    intent: str = Field(
+        default="", sa_column=Column(VARCHAR(160), nullable=False, server_default="")
+    )
     cue: str = Field(default="", sa_column=Column(VARCHAR(120), nullable=False))
     what: str = Field(default="", sa_column=Column(VARCHAR(12), nullable=False))
     text: str = Field(default="", sa_column=Column(Text, nullable=False))

@@ -12,7 +12,7 @@ from asset_workbench.services.comfy_service import (
 )
 from asset_workbench.services.pipeline_takes import said, takes_file
 from asset_workbench.services.settings_service import SettingsService
-from comfy_batch import Interrupted
+from comfy_batch import ComfyError, Interrupted
 from sprite_workbench.refusals import Conflict
 
 IMAGE_GRAPH = {
@@ -67,6 +67,23 @@ def _service(path, workflow_dir=None):
     settings_data = {"workflow_dir": str(workflow_dir) if workflow_dir else None}
     (path).write_text(json.dumps(settings_data), encoding="utf-8")
     return ComfyService(SettingsService(path), factory=lambda s: object())
+
+
+@pytest.mark.parametrize(
+    ("host", "asked"), [("http://127.0.0.1:8188", 1), ("http://studio-pc:8188", 0)]
+)
+def test_only_the_comfyui_on_this_computer_is_asked_to_free_its_memory(tmp_path, host, asked):
+    freed: list[str] = []
+
+    class Client:
+        def free_memory(self):
+            freed.append(host)
+            raise ComfyError("could not reach ComfyUI")  # it goes on without
+
+    path = tmp_path / "settings.json"
+    path.write_text(json.dumps({"comfy_host": host}), encoding="utf-8")
+    ComfyService(SettingsService(path), factory=lambda told: Client()).let_go_of_memory()
+    assert len(freed) == asked
 
 
 def test_workflows_carry_their_pipeline_type(tmp_path):

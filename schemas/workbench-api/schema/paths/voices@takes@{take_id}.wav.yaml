@@ -1,0 +1,22 @@
+get:
+  tags:
+  - Voices
+  summary: A take's sound
+  description: >-
+    The wav of a take.
+  operationId: getVoiceTake
+  parameters:
+  - name: take_id
+    in: path
+    required: true
+    schema: {type: string}
+  responses:
+    '200':
+      description: OK.
+      content:
+        audio/wav:
+          schema:
+            type: string
+            format: binary
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

@@ -228,6 +228,13 @@ class ComfyClient:
         except urllib.error.URLError as exc:
             raise Unreachable(f"could not reach ComfyUI at {self.host}: {_why(exc)}") from None
 
+    def free_memory(self) -> None:
+        """Have ComfyUI unload its models from the graphics card and forget what it cached. It
+        does once it is idle, and loads them again with the next prompt. Comfy Cloud has no such
+        call and is not asked."""
+        if not self.cloud:
+            self._post_json("/free", {"unload_models": True, "free_memory": True})
+
     def interrupt(self, prompt_id: str) -> str:
         """Stop ``prompt_id`` wherever it is, and say where that was.
 

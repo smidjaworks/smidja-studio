@@ -386,6 +386,24 @@ ErrorCode:
     - voice.no_folder
     - voice.not_installed
     - voice.not_started
+    - voice.gpu_full
+    - voice.model_missing
+    - voice.failed
+    - voice.language
+    - voice.description_too_long
+    - voice.none
+    - voice.none_before
+    - voice.choose_one
+    - voice.not_a_voice
+    - voice.not_a_line
+    - voice.of_another
+    - voice.sample_gone
+    - voice.take_gone
+    - voice.line_incomplete
+    - voice.line_exists
+    - voice.lines_refused
+    - voice.words_are_the_storys
+    - voice.nothing_named
     - web.search_down
     - web.read_failed
     - web.read_unknown_address

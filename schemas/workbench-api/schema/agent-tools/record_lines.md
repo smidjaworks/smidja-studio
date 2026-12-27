@@ -1,0 +1,1 @@
+Record lines, by their ids or a character's by state, a few takes of each, on the render line; it answers with the job. Two takes are enough to choose from. Lines whose character has no voice yet are left out and named.

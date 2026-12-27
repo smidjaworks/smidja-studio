@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Voices
+  summary: Record lines
+  description: >-
+    Puts a job on the render line that records the lines named, or a character's in some states, and answers at once with its entry and the lines nobody can say yet. Refused now while the voice server does not answer (`voice.server_down`), when nobody can say any of them (`voice.none`) and when nothing was named (`voice.nothing_named`).
+  operationId: recordVoiceLines
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/voices.yaml#/RecordBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/voices.yaml#/RecordAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

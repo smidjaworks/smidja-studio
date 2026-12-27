@@ -450,7 +450,8 @@ DialogLine:
   description: >-
     One row of a dialog's screenplay, as saved. Which fields mean something depends on `kind`: a
     `say` line has its `speaker` (the name as written), `speaker_id` (the character it matched,
-    null when none does), `expression`, `cue` (a sound on the line) and `text` (the words); a
+    null when none does), `expression`, `intent` (what they want from whoever listens), `cue` (a
+    sound on the line) and `text` (the words); a
     `state` line has `what` (background, music, sound) and `text` (its value); a `choice` is one
     option, `text` (its words), `target` (the label it goes to, empty to fall through) and
     `condition`; a `label` has its name in `text`; a `jump` has the other dialog's name in `text`,
@@ -466,6 +467,7 @@ DialogLine:
     speaker: {type: string}
     speaker_id: {type: [string, 'null']}
     expression: {type: string}
+    intent: {type: string}
     cue: {type: string}
     what:
       type: string
@@ -480,7 +482,7 @@ DialogLine:
     map_y: {type: [integer, 'null']}
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}
-  required: [id, dialog_id, position, kind, speaker, speaker_id, expression, cue, what, text, target, condition, gives, map_x, map_y, created, updated]
+  required: [id, dialog_id, position, kind, speaker, speaker_id, expression, intent, cue, what, text, target, condition, gives, map_x, map_y, created, updated]
 
 SavedLine:
   allOf:

@@ -118,7 +118,7 @@ def test_the_migrations_run_from_an_empty_file_and_a_second_run_changes_nothing(
     with engine.connect() as connection:
         assert connection.execute(text("select count(*) from anim_types")).scalar() == 7
         assert (
-            connection.execute(text("select version_num from alembic_version")).scalar() == "0005"
+            connection.execute(text("select version_num from alembic_version")).scalar() == "0006"
         )
 
 
@@ -225,7 +225,7 @@ def test_an_upgrade_cut_off_leaves_the_file_as_it_was_and_the_next_open_finishes
     monkeypatch.setattr(sqlite_upgrade, "_upgrading", whole)
     upgrade(engine, path)
     engine.dispose()
-    assert _revision(path) == "0005"
+    assert _revision(path) == "0006"
 
 
 def test_an_older_file_is_copied_before_it_is_upgraded_and_a_current_one_is_not(tmp_path):
@@ -239,7 +239,29 @@ def test_an_older_file_is_copied_before_it_is_upgraded_and_a_current_one_is_not(
 
     copies = list((tmp_path / "backups").iterdir())
     assert [c.name for c in copies] == ["c-0004.sqlite3"]
-    assert (_revision(copies[0]), _revision(path)) == ("0004", "0005")
+    assert (_revision(copies[0]), _revision(path)) == ("0004", "0006")
+
+
+def test_a_comma_in_an_older_lines_expression_becomes_its_intent(tmp_path):
+    path = tmp_path / "c.sqlite3"
+    _file_at(path, "0005")
+    with closing(sqlite3.connect(path)) as raw, raw:
+        columns = [row for row in raw.execute("pragma table_info(dialog_lines)") if row[3]]
+        for line, said in (("one", "gruff, wants her gone"), ("two", "gruff")):
+            values = {name: 0 if "INT" in kind else "" for _, name, kind, *_ in columns}
+            values |= {"id": line, "dialog_id": "none", "kind": "say", "expression": said}
+            raw.execute(
+                f"insert into dialog_lines ({', '.join(values)})"
+                f" values ({', '.join('?' * len(values))})",
+                list(values.values()),
+            )
+
+    engine = open_engine(path)
+    upgrade(engine, path)
+    engine.dispose()
+    with closing(sqlite3.connect(path)) as raw:
+        rows = raw.execute("select expression, intent from dialog_lines order by id").fetchall()
+    assert rows == [("gruff", "wants her gone"), ("gruff", "")]
 
 
 def test_a_newer_file_is_refused_naming_the_copy_this_app_can_open(tmp_path):

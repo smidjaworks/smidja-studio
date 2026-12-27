@@ -22,10 +22,10 @@
 #
 # `groups` are the sets an MCP client may ask for (`workbench-mcp --tools board,tags`): `board`
 # (the boards and what goes on them), `catalog` (characters written), `tags`, `recipes`, `renders`
-# (the render line: a render queued, the line read), `sprites` (frame sets made into sheets) and
-# `web` (the chat's own). A tool is in every
+# (the render line: a render queued, the line read), `sprites` (frame sets made into sheets),
+# `voices` (characters' voices and spoken lines, while that feature is on) and `web` (the chat's own). A tool is in every
 # group it is needed in: the lists a group's tools name their ids from are in it too
-# (`list_characters` in `board`, `catalog`, `tags` and `sprites`; `list_pictures` in `board`,
+# (`list_characters` in `board`, `catalog`, `tags`, `sprites` and `voices`; `list_pictures` in `board`,
 # `recipes`, `tags`, `renders` and `sprites`), and so are the looks at a picture those ids name
 # (`view_picture` and `read_palette` in `board`, `library`, `tags` and `renders`). `sprites` is a kept clip, pictures or a folder taken
 # to a clean, steady sprite sheet assigned in the catalog.
@@ -79,7 +79,7 @@
       say: list the kept pictures
     - say: list the pictures
 - name: list_characters
-  groups: [board, catalog, tags, sprites]
+  groups: [board, catalog, tags, sprites, voices]
   input: ListCharactersInput
   output: CharactersListed
   reads: true
@@ -249,7 +249,7 @@
   fills:
     thing: {arg: id, as: name}
 - name: list_renders
-  groups: [renders]
+  groups: [renders, voices]
   input: ListRendersInput
   output: RendersListed
   reads: true
@@ -409,7 +409,7 @@
   says:
     - say: "read the catalog's {what}"
 - name: edit_character
-  groups: [catalog]
+  groups: [catalog, voices]
   input: EditCharacterInput
   output: EditCharacterAnswer
   mcp_only: true
@@ -430,6 +430,50 @@
   destructive: true
   says:
     - say: 'take something back from {character}'
+- name: design_voice
+  groups: [voices]
+  input: DesignVoiceInput
+  output: DesignVoiceAnswer
+  mcp_only: true
+  says:
+    - say: 'make voices for {character}'
+- name: list_lines
+  groups: [voices]
+  input: ListLinesInput
+  output: ListLinesAnswer
+  mcp_only: true
+  reads: true
+  says:
+    - when: character
+      say: "read {character}'s lines"
+    - say: 'list the spoken lines'
+- name: write_lines
+  groups: [voices]
+  input: WriteLinesInput
+  output: WriteLinesAnswer
+  mcp_only: true
+  destructive: true
+  says:
+    - say: 'write {n} spoken lines'
+      one: 'write a spoken line'
+  fills:
+    n: {arg: lines, as: count}
+- name: record_lines
+  groups: [voices]
+  input: RecordLinesInput
+  output: RecordLinesAnswer
+  mcp_only: true
+  says:
+    - when: character
+      say: "record {character}'s lines"
+    - say: 'record lines'
+- name: pick_takes
+  groups: [voices]
+  input: PickTakesInput
+  output: PickTakesAnswer
+  mcp_only: true
+  says:
+    - say: 'pick takes'
 - name: export_game
   groups: [catalog]
   input: ExportGameInput

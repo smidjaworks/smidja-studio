@@ -227,6 +227,17 @@ def test_every_tool_is_in_the_groups_an_mcp_client_picks_from():
         "view_picture",
         "read_palette",
     }
+    # A voice goes to a character (edit_character), and is made by a job of the render line.
+    assert {n for n, g in groups.items() if "voices" in g} == {
+        "list_characters",
+        "list_renders",
+        "edit_character",
+        "design_voice",
+        "list_lines",
+        "write_lines",
+        "record_lines",
+        "pick_takes",
+    }
     assert {"view_picture", "read_palette"} <= {n for n, g in groups.items() if "tags" in g}
     assert "list_runs" in {n for n, g in groups.items() if "recipes" in g}
     # make_frame_set takes a clip's or a picture's render id, assign_animation a character.

@@ -1,0 +1,282 @@
+Voice:
+  type: object
+  description: >-
+    A voice a character speaks with: made from a `description`, or a built-in `speaker`. A made one
+    speaks a language from a take of it, `samples` by language; it has none for a language nobody
+    chose a take in yet.
+  properties:
+    id: {type: string}
+    description: {type: string}
+    speaker: {type: [string, 'null']}
+    since: {type: string, format: date-time}
+    samples:
+      type: object
+      additionalProperties: {type: string}
+  required: [id, description, speaker, since, samples]
+
+LineState:
+  type: string
+  enum: [none, to_record, to_pick, ready, stale]
+  description: >-
+    Where a line is, worked out each time: nobody can say it yet (`none`), nothing is recorded
+    (`to_record`), there are takes and none is picked (`to_pick`), a take that fits is picked
+    (`ready`), or what it has was recorded from other words, another direction or another voice
+    (`stale`).
+
+LineWhy:
+  type: string
+  enum: [no_voice, no_sample, too_long, words, direction, voice]
+  description: >-
+    Why a line cannot be said (its character has no voice, or none in the line's language yet, or
+    it is too long to be said at once), or what of it changed since it was recorded.
+
+LineCounts:
+  type: object
+  description: Lines by state.
+  properties:
+    none: {type: integer}
+    to_record: {type: integer}
+    to_pick: {type: integer}
+    ready: {type: integer}
+    stale: {type: integer}
+  required: [none, to_record, to_pick, ready, stale]
+
+CastRow:
+  type: object
+  properties:
+    character_id: {type: string}
+    name: {type: string, description: 'Its full name; a variation''s has its base''s.'}
+    role: {type: string}
+    voice:
+      description: The voice it speaks with, its own or its base's.
+      anyOf:
+      - $ref: '#/Voice'
+      - type: 'null'
+    follows: {type: [string, 'null'], description: 'The base whose voice that is, for a variation with none of its own.'}
+    before:
+      description: The voice it had before, that a take-back gives it again.
+      anyOf:
+      - $ref: '#/Voice'
+      - type: 'null'
+    lines: {$ref: '#/LineCounts'}
+  required: [character_id, name, role, voice, follows, before, lines]
+
+VoiceTake:
+  type: object
+  description: >-
+    A recording, with what it was recorded from. One of no line (`line_id` and `script_id` null) is
+    a voice to choose for the character.
+  properties:
+    id: {type: string}
+    character_id: {type: string}
+    line_id: {type: [string, 'null'], description: 'The named line it is of.'}
+    script_id: {type: [string, 'null'], description: 'The row of a dialog''s script it is of.'}
+    language: {type: string}
+    file: {type: string, description: 'Its wav, from the game''s folder.'}
+    library_id: {type: [string, 'null'], description: 'Its track among the assets, once it was picked.'}
+    picked: {type: boolean}
+    dropped: {type: boolean}
+    words: {type: string}
+    emotion: {type: string}
+    intent: {type: string}
+    description: {type: string, description: 'For a voice to choose, what it was made from.'}
+    spoken_by: {type: string, description: '`take:<id>` (the sample spoken from), `speaker:<name>`, or empty for a voice made from a description.'}
+    seed: {type: [integer, 'null']}
+    seconds: {type: number}
+    checks: {$ref: '#/TakeChecks'}
+    created: {type: string, format: date-time}
+  required: [id, character_id, line_id, script_id, language, file, library_id, picked, dropped, words, emotion, intent, description, spoken_by, seed, seconds, checks, created]
+
+TakeChecks:
+  type: object
+  description: What the voice server measured in a take; what it has not measured (yet) is absent.
+  properties:
+    seconds: {type: number}
+    peak_db: {type: number}
+    loudness_db: {type: number}
+    silence: {type: number, description: 'The share of it that is silent.'}
+    likeness: {type: number, description: 'How much it sounds like the voice it was spoken from, up to 1.'}
+    heard: {type: string, description: 'The words a listening model wrote down.'}
+    words_wrong: {type: number, description: 'The share of the words that were heard otherwise.'}
+
+VoicedLine:
+  type: object
+  description: A line a character says, a named one of its own or a row of a dialog's script.
+  properties:
+    id: {type: string}
+    character_id: {type: string}
+    name: {type: string, description: 'What the game calls it by; empty for a script line.'}
+    dialog_id: {type: [string, 'null']}
+    dialog: {type: string}
+    words: {type: string}
+    emotion: {type: string}
+    intent: {type: string}
+    state: {$ref: '#/LineState'}
+    why:
+      type: array
+      items: {$ref: '#/LineWhy'}
+    language: {type: string, description: 'Read off its letters.'}
+    takes:
+      type: array
+      items: {$ref: '#/VoiceTake'}
+  required: [id, character_id, name, dialog_id, dialog, words, emotion, intent, state, why, language, takes]
+
+Speaker:
+  type: object
+  description: A built-in speaker of the voice model.
+  properties:
+    id: {type: string}
+    name: {type: string}
+    sounds: {type: string}
+    language: {type: string, description: 'The language it is at home in.'}
+  required: [id, name, sounds, language]
+
+VoicesPlace:
+  type: object
+  properties:
+    cast:
+      type: array
+      items: {$ref: '#/CastRow'}
+    lines:
+      type: array
+      items: {$ref: '#/VoicedLine'}
+    voices:
+      type: array
+      description: The takes of no line, the voices made to choose from.
+      items: {$ref: '#/VoiceTake'}
+    states: {$ref: '#/LineCounts'}
+    speakers:
+      type: array
+      items: {$ref: '#/Speaker'}
+    languages:
+      type: array
+      items: {type: string}
+  required: [cast, lines, voices, states, speakers, languages]
+
+CastBody:
+  type: object
+  description: >-
+    What to make voices from: a `description`, a built-in `speaker`, or with neither the voice the
+    character has, to hear it in another language.
+  properties:
+    character_id: {type: string}
+    description: {type: string, maxLength: 1000}
+    speaker: {type: [string, 'null']}
+    words: {type: string, maxLength: 1000, description: 'What each of them says; left out, the sample words of the language.'}
+    language: {type: string, enum: [english, japanese, chinese], default: english}
+    count: {type: integer, minimum: 1, maximum: 6, default: 3}
+    seed: {type: [integer, 'null'], minimum: 0, maximum: 2147483647}
+    id: {type: [string, 'null'], maxLength: 80, description: 'The page''s own id for the job.'}
+  required: [character_id]
+
+ChooseBody:
+  type: object
+  description: The voice to use, one of the two.
+  properties:
+    character_id: {type: string}
+    take: {type: [string, 'null'], description: 'A voice made for it.'}
+    speaker: {type: [string, 'null'], description: 'A built-in speaker.'}
+  required: [character_id]
+
+VoiceTakeBackBody:
+  type: object
+  properties:
+    character_id: {type: string}
+  required: [character_id]
+
+VoiceChosen:
+  type: object
+  properties:
+    character_id: {type: string}
+    voice:
+      anyOf:
+      - $ref: '#/Voice'
+      - type: 'null'
+    stale: {type: integer, description: 'How many lines the change made stale.'}
+    to_record: {type: integer, description: 'How many lines there are to record now, the stale ones among them.'}
+  required: [character_id, voice, stale, to_record]
+
+LineSent:
+  type: object
+  description: >-
+    A named line to make (`character_id`, `name` and `words` are needed) or, by its `id`, a line to
+    change, keeping what is left out. Of a script line only `emotion` and `intent` can be changed.
+  properties:
+    id: {type: [string, 'null']}
+    character_id: {type: [string, 'null']}
+    name: {type: [string, 'null']}
+    words: {type: [string, 'null']}
+    emotion: {type: [string, 'null']}
+    intent: {type: [string, 'null']}
+
+LinesBody:
+  type: object
+  properties:
+    lines:
+      type: array
+      maxItems: 100
+      items: {$ref: '#/LineSent'}
+    remove:
+      type: array
+      maxItems: 100
+      description: Named lines to take out, with their takes.
+      items: {type: string}
+
+LinesWritten:
+  type: object
+  properties:
+    lines:
+      type: array
+      description: The ids of the lines sent, in order.
+      items: {type: string}
+  required: [lines]
+
+RecordBody:
+  type: object
+  description: Lines by their ids, or a character's in some states.
+  properties:
+    lines:
+      type: array
+      maxItems: 400
+      items: {type: string}
+    character_id: {type: [string, 'null']}
+    states:
+      type: array
+      items: {$ref: '#/LineState'}
+      default: [to_record, stale]
+    takes: {type: integer, minimum: 1, maximum: 4, default: 2}
+    seed: {type: [integer, 'null'], minimum: 0, maximum: 2147483647}
+    id: {type: [string, 'null'], maxLength: 80, description: 'The page''s own id for the job.'}
+
+RecordAnswer:
+  type: object
+  properties:
+    render: {$ref: './render-queue.yaml#/RenderEntry'}
+    left_out:
+      type: array
+      description: The lines asked for that nobody can say yet.
+      items:
+        type: object
+        properties:
+          line: {type: string}
+          character: {type: string}
+          why: {$ref: '#/LineWhy'}
+        required: [line, character, why]
+  required: [render, left_out]
+
+TakeMarkBody:
+  type: object
+  description: Takes by their ids.
+  properties:
+    pick: {type: array, maxItems: 200, items: {type: string}}
+    unpick: {type: array, maxItems: 200, items: {type: string}}
+    drop: {type: array, maxItems: 200, items: {type: string}}
+    undrop: {type: array, maxItems: 200, items: {type: string}}
+
+TakesMarked:
+  type: object
+  properties:
+    takes:
+      type: array
+      items: {$ref: '#/VoiceTake'}
+  required: [takes]

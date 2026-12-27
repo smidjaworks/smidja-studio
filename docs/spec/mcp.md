@@ -140,7 +140,9 @@ Agents only too, each through the app's own routes (2026-12-22,
 [agent-tools](agent-tools.md#who-is-offered-what)): `read_catalog`, `edit_character`,
 `save_catalog_entry`, `take_back`, `export_game` (**c**); `list_saved`, `save_prompt`, `save_palette`,
 `edit_picture`, `import_files` (**l**); `read_colour_groups` (**l**, **s**); `change_frame_set` (**s**);
-`retry_render` (**n**); `rename_board` (**b**). The group `library` also has `list_pictures`,
+`retry_render` (**n**); `rename_board` (**b**). While the voices feature is on, the group `voices` has
+`design_voice`, `list_lines`, `write_lines`, `record_lines` and `pick_takes`, with `list_characters`,
+`edit_character` and `list_renders`. The group `library` also has `list_pictures`,
 `view_picture`, `read_palette` and `keep_pictures`. The relay hands a client no `outputSchema`: a third
 of the list, and nothing a call needs.
 

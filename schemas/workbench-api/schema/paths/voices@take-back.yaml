@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Voices
+  summary: Take a voice back
+  description: >-
+    Gives the character the voice it had before; the one it has becomes the one before.
+  operationId: takeVoiceBack
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/voices.yaml#/VoiceTakeBackBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/voices.yaml#/VoiceChosen
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

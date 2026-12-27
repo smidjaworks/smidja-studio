@@ -1,0 +1,1 @@
+Write lines a character says in the game: a `name` the game calls it by (`hurt`, `greet`), the `words`, the `emotion` they are said with and the `intent`, what the speaker wants from whoever listens. By its `id` a line is changed; of a line of the story only the emotion and the intent can be. All are written or none. Removing a line takes its takes with it.

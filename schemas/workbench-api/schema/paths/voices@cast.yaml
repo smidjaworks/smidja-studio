@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Voices
+  summary: Make voices to choose from
+  description: >-
+    Puts a job on the render line that makes `count` voices for a character and answers at once with its entry; the voices are takes of no line in `GET /voices.json` as they are made. Refused now while the voice server does not answer (`voice.server_down`).
+  operationId: castVoices
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/voices.yaml#/CastBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/render-queue.yaml#/RenderAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

@@ -48,6 +48,10 @@ from ..db import (
     TagRule,
     Template,
     TemplateAnim,
+    Voice,
+    VoiceLine,
+    VoiceSample,
+    VoiceTake,
 )
 from ..db.base import now
 from ..db.character import VARIATION_NAME_MAX
@@ -62,6 +66,7 @@ from .relations import RelationRepository
 from .story import StoryRepository
 from .tags import CATALOG_KINDS, Owner, OwnerKind, TagRepository
 from .variations import VariationRepository, refused_of_variation
+from .voices import VoiceRepository
 
 # The catalog document's version, raised when an older app could not read what is written.
 DUMP_VERSION = 1
@@ -99,6 +104,10 @@ TABLES: tuple[type[SQLModel], ...] = (
     QuestRelation,
     Dialog,
     DialogLine,
+    Voice,
+    VoiceLine,
+    VoiceTake,
+    VoiceSample,
 )
 
 CHARACTER_FIELDS = (
@@ -426,7 +435,9 @@ def _check_slot_fields(data: Sent) -> None:
         data["anim_name"] = _anim_name(data["anim_name"])
 
 
-class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, VariationRepository):
+class CatalogRepository(
+    StoryRepository, RelationRepository, ItemRepository, VariationRepository, VoiceRepository
+):
     def __init__(self, session: Session) -> None:
         self._s = session
 

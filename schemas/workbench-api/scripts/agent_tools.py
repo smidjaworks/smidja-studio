@@ -137,7 +137,18 @@ def flag(tool: dict, name: str) -> bool:
 
 KEYS = ("name", "groups", "input", "output", "says", "fills", "detail", "paths", *FLAGS)
 # The sets an MCP client may ask for (workbench-mcp --tools); a chat-only tool is in `web` alone.
-GROUPS = ("board", "catalog", "tags", "recipes", "renders", "sprites", "library", "files", "web")
+GROUPS = (
+    "board",
+    "catalog",
+    "tags",
+    "recipes",
+    "renders",
+    "sprites",
+    "voices",
+    "library",
+    "files",
+    "web",
+)
 
 
 def checked(tool: dict) -> None:

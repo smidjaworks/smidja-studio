@@ -66,6 +66,8 @@ MAX_LABEL = 80
 MAX_ID = 80
 # How often a wait for a job looks whether its caller gave up on it.
 WAIT_S = 0.25
+# What tells how far an item is: the file is written again when one of these changes.
+MADE_KEYS = ("status", "image_id", "prompt_id", "take")
 # What a called job still in line at a restart ends with.
 RESTARTED = "cut off by a restart"
 # The state file the render line keeps its jobs in: the line itself, and whoever reads a project's
@@ -225,6 +227,10 @@ class Line:
         """An interrupted job back in line: change ``entry`` (kind, body) to what is left, or
         answer the result it ends with when nothing is. Runs it again as asked by default."""
         return None
+
+    def item_keys(self, kind: str) -> tuple[str, ...]:
+        """What the file keeps of each item of a ``kind`` job, beside how far it is."""
+        return self.ITEM_KEYS
 
     def pictures_of(self, entry: Mapping[str, object]) -> list[str]:
         """The ids of the pictures a job has made so far, for the jobs page's pane; none by
@@ -708,13 +714,11 @@ class Line:
                     entry["plan"] = copy.deepcopy(plan)
                 if items is not None:
                     # A prompt id is kept as soon as ComfyUI gives it: what a resume waits on.
-                    shape = [
-                        (i.get("status"), i.get("image_id"), i.get("prompt_id")) for i in items
-                    ]
+                    shape = [tuple(i.get(key) for key in MADE_KEYS) for i in items]
                     if shape == last[0] and plan is None:
                         return  # a step inside an item: nothing a resume needs
                     last[0] = shape
-                    keys = (*self.ITEM_KEYS, "status", "image_id")
+                    keys = (*self.item_keys(entry["kind"]), "status", "image_id")
                     entry["items"] = [{k: i.get(k) for k in keys} for i in items]
                 self._save_quietly()
 

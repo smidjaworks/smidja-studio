@@ -1,1 +1,1 @@
-Change a catalog character, or give it reference pictures and a portrait. What is left out stays, and a picture that is not there is refused before anything is changed. create_character makes one, `tag` tags it.
+Change a catalog character, or give it reference pictures and a portrait. What is left out stays, and a picture that is not there is refused before anything is changed. `voice` has it speak with another voice, and says how many of its recorded lines that makes stale. create_character makes one, `tag` tags it.

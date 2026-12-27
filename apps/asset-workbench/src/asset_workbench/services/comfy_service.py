@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 import shutil
 import threading
@@ -45,6 +46,8 @@ from .feature_service import FeatureService
 from .media_knobs import combo_options
 from .pipeline_takes import Takes, said, say, takes_file, takes_of
 from .settings_service import SettingsService
+
+log = logging.getLogger(__name__)
 
 # Where a preset can live, in the order the dialog lists them.
 SCOPES = ("project", "global", "starter")
@@ -208,6 +211,10 @@ def _health_error(exc: BaseException, host: str) -> Failure:
             "upstream.comfy", str(exc) or f"could not reach ComfyUI at {host}", {"host": host}
         )
     )
+
+
+class _Holds(Protocol):
+    def free_memory(self) -> None: ...
 
 
 class _Stats(Protocol):
@@ -813,6 +820,18 @@ class ComfyService:
         told = self._told()
         client = audited_calls(self._factory(told), "comfy", COMFY_AUDITED)
         return client if told[CLOUD_TOLD] else _keyless(client)
+
+    def let_go_of_memory(self) -> None:
+        """Have the ComfyUI on this computer unload its models, so another program's fits on the
+        card; it loads them again with its next render. One elsewhere, or not answering, is left."""
+        import comfy_batch
+
+        if not saved_connections.is_here(str(self._told()["comfy_host"])):
+            return
+        try:
+            cast("_Holds", self.client()).free_memory()
+        except (comfy_batch.ComfyError, OSError) as error:
+            log.info("ComfyUI kept its memory: %s", error)
 
     @staticmethod
     def media_of(path: Path) -> str:

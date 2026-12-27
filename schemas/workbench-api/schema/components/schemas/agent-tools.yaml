@@ -2081,7 +2081,8 @@ RendersListed:
             description: >-
               What sort of job: `queue` (a generate tab's prompts), `edit` (an edit, or an again
               of an edit), `items` (exact images: an again, a retry), `retry`, `more`,
-              `prompts`, or ComfyUI work that is no render (`describe`, `split`).
+              `prompts`, ComfyUI work that is no render (`describe`, `split`), or the voice server's
+              (`cast`: voices to choose from, `record`: lines).
           label:
             type: string
           state:
@@ -4137,12 +4138,38 @@ EditCharacterInput:
       minimum: 0
       maximum: 15
       description: Which of `pictures`, from 0, becomes its portrait.
+    voice:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      maxProperties: 1
+      description: The voice it speaks with from now on; list_lines names the ones made for it.
+      properties:
+        take:
+          type: string
+          minLength: 1
+          maxLength: 40
+          description: A voice made for it (design_voice), by its id.
+        speaker:
+          type: string
+          minLength: 1
+          maxLength: 40
+          description: A built-in speaker.
+        back:
+          type: boolean
+          description: The voice it had before this one.
   required:
     - character
 
 EditCharacterAnswer:
   type: object
   properties:
+    stale:
+      type: integer
+      description: How many recorded lines another voice made stale.
+    to_record:
+      type: integer
+      description: How many of its lines there are to record now.
     character_id:
       type: string
     character:
@@ -4155,6 +4182,310 @@ EditCharacterAnswer:
     - character_id
     - character
     - changed
+
+SpokenWords:
+  type: string
+  minLength: 1
+  maxLength: 1000
+
+DesignVoiceInput:
+  type: object
+  additionalProperties: false
+  properties:
+    character:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: The character, by id or name.
+    description:
+      type: string
+      minLength: 1
+      maxLength: 1000
+      description: What the voice is like, in English.
+    speaker:
+      type: string
+      minLength: 1
+      maxLength: 40
+      description: >-
+        A built-in speaker instead: ryan, aiden (English), ono_anna (Japanese), vivian, serena,
+        uncle_fu, dylan, eric (Chinese), sohee (Korean).
+    words:
+      allOf:
+        - $ref: '#/SpokenWords'
+      description: What each voice says, in the character's own words; left out, sample words.
+    language:
+      $ref: '#/SpokenLanguage'
+    count:
+      type: integer
+      minimum: 1
+      maximum: 6
+      description: How many to choose from (3).
+    seed:
+      $ref: '#/VoiceSeed'
+  required: [character]
+
+SpokenLanguage:
+  type: string
+  enum: [english, japanese, chinese]
+
+VoiceSeed:
+  type: integer
+  minimum: 0
+  maximum: 2147483647
+
+DesignVoiceAnswer:
+  type: object
+  properties:
+    job_id: {type: string, description: 'Its job on the render line (list_renders).'}
+    character: {type: string}
+  required: [job_id, character]
+
+SpokenState:
+  type: string
+  enum: [none, to_record, to_pick, ready, stale]
+
+ListLinesInput:
+  type: object
+  additionalProperties: false
+  properties:
+    character:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: One character's lines, by id or name; also answers the voices made for it.
+    dialog:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: Lines of the dialogs with this in their name.
+    state:
+      $ref: '#/SpokenState'
+    language:
+      $ref: '#/SpokenLanguage'
+    q:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: Words in a line's name or in what it says.
+    limit:
+      type: integer
+      minimum: 1
+      maximum: 200
+      description: How many lines (50).
+    offset:
+      type: integer
+      minimum: 0
+
+SpokenTake:
+  type: object
+  description: A recording. What was measured in it is absent until the voice server listened to it.
+  properties:
+    id: {type: string}
+    file: {type: string, description: 'Its wav, for the person to listen to.'}
+    picked: {type: boolean}
+    dropped: {type: boolean}
+    words: {type: string, description: 'What it was recorded from.'}
+    description: {type: string, description: 'For a voice to choose, what it was made from.'}
+    language: {type: string}
+    seconds: {type: number}
+    heard: {type: string, description: 'The words a listening model wrote down.'}
+    words_wrong: {type: number, description: 'The share of the words that were heard otherwise, from 0.'}
+    likeness: {type: number, description: 'How much it sounds like the voice, up to 1.'}
+  required: [id, file]
+
+ListLinesAnswer:
+  type: object
+  properties:
+    cast:
+      type: array
+      items:
+        type: object
+        properties:
+          character_id: {type: string}
+          character: {type: string}
+          voice:
+            anyOf:
+              - type: 'null'
+              - type: object
+                properties:
+                  description: {type: string}
+                  speaker: {type: string}
+                  languages:
+                    type: array
+                    description: The languages it has a sample in; a built-in speaker needs none.
+                    items: {type: string}
+                required: [languages]
+          voice_of: {type: string, description: 'For a variation with no voice of its own, whose it is.'}
+          lines:
+            type: object
+            description: How many lines it has in each state.
+            additionalProperties: {type: integer}
+        required: [character_id, character, voice, lines]
+    lines:
+      type: array
+      items:
+        type: object
+        properties:
+          id: {type: string}
+          character: {type: string}
+          name: {type: string, description: 'What the game calls it by; a line of the story has none.'}
+          dialog: {type: string, description: 'The dialog a line of the story is in.'}
+          words: {type: string}
+          emotion: {type: string}
+          intent: {type: string}
+          state:
+            $ref: '#/SpokenState'
+          why:
+            type: array
+            description: What keeps it from being recorded, or what changed since it was.
+            items: {type: string}
+          language: {type: string}
+          takes:
+            type: array
+            items:
+              $ref: '#/SpokenTake'
+        required: [id, character, words, state, language, takes]
+    total: {type: integer, description: 'How many lines fit, those not answered here too.'}
+    voices:
+      type: array
+      description: For one character, the voices made for it to choose from.
+      items:
+        $ref: '#/SpokenTake'
+  required: [cast, lines, total]
+
+WriteLinesInput:
+  type: object
+  additionalProperties: false
+  properties:
+    lines:
+      type: array
+      minItems: 1
+      maxItems: 100
+      items:
+        type: object
+        additionalProperties: false
+        properties:
+          id:
+            type: string
+            minLength: 1
+            maxLength: 40
+            description: The line to change; left out, a new one is made, which needs character, name and words.
+          character:
+            type: string
+            minLength: 1
+            maxLength: 200
+          name:
+            type: string
+            minLength: 1
+            maxLength: 48
+            description: What the game calls it by, once per character.
+          words:
+            $ref: '#/SpokenWords'
+          emotion:
+            type: string
+            maxLength: 60
+            description: How it is said, in English (`furious, holding it back`); empty for none.
+          intent:
+            type: string
+            maxLength: 160
+            description: What the speaker wants from whoever listens, in English (`wants him gone`); empty for none.
+    remove:
+      type: array
+      minItems: 1
+      maxItems: 100
+      description: Ids of named lines to take out.
+      items: {type: string, minLength: 1, maxLength: 40}
+
+WriteLinesAnswer:
+  type: object
+  properties:
+    lines:
+      type: array
+      description: The ids of the lines sent, in order.
+      items: {type: string}
+    removed: {type: integer}
+  required: [lines, removed]
+
+RecordLinesInput:
+  type: object
+  additionalProperties: false
+  properties:
+    lines:
+      type: array
+      minItems: 1
+      maxItems: 400
+      description: The lines, by id; or leave them out and name a character.
+      items: {type: string, minLength: 1, maxLength: 40}
+    character:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: A character, by id or name, for its lines in `states`.
+    states:
+      type: array
+      minItems: 1
+      description: Which of the character's lines (those to record and the stale ones).
+      items:
+        $ref: '#/SpokenState'
+    takes:
+      type: integer
+      minimum: 1
+      maximum: 4
+      description: How many of each (2).
+    seed:
+      $ref: '#/VoiceSeed'
+
+RecordLinesAnswer:
+  type: object
+  properties:
+    job_id: {type: string, description: 'Its job on the render line (list_renders).'}
+    lines: {type: integer}
+    left_out:
+      type: array
+      description: Lines whose character cannot say them yet.
+      items:
+        type: object
+        properties:
+          line: {type: string}
+          character: {type: string}
+          why: {type: string}
+        required: [line, character, why]
+  required: [job_id, lines, left_out]
+
+PickTakesInput:
+  type: object
+  additionalProperties: false
+  description: Takes by their ids.
+  properties:
+    pick:
+      $ref: '#/TakeIds'
+    unpick:
+      $ref: '#/TakeIds'
+    drop:
+      $ref: '#/TakeIds'
+    undrop:
+      $ref: '#/TakeIds'
+
+TakeIds:
+  type: array
+  minItems: 1
+  maxItems: 200
+  items: {type: string, minLength: 1, maxLength: 40}
+
+PickTakesAnswer:
+  type: object
+  properties:
+    takes:
+      type: array
+      items:
+        type: object
+        properties:
+          id: {type: string}
+          line: {type: string}
+          picked: {type: boolean}
+          dropped: {type: boolean}
+        required: [id, line, picked, dropped]
+  required: [takes]
 
 SaveCatalogEntryInput:
   type: object

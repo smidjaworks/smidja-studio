@@ -788,7 +788,8 @@
         "board",
         "catalog",
         "tags",
-        "sprites"
+        "sprites",
+        "voices"
       ],
       "says": {
         "lines": [
@@ -2745,9 +2746,11 @@
                     "items",
                     "edit",
                     "describe",
-                    "split"
+                    "split",
+                    "cast",
+                    "record"
                   ],
-                  "description": "What sort of job: `queue` (a generate tab's prompts), `edit` (an edit, or an again of an edit), `items` (exact images: an again, a retry), `retry`, `more`, `prompts`, or ComfyUI work that is no render (`describe`, `split`)."
+                  "description": "What sort of job: `queue` (a generate tab's prompts), `edit` (an edit, or an again of an edit), `items` (exact images: an again, a retry), `retry`, `more`, `prompts`, ComfyUI work that is no render (`describe`, `split`), or the voice server's (`cast`: voices to choose from, `record`: lines)."
                 },
                 "label": {
                   "type": "string"
@@ -2864,7 +2867,8 @@
         "openWorldHint": false
       },
       "groups": [
-        "renders"
+        "renders",
+        "voices"
       ],
       "says": {
         "lines": [
@@ -5299,7 +5303,7 @@
     },
     {
       "name": "edit_character",
-      "description": "Change a catalog character, or give it reference pictures and a portrait. What is left out stays, and a picture that is not there is refused before anything is changed. create_character makes one, `tag` tags it.",
+      "description": "Change a catalog character, or give it reference pictures and a portrait. What is left out stays, and a picture that is not there is refused before anything is changed. `voice` has it speak with another voice, and says how many of its recorded lines that makes stale. create_character makes one, `tag` tags it.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -5383,6 +5387,31 @@
             "minimum": 0,
             "maximum": 15,
             "description": "Which of `pictures`, from 0, becomes its portrait."
+          },
+          "voice": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "maxProperties": 1,
+            "description": "The voice it speaks with from now on; list_lines names the ones made for it.",
+            "properties": {
+              "take": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40,
+                "description": "A voice made for it (design_voice), by its id."
+              },
+              "speaker": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40,
+                "description": "A built-in speaker."
+              },
+              "back": {
+                "type": "boolean",
+                "description": "The voice it had before this one."
+              }
+            }
           }
         },
         "required": [
@@ -5392,6 +5421,14 @@
       "outputSchema": {
         "type": "object",
         "properties": {
+          "stale": {
+            "type": "integer",
+            "description": "How many recorded lines another voice made stale."
+          },
+          "to_record": {
+            "type": "integer",
+            "description": "How many of its lines there are to record now."
+          },
           "character_id": {
             "type": "string"
           },
@@ -5420,7 +5457,8 @@
       },
       "mcpOnly": true,
       "groups": [
-        "catalog"
+        "catalog",
+        "voices"
       ],
       "says": {
         "lines": [
@@ -5643,6 +5681,745 @@
         "lines": [
           {
             "say": "take something back from {character}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "design_voice",
+      "description": "Make voices for a character to choose from: described in English (age, pitch, texture, pace, temper), as a built-in `speaker`, or with neither the voice it has, saying something in a new language. Describe a voice of your own, never a real person's. It runs on the render line and answers with its job; `list_lines` of the character then has them under `voices`, each with its file. You cannot hear them: let the person listen and choose, then give it with `edit_character` (`voice`).",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "character": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The character, by id or name."
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "What the voice is like, in English."
+          },
+          "speaker": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "A built-in speaker instead: ryan, aiden (English), ono_anna (Japanese), vivian, serena, uncle_fu, dylan, eric (Chinese), sohee (Korean)."
+          },
+          "words": {
+            "allOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              }
+            ],
+            "description": "What each voice says, in the character's own words; left out, sample words."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "english",
+              "japanese",
+              "chinese"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6,
+            "description": "How many to choose from (3)."
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "character"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "description": "Its job on the render line (list_renders)."
+          },
+          "character": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "character"
+        ]
+      },
+      "annotations": {
+        "title": "Design voice",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "voices"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "make voices for {character}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "list_lines",
+      "description": "The lines characters say, their own named ones and the story's, each with its state (`none`: nobody can say it yet, `to_record`, `to_pick`, `ready`, `stale`: the words, the direction or the voice changed since) and its takes, with the words that were heard in each and how much it sounds like the voice. `cast` says who speaks with which voice.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "character": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "One character's lines, by id or name; also answers the voices made for it."
+          },
+          "dialog": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Lines of the dialogs with this in their name."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "none",
+              "to_record",
+              "to_pick",
+              "ready",
+              "stale"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "english",
+              "japanese",
+              "chinese"
+            ]
+          },
+          "q": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Words in a line's name or in what it says."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "How many lines (50)."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "cast": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "character_id": {
+                  "type": "string"
+                },
+                "character": {
+                  "type": "string"
+                },
+                "voice": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "description": {
+                          "type": "string"
+                        },
+                        "speaker": {
+                          "type": "string"
+                        },
+                        "languages": {
+                          "type": "array",
+                          "description": "The languages it has a sample in; a built-in speaker needs none.",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "languages"
+                      ]
+                    }
+                  ]
+                },
+                "voice_of": {
+                  "type": "string",
+                  "description": "For a variation with no voice of its own, whose it is."
+                },
+                "lines": {
+                  "type": "object",
+                  "description": "How many lines it has in each state.",
+                  "additionalProperties": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "required": [
+                "character_id",
+                "character",
+                "voice",
+                "lines"
+              ]
+            }
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "character": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "What the game calls it by; a line of the story has none."
+                },
+                "dialog": {
+                  "type": "string",
+                  "description": "The dialog a line of the story is in."
+                },
+                "words": {
+                  "type": "string"
+                },
+                "emotion": {
+                  "type": "string"
+                },
+                "intent": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "to_record",
+                    "to_pick",
+                    "ready",
+                    "stale"
+                  ]
+                },
+                "why": {
+                  "type": "array",
+                  "description": "What keeps it from being recorded, or what changed since it was.",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "language": {
+                  "type": "string"
+                },
+                "takes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "A recording. What was measured in it is absent until the voice server listened to it.",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "file": {
+                        "type": "string",
+                        "description": "Its wav, for the person to listen to."
+                      },
+                      "picked": {
+                        "type": "boolean"
+                      },
+                      "dropped": {
+                        "type": "boolean"
+                      },
+                      "words": {
+                        "type": "string",
+                        "description": "What it was recorded from."
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "For a voice to choose, what it was made from."
+                      },
+                      "language": {
+                        "type": "string"
+                      },
+                      "seconds": {
+                        "type": "number"
+                      },
+                      "heard": {
+                        "type": "string",
+                        "description": "The words a listening model wrote down."
+                      },
+                      "words_wrong": {
+                        "type": "number",
+                        "description": "The share of the words that were heard otherwise, from 0."
+                      },
+                      "likeness": {
+                        "type": "number",
+                        "description": "How much it sounds like the voice, up to 1."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "file"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "character",
+                "words",
+                "state",
+                "language",
+                "takes"
+              ]
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many lines fit, those not answered here too."
+          },
+          "voices": {
+            "type": "array",
+            "description": "For one character, the voices made for it to choose from.",
+            "items": {
+              "type": "object",
+              "description": "A recording. What was measured in it is absent until the voice server listened to it.",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "file": {
+                  "type": "string",
+                  "description": "Its wav, for the person to listen to."
+                },
+                "picked": {
+                  "type": "boolean"
+                },
+                "dropped": {
+                  "type": "boolean"
+                },
+                "words": {
+                  "type": "string",
+                  "description": "What it was recorded from."
+                },
+                "description": {
+                  "type": "string",
+                  "description": "For a voice to choose, what it was made from."
+                },
+                "language": {
+                  "type": "string"
+                },
+                "seconds": {
+                  "type": "number"
+                },
+                "heard": {
+                  "type": "string",
+                  "description": "The words a listening model wrote down."
+                },
+                "words_wrong": {
+                  "type": "number",
+                  "description": "The share of the words that were heard otherwise, from 0."
+                },
+                "likeness": {
+                  "type": "number",
+                  "description": "How much it sounds like the voice, up to 1."
+                }
+              },
+              "required": [
+                "id",
+                "file"
+              ]
+            }
+          }
+        },
+        "required": [
+          "cast",
+          "lines",
+          "total"
+        ]
+      },
+      "annotations": {
+        "title": "List lines",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "voices"
+      ],
+      "says": {
+        "lines": [
+          {
+            "when": "character",
+            "say": "read {character}'s lines"
+          },
+          {
+            "say": "list the spoken lines"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "write_lines",
+      "description": "Write lines a character says in the game: a `name` the game calls it by (`hurt`, `greet`), the `words`, the `emotion` they are said with and the `intent`, what the speaker wants from whoever listens. By its `id` a line is changed; of a line of the story only the emotion and the intent can be. All are written or none. Removing a line takes its takes with it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40,
+                  "description": "The line to change; left out, a new one is made, which needs character, name and words."
+                },
+                "character": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48,
+                  "description": "What the game calls it by, once per character."
+                },
+                "words": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                "emotion": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "description": "How it is said, in English (`furious, holding it back`); empty for none."
+                },
+                "intent": {
+                  "type": "string",
+                  "maxLength": 160,
+                  "description": "What the speaker wants from whoever listens, in English (`wants him gone`); empty for none."
+                }
+              }
+            }
+          },
+          "remove": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "Ids of named lines to take out.",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "description": "The ids of the lines sent, in order.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "removed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lines",
+          "removed"
+        ]
+      },
+      "annotations": {
+        "title": "Write lines",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "voices"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "write {n} spoken lines",
+            "one": "write a spoken line"
+          }
+        ],
+        "fills": {
+          "n": {
+            "arg": "lines",
+            "as": "count"
+          }
+        }
+      }
+    },
+    {
+      "name": "record_lines",
+      "description": "Record lines, by their ids or a character's by state, a few takes of each, on the render line; it answers with the job. Two takes are enough to choose from. Lines whose character has no voice yet are left out and named.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 400,
+            "description": "The lines, by id; or leave them out and name a character.",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "character": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "A character, by id or name, for its lines in `states`."
+          },
+          "states": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Which of the character's lines (those to record and the stale ones).",
+            "items": {
+              "type": "string",
+              "enum": [
+                "none",
+                "to_record",
+                "to_pick",
+                "ready",
+                "stale"
+              ]
+            }
+          },
+          "takes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4,
+            "description": "How many of each (2)."
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "description": "Its job on the render line (list_renders)."
+          },
+          "lines": {
+            "type": "integer"
+          },
+          "left_out": {
+            "type": "array",
+            "description": "Lines whose character cannot say them yet.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "line": {
+                  "type": "string"
+                },
+                "character": {
+                  "type": "string"
+                },
+                "why": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "line",
+                "character",
+                "why"
+              ]
+            }
+          }
+        },
+        "required": [
+          "job_id",
+          "lines",
+          "left_out"
+        ]
+      },
+      "annotations": {
+        "title": "Record lines",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "voices"
+      ],
+      "says": {
+        "lines": [
+          {
+            "when": "character",
+            "say": "record {character}'s lines"
+          },
+          {
+            "say": "record lines"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "pick_takes",
+      "description": "Say which takes a line uses (`pick`), and put aside those that failed (`drop`); `unpick` and `undrop` take that back. A named line may have several and the game varies between them; a line of the story has one. The words `heard` and the `likeness` tell a broken take, not a good one: let the person choose when they are there.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Takes by their ids.",
+        "properties": {
+          "pick": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "unpick": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "drop": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "undrop": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "takes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "string"
+                },
+                "picked": {
+                  "type": "boolean"
+                },
+                "dropped": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "line",
+                "picked",
+                "dropped"
+              ]
+            }
+          }
+        },
+        "required": [
+          "takes"
+        ]
+      },
+      "annotations": {
+        "title": "Pick takes",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "voices"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "pick takes"
           }
         ],
         "fills": {}

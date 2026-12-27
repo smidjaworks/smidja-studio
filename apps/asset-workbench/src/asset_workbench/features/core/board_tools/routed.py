@@ -25,7 +25,7 @@ from .. import board_pictures
 from .characters import character_named
 from .outside import Keeper
 from .sprites import SpriteMaker
-from .workbench import KEEPS, ROUTES, SPRITES, Live, boards_of
+from .workbench import KEEPS, ROUTES, SPRITES, VOICES, Live, boards_of
 
 Row = Mapping[str, object]
 
@@ -189,17 +189,31 @@ def read_catalog(args: JsonObject, caller: Caller) -> Answer:
     )
 
 
+def _change_voice(caller: Caller, character_id: str, asked: Row) -> Mapping[str, object]:
+    """``edit_character``'s ``voice``: one of the voices made for it (``take``), a built-in
+    ``speaker``, or the one it had before (``back``)."""
+    caller.part(VOICES)  # refuses while the feature is off
+    if len(asked) != 1 or asked.get("back") is False:
+        raise _bad("edit_character", "voice takes one of take, speaker and back")
+    if "back" in asked:
+        return _routes(caller).ask("POST", "/voices/take-back", {"character_id": character_id})
+    return _routes(caller).ask("POST", "/voices/choose", {"character_id": character_id, **asked})
+
+
 def edit_character(args: JsonObject, caller: Caller) -> Answer:
     routes = _routes(caller)
     held = character_named(boards_of(caller), str(args["character"]))
     pictures = cast("list[Mapping[str, object]]", args.get("pictures") or [])
     fields = {name: args[name] for name in CHARACTER if name in args}
-    if not fields and not pictures:
+    voice = cast("Row | None", args.get("voice"))
+    if not fields and not pictures and voice is None:
         raise _bad("edit_character", "say what to change, or the pictures to add")
     if "portrait" in args and cast("int", args["portrait"]) >= len(pictures):
         raise _bad("edit_character", "portrait is the place in pictures, from 0")
     for picture in pictures:
         _check_picture(caller, picture)
+    # First, since it can still be refused; the rest was checked.
+    chosen = None if voice is None else _change_voice(caller, held["id"], voice)
     if fields:
         routes.ask("POST", "/catalog/characters/save", {"id": held["id"], **fields})
     changed = list(fields)
@@ -209,8 +223,13 @@ def edit_character(args: JsonObject, caller: Caller) -> Answer:
         routes.ask("POST", "/catalog/characters/add-references", sent)
         changed += ["pictures"] + (["portrait"] if "portrait" in args else [])
     name = str(args.get("name") or held["name"])
+    text = ""
     done: JsonObject = {"character_id": held["id"], "character": name, "changed": changed}
-    return Answer(done, text=f"{name}: changed {', '.join(changed)}")
+    if chosen is not None:
+        changed.append("voice")
+        done |= {"stale": chosen["stale"], "to_record": chosen["to_record"]}
+        text = f"; {chosen['stale']} lines went stale, {chosen['to_record']} to record"
+    return Answer(done, text=f"{name}: changed {', '.join(changed)}{text}")
 
 
 def _entry_fields(args: JsonObject, held: Mapping[str, object], caller: Caller) -> JsonObject:
