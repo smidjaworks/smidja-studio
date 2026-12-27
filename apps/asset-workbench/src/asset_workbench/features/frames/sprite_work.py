@@ -22,6 +22,7 @@ from background_remover import METHODS as KEY_METHODS
 from background_remover import median_background
 from frame_picker.images import find_images
 from sprite_workbench import colours
+from sprite_workbench.outputs import images_in
 from sprite_workbench.pack import MODES as PACK_MODES
 from sprite_workbench.sequence import order_asked
 from sprite_workbench.services.saves import SaveFlow
@@ -78,6 +79,9 @@ class SetMade(TypedDict):
 
 
 class Picked(TypedDict):
+    """``indices`` count as they were asked: in the version that was the current for frames named,
+    in the frames pick chose from for a suggestion."""
+
     set: str
     indices: list[int]
     frames: int
@@ -304,6 +308,18 @@ def spaced(indices: list[int], keep: int) -> list[int]:
     return [indices[int(i * step_by)] for i in range(keep)]
 
 
+def _where_pick_counts(bench: Workbench, indices: Sequence[int]) -> list[int]:
+    """``indices``, counted in the set's current version (as ``view_frames`` numbers them), as pick
+    counts them. When the current is itself a pick, pick chooses from the frames that one was made
+    from, where its own are still called the same."""
+    names = [path.name for path in images_in(bench.current_folder())]
+    places = {stats.path.name: stats.index for stats in bench.pick.stats}
+    for index in indices:
+        if not 0 <= index < len(names) or names[index] not in places:
+            raise Invalid("pick.no_frame", "no frame {frame}", frame=index)
+    return [places[names[index]] for index in indices]
+
+
 def picked(
     studio: Studio,
     flow: SaveFlow,
@@ -315,12 +331,15 @@ def picked(
     indices: Sequence[int] | None = None,
     check: Callable[[], None] = lambda: None,
 ) -> Picked:
-    """The set's picks saved as its next version: ``indices`` as given, else ``keep`` frames the
-    pick page would suggest (``spread``: one per run of alike frames, spread over the clip;
+    """The set's picks saved as its next version: ``indices`` as given, counted in the current
+    version, else ``keep`` frames the pick page would suggest (``spread``: one per run of alike
+    frames, spread over the clip;
     ``poses``: the frames that say the movement best, from one round of a ``loop``)."""
     bench = _bench(studio, name)
+    kept: list[int] | None = None
     if indices is not None:
         chosen = list(dict.fromkeys(indices))
+        kept = _where_pick_counts(bench, chosen)
     elif way == "poses":
         chosen = bench.pick.poses(keep, loop=loop)
     else:
@@ -328,7 +347,7 @@ def picked(
         suggested = [f["index"] for f in frames if f["suggested"]] or [f["index"] for f in frames]
         chosen = spaced(suggested, keep)
     check()
-    saved = flow.pick(bench, chosen)
+    saved = flow.pick(bench, chosen if kept is None else kept)
     version = cast("Mapping[str, object]", saved["version"])
     return {
         "set": name,

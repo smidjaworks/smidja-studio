@@ -317,6 +317,28 @@ def test_a_set_is_brought_to_an_exact_size_or_cut_to_one_box(walking):
     assert answer["params"] == {"given": "height, to"}
 
 
+def test_frames_named_count_in_the_version_the_set_is_at(walking):
+    # view_frames numbers the current version's frames; pick chooses from what that was made from.
+    wb = walking
+    _ok(wb, "pick_frames", {"set": "walk", "indices": [0, 2, 4, 6]})
+
+    kept = _ok(wb, "pick_frames", {"set": "walk", "indices": [1, 3]})["result"]
+
+    assert kept == {"set": "walk", "indices": [1, 3], "frames": 2, "version": 3}
+    first = next(
+        Path(s["path"])
+        for s in get_json(wb.base, "/state.json")["build"]["sets"]
+        if s["name"] == "walk"
+    )
+    wanted = [first / "frame_002.png", first / "frame_006.png"]
+    assert [i.tobytes() for i in _frames(wb, "walk")] == [
+        Image.open(path).convert("RGBA").tobytes() for path in wanted
+    ]
+    # The third version has two frames, so there is no frame 2 of it.
+    status, answer = _tool(wb, "pick_frames", {"set": "walk", "indices": [2]})
+    assert (status, answer["code"]) == (400, "pick.no_frame")
+
+
 def test_only_a_named_hole_size_fills_a_large_gap(workbench, tmp_path):
     # A ring: clearing every loose piece must leave the gap in it.
     folder = tmp_path / "ring"

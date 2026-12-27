@@ -2214,7 +2214,9 @@ PickFramesInput:
       items:
         type: integer
         minimum: 0
-      description: The frames to keep, by their place in the set from 0, instead of a suggestion.
+      description: >-
+        The frames to keep, by their place from 0 in the set's current version (the numbers
+        view_frames draws), instead of a suggestion.
   required: [set]
 
 FramesPicked:
@@ -2226,7 +2228,10 @@ FramesPicked:
       type: array
       items:
         type: integer
-      description: The frames kept, by their place in the set from 0.
+      description: >-
+        The frames kept, by their place from 0 before this pick: the `indices` given, else among
+        the frames a suggestion chooses from (those the last pick was made from, when the set was
+        at a pick).
     frames:
       type: integer
     version:
