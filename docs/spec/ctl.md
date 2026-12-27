@@ -11,7 +11,7 @@ Code:
 - `cmd/smidjactl`: where it runs (stdin, stdout, stderr, ctrl+c) and its version, the app's.
 - `internal/ctl`: the commands. `ctl.go` (one run, the exit code, `--yes`), `flags.go` (a flag to an
   argument), `schema.go` (what a tool takes), `show.go` (the answer, `--out`, `api`), `wait.go`
-  (`--wait`), `list.go` (a list gone through in more calls than one), `help.go` (`tools`, `--help`).
+  (`--wait`), `list.go` (a list gone through in more calls than one), `help.go` (`tools`, `games`, `--help`).
 - Shared with workbench-mcp: `internal/find` (the app and the game), `internal/api` (the calls),
   `internal/agenttools` (the list, and the copy built in).
 
@@ -27,11 +27,14 @@ Code:
   An address may leave out `http://`, and may be that of a game's page, copied from the browser: it
   then names the game too, unless `--game` does. An empty value is refused (2): a script's variable that was never set must not mean *whichever game
   is open*. The app is found again for every call of a command, the game once
-  (`find.Settled`), so a long wait stays with the game it began in.
+  (`find.Session`), so a long wait stays with the game it began in. `smidjactl games` lists the
+  games with their ids, saying which are open in a window and which one a command goes to: what an
+  agent reads with `list_games` ([mcp](mcp.md#the-tool-list)), and `--json` answers the same. There
+  is no choosing one for later commands; each names its own.
 - **The list is asked of the app** with every command. When the app does not answer, the list built
   in serves `tools`, `--help` and what is wrong with the flags; the call itself then says the app is
   not running (1).
-- **Its own commands** are `tools` (`--group`, `--json`), `help` and `api`. No tool may have one of
+- **Its own commands** are `tools` (`--group`, `--json`), `games` (`--json`), `help` and `api`. No tool may have one of
   these names.
 
 ## Flags
@@ -94,7 +97,9 @@ Code:
 - When the job has ended it is read once by its id, with `list_renders` or `list_runs`, and its own
   row is the answer: what it made, by the ids other commands take. A job that failed or was stopped is
   1, and so is one of whose pictures any failed: *r7: 1 of 4 failed: CUDA out of memory*, after the
-  answer. A line keeps the last ones that ended; a job no longer on it is 1 too, saying so.
+  answer. A line keeps the last ones that ended; a job no longer on it is 1 too, saying so. One last seen
+  waiting is said to have been taken off the line (the page's stop button does that to a waiting job,
+  and the line keeps nothing of it), before it began or before it was finished.
 - What would need the person ends the wait (1), and leaves the job: a run that is parked, and a
   paused line. The job running on a paused line finishes the picture it is on first, which is said once
   and waited for; seen twice with pictures left and none being made, it is held, and the wait ends. A

@@ -16,13 +16,14 @@ Works in the running Smidja Studio from a terminal: every tool an agent has ther
 
 commands
   tools            list the commands (--group renders for one group, --json for their schemas)
+  games            list the games, and which one a command goes to
   help COMMAND     what a command does and takes, as COMMAND --help
   api ROUTE        read a route of the app (--out FILE to save it)
   COMMAND          any command that tools lists
 
 before the command
   --url ADDRESS    the workbench's address (WORKBENCH_URL; else the running app is found)
-  --game ID        the game to work in (WORKBENCH_GAME; else the one open in a window)
+  --game ID        the game to work in (WORKBENCH_GAME; else the one open in a window); games lists them
   --version        print the version
 
 flags of every command
@@ -62,7 +63,7 @@ const wide = 96
 
 func (t Terminal) help(ctx context.Context, wb Workbench, args []string) error {
 	switch {
-	case len(args) == 0 || args[0] == "help" || args[0] == "tools":
+	case len(args) == 0 || args[0] == "help" || args[0] == "tools" || args[0] == "games":
 		fmt.Fprint(t.Out, usage)
 		return nil
 	case args[0] == "api":
@@ -224,6 +225,36 @@ func (t Terminal) tools(ctx context.Context, wb Workbench, args []string) error 
 		return nil
 	}
 	fmt.Fprint(t.Out, table(tools, groups))
+	return nil
+}
+
+// games lists the workbench's games, saying which one a command goes to.
+func (t Terminal) games(ctx context.Context, at before, args []string) error {
+	given, err := parse(agenttools.Tool{Name: "games"}, schema{}, args, t.In)
+	if err != nil {
+		return err
+	}
+	if given.help {
+		fmt.Fprint(t.Out, usage)
+		return nil
+	}
+	listed, err := t.Games(ctx, at.url, at.game)
+	if err != nil {
+		return err
+	}
+	if given.json {
+		data, err := json.Marshal(listed)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintln(t.Out, spread(data))
+		return nil
+	}
+	if len(listed.Games) == 0 {
+		t.note(given, "the workbench has no games yet")
+		return nil
+	}
+	fmt.Fprintln(t.Out, listed.Lines("a command goes to it", "a command goes to it"))
 	return nil
 }
 

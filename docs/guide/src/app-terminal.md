@@ -18,6 +18,8 @@ It finds the running desktop app by itself. If you have two or more games open, 
 smidjactl --game <id> list-boards
 ```
 
+`smidjactl games` lists all your games with their ids, which ones are open, and which one a command goes to. A game needs no open window to be named.
+
 A workbench served to your browser (`task run:dev`, or `uv run asset-workbench`) is not found by itself. Give its address too: `smidjactl --url http://127.0.0.1:31288 --game <id> list-boards`. Settings › **about the app** shows the address, and the id is the part after `/games/` in the address of the game's page. Or copy that page's whole address from the browser and give it to `--url`, in quotes: it names the game too.
 
 ## Finding a command
@@ -181,6 +183,6 @@ The [log](app-log.md#sessions) keeps the commands you ran as a session named *sm
 ## When something is off
 
 - **It says the workbench is not running.** Open the app. A workbench served to your browser needs `--url` and `--game`, as [Setting it up](#setting-it-up) says.
-- **It says no game is open in a window.** Open one, or name it with `--game`.
+- **It says no game is open in a window.** Open one, or name it with `--game`; `smidjactl games` lists the ids.
 - **It says the render line is paused.** Open the [jobs page](app-shell.md#jobs), see why, and resume it.
 - **Accents come out wrong in a script of Windows PowerShell.** Put `[Console]::OutputEncoding = [Text.Encoding]::UTF8` at its top.

@@ -1,0 +1,12 @@
+# The tools workbench-mcp has of its own, beside the workbench's (tools.yaml): which games there are
+# and which one its session works on. The workbench's tools each act in one game, so the workbench
+# neither lists nor runs these, and the board's chat, which has its game, is offered neither. They
+# are offered whatever groups are picked (`--tools`), so they are in none. The keys are tools.yaml's.
+
+- name: list_games
+  input: ListGamesInput
+  output: GamesAnswer
+  reads: true
+- name: choose_game
+  input: ChooseGameInput
+  output: ChosenGame

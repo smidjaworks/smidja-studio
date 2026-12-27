@@ -172,6 +172,7 @@ func (t Terminal) follow(ctx context.Context, wb Workbench, tool agenttools.Tool
 // ended looks at the job until it has ended, and answers it as it is then.
 func (t Terminal) ended(ctx context.Context, wb Workbench, on *line, id string, given flags) (entry, error) {
 	last, answeredAt := "", time.Now()
+	var was seenAs
 	hold := pause{patience: t.Patience, say: func(said string) { t.note(given, "%s: %s", id, said) }}
 	for {
 		var seen now
@@ -188,8 +189,9 @@ func (t Terminal) ended(ctx context.Context, wb Workbench, on *line, id string, 
 			answeredAt = time.Now()
 			job, ahead, isThere := seen.find(id)
 			if !isThere {
-				return entry{}, gone(id, on)
+				return entry{}, was.taken(id, on)
 			}
+			was.look(job)
 			if said := job.progress(ahead); said != last {
 				t.note(given, "%s: %s", id, said)
 				last = said
@@ -311,6 +313,30 @@ func (t Terminal) made(ctx context.Context, wb Workbench, on *line, id string, g
 		return t.show(answer, given)
 	}
 	return gone(id, on)
+}
+
+// seenAs is how a job was last seen on its line: one gone while it waited was taken off by the
+// person, which the line keeps nothing of.
+type seenAs struct {
+	state string
+	// hasBegun is whether it had a turn, and so may have made something. One a restart cut off had.
+	hasBegun bool
+}
+
+func (s *seenAs) look(job entry) {
+	s.state = job.State
+	s.hasBegun = s.hasBegun || job.State == "running" || job.State == "interrupted"
+}
+
+// taken is why a job is on the line no more.
+func (s seenAs) taken(id string, on *line) error {
+	switch {
+	case s.state != "waiting" && s.state != "interrupted":
+		return gone(id, on)
+	case s.hasBegun:
+		return fmt.Errorf("%s was taken off the %s before it was finished; look for what it had made with smidjactl list-pictures", id, on.name)
+	}
+	return fmt.Errorf("%s was taken off the %s before it began, so it made nothing", id, on.name)
 }
 
 // gone is a job the line lists no more: it keeps the last ones that ended, and drops the rest.

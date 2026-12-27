@@ -10,7 +10,7 @@ Code:
 - `apps/workbench-mcp`: `cmd/workbench-mcp` (stdio), `internal/find` (where the workbench is),
   `internal/api` (the two tool routes), `internal/agenttools` (the list and its groups, and the copy
   built in), `internal/relay` (each listed tool registered, each call forwarded, the answer mapped
-  to MCP content).
+  to MCP content; `games.go`, the two tools of its own).
 - `cmd/smidjactl` in the same project offers the same tools as commands of a terminal
   ([ctl](ctl.md)); the two share `find`, `api` and `agenttools`.
 - The tools themselves: asset-workbench's `features/core/board_tools/`, registered in
@@ -55,6 +55,20 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
   no tool is in stops the server at start, naming the groups. The pick holds while the list
   follows the workbench's. A tool listed with no groups (a workbench from before them) is offered
   whatever is picked.
+- **Two tools of its own** (2026-12-27, `internal/relay/games.go`): `list_games` and `choose_game`.
+  The workbench's tools each act in one game, so which game that is belongs to the relay, and the
+  workbench neither lists nor runs them; the board's chat has its game and is offered neither. Their
+  words and schemas are workbench-api's all the same (`schema/agent-tools/relay.yaml`), written into
+  `agent_tools.json` under `relay`, beside `tools`, and built in with it. They are in no group:
+  offered whatever `--tools` picks, and never taken away when the list follows the workbench's.
+  - `list_games` (reads): `games`, each with its `id`, `name`, `in_window` (left out when it is not
+    known: a workbench given by `--url`) and `gone` (its folder is not where it was); `works_on`,
+    the session's game; `fixed_by`, what named it at the start; `would_take`, the game the next call
+    takes while there is none. It settles nothing.
+  - `choose_game` (changes nothing in the workbench, but is not marked as only reading: every later
+    call goes elsewhere): `game`, an id or a name in any case. A name several games have is refused
+    with their ids, a game whose folder has gone is refused saying so, and one other than `--game`
+    is refused naming what fixed it. No window has to show the game, and none opens.
 - **A call** is forwarded unchanged as `POST /agent/tools/{name}` with `X-Agent-Client:
   mcp-<hex>`, one id per process (the batches' client; a value that does not fit, or starts
   `chat-`, is taken as `agent`). The workbench checks the arguments against the schema. Its
@@ -181,16 +195,24 @@ The address is looked up again on every call, so a workbench started again on a 
 app that answers holds it. A workbench started from the command line (`task run:dev`) writes no lock,
 so it needs `--url`.
 
-The game the tools act on is looked up on every call too, and named by the routes' prefix,
-`/games/<id>/` ([ADR 0009](../adr/0009-a-window-per-game.md)):
-1. `--game <id>`, or `WORKBENCH_GAME`, when given;
-2. else, the desktop app found by its lock, the one game it shows in a window, read from the
+The game the tools act on is the session's (`find.Session`, one for each process), named by the
+routes' prefix, `/games/<id>/` ([ADR 0009](../adr/0009-a-window-per-game.md)). It is settled once,
+and stays whatever window the person opens, closes or switches to later:
+1. `--game <id>`, or `WORKBENCH_GAME`, when given (or the address of a game's page in `--url`). It
+   holds for good: `choose_game` takes no other;
+2. else the game chosen with `choose_game`, until another is;
+3. else, the desktop app found by its lock, the one game it shows in a window at the first call that
+   needs a game, read from the
    home's `windows.json` (`{"games": [...]}`, written by desktop-shell's `internal/windows`). With
    none it refuses (*no game is open in a Smidja Studio window*), with several it refuses naming
-   each by its id and name, and asks for `--game`;
-3. else it refuses: with an address given (`--url`) it asks for `--game`; with no `windows.json`
+   each by its id and name, and says to choose one with `choose_game` (smidjactl: with `--game`);
+4. else it refuses the same way: with an address given (`--url`) and no game; with no `windows.json`
    it is the refusal of none. The workbench keeps no open game for every window, so there is no
    unprefixed fallback (a game route without the prefix is refused, `game.unnamed`).
+
+A session's game that has gone since (taken off the list, `project.missing`; its folder moved,
+`project.folder_gone`) is not replaced by another: the refusal says that it has gone, and that
+`choose_game` takes another.
 
 ## Errors
 
@@ -209,7 +231,9 @@ All of these are the tool's error text, which a model can act on.
   batch, the registry's checks, the routes), ported from the Go tests by name.
 - **Go unit tests:** the client (refusal shape and its problems, the writer's name) and the relay
   over the SDK's in-memory pipes (a call forwarded, the answer mapped, the embedded list without
-  the chat's tools, the workbench's list replacing it, a tool it stops listing removed).
+  the chat's tools, the workbench's list replacing it, a tool it stops listing removed). The game: a
+  session keeps its first one, one is chosen by id or name or refused (`internal/find/game_test.go`),
+  and the relay's two tools with their hints (`internal/relay/games_test.go`).
 - **`cmd/workbench-mcp/workbench_test.go`** (Linux, `WORKBENCH_MCP_E2E=1`, so only in the Docker
   runner) builds the binary, starts asset-workbench on a new game (`internal/workbenchtest`), and
   drives the binary over stdio. It did not change when the tools moved into the workbench, as the proof that an agent
@@ -322,6 +346,10 @@ All of these are the tool's error text, which a model can act on.
   tools, `halo_width`, `halo_tolerance`, `height` and `fit` in the recipe *picture to game piece*
   (the user, through an agent at work on a game: fifty to eighty pictures went through a shell script,
   one process per step; canvas WmxaWTcH, both As).
+- 2026-12-27. `list_games` and `choose_game`, the relay's own (the user, on the review's list: "fix
+  all"). With several games open an agent was refused until the person closed windows or started the
+  server again with `--game`; with one open, its calls went to whatever game the window switched to,
+  without a word. A session now keeps its game as a command of smidjactl does.
 - **Left out:**
   - generating pictures from a generate tab's prompts (an agent has its own ways; it makes one
     again or edits one with `queue_render`);

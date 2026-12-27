@@ -148,7 +148,9 @@ The user took every advised answer (TODO canvas 2026-12-19, page "Open questions
    runs, and otherwise shows the games window. Closing the games window with no game open quits.
 3. **A browser** gets the same pages, a game per tab; another game opens in a new tab.
 4. **The MCP relay** takes `--game <id>`; without it, the one game open in a window, and with
-   several it refuses and names them.
+   several it refuses and names them. Since 2026-12-27 a session stays with the game of its first
+   call, and the agent lists the games and chooses one itself (`list_games`, `choose_game`:
+   [mcp](../spec/mcp.md#finding-the-workbench)); `--game` fixes it for good.
 5. **A game opened twice**: allowed in a browser (two tabs share the game); the shell shows the
    existing window rather than making a second.
 6. **The top bar** (board `ok-b2`, step 8): the game's menu opens from the centre's *game ›*;

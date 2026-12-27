@@ -18,6 +18,7 @@ import (
 
 	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/agenttools"
 	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/api"
+	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/find"
 )
 
 // fake is a workbench with the tools built in: it keeps what each call was sent, answers from a
@@ -468,6 +469,39 @@ func TestWaitingEndsWhenOnlyThePersonCanGoOn(t *testing.T) {
 	got := run(t, queued(`{"entries":[{"id":"c2","state":"parked","parked":{"why":"keep what fits"}}]}`), "run-recipe", "--recipe", "r", "--wait")
 	if got.code != 1 || !strings.HasSuffix(got.err, "error: c2 waits for you in recipes: keep what fits\n") {
 		t.Fatalf("%+v", got)
+	}
+}
+
+func TestAJobTakenOffTheLineIsNotSaidToHaveEnded(t *testing.T) {
+	const waits = `{"entries":[{"id":"r7","state":"waiting"}]}`
+	const runs = `{"entries":[{"id":"r7","state":"running"}]}`
+	for want, looks := range map[string][]string{
+		"error: r7 was taken off the render line before it began, so it made nothing\n":                                            {waits, `{"entries":[]}`},
+		"error: r7 was taken off the render line before it was finished; look for what it had made with smidjactl list-pictures\n": {runs, waits, `{"entries":[]}`},
+	} {
+		got := run(t, queued(looks...), "generate", "--prompt", "x", "--wait")
+		if got.code != 1 || !strings.HasSuffix(got.err, want) {
+			t.Errorf("%v: %+v", looks, got)
+		}
+	}
+}
+
+func TestTheGamesAreListedWithTheOneACommandGoesTo(t *testing.T) {
+	var out, said bytes.Buffer
+	open, shut := true, false
+	games := find.Games{WorksOn: "owl", Games: []find.Listed{{ID: "fox", Name: "Fox girl", InWindow: &open}, {ID: "owl", Name: "Owl", InWindow: &shut}}}
+	code := Run(context.Background(), Terminal{
+		In: strings.NewReader(""), Out: &out, Err: &said,
+		Reach: func(url, game string) Workbench { return &fake{} },
+		Games: func(_ context.Context, url, game string) (find.Games, error) {
+			if url != "http://x" || game != "owl" {
+				t.Errorf("asked of %q, %q", url, game)
+			}
+			return games, nil
+		},
+	}, []string{"--url", "http://x", "--game", "owl", "games"})
+	if code != 0 || out.String() != "fox \"Fox girl\", open in a window\nowl \"Owl\", a command goes to it\n" {
+		t.Fatalf("%d %q %q", code, out.String(), said.String())
 	}
 }
 

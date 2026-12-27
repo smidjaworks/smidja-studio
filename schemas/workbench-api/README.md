@@ -75,7 +75,8 @@ schema/
     parameters/parameters.yaml the shared ones: X-Progress-Id, X-Overwrite, w, the path ids
     responses/errors.yaml      the failures, all the one Error shape
     responses/files.yaml       the shared file answers: a frame, a JPEG thumbnail, a frame no browser shows
-  agent-tools/                 the agent tools: tools.yaml (which, in order), <name>.md (their words)
+  agent-tools/                 the agent tools: tools.yaml (which, in order), <name>.md (their words),
+                               relay.yaml (the two workbench-mcp has of its own)
 scripts/agent_tools.py         writes asset-workbench's agent_tools.json from them (--check: stale?)
 redocly.yaml                   the lint rules
 src/workbench_api/

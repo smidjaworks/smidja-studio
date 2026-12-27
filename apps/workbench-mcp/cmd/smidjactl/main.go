@@ -31,9 +31,12 @@ func main() {
 		Reach: func(url, game string) ctl.Workbench {
 			return api.New(
 				api.Terminal,
-				find.Settled(url, game),
+				find.NewSession(url, game, find.ByFlag).At,
 				func(ctx context.Context) (string, error) { return find.Base(ctx, url) },
 			)
+		},
+		Games: func(ctx context.Context, url, game string) (find.Games, error) {
+			return find.NewSession(url, game, find.ByFlag).List(ctx)
 		},
 	}, os.Args[1:])
 	stop()

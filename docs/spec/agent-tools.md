@@ -151,7 +151,9 @@ flowchart TB
   and `change_frame_set` (copy, mirror, recolour, rename; the open set stays open). They ask the
   route the page asks, from inside the app (the part `routes`, `web/inside.py`), so a check, a
   refusal and a line in the log are the route's. `keep_pictures` puts aside and sends back too.
-  `export_game` asks for the plan before it writes, so its `sheets` are the plan's either way;
+  `export_game` asks for the plan before it writes, so its `sheets` are the plan's either way,
+  with those of `only` ticked when it is given (`agent.bad_args` for an id the plan has not: the
+  route itself passes over one, since the page may send a tick for a sheet gone since);
   `left_out` counts what `which` leaves out by status, since approving a sheet is the person's.
 - **Calls at once.** The calls run on threads of their own, 16 at once and 8 commands on files, the
   rest waiting (`routes/agent.py`): a tool that asks a route waits for the server's own threads, which
@@ -171,7 +173,8 @@ flowchart TB
   (`components/schemas/agent-tools.yaml`); `schema/agent-tools/tools.yaml` lists the tools in the
   order a model sees them and `<name>.md` beside it holds each one's words. `scripts/agent_tools.py`
   resolves every `$ref` into asset-workbench's tracked `agent_tools.json` (the installed app has
-  no `schemas/`; a test fails while it is stale), and `GET /agent/tools` answers it in MCP's shape
+  no `schemas/`; a test fails while it is stale; its `relay` is `relay.yaml`'s, the two tools
+  workbench-mcp has of its own, which the app does not read), and `GET /agent/tools` answers it in MCP's shape
   (`name`, `description`, `inputSchema`, `outputSchema`, `annotations`), with `says` beside. The
   tools the chat offers its model are made from the same list (workbench-agent's bridge, a
   PydanticAI `Tool` from each one's name, words and `inputSchema`).
@@ -184,7 +187,7 @@ flowchart TB
   which file stopped an export or that a job had ended already is a field too. What of a call was not
   done is named in `refused`, which ends a command of smidjactl with 1 ([ctl](ctl.md#the-answer)).
 - **Nothing is half changed.** A tool that takes several steps checks what it was given before the
-  first (`edit_character` finds every picture before a field is saved), and a name several things
+  first (`edit_character` finds every picture, and its file, before a field is saved), and a name several things
   have is refused with their ids, never the first one taken.
 - **The relay.** workbench-mcp asks the server for its tools at start and forwards each call
   unchanged. A tool added on the server reaches agents without rebuilding Go; a `chatOnly` tool is
@@ -461,7 +464,8 @@ flowchart TB
 - **Which game** (2026-12-20). Every tool acts on the game its call names by the routes' prefix,
   `/games/<id>/` (ADR 0009; the relay's `--game`, [mcp](mcp.md#finding-the-workbench)), and a call
   without one is refused, 409 `game.unnamed` (`web/deps.request_studio`); only the command-line
-  tools (`/files/{name}`) need no game. `list_boards` says which it
+  tools (`/files/{name}`) need no game. An agent lists the games and chooses one with the relay's own
+  `list_games` and `choose_game`, which the workbench knows nothing of. `list_boards` says which it
   is, `game`: its id in the games list and its name (`board_tools.game_of`, the registry's
   `identity_of`; a folder opened that is not listed has no id and is named by its folder). The routes hand it to
   `Live` (`/agent/tools/{name}` and a chat's turn).

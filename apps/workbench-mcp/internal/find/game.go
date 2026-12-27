@@ -4,10 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 )
@@ -17,88 +17,11 @@ import (
 const WindowsFile = "windows.json"
 
 // ErrNoGame is answered when the desktop app shows no game in a window and none is named.
-var ErrNoGame = errors.New(
-	"no game is open in a Smidja Studio window: open one, or name it with --game (or WORKBENCH_GAME)")
+var ErrNoGame = errors.New("no game is open in a Smidja Studio window")
 
 // ErrUnnamed is answered for an address given (--url) with no game named: the workbench keeps no
 // open game for every window, so a game route asked for without one is refused (ADR 0009).
-var ErrUnnamed = errors.New(
-	"name the game the tools act on with --game <id> (or WORKBENCH_GAME)")
-
-// Game answers which game the relay calls: the one given (--game, or WORKBENCH_GAME), else, with
-// the desktop app found by its lock (fromApp), the one game it shows in a window. Several in
-// windows are refused, named; none (or an app that keeps no windows.json) is ErrNoGame. An
-// address given with --url and no game is ErrUnnamed.
-func Game(ctx context.Context, base, given string, fromApp bool) (string, error) {
-	if given == "" {
-		given = os.Getenv("WORKBENCH_GAME")
-	}
-	if given != "" {
-		return given, nil
-	}
-	if !fromApp {
-		return "", ErrUnnamed
-	}
-	home, err := Home()
-	if err != nil {
-		return "", ErrNoGame
-	}
-	games, _ := shown(filepath.Join(home, WindowsFile))
-	switch len(games) {
-	case 1:
-		return games[0], nil
-	case 0:
-		return "", ErrNoGame
-	}
-	return "", errors.New("several games are open in Smidja Studio windows (" + named(ctx, base, games) +
-		"): name one with --game <id> (or WORKBENCH_GAME)")
-}
-
-// Settled is Scope for one command: the workbench is found again for every call, as one started
-// again on another port is, but the game stays the one the first call was for, whatever window the
-// person opens or switches meanwhile.
-func Settled(url, game string) func(context.Context) (string, error) {
-	return func(ctx context.Context) (string, error) {
-		base, err := Base(ctx, url)
-		if err != nil {
-			return "", err
-		}
-		if game == "" {
-			if game, err = gameFor(ctx, base, url, game); err != nil {
-				return "", err
-			}
-		}
-		return Scoped(base, game), nil
-	}
-}
-
-// Scope is the address of the game a call goes to: the workbench's (Base, for the address url
-// given, or none), and in it the game named, or the one it shows in a window (Game). Found again
-// for every call.
-func Scope(ctx context.Context, url, game string) (string, error) {
-	base, err := Base(ctx, url)
-	if err != nil {
-		return "", err
-	}
-	named, err := gameFor(ctx, base, url, game)
-	if err != nil {
-		return "", err
-	}
-	return Scoped(base, named), nil
-}
-
-// gameFor is the game a call goes to: the one named, else the one the address given is of, else
-// Game's. An address given on the command line comes before WORKBENCH_GAME, one in WORKBENCH_URL
-// after it.
-func gameFor(ctx context.Context, base, url, game string) (string, error) {
-	kept := os.Getenv("WORKBENCH_URL")
-	if game == "" && url != "" {
-		_, game, _ = address(url)
-	} else if game == "" && kept != "" && os.Getenv("WORKBENCH_GAME") == "" {
-		_, game, _ = address(kept)
-	}
-	return Game(ctx, base, game, url == "" && kept == "")
-}
+var ErrUnnamed = errors.New("the address of the workbench alone does not say which game is meant")
 
 // Scoped is the address the relay calls for game under base: the game's own prefix
 // (/games/<id>/, ADR 0009), or base itself for no game.
@@ -129,39 +52,50 @@ func named(ctx context.Context, base string, games []string) string {
 	labels := labels(ctx, base)
 	said := make([]string, len(games))
 	for i, id := range games {
-		said[i] = id
-		if label := labels[id]; label != "" {
-			said[i] = id + " (" + label + ")"
-		}
+		said[i] = Listed{ID: id, Name: labels[id]}.Said()
 	}
 	return strings.Join(said, ", ")
 }
 
-// labels is each listed game's name by its id (GET /projects.json), none when it cannot say.
+// labels is each listed game's name by its id, none when the workbench cannot say.
 func labels(ctx context.Context, base string) map[string]string {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"projects.json", nil)
+	games, err := listed(ctx, base)
 	if err != nil {
-		return nil
-	}
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return nil
-	}
-	defer res.Body.Close()
-	var listed struct {
-		Entries []struct {
-			ID    string `json:"id"`
-			Label string `json:"label"`
-		} `json:"entries"`
-	}
-	if res.StatusCode != http.StatusOK || json.NewDecoder(res.Body).Decode(&listed) != nil {
 		return nil
 	}
 	by := map[string]string{}
-	for _, entry := range listed.Entries {
-		by[entry.ID] = entry.Label
+	for _, game := range games {
+		by[game.ID] = game.Name
 	}
 	return by
+}
+
+// listed is the games the workbench at base lists (GET /projects.json), in its order.
+func listed(ctx context.Context, base string) ([]Listed, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"projects.json", nil)
+	if err != nil {
+		return nil, err
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	var answer struct {
+		Entries []struct {
+			ID      string `json:"id"`
+			Label   string `json:"label"`
+			Missing bool   `json:"missing"`
+		} `json:"entries"`
+	}
+	if res.StatusCode != http.StatusOK || json.NewDecoder(res.Body).Decode(&answer) != nil {
+		return nil, fmt.Errorf("the workbench at %s did not say its games", base)
+	}
+	games := make([]Listed, len(answer.Entries))
+	for i, entry := range answer.Entries {
+		games[i] = Listed{ID: entry.ID, Name: entry.Label, Gone: entry.Missing}
+	}
+	return games, nil
 }

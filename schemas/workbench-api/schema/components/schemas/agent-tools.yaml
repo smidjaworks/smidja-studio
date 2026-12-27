@@ -2,6 +2,62 @@
 # describes is a $ref into its component (board.yaml), so its limits are the API's. Read by
 # scripts/agent_tools.py, which writes asset-workbench's agent_tools.json; not bundled.
 
+# ---- workbench-mcp's own (agent-tools/relay.yaml) ---------------------------------------------
+
+ListGamesInput:
+  type: object
+  additionalProperties: false
+  properties: {}
+
+ChooseGameInput:
+  type: object
+  additionalProperties: false
+  properties:
+    game:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: Its id or its name, as `list_games` says them. A name several games have needs the id.
+  required: [game]
+
+GamesAnswer:
+  type: object
+  properties:
+    games:
+      type: array
+      items:
+        $ref: '#/ListedGame'
+    works_on:
+      type: string
+      description: >-
+        The id of the game this session works on, left out while it has none. A folder opened on the
+        command line is in no list.
+    fixed_by:
+      type: string
+      description: What named that game when workbench-mcp was started; no other can be chosen then.
+    would_take:
+      type: string
+      description: The id of the game the next call takes while there is none, the one open in a window.
+  required: [games]
+
+ChosenGame:
+  $ref: '#/ListedGame'
+
+ListedGame:
+  type: object
+  properties:
+    id:
+      type: string
+    name:
+      type: string
+    in_window:
+      type: boolean
+      description: Whether a window of the app shows it; left out when that is not known.
+    gone:
+      type: boolean
+      description: Its folder is not where it was, so no call can go to it.
+  required: [id]
+
 # ---- inputs ----------------------------------------------------------------------------------
 
 ListBoardsInput:
@@ -769,8 +825,8 @@ BoardsAnswer:
     game:
       type: object
       description: >-
-        The game open in the workbench, which every tool reads and writes: its id in the games
-        list (none for a folder opened that is not listed) and its name.
+        The game every tool reads and writes: its id in the games list (none for a folder opened
+        that is not listed) and its name.
       properties:
         id:
           type: string
@@ -4251,7 +4307,7 @@ ExportGameInput:
         type: string
         minLength: 1
         maxLength: 200
-      description: Only these sheets, by the plan's `animation_id`.
+      description: Only these sheets, by the plan's `animation_id`; one the plan has not is refused.
     conflicts:
       type: string
       enum:
@@ -4616,7 +4672,7 @@ ImportFilesInput:
       maxItems: 20
       items:
         $ref: '#/FilesPath'
-      description: PNG, JPEG, WebP, GIF, WAV, OGG, MP3 or FLAC files.
+      description: PNG, JPEG, WebP, GIF (64 MB each at most), WAV, OGG, MP3 or FLAC files (20 MB).
     tags:
       type: array
       minItems: 1

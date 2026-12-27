@@ -1,0 +1,1 @@
+List the games of Smidja Studio: each one's id and name, whether a window of the app shows it (`in_window`), and which one this session works on (`works_on`). Every other tool that needs a game acts in that one. The session keeps the game of its first call, whatever window the person opens later; before that call, `would_take` is the game it would take.

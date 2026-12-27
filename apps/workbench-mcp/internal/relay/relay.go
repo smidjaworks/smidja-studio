@@ -10,6 +10,9 @@
 //
 // A client may ask for some groups of tools only (agenttools.Pick, from --tools): a tool is
 // offered when it is in one of them.
+//
+// Two tools are the relay's own (games.go): which games there are, and which one the session's
+// calls go to. The workbench is never asked for them.
 package relay
 
 import (
@@ -35,13 +38,19 @@ type Workbench interface {
 // a third of it was that, and no call needs it.
 func Register(server *mcp.Server, wb Workbench, tools []agenttools.Tool) {
 	for _, tool := range tools {
-		server.AddTool(&mcp.Tool{
-			Name:        tool.Name,
-			Description: tool.Description,
-			InputSchema: tool.InputSchema,
-			Annotations: (*mcp.ToolAnnotations)(tool.Annotations),
-		}, forward(wb, tool.Name))
+		add(server, tool, func(ctx context.Context, args json.RawMessage) (agenttools.Answer, error) {
+			return wb.Call(ctx, tool.Name, args)
+		})
 	}
+}
+
+func add(server *mcp.Server, tool agenttools.Tool, do func(context.Context, json.RawMessage) (agenttools.Answer, error)) {
+	server.AddTool(&mcp.Tool{
+		Name:        tool.Name,
+		Description: tool.Description,
+		InputSchema: tool.InputSchema,
+		Annotations: (*mcp.ToolAnnotations)(tool.Annotations),
+	}, handler(do))
 }
 
 // Follow keeps server offering the workbench's tools, where it offers offered now: every so often
@@ -100,13 +109,13 @@ func same(a, b agenttools.Tool) bool {
 	return errA == nil && errB == nil && string(left) == string(right)
 }
 
-func forward(wb Workbench, name string) mcp.ToolHandler {
+func handler(do func(context.Context, json.RawMessage) (agenttools.Answer, error)) mcp.ToolHandler {
 	return func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		args := json.RawMessage("{}")
 		if len(req.Params.Arguments) > 0 && string(req.Params.Arguments) != "null" {
 			args = req.Params.Arguments
 		}
-		answer, err := wb.Call(ctx, name, args)
+		answer, err := do(ctx, args)
 		if err != nil {
 			// A refusal is the tool's answer, said so a model can act on it, not a protocol error.
 			return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}}, nil

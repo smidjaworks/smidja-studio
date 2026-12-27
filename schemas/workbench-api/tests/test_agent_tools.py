@@ -38,6 +38,7 @@ def _refs(node) -> list[str]:
 def test_every_listed_tool_has_an_input_an_answer_and_its_words():
     listed = yaml.safe_load((agent_tools.LISTED / "tools.yaml").read_text(encoding="utf-8"))
     components = yaml.safe_load(agent_tools.COMPONENTS.read_text(encoding="utf-8"))
+    listed += yaml.safe_load((agent_tools.LISTED / "relay.yaml").read_text(encoding="utf-8"))
     names = [tool["name"] for tool in listed]
     assert len(names) == len(set(names))
     for tool in listed:
@@ -101,6 +102,18 @@ def test_a_tool_that_only_reads_says_so():
         "list_saved",
         "read_colour_groups",
     }
+
+
+def test_the_relays_own_tools_are_whole_and_apart_from_the_workbenchs():
+    own = {tool["name"]: tool for tool in agent_tools.relay()}
+    assert set(own) == {"list_games", "choose_game"}
+    assert set(own).isdisjoint(tool["name"] for tool in agent_tools.tools())
+    for name, tool in own.items():
+        assert _refs(tool) == [], name
+        Draft202012Validator.check_schema(tool["inputSchema"])
+        hints = tool["annotations"]
+        assert (hints["readOnlyHint"], hints["destructiveHint"]) == (name == "list_games", False)
+    assert set(json.loads(agent_tools.text())) == {"tools", "relay"}
 
 
 def test_a_ref_keeps_the_words_and_limits_laid_over_it():
