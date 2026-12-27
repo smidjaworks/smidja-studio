@@ -201,7 +201,8 @@ TOOLS = [
     (
         "sprite-packer",
         "pack-sprites",
-        "a folder of images into a sheet plus an atlas; recolour-sprites recolours a set",
+        "a folder of images into a sheet plus an atlas; recolour-sprites recolours a set, "
+        "tiled-set writes tilesets for Tiled",
     ),
     ("animation-builder", "build-animation", "gif, apng or animated webp"),
     ("palette-extractor", "extract-palette", "the colours of an image or a folder, as JSON"),

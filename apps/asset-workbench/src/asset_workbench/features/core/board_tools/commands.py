@@ -6,7 +6,8 @@ Python, so what it does, checks and refuses is the command line's: there is no s
 here. An argument is the flag of its name (``max_frames`` is ``--max-frames``), or for the few of
 ``POSITIONAL`` a word after the input; a test holds every argument to one the command has. A command that refuses is ``agent.command_refused`` with what
 it said, one that runs too long is stopped (``agent.command_slow``), and so is one nobody waits for
-any more (``agent.command_left``, kept in the caller's session).
+any more (``agent.command_left``, kept in the caller's session). ``files_tiled_set`` has words of its
+own for both: what it left behind is never to be deleted.
 """
 
 from __future__ import annotations
@@ -44,8 +45,11 @@ COMMANDS = {
     "files_recolour_sprites": ("recolour-sprites", "sprite_packer.recolour_cli"),
     "files_contact_sheet": ("contact-sheet", "contact_sheet"),
     "files_cut_list": ("cut-list", "sprite_workbench.cut_list_cli"),
+    "files_tiled_set": ("tiled-set", "sprite_packer.tiled_set_cli"),
     "files_extract_palette": ("extract-palette", "palette_extractor"),
 }
+# Whose files hold ids that other files point at: never to be deleted, and a second run mends them.
+KEEPS_IDS = frozenset(("files_tiled_set",))
 # What a command takes as a word of its own after the input, not as a flag.
 POSITIONAL = {"files_remove_background": ("color",)}
 # How long a command may run; workbench-mcp waits a little longer for the answer.
@@ -118,24 +122,47 @@ def _run(
                 left=_has_left(caller),
             )
         except platforms.Stopped:
-            raise Invalid(
-                "agent.command_left",
-                "{tool} was stopped, as nobody waits for it any more; what it had written stays, "
-                "and force does not take it out: delete it by hand",
-                tool=name,
-            ) from None
+            raise _left(name) from None
         except subprocess.TimeoutExpired:
-            raise Invalid(
-                "agent.command_slow",
-                "{tool} did not finish in {minutes} minutes and was stopped; what it had written "
-                "stays, and force does not take it out: delete it by hand, then give it fewer frames",
-                tool=name,
-                minutes=MOST_MINUTES,
-            ) from None
+            raise _slow(name) from None
     if done.returncode != 0 and not (part_done and done.stdout.strip()):
         why = shortened(done.stderr).removeprefix("error: ") or f"it ended with {done.returncode}"
         raise Invalid("agent.command_refused", "{tool}: {why}", tool=name, why=why)
     return subprocess.list2cmdline([command, *words]), done.stdout, done.stderr
+
+
+def _left(name: str) -> Invalid:
+    if name in KEEPS_IDS:
+        return Invalid(
+            "agent.command_left_ids",
+            "{tool} was stopped, as nobody waits for it any more; delete none of its files, maps "
+            "need the ids in them: run it again with force",
+            tool=name,
+        )
+    return Invalid(
+        "agent.command_left",
+        "{tool} was stopped, as nobody waits for it any more; what it had written stays, "
+        "and force does not take it out: delete it by hand",
+        tool=name,
+    )
+
+
+def _slow(name: str) -> Invalid:
+    if name in KEEPS_IDS:
+        return Invalid(
+            "agent.command_slow_ids",
+            "{tool} did not finish in {minutes} minutes and was stopped; delete none of its files, "
+            "maps need the ids in them: run it again with force",
+            tool=name,
+            minutes=MOST_MINUTES,
+        )
+    return Invalid(
+        "agent.command_slow",
+        "{tool} did not finish in {minutes} minutes and was stopped; what it had written "
+        "stays, and force does not take it out: delete it by hand, then give it fewer frames",
+        tool=name,
+        minutes=MOST_MINUTES,
+    )
 
 
 def shortened(said: str) -> str:
@@ -187,8 +214,26 @@ def files_cut_list(args: JsonObject, caller: Caller) -> Answer:
     return Answer(done, text=said)
 
 
+def files_tiled_set(args: JsonObject, caller: Caller) -> Answer:
+    """What a list for Tiled made; a list naming another computer is refused, as in a list of
+    pictures."""
+    flags = ["--json", "--this-computer"]
+    line, printed, beside = _run("files_tiled_set", args, caller, flags)
+    made = cast("JsonObject", json.loads(printed))
+    said = shortened(beside)
+    done: JsonObject = {
+        "command": line,
+        "written": bool(made["written"]) and not args.get("dry_run"),
+        "said": said,
+        "files": made["written"],
+        **{key: made[key] for key in ("output", "tilesets", "project", "project_replaced")},
+    }
+    return Answer(done, text=said)
+
+
 HANDLERS: dict[str, Callable[[JsonObject, Caller], Answer]] = {
     **{name: _command(name) for name in COMMANDS},
     "files_colour_groups": files_colour_groups,
     "files_cut_list": files_cut_list,
+    "files_tiled_set": files_tiled_set,
 }

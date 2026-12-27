@@ -22,6 +22,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Protocol, cast
 
+from sprite_packer.json_list import on_another_computer
 from sprite_workbench.web.errors import Invalid
 from workbench_agent import JsonObject
 
@@ -162,7 +163,7 @@ def _folder(args: JsonObject, caller: Caller) -> str | None:
             "agent.no_files",
             "files on this computer are not offered here; use a library_id or a render_id",
         )
-    if folder.replace("\\", "/").startswith("//"):
+    if on_another_computer(folder):
         raise Invalid(
             "agent.remote_file",
             "{path} is on another computer; a frame set is made of a folder on this one only",

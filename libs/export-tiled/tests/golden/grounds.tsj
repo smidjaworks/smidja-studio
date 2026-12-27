@@ -1,0 +1,100 @@
+{
+ "columns": 4,
+ "image": "grounds.png",
+ "imageheight": 60,
+ "imagewidth": 240,
+ "margin": 0,
+ "name": "grounds",
+ "objectalignment": "unspecified",
+ "properties": [
+  {
+   "name": "tile_ids",
+   "type": "string",
+   "value": "{\"air\":3,\"ledge\":1,\"pass\":0,\"snow\":2}"
+  }
+ ],
+ "spacing": 0,
+ "tilecount": 4,
+ "tiledversion": "1.11.0",
+ "tileheight": 60,
+ "tiles": [
+  {
+   "id": 0,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 60,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true,
+      "width": 60,
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   },
+   "properties": [
+    {
+     "name": "solid",
+     "type": "bool",
+     "value": true
+    }
+   ],
+   "type": "pass"
+  },
+  {
+   "id": 1,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 60,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true,
+      "width": 60,
+      "x": 0,
+      "y": 0
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   },
+   "properties": [
+    {
+     "name": "solid",
+     "type": "bool",
+     "value": true
+    },
+    {
+     "name": "one_way",
+     "type": "bool",
+     "value": true
+    }
+   ],
+   "type": "ledge"
+  },
+  {
+   "id": 3,
+   "type": "air"
+  }
+ ],
+ "tilewidth": 60,
+ "type": "tileset",
+ "version": "1.10"
+}

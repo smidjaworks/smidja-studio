@@ -9,10 +9,12 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
-    # The engine files are written by the export adapters, which read only the atlas.
+    # The engine files are written by the export adapters, which read only what they are given.
     "export-aseprite>=1.0.0",
     "export-godot>=1.0.0",
     "export-model>=1.0.0",
+    # Tilesets and a project's types for Tiled (tiled-set).
+    "export-tiled>=1.0.0",
     "export-unity>=1.0.0",
     "numpy>=2.1.0",
     "pillow>=11.0.0",
@@ -21,6 +23,7 @@ dependencies = [
 [project.scripts]
 pack-sprites = "sprite_packer.cli:main"
 recolour-sprites = "sprite_packer.recolour_cli:main"
+tiled-set = "sprite_packer.tiled_set_cli:main"
 
 [dependency-groups]
 dev = [
@@ -40,6 +43,7 @@ system-certs = true
 export-aseprite = { path = "../../libs/export-aseprite", editable = true }
 export-godot = { path = "../../libs/export-godot", editable = true }
 export-model = { path = "../../libs/export-model", editable = true }
+export-tiled = { path = "../../libs/export-tiled", editable = true }
 export-unity = { path = "../../libs/export-unity", editable = true }
 
 [tool.basedpyright]

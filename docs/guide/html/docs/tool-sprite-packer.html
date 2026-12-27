@@ -77,7 +77,7 @@
 <li><a href="tool-frame-placer.html"><span class="label">frame-placer</span><span class="pno" aria-hidden="true">p.37</span></a></li>
 <li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.38</span></a></li>
 <li><a href="tool-frame-warper.html"><span class="label">frame-warper</span><span class="pno" aria-hidden="true">p.39</span></a></li>
-<li><a href="tool-sprite-packer.html" aria-current="page"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.40</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#choosing-a-layout">Choosing a layout</a></li><li class="lvl2"><a href="#trimming">Trimming</a></li><li class="lvl2"><a href="#pixel-art-from-an-image-generator">Pixel art from an image generator</a></li><li class="lvl2"><a href="#files-for-a-game-engine">Files for a game engine</a></li><li class="lvl2"><a href="#anchors">Anchors</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li><li class="lvl2"><a href="#recolour">Recolour</a></li></ul></li>
+<li><a href="tool-sprite-packer.html" aria-current="page"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.40</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#choosing-a-layout">Choosing a layout</a></li><li class="lvl2"><a href="#trimming">Trimming</a></li><li class="lvl2"><a href="#pixel-art-from-an-image-generator">Pixel art from an image generator</a></li><li class="lvl2"><a href="#files-for-a-game-engine">Files for a game engine</a></li><li class="lvl2"><a href="#anchors">Anchors</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li><li class="lvl2"><a href="#recolour">Recolour</a></li><li class="lvl2"><a href="#tilesets-for-tiled">Tilesets for Tiled</a></li><li class="lvl3"><a href="#when-the-list-changes">When the list changes</a></li></ul></li>
 <li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.41</span></a></li>
 <li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.42</span></a></li>
 </ul></details>
@@ -92,7 +92,7 @@
 <p class="note">Command: <code>pack-sprites</code></p>
 <p>sprite-packer lays a folder of pictures onto one picture, a <em>sprite sheet</em>, which is how game engines like to load the frames of an animation or a set of icons. Beside the sheet it writes an <em>atlas</em>: a JSON file that records where on the sheet every frame landed and which file it came from. It can also write the files Godot, Aseprite and Unity read directly.</p>
 <p>It is the end of the sprite chain. <a href="tool-frame-extractor.html"><code>frame-extractor</code></a> takes the frames out of a video, <a href="tool-frame-picker.html"><code>frame-picker</code></a> keeps the ones that differ, <a href="tool-background-remover.html"><code>background-remover</code></a> cuts them off their background, <a href="tool-frame-sizer.html"><code>frame-sizer</code></a> brings them to one height when they drift, and sprite-packer packs them into a sheet. <a href="tool-animation-builder.html"><code>animation-builder</code></a> can then play a sheet back as a GIF.</p>
-<p>The same project has a second command, <code>recolour-sprites</code>, which makes a copy of a set of frames in other colours. It is described at the end of this page.</p>
+<p>The same project has two more commands. <code>recolour-sprites</code> makes a copy of a set of frames in other colours, and <code>tiled-set</code> writes tilesets for the level editor Tiled. Both are described at the end of this page.</p>
 <h2 id="setting-it-up">Setting it up</h2>
 <p>The tools run from the project's repository. You need it cloned to your disk (the <a href="index.html#install">overview</a> shows how) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs them. Each tool is a project of its own, so install it once from its folder:</p>
 <pre><code>cd tools/sprite-packer
@@ -250,6 +250,46 @@ note: more colours than are read one by one; they were counted at 5 bits a
 written to examples\out\fox-blue</code></pre>
 <p>Shading is kept: a hue turn leaves every shade as light or dark as it was. Pixels of the groups the look does not name come out exactly as they were, and transparency is never changed.</p>
 <p>The copy goes to <code>-o</code>, or to <code>recoloured/&lt;folder&gt;</code> when you give none: one PNG per picture under its own name, with a <code>manifest.json</code> that records the folder read, the groups, the look and how many pixels changed in each file. The command takes <code>--dry-run</code> (count what would change, write nothing), <code>--force</code>, <code>--sort</code>, <code>--recursive</code> and <code>-q</code> as <code>pack-sprites</code> does. With <code>--force</code>, the frames the last recolour put in that folder are replaced by the new ones, and your own files there are left alone. The command tells you how many old files it took out, and a note counts any other pictures there. The folder your frames are read from (or one inside it, with <code>--recursive</code>), and one that holds the <code>manifest.json</code> of another tool, are always refused, even with <code>--force</code>.</p>
+<h2 id="tilesets-for-tiled">Tilesets for Tiled</h2>
+<p><a href="https://www.mapeditor.org/">Tiled</a> is a free editor for laying out levels: you paint the ground with tiles and set things down on it. The project's third command, <code>tiled-set</code>, writes what Tiled needs for that, from a list you keep beside your levels. You need Tiled 1.10 or later.</p>
+<p>The list is a JSON file. Its paths are read from the folder it lies in:</p>
+<pre><code class="language-json">{
+  "tilesets": [
+    { "name": "grounds", "tile": [60, 60],
+      "tiles": [
+        { "name": "pass",  "picture": "../art/pass.png",  "at": [0, 840], "collision": "solid" },
+        { "name": "ledge", "picture": "../art/ledge.png", "at": [60, 0],  "collision": "one_way" } ] },
+    { "name": "things", "align": "bottom",
+      "pictures": [
+        { "picture": "../art/chest.png", "class": "chest" },
+        { "picture": "../art/wolf.png", "rect": [0, 0, 160, 110], "class": "wolf", "properties": { "left": 300 } },
+        { "folder": "../art/snow", "class": "loose" } ] }
+  ],
+  "project": "dungeons",
+  "enums": [ { "name": "rope_side", "values": ["left", "straight", "right"] } ],
+  "types": [
+    { "name": "wolf", "color": "#6fb8ff", "fields": { "left": 300, "right": 300 } },
+    { "name": "rope", "fields": { "side": { "type": "rope_side", "value": "right" } } }
+  ]
+}</code></pre>
+<p>There are two kinds of tileset, and each of yours is one or the other.</p>
+<p><strong>Ground tiles</strong> go under <code>tiles</code>. Each is a piece cut out of a bigger drawing: <code>at</code> says how far from the left and from the top, and <code>tile</code> how large all of them are. The command lays them side by side into one picture, <code>grounds.png</code>, with <code>grounds.tsj</code> beside it, which is the file you open in Tiled. A tile you mark as <code>solid</code> carries that mark and a box to stand on, for your game to read; <code>one_way</code> is for a ledge you can jump up through.</p>
+<p><strong>Things</strong> go under <code>pictures</code>. Here every picture is a tile of its own, as large as it is, and stays where it lies in your game. Name a <code>picture</code>, or only a part of one with <code>rect</code> (from the left, from the top, width and height), or take every picture in a <code>folder</code>. A picture you also name on its own keeps what you said of it there. <code>class</code> says what kind of thing it is, and <code>properties</code> what is special about it. <code>align</code> says which point of a picture stands where you click in Tiled: <code>bottom</code> is right for whatever stands on the ground.</p>
+<p><strong>Types</strong> tell Tiled what can be said of a thing, so that a wolf you set down shows its fields with their usual values, ready to change. Each has a <code>name</code>, a <code>color</code> it is shown in, and <code>fields</code>. A field takes its kind from the value you give it: <code>true</code>, <code>3</code>, <code>3.0</code> or <code>"text"</code>. For anything else, say it: <code>{ "type": "color", "value": "#ff0000" }</code>, where the type can be <code>bool</code>, <code>int</code>, <code>float</code>, <code>string</code>, <code>color</code>, <code>file</code>, <code>object</code> or one of your <code>enums</code>, which are lists of words to choose from. The types go into <code>dungeons.tiled-project</code>; open that in Tiled to have them.</p>
+<p>Here is the sample list that comes with the tool, two tiles and seven foxes:</p>
+<pre><code>uv run tiled-set examples/fox-tiled.json -o examples/out/tiled</code></pre>
+<pre><code>grounds.tsj: 2 tiles, all new
+foxes.tsj: 7 tiles, all new
+fox.tiled-project: 1 enum, 1 type
+written to examples\out\tiled: grounds.png, grounds.tsj, foxes.tsj, fox.tiled-project</code></pre>
+<p>Leave <code>-o</code> out and the files go beside the list, which is where you want them for a game.</p>
+<h3 id="when-the-list-changes">When the list changes</h3>
+<p>A level remembers its tiles by number, so those numbers must never move. Run the command again with <code>--force</code>, and they do not: a tile that is still in your list keeps its number, wherever it stands in the list now, and a new one gets a number no tile ever had. Take a ground away and its place in the picture stays empty; put it back later and it has its old number again.</p>
+<p>The command knows a ground by its name and a thing by where its picture lies. If you rename a ground, or move a picture to another folder, it is a new tile, and levels that used the old one show nothing there. The summary names every tile that is new or gone, and <code>--dry-run</code> tells you before anything is written.</p>
+<p>The numbers are kept in the tileset itself, as a property called <code>tile_ids</code> that you can see in Tiled. Leave it there: without it the command cannot tell the file is its own, and refuses it. If you move the folder with your levels, change the paths in the tileset too, <code>tile_ids</code> among them, or the command finds none of its pictures and says so.</p>
+<p>What you set in Tiled stays where the list says nothing of it: terrain brushes, animations, shapes, a class or properties you gave a tile, the project's folders and commands, and types of your own. So does what you take out of the list again, such as a type; remove it in Tiled if you no longer want it. Where the list says something else it wins, and the summary names what it replaced.</p>
+<p>If anything in the list is wrong, a picture that is not there or a piece that reaches past its edge, nothing is written, and you are told every mistake with its place in the list. A file that is there already is only written over with <code>--force</code>, and only when it is the command's own. One it did not write is never written over: move it away, or give your tileset another name.</p>
+<p><code>-q</code> says nothing when all went well, <code>--json</code> prints what was made as data for a script, and <code>--this-computer</code> refuses a list that names a file on another computer, for a list somebody gave you.</p>
 <p>The examples page shows every command on this page with its output, and the sheet and the recoloured frame they made.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-sprite-packer.md"><code>docs/guide/src/tool-sprite-packer.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
 <a class="back" href="tool-frame-warper.html">◀ frame-warper</a>

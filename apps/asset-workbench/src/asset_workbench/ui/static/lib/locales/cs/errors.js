@@ -51,6 +51,8 @@ export default {
   "agent.command_refused": "{tool}: {why}",
   "agent.command_left": "{tool} byl zastaven, nikdo už na něj nečeká; co stihl zapsat, zůstává a force to neodstraní: smaž to ručně",
   "agent.command_slow": "{tool} nedoběhl za {minutes} minut a byl zastaven; co stihl zapsat, zůstává a force to neodstraní: smaž to ručně a dej mu méně snímků",
+  "agent.command_left_ids": "{tool} byl zastaven, nikdo už na něj nečeká; žádný z jeho souborů nemaž, mapy potřebují čísla dlaždic v nich: spusť ho znovu s force",
+  "agent.command_slow_ids": "{tool} nedoběhl za {minutes} minut a byl zastaven; žádný z jeho souborů nemaž, mapy potřebují čísla dlaždic v nich: spusť ho znovu s force",
   "agent.no_session": "relace agenta {id} není",
   "agent.kind_unknown": "kind musí být jedno z: {allowed}",
   "agent.no_thing": "na nástěnce {board} není věc {id}; read_board je vyjmenuje",

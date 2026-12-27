@@ -177,6 +177,7 @@ These work on files and folders on your computer rather than on a game, so an ag
 | `files_recolour_sprites`  | Writes a copy of a folder in other colours                                                                        | changes |
 | `files_contact_sheet`     | Lays a folder of images out on one sheet to look over, in a grid or standing at one scale                         | changes |
 | `files_cut_list`          | Cuts a whole list of pictures into game pieces, as a [list file](app-terminal.md#cutting-a-list-of-pictures) says | changes |
+| `files_tiled_set`         | Writes tilesets and object types for the level editor Tiled, as a [list file](app-terminal.md#tilesets-for-tiled) says | changes |
 | `files_extract_palette`   | Saves the colours of an image, or of a whole folder                                                               | changes |
 
 ## In the chat only

@@ -42,3 +42,6 @@ mkdir -p examples/out/marked
 cp examples/input/*.png examples/out/marked/
 cp examples/fox-anchors.json examples/out/marked/anchors.json
 uv run pack-sprites examples/out/marked -o examples/out/fox-marked.png --force
+
+step "11 tilesets and types for Tiled, from one list"
+uv run tiled-set examples/fox-tiled.json -o examples/out/tiled --force

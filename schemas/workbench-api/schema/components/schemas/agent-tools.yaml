@@ -3953,6 +3953,114 @@ FilesExtractPaletteInput:
     - input
     - output
 
+FilesTiledSetInput:
+  type: object
+  additionalProperties: false
+  properties:
+    input:
+      $ref: '#/FilesPath'
+      description: The list, a JSON file, by its whole path.
+    output:
+      $ref: '#/FilesPath'
+      description: The folder to write into, by its whole path; the one the list lies in when left
+        out.
+    dry_run:
+      type: boolean
+      description: Say what would be written, new and taken away, and write nothing.
+    force:
+      type: boolean
+      description: Write over this command's own files; tiles keep their ids, so it is safe to ask
+        again with. A file it did not write is refused with it too.
+  required:
+    - input
+
+FilesTiledSetDone:
+  type: object
+  description: What became of a list for Tiled.
+  properties:
+    command:
+      type: string
+      description: The command as it is typed in a terminal.
+    written:
+      type: boolean
+      description: Whether it wrote anything; false for a dry run, and when nothing changed.
+    output:
+      type: string
+      description: The folder the files are in.
+    said:
+      type: string
+      description: What the command said.
+    files:
+      type: array
+      items:
+        type: string
+      description: The files that differ from what was there, by name; a dry run would write them.
+    tilesets:
+      type: array
+      items:
+        $ref: '#/FilesTilesetDone'
+    project:
+      type:
+        - string
+        - 'null'
+      description: The project's file; null when the list names none.
+    project_replaced:
+      type: array
+      items:
+        type: string
+      description: What the project said of the list's types and does not any more, as `replaced`
+        in a tileset.
+  required:
+    - command
+    - written
+    - output
+    - said
+    - files
+    - tilesets
+    - project
+    - project_replaced
+
+FilesTilesetDone:
+  type: object
+  properties:
+    name:
+      type: string
+    file:
+      type: string
+      description: Its file, seen from the output folder.
+    tiles:
+      type: integer
+      description: How many tiles it has.
+    new:
+      type: array
+      items:
+        type: string
+      description: The tiles it never had before, by a ground's name or a picture's path.
+    back:
+      type: array
+      items:
+        type: string
+      description: The tiles that had been taken away and have their old ids again.
+    taken_away:
+      type: array
+      items:
+        type: string
+      description: The tiles that are gone; a map that still uses one shows nothing there.
+    replaced:
+      type: array
+      items:
+        type: string
+      description: What the file said, most likely set in Tiled, and does not any more, since the
+        list says otherwise or its tile went.
+  required:
+    - name
+    - file
+    - tiles
+    - new
+    - back
+    - taken_away
+    - replaced
+
 FilesDone:
   type: object
   description: What a command on files did.

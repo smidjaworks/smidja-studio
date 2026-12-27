@@ -56,6 +56,20 @@ dev = [
 ]
 
 [[package]]
+name = "export-tiled"
+version = "1.0.0"
+source = { editable = "../../libs/export-tiled" }
+dependencies = [
+    { name = "export-model" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "export-model", editable = "../../libs/export-model" }]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]
+
+[[package]]
 name = "export-unity"
 version = "1.0.0"
 source = { editable = "../../libs/export-unity" }
@@ -377,6 +391,7 @@ dependencies = [
     { name = "export-aseprite" },
     { name = "export-godot" },
     { name = "export-model" },
+    { name = "export-tiled" },
     { name = "export-unity" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -393,6 +408,7 @@ requires-dist = [
     { name = "export-aseprite", editable = "../../libs/export-aseprite" },
     { name = "export-godot", editable = "../../libs/export-godot" },
     { name = "export-model", editable = "../../libs/export-model" },
+    { name = "export-tiled", editable = "../../libs/export-tiled" },
     { name = "export-unity", editable = "../../libs/export-unity" },
     { name = "numpy", specifier = ">=2.1.0" },
     { name = "pillow", specifier = ">=11.0.0" },

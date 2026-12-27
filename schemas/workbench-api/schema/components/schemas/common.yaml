@@ -432,6 +432,8 @@ ErrorCode:
     - agent.command_refused
     - agent.command_slow
     - agent.command_left
+    - agent.command_slow_ids
+    - agent.command_left_ids
     - agent.no_session
     - agent.kind_unknown
     - agent.no_thing

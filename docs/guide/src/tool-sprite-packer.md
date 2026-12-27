@@ -4,7 +4,7 @@ sprite-packer lays a folder of pictures onto one picture, a *sprite sheet*, whic
 
 It is the end of the sprite chain. [`frame-extractor`](tool-frame-extractor.md) takes the frames out of a video, [`frame-picker`](tool-frame-picker.md) keeps the ones that differ, [`background-remover`](tool-background-remover.md) cuts them off their background, [`frame-sizer`](tool-frame-sizer.md) brings them to one height when they drift, and sprite-packer packs them into a sheet. [`animation-builder`](tool-animation-builder.md) can then play a sheet back as a GIF.
 
-The same project has a second command, `recolour-sprites`, which makes a copy of a set of frames in other colours. It is described at the end of this page.
+The same project has two more commands. `recolour-sprites` makes a copy of a set of frames in other colours, and `tiled-set` writes tilesets for the level editor Tiled. Both are described at the end of this page.
 
 ## Setting it up
 
@@ -250,5 +250,70 @@ written to examples\out\fox-blue
 Shading is kept: a hue turn leaves every shade as light or dark as it was. Pixels of the groups the look does not name come out exactly as they were, and transparency is never changed.
 
 The copy goes to `-o`, or to `recoloured/<folder>` when you give none: one PNG per picture under its own name, with a `manifest.json` that records the folder read, the groups, the look and how many pixels changed in each file. The command takes `--dry-run` (count what would change, write nothing), `--force`, `--sort`, `--recursive` and `-q` as `pack-sprites` does. With `--force`, the frames the last recolour put in that folder are replaced by the new ones, and your own files there are left alone. The command tells you how many old files it took out, and a note counts any other pictures there. The folder your frames are read from (or one inside it, with `--recursive`), and one that holds the `manifest.json` of another tool, are always refused, even with `--force`.
+
+## Tilesets for Tiled
+
+[Tiled](https://www.mapeditor.org/) is a free editor for laying out levels: you paint the ground with tiles and set things down on it. The project's third command, `tiled-set`, writes what Tiled needs for that, from a list you keep beside your levels. You need Tiled 1.10 or later.
+
+The list is a JSON file. Its paths are read from the folder it lies in:
+
+```json
+{
+  "tilesets": [
+    { "name": "grounds", "tile": [60, 60],
+      "tiles": [
+        { "name": "pass",  "picture": "../art/pass.png",  "at": [0, 840], "collision": "solid" },
+        { "name": "ledge", "picture": "../art/ledge.png", "at": [60, 0],  "collision": "one_way" } ] },
+    { "name": "things", "align": "bottom",
+      "pictures": [
+        { "picture": "../art/chest.png", "class": "chest" },
+        { "picture": "../art/wolf.png", "rect": [0, 0, 160, 110], "class": "wolf", "properties": { "left": 300 } },
+        { "folder": "../art/snow", "class": "loose" } ] }
+  ],
+  "project": "dungeons",
+  "enums": [ { "name": "rope_side", "values": ["left", "straight", "right"] } ],
+  "types": [
+    { "name": "wolf", "color": "#6fb8ff", "fields": { "left": 300, "right": 300 } },
+    { "name": "rope", "fields": { "side": { "type": "rope_side", "value": "right" } } }
+  ]
+}
+```
+
+There are two kinds of tileset, and each of yours is one or the other.
+
+**Ground tiles** go under `tiles`. Each is a piece cut out of a bigger drawing: `at` says how far from the left and from the top, and `tile` how large all of them are. The command lays them side by side into one picture, `grounds.png`, with `grounds.tsj` beside it, which is the file you open in Tiled. A tile you mark as `solid` carries that mark and a box to stand on, for your game to read; `one_way` is for a ledge you can jump up through.
+
+**Things** go under `pictures`. Here every picture is a tile of its own, as large as it is, and stays where it lies in your game. Name a `picture`, or only a part of one with `rect` (from the left, from the top, width and height), or take every picture in a `folder`. A picture you also name on its own keeps what you said of it there. `class` says what kind of thing it is, and `properties` what is special about it. `align` says which point of a picture stands where you click in Tiled: `bottom` is right for whatever stands on the ground.
+
+**Types** tell Tiled what can be said of a thing, so that a wolf you set down shows its fields with their usual values, ready to change. Each has a `name`, a `color` it is shown in, and `fields`. A field takes its kind from the value you give it: `true`, `3`, `3.0` or `"text"`. For anything else, say it: `{ "type": "color", "value": "#ff0000" }`, where the type can be `bool`, `int`, `float`, `string`, `color`, `file`, `object` or one of your `enums`, which are lists of words to choose from. The types go into `dungeons.tiled-project`; open that in Tiled to have them.
+
+Here is the sample list that comes with the tool, two tiles and seven foxes:
+
+```
+uv run tiled-set examples/fox-tiled.json -o examples/out/tiled
+```
+
+```
+grounds.tsj: 2 tiles, all new
+foxes.tsj: 7 tiles, all new
+fox.tiled-project: 1 enum, 1 type
+written to examples\out\tiled: grounds.png, grounds.tsj, foxes.tsj, fox.tiled-project
+```
+
+Leave `-o` out and the files go beside the list, which is where you want them for a game.
+
+### When the list changes
+
+A level remembers its tiles by number, so those numbers must never move. Run the command again with `--force`, and they do not: a tile that is still in your list keeps its number, wherever it stands in the list now, and a new one gets a number no tile ever had. Take a ground away and its place in the picture stays empty; put it back later and it has its old number again.
+
+The command knows a ground by its name and a thing by where its picture lies. If you rename a ground, or move a picture to another folder, it is a new tile, and levels that used the old one show nothing there. The summary names every tile that is new or gone, and `--dry-run` tells you before anything is written.
+
+The numbers are kept in the tileset itself, as a property called `tile_ids` that you can see in Tiled. Leave it there: without it the command cannot tell the file is its own, and refuses it. If you move the folder with your levels, change the paths in the tileset too, `tile_ids` among them, or the command finds none of its pictures and says so.
+
+What you set in Tiled stays where the list says nothing of it: terrain brushes, animations, shapes, a class or properties you gave a tile, the project's folders and commands, and types of your own. So does what you take out of the list again, such as a type; remove it in Tiled if you no longer want it. Where the list says something else it wins, and the summary names what it replaced.
+
+If anything in the list is wrong, a picture that is not there or a piece that reaches past its edge, nothing is written, and you are told every mistake with its place in the list. A file that is there already is only written over with `--force`, and only when it is the command's own. One it did not write is never written over: move it away, or give your tileset another name.
+
+`-q` says nothing when all went well, `--json` prints what was made as data for a script, and `--this-computer` refuses a list that names a file on another computer, for a list somebody gave you.
 
 The examples page shows every command on this page with its output, and the sheet and the recoloured frame they made.

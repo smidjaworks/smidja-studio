@@ -22,6 +22,8 @@ from .recolour import (
     tone_of,
 )
 from .sheet import build_atlas, compose, pack, snap_sources, write_sheet
+from .tiled_list import ListError, TiledList, read_tiled_list
+from .tiled_set import plan_tiled_set, write_tiled_set
 
 __all__ = [
     "ADAPTERS",
@@ -30,11 +32,13 @@ __all__ = [
     "Group",
     "GroupTable",
     "Layout",
+    "ListError",
     "Look",
     "Move",
     "Shade",
     "Source",
     "Sprite",
+    "TiledList",
     "assign",
     "build_atlas",
     "check_animations",
@@ -51,6 +55,8 @@ __all__ = [
     "load",
     "natural_key",
     "pack",
+    "plan_tiled_set",
+    "read_tiled_list",
     "recolour",
     "recolour_folder",
     "recolour_image",
@@ -65,4 +71,5 @@ __all__ = [
     "whole_sheet",
     "write_exports",
     "write_sheet",
+    "write_tiled_set",
 ]

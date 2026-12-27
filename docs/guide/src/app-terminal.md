@@ -157,6 +157,18 @@ smidjactl files-cut-list inn.json --only sacks --keep-steps steps
 
 An [agent](app-agents.md) can write such a list for you and run it.
 
+## Tilesets for Tiled
+
+[Tiled](https://www.mapeditor.org/) is a free editor for laying out levels. It needs to know what there is to lay: the ground tiles, the chests and wolves and doors, and what can be said of each. Keep that in a file beside your levels, and one command writes it all for Tiled:
+
+```
+smidjactl files-tiled-set levels/tiled_set.json
+```
+
+What goes into the file, and what Tiled gets from it, is on the page of [sprite-packer](tool-sprite-packer.md#tilesets-for-tiled), the tool that does the work. When you have changed the list, or drawn a new ground, run it again with `--force`, which writes over this command's own files and no others. The levels you have already laid out keep pointing at the right tiles, and the command says which tiles are new and which are gone. What you set in Tiled stays where the list says nothing of it; where the list says something else it wins, and the command names what it replaced. `--dry-run` only says it.
+
+As with a list of pictures, a list that names another computer is refused.
+
 ## Writing the values
 
 - **Text with spaces goes in quotes**, as the prompt above. A command that says a word *belongs to no flag* usually misses them.

@@ -677,6 +677,15 @@
   paths: [input, output, keep_steps]
   says:
     - say: cut the pictures of {input}
+- name: files_tiled_set
+  groups: [files]
+  input: FilesTiledSetInput
+  output: FilesTiledSetDone
+  mcp_only: true
+  destructive: true
+  paths: [input, output]
+  says:
+    - say: write what {input} says for Tiled
 - name: files_extract_palette
   groups: [files]
   input: FilesExtractPaletteInput

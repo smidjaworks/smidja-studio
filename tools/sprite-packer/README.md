@@ -21,7 +21,7 @@ uv sync
 ```
 
 Its dependencies are Pillow, numpy (for recolour) and the export adapters it writes engine
-files with (`export-model`, `export-godot`, `export-unity`, `export-aseprite`).
+files with (`export-model`, `export-godot`, `export-unity`, `export-aseprite`, `export-tiled`).
 
 ## Usage
 
@@ -198,6 +198,111 @@ folder the frames are read from, or one inside it with `--recursive`, and a fold
 | `--dry-run`    | off                      | count what the look would change, write nothing       |
 | `--force`      | off                      | write to a non-empty folder, replacing the last run   |
 | `-q, --quiet`  | off                      | no progress or summary output                         |
+
+## Tilesets for Tiled
+
+A third command, `tiled-set`, writes what a game's levels are laid out with in
+[Tiled](https://www.mapeditor.org/) (1.10 and later): tilesets as files of their own, and the
+types of a project.
+
+```powershell
+uv run tiled-set levels/tiled_set.json            # beside the list
+uv run tiled-set levels/tiled_set.json --dry-run  # what would be new, and what would go
+uv run tiled-set levels/tiled_set.json --force    # after a change: written over, ids kept
+```
+
+The list is one JSON file the game keeps. Its paths are read from where it lies:
+
+```json
+{
+  "tilesets": [
+    { "name": "grounds", "tile": [60, 60],
+      "tiles": [
+        { "name": "pass",  "picture": "../art/ground/pass.png",  "at": [0, 840], "collision": "solid" },
+        { "name": "ledge", "picture": "../art/ground/ledge.png", "at": [60, 0],  "collision": "one_way" } ] },
+    { "name": "things", "align": "bottom",
+      "pictures": [
+        { "picture": "../art/chest.png", "class": "chest" },
+        { "picture": "../art/wolf.png", "rect": [0, 0, 160, 110], "class": "wolf", "properties": { "left": 300 } },
+        { "folder": "../art/snow", "class": "loose" } ] }
+  ],
+  "project": "dungeons",
+  "enums": [ { "name": "rope_side", "values": ["left", "straight", "right"] } ],
+  "types": [
+    { "name": "wolf", "color": "#6fb8ff", "fields": { "left": 300, "right": 300 } },
+    { "name": "rope", "fields": { "side": { "type": "rope_side", "value": "right" } } }
+  ]
+}
+```
+
+A tileset has one of two kinds of tiles:
+
+- **`tiles`** are cut out of pictures at `at` (x, y), each one `tile` large, and laid side by side
+  into `<name>.png`, tile 0 the first from the left; `<name>.tsj` names it. A tile's class is its
+  `name`. `collision` (`solid`, `one_way`, or left out) marks it as `export_tiled` marks a level's
+  solid tiles: bools of that name and a box.
+- **`pictures`** are tiles where they lie, never copied: a `picture`, a `rect` (x, y, width, height)
+  of one, or every picture directly in a `folder`, in natural order. A picture named by an entry of
+  its own wins over a folder that holds it; the same picture and rect twice is refused. `class` and
+  `properties` go on each.
+
+`align` is where a tile stands on an object's point, in Tiled's words (`bottom`, `topleft`, ...).
+
+`enums` and `types` go into `<project>.tiled-project`; all three may be left out. A value gives its
+type (`true`, `3`, `3.0`, `"x"`), or `{"type": T, "value": V}` says it: `bool`, `int`, `float`,
+`string`, `color` (`#rrggbb`, or Tiled's `#aarrggbb`), `file`, `object`, or an enum of the list. A
+tile's property named like a field of its class is written with that field's type.
+
+Pictures that are tiles where they lie are of the kinds Tiled is sure to read (`export_tiled.PICTURES`:
+png, jpg, bmp); what is cut into a strip may be of any kind. A `file` is a path like every other here:
+read from where the list lies, and written as the output folder sees it.
+
+**Ids hold.** A map points at a tile by its id, and an id once given never means another tile. The
+tileset keeps every id it ever gave, by the tile's name, in its property `tile_ids`, which Tiled
+leaves alone. That alone says which tile is which, never the class, which can be typed over in Tiled.
+So when the command runs again:
+
+- a tile still in the list keeps its id: a ground is known by its name, a picture by its path and
+  rect. Renamed or moved, it is a new tile;
+- a new tile gets an id no tile ever had, wherever it stands in the list;
+- a ground taken away leaves its place in the strip empty, and the summary names what went. Put back
+  into the list, a tile has its old id again;
+- a picture added to the tileset in Tiled keeps its id when the list names it, and goes otherwise.
+  Tiled may have given it the id of one that was taken away: that is refused, with both named.
+
+A tileset none of whose pictures is in the list any more is refused: that is a folder that was moved,
+and every tile would get a new id. Put the new path for the old one everywhere in the `.tsj`,
+`tile_ids` too, and the ids hold.
+
+**What was set in Tiled stays** where the list says nothing of it: terrain sets, animations,
+probabilities, shapes, a class, properties, `align`, what a type may be used on, other types, folders
+and commands of the project. So does what the list says no longer: take it out in Tiled. Only the
+marks and the box of a `collision` go with it, when they are just as they were written. Where the
+list says something else it wins, and the summary (`replaced` in `--json`) names what it replaced, with
+`--dry-run` before it happens. The fields of a type the list gives fields to, and the values of its
+enums, are the list's whole. Terrains and animations lose the tiles that are gone, and that is said
+too. With nothing to change, nothing is written; line ends alone are no change.
+
+**`--force` writes over this command's own files only:** a tileset that has its `tile_ids`, the strip
+that tileset names, and the project, into which the types are laid. Any other file in the way is
+refused, with `--force` too: move it away, or give the tileset another name. Refused as well are a
+tileset or a project that cannot be read, since its ids or the rest of it would be lost, and a strip
+that would land on a picture the list reads or in a `folder` it takes. With anything wrong in the
+list nothing is written, and every problem is said with its place. Two runs into one folder at once
+are not kept apart: the last one wins, so do not start them together.
+
+| flag              | default           |                                                                |
+| ----------------- | ----------------- | -------------------------------------------------------------- |
+| `input`           | —                 | the list, a JSON file                                          |
+| `-o, --output`    | the list's folder | folder to write into                                           |
+| `--this-computer` | off               | refuse a list naming a path on another computer (`//host/...`) |
+| `--json`          | off               | print what was made as JSON                                    |
+| `--dry-run`       | off               | say what would be written, write nothing                       |
+| `--force`         | off               | write over this command's own files; tiles keep their ids      |
+| `-q, --quiet`     | off               | no summary                                                     |
+
+Terrain sets, object templates and reading a map back are not here
+([next steps](../../docs/next-steps.md), PG1 and PG2).
 
 ## Engine exports
 
@@ -402,6 +507,10 @@ look)` the frames with the look's groups moved and `recolour_image` one of them;
 table)` says which group each colour is in, `check_table` and `check_look` read either from JSON
 (a table joined or split by hand comes back with its shades ordered and its counts added up),
 and `folder_groups` / `recolour_folder` are the command's two halves.
+
+`read_tiled_list("tiled_set.json")` checks a list for Tiled whole (a `ListError` holds every one of its
+`problems`), `plan_tiled_set(listed, output)` works out the files and writes nothing, and
+`write_tiled_set(plan)` writes what differs. The files' format is `libs/export-tiled`'s.
 
 `sprite_packer.parsing` reads `--cell` and `--background` for a caller of its own: `parse_cell("64x64")`
 and `parse_color("#202030")` (None for `none`, `transparent` or nothing), refusing with a

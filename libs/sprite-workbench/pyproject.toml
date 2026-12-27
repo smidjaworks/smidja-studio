@@ -77,6 +77,7 @@ workbench-fs = { path = "../workbench-fs", editable = true }
 export-aseprite = { path = "../export-aseprite", editable = true }
 export-godot = { path = "../export-godot", editable = true }
 export-model = { path = "../export-model", editable = true }
+export-tiled = { path = "../export-tiled", editable = true }
 export-unity = { path = "../export-unity", editable = true }
 
 [tool.basedpyright]
