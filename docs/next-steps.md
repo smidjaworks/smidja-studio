@@ -293,6 +293,18 @@ A pipeline runs on the ComfyUI chosen for it, and a generate tab can send its re
   generate stage lets one render run at a time per game (`GenerateStage`), so that goes first; until
   then a host that stops answering also holds the jobs meant for another.
 
+### One job done two ways, left (review of 2026-12-26)
+
+The twelve serious findings are fixed; the rest are on the
+[review page](https://claude.ai/artifact/UnkHzbP7PQFhbfcA5khZrF), 51 medium and 63 small, to be picked from. Found
+while fixing:
+
+- Files two games shared before copies got files of their own still change for both when one game repacks,
+  folds or moves the asset. A copy made again is a file of its own.
+- The connection dialog sends a key typed for one provider after switching to another that has a stored key.
+- A recipe's `extract` step cuts at 48 frames without saying so; `make_frame_set` says it.
+- Renaming a set may not repoint a copy of it kept in the library.
+
 ### Linux
 
 The window runs and is checked in Docker (`task shell:check:linux`). What is left before it is

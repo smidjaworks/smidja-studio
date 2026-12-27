@@ -660,6 +660,12 @@ STATES: list[State] = [
     s("sheet-fold-offer", "sheet", "a set made the old way, offered to fold into its source", SHEET, old_way_set),
     s("sheet-fold-asks", "sheet", "folding it asks what would be lost", SHEET,
       button(re.compile("^fold into"), within=".fold-band")),
+    # What was typed and not saved stays for as long as the page does, and a removed prompt is gone from the run.
+    s("catalog-cell-unsaved", "catalog", "a cell with something typed and not saved", "#/catalog/coverage",
+      chain(lambda page: page.locator(".cat-r[role=row]").filter(has_text="Moss Imp").get_by_role("button", name=re.compile("Moss Imp idle")).click(),
+            lambda page: page.locator(".cat-drawer").get_by_role("textbox", name="notes").fill("the tail lags a beat behind"))),
+    s("generate-prompt-removed", "generate", "a prompt removed, and the way back", f"{GEN}/prompts",
+      lambda page: page.locator(".prow").first.get_by_role("button", name="remove this prompt").click()),
     # After every other state of their scenes: the listing they add to stays answered so.
     State("landing-missing", "landing", "a game made elsewhere, not found here", "#/",
           scene="landing", act=missing_game),
