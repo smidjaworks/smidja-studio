@@ -1,0 +1,36 @@
+[project]
+name = "workbench-voice"
+version = "1.0.0"
+description = "Voices for characters and directed lines in them: the client of smidja-voice"
+license = "MIT"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+# Standard library only: the host keeps the key and the voices, and says no in its words.
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "jsonschema>=4.23",
+    "pytest>=8.3.0",
+    "pyyaml>=6.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# uv trusts the system certificate store rather than its own bundled roots,
+# so installs also work behind a TLS-inspecting proxy.
+system-certs = true
+
+[tool.basedpyright]
+# The type check (tests/test_types.py): src only, at this level; CONTRIBUTING.md#types.
+include = ["src"]
+pythonVersion = "3.11"
+# The same answer on Windows and in the Linux container.
+pythonPlatform = "All"
+typeCheckingMode = "strict"

@@ -36,6 +36,7 @@ libs/
   workbench-llm/          LLM providers and what their models can do
   workbench-prompts/      model prompts as files: registry, templates, overrides
   workbench-sync/         server-written documents: operations, merge, change bus
+  workbench-voice/        characters' voices and spoken lines: the client of smidja-voice, held to its contract
   workbench-websearch/    web search and page reading behind one interface: Tavily, smidja-search
   export-model/           an export in no engine's words, and the engine Adapter
   export-{godot,unity,aseprite,tiled,json}/   one engine adapter each
@@ -163,6 +164,8 @@ asset-workbench, the server:
   offered are `src/asset_workbench/providers.json`, what each model can do
   `src/asset_workbench/model_catalog.json`
 - the web search, or another search provider: [workbench-websearch](libs/workbench-websearch/README.md)
+- voices and spoken lines: [workbench-voice](libs/workbench-voice/README.md); the model runs in
+  smidja-voice, a repo of its own, known here only by the copy of its contract
 - agent tools and the board chat: [agent-tools](docs/spec/agent-tools.md),
   [workbench-agent](libs/workbench-agent/README.md), [ADR 0001](docs/adr/0001-agent-loop-on-pydantic-ai.md)
 - the MCP server: [mcp](docs/spec/mcp.md), [workbench-mcp](apps/workbench-mcp/README.md); the same

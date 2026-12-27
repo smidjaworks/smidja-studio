@@ -1,0 +1,187 @@
+"""SmidjaVoice: what it sends, how it reads a job, and what it makes of a refusal or of nobody."""
+
+from __future__ import annotations
+
+import base64
+import urllib.error
+from typing import get_args
+
+import pytest
+from conftest import CONTRACT, Service
+from workbench_voice import (
+    MOST_CANDIDATES,
+    MOST_LINES,
+    MOST_TAKES,
+    MOST_WORDS,
+    Checks,
+    Clip,
+    DesignRequest,
+    Kind,
+    Line,
+    SmidjaVoice,
+    SpeakRequest,
+    State,
+    Voice,
+    VoiceFailed,
+)
+
+BRIDGE = Line("l7", "The bridge is out.", "Furious. She wants him to stop arguing.")
+EMBER = Voice(sample=b"RIFF....")
+
+
+def refused(code, message="no", **params):
+    return {"code": code, "message": message, "params": params, "errors": []}
+
+
+def test_a_design_leaves_out_what_was_not_said(job):
+    service = Service(job)
+    SmidjaVoice(send=service).design(DesignRequest("Female, about 25, warm alto"))
+    [(method, path, said, headers)] = service.sent
+    assert (method, path) == ("POST", "/v1/design")
+    assert said == {
+        "description": "Female, about 25, warm alto",
+        "language": "english",
+        "count": 3,
+        "check_words": True,
+    }
+    assert "Authorization" not in headers
+
+
+def test_lines_carry_the_sample_and_their_directions(job):
+    service = Service(job)
+    voice = SmidjaVoice("http://127.0.0.1:8645/", key="let me in", send=service)
+    voice.speak(SpeakRequest(EMBER, (BRIDGE, Line("l9", "Quiet.")), takes=2, seed=7))
+    [(_, path, said, headers)] = service.sent
+    assert path == "/v1/speak" and headers["Authorization"] == "Bearer let me in"
+    assert base64.b64decode(said["voice"]["sample"]) == EMBER.sample
+    assert [line["direction"] for line in said["lines"]] == [BRIDGE.direction, ""]
+    assert (said["takes"], said["seed"]) == (2, 7)
+
+
+def test_a_built_in_speaker_goes_by_name(job):
+    service = Service(job)
+    SmidjaVoice(send=service).speak(SpeakRequest(Voice(speaker="ryan"), (BRIDGE,)))
+    assert service.sent[0][2]["voice"] == {"speaker": "ryan"}
+
+
+@pytest.mark.parametrize("voice", [{}, {"sample": b"RIFF", "speaker": "ryan"}])
+def test_a_voice_is_one_of_the_two(voice):
+    with pytest.raises(ValueError, match="one of the two"):
+        Voice(**voice)
+
+
+def test_a_job_is_read_whole(job):
+    read = SmidjaVoice(send=Service(job)).job("3f2a")
+    checks = Checks(1.8, -3.1, -21.4, 0.2, 0.73, "The bridge is out.", 0)
+    assert read.clips == (Clip("/v1/jobs/3f2a/clips/0.wav", "l7", 0, "The bridge is out.", checks),)
+    assert (read.id, read.state, read.over, read.seed, read.failed) == (
+        "3f2a",
+        "done",
+        True,
+        7,
+        None,
+    )
+
+
+def test_what_was_not_measured_is_none(job, clip):
+    del clip["checks"]["likeness"], clip["checks"]["heard"], clip["checks"]["words_wrong"]
+    clip["line"] = None
+    [read] = SmidjaVoice(send=Service(job)).job("3f2a").clips
+    assert (read.line, read.checks.likeness, read.checks.heard) == (None, None, None)
+
+
+def test_a_failed_job_says_why_and_keeps_its_clips(job):
+    full = refused("gpu.full", "the graphics card has no room for the voice model")
+    read = SmidjaVoice(send=Service({**job, "state": "failed", "error": full})).job("3f2a")
+    assert read.failed.code == "gpu.full" and "no room" in read.failed.why
+    assert len(read.clips) == 1
+
+
+def test_a_clip_is_taken_from_the_service_it_was_made_by(job):
+    service = Service(job, b"RIFF")
+    voice = SmidjaVoice(send=service)
+    assert voice.sound(voice.job("3f2a").clips[0]) == b"RIFF"
+    assert service.sent[1][:2] == ("GET", "/v1/jobs/3f2a/clips/0.wav")
+
+
+@pytest.mark.parametrize(
+    "url", ["@evil.example/x.wav", "http://evil.example/x.wav", ".evil.example/"]
+)
+def test_a_clip_cannot_name_another_service(job, clip, url):
+    clip["url"] = url
+    with pytest.raises(VoiceFailed) as failed:
+        SmidjaVoice(send=Service(job)).job("3f2a")
+    assert failed.value.code == "unreadable"
+
+
+def test_stopping_asks_for_the_job_by_its_id(job):
+    service = Service({**job, "state": "stopped"})
+    assert SmidjaVoice(send=service).stop("3f2a").state == "stopped"
+    assert service.sent[0][:2] == ("POST", "/v1/jobs/3f2a/stop")
+
+
+@pytest.mark.parametrize(
+    ("answer", "code", "why"),
+    [
+        (
+            (422, refused("speaker.unknown", "no speaker bram", speaker="bram")),
+            "speaker.unknown",
+            "bram",
+        ),
+        ((401, refused("auth.missing", "a key is asked for")), "auth.missing", "a key"),
+        (
+            urllib.error.URLError(ConnectionRefusedError(10061, "no")),
+            "unreachable",
+            "not running at",
+        ),
+        (ConnectionResetError(10054, "gone"), "unreachable", "not running at"),
+        (urllib.error.URLError(TimeoutError()), "timeout", "in time"),
+        (TimeoutError(), "timeout", "in time"),
+        (b"<html>", "unreadable", "something else"),
+        (b"{}", "unreadable", "something else"),
+    ],
+)
+def test_what_went_wrong_has_a_code_and_a_sentence(answer, code, why):
+    with pytest.raises(VoiceFailed) as failed:
+        SmidjaVoice(send=Service(answer)).speak(SpeakRequest(EMBER, (BRIDGE,)))
+    assert failed.value.code == code and why in failed.value.why
+
+
+def test_the_check_knows_a_service_that_can_speak(health):
+    read = SmidjaVoice(send=Service(health)).check()
+    assert (read.status, read.detail) == ("ok", "")
+    assert read.languages == ("english", "japanese", "chinese") and read.speakers == (
+        "serena",
+        "ryan",
+    )
+
+
+def test_the_check_names_the_models_that_are_missing(health):
+    health.update(status="degraded", missing=["voice-print.safetensors"])
+    read = SmidjaVoice(send=Service(health)).check()
+    assert read.status == "degraded" and "voice-print.safetensors" in read.detail
+
+
+@pytest.mark.parametrize(
+    ("answer", "why"),
+    [
+        (urllib.error.URLError(ConnectionRefusedError()), "not running at http://127.0.0.1:8645"),
+        (b'{"status": "ok"}', "not smidja-voice"),
+        (b'{"status": "ok", "api": "v2"}', "speaks API v2"),
+    ],
+)
+def test_the_check_never_raises(answer, why):
+    read = SmidjaVoice(send=Service(answer)).check()
+    assert read.status == "down" and why in read.detail
+
+
+def test_the_fixed_words_and_limits_are_the_contracts():
+    schemas = CONTRACT["components"]["schemas"]
+    job, speak = schemas["Job"]["properties"], schemas["SpeakRequest"]["properties"]
+    design = schemas["DesignRequest"]["properties"]
+    assert set(get_args(State)) == set(job["state"]["enum"])
+    assert set(get_args(Kind)) == set(job["kind"]["enum"])
+    assert speak["lines"]["maxItems"] == MOST_LINES
+    assert speak["takes"]["maximum"] == MOST_TAKES
+    assert design["count"]["maximum"] == MOST_CANDIDATES
+    assert design["words"]["maxLength"] == MOST_WORDS
