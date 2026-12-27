@@ -84,18 +84,6 @@ def _type_of(
     return str(made["id"]), str(made["name"]), True
 
 
-def _animation_of(gallery: GalleryService, library_id: str, asked: str | None) -> str | None:
-    """The sheet's animation the slot is: the one asked, else a sheet's first; None for an
-    animation file, which is one by itself."""
-    if asked:
-        return asked
-    entry = gallery.require(library_id)
-    if entry.get("kind") != "sheet":
-        return None
-    named = catalog_assign.sheet_animations(entry)
-    return str(named[0]["name"]) if named else None
-
-
 def assigned(session: Session, gallery: GalleryService, sent: AssignSent) -> Assigned:
     """The library sheet (or animation file) ``sent["library_id"]`` as the character's animation
     of the type ``sent["anim_type"]``, for the directions named (the one slot of a character
@@ -103,7 +91,6 @@ def assigned(session: Session, gallery: GalleryService, sent: AssignSent) -> Ass
     (``catalog.slot_taken``) unless ``replace``."""
     service = CatalogService(CatalogRepository(session))
     type_id, type_name, created = _type_of(session, service, sent["anim_type"], sent.get("create"))
-    animation = _animation_of(gallery, sent["library_id"], sent.get("animation"))
     rows = catalog_assign.assign(
         service,
         gallery,
@@ -112,7 +99,7 @@ def assigned(session: Session, gallery: GalleryService, sent: AssignSent) -> Ass
             "character_id": sent["character_id"],
             "anim_type_id": type_id,
             "directions": sent.get("directions") or None,
-            "animation": animation,
+            "animation": sent.get("animation"),
             "replace": bool(sent.get("replace")),
         },
     )
@@ -122,7 +109,7 @@ def assigned(session: Session, gallery: GalleryService, sent: AssignSent) -> Ass
         "anim_type_id": type_id,
         "created_type": created,
         "library_id": sent["library_id"],
-        "animation": animation,
+        "animation": rows[0].get("anim_name") if rows else None,
         "slots": [_slot(row) for row in rows],
     }
 

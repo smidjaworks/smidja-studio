@@ -108,7 +108,19 @@ def what_it_says(entry: dict, animation: str | None = None) -> dict:
     return {key: value for key, value in found.items() if value}
 
 
+def _animation_of(entry: dict[str, object], asked: str) -> str | None:
+    """The sheet's animation the slot is: the one asked, else the sheet's first. None for an
+    animation file, which is one by itself, whatever it is called."""
+    if entry.get("kind") != "sheet":
+        return None
+    named = sheet_animations(entry)
+    return asked or (str(named[0]["name"]) if named else None)
+
+
 def assign(service: CatalogService, gallery: GalleryService, body: dict) -> list[dict]:
+    """The entry ``entry_id`` put into the owner's slots of the type, one per direction, with the
+    animation of it they are (``_animation_of``): the rule for the page, a recipe's step and the
+    agent's tool alike. Answers the slots."""
     entry = gallery.require(body["entry_id"])
     use = body.get("use") or entry.get("kind")
     if use not in FIELDS:
@@ -118,9 +130,7 @@ def assign(service: CatalogService, gallery: GalleryService, body: dict) -> list
         )
     if bool(body.get("character_id")) == bool(body.get("asset_id")):
         raise Invalid("catalog.assign.no_owner", "assign to a character or an asset")
-    animation = (body.get("animation") or "").strip() or None
-    if animation and use != "sheet":
-        raise Invalid("catalog.assign.animation_unnamed", "an animation is named on a sheet")
+    animation = _animation_of(entry, (body.get("animation") or "").strip())
     owner = (
         {"character_id": body["character_id"]}
         if body.get("character_id")

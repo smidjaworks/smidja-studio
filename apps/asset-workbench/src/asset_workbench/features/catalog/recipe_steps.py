@@ -52,7 +52,6 @@ def assign(ctx: StepContext, args: dict) -> dict:
         "asset_id": args.get("asset_id") or None,
         "anim_type_id": args["anim_type_id"],
         "directions": args.get("directions") or None,
-        "animation": made.get("name") if "file" in made else None,
         "replace": bool(args["replace"]),
     }
     ctx.check()

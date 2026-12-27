@@ -548,7 +548,6 @@ ErrorCode:
     - library.entry_missing
     - catalog.assign.wrong_kind
     - catalog.assign.no_owner
-    - catalog.assign.animation_unnamed
     - character.no_description
     - character.reference_gone
     - character.references_not_theirs

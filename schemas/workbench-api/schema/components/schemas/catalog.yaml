@@ -2048,8 +2048,8 @@ AssignBody:
     animation:
       type: [string, 'null']
       description: >
-        With a sheet, which of its animations the slot is (400 when the sheet has none of that
-        name, or the entry is not a sheet). A new link drops the slot's old preview file.
+        With a sheet, which of its animations the slot is (its first when left out; 400 when the
+        sheet has none of that name). Ignored with an animation file. A new link drops the slot's old preview file.
     replace:
       type: boolean
       default: false

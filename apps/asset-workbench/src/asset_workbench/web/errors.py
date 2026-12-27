@@ -252,7 +252,6 @@ CODES: dict[str, tuple[str, ...]] = {
     "library.entry_missing": (),  # retired: library.missing
     "catalog.assign.wrong_kind": (),
     "catalog.assign.no_owner": (),
-    "catalog.assign.animation_unnamed": (),
     "character.no_description": ("name",),
     "character.reference_gone": ("name",),
     "character.references_not_theirs": ("name",),

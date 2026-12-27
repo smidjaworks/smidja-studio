@@ -7,6 +7,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from types import SimpleNamespace
 
 from conftest import (
     game_base,
@@ -18,6 +19,10 @@ from conftest import (
     render,
     save_animation,
 )
+
+from asset_workbench.features.catalog import recipe_steps
+from asset_workbench.services.catalog_database import FILENAME, GameDatabase, shared
+from asset_workbench.services.gallery_service import GalleryService
 
 
 def types(wb):
@@ -1515,24 +1520,50 @@ def test_what_a_library_entry_plays_is_read_by_its_id(workbench):
     assert raw_status(workbench.base, "/catalog/played?entry_id=nope") == 404
 
 
+def test_a_recipe_puts_what_animate_made_and_what_pack_made_into_the_catalog(workbench):
+    files = _built_files(workbench)
+    _, character, t = enemy(workbench)
+    # What the two steps answer (features/frames/recipe_steps.py).
+    made = {
+        "idle": {
+            "set": "deer-walk",
+            "name": "anim",
+            "file": "deer-walk.anim.gif",
+            "entry": files["animation"],
+        },
+        "walk": {
+            "set": "deer-walk",
+            "sheet": "deer-walk.png",
+            "atlas": "deer-walk.json",
+            "entry": files["sheet"],
+        },
+    }
+    games = GameDatabase(shared(workbench.home / FILENAME))
+    ctx = SimpleNamespace(
+        studio=SimpleNamespace(folder=workbench.project),
+        app=SimpleNamespace(gallery=GalleryService(games)),
+        check=lambda: None,
+    )
+
+    for kind, answer in made.items():
+        said = {"made": answer, "character_id": character, "anim_type_id": t[kind]}
+        recipe_steps.assign(ctx, {**said, "directions": ["left"], "replace": False})
+
+    slots = {s["anim_type_id"]: s for s in get_json(workbench.base, "/catalog.json")["animations"]}
+    idle, walk = slots[t["idle"]], slots[t["walk"]]
+    assert (idle["anim_ref"], idle["anim_name"]) == (files["animation"], None)
+    # A sheet with none named is its first animation.
+    assert (walk["sheet_ref"], walk["anim_name"]) == (files["sheet"], "anim")
+
+
 def test_a_sheet_animation_assigned_is_refused_in_words(workbench):
     files = _built_files(workbench)
     _, character, t = enemy(workbench)
-    base = {"character_id": character, "anim_type_id": t["walk"]}
-    for body, code, why in (
-        (
-            {**base, "entry_id": files["animation"], "animation": "anim"},
-            400,
-            "an animation is named on a sheet",
-        ),
-        (
-            {**base, "entry_id": files["sheet"], "animation": "run"},
-            400,
-            "no animation called 'run'",
-        ),
-    ):
-        status, answer = post_json(workbench.base, "/catalog/animations/assign", body)
-        assert status == code and why in answer["message"], (body, answer)
+    body = {"character_id": character, "anim_type_id": t["walk"], "entry_id": files["sheet"]}
+    status, answer = post_json(
+        workbench.base, "/catalog/animations/assign", {**body, "animation": "run"}
+    )
+    assert status == 400 and "no animation called 'run'" in answer["message"], answer
     try:
         get_json(workbench.base, f"/catalog/sheet-animations?entry_id={files['animation']}")
         raise AssertionError("it should refuse")

@@ -3,8 +3,9 @@ post:
   - Catalog
   summary: Assign a library sheet and one of its animations to an anim type
   description: >-
-    The sheet and the animation named become the slot's link for each direction named (an
-    animation file can still be assigned on its own); missing slots are made and the anim type
+    The sheet and the animation named (its first when none is) become the slot's link for each
+    direction named. An animation file can still be assigned on its own; an `animation` sent with
+    it is ignored. Missing slots are made and the anim type
     required if it was not. A slot already pointing at another file, or at another animation of
     the same sheet, is a 409 unless `replace` is on.
   operationId: assignCatalogAnimation

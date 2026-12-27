@@ -188,7 +188,6 @@ export default {
   "catalog.animation_name_too_long": "název animace má nejvýš {max} znaků",
   "catalog.animation_owner": "animace patří postavě, podkladu nebo vzhledu",
   "catalog.area_missing": "taková oblast není",
-  "catalog.assign.animation_unnamed": "animace se pojmenovává na listu",
   "catalog.assign.no_owner": "přiřaď ji postavě nebo podkladu",
   "catalog.assign.no_such_animation": "list nemá animaci „{animation}“",
   "catalog.assign.not_a_sheet": "animace má jen list",

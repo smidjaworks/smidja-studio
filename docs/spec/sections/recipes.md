@@ -159,7 +159,8 @@ chosen step's form below, the planner a band at the foot).
   read off the upper edge alone, for what stands on the lower one), halo's `halo_width` and
   `halo_tolerance`, and `everywhere`, for a background far
   from the sprite's colours); a step that renders asks for the background in settings; `assign` (catalog) puts what
-  was made into a catalog slot; the refine loop's `refine.*` (refine), which run only in a run
+  was made into a catalog slot (a sheet as its first animation, an animation file by itself:
+  `catalog_assign.assign`'s own rule, the page's and the agent's tool's too); the refine loop's `refine.*` (refine), which run only in a run
   their owner asks for (`steps.is_owned`): they are not listed nor offered to the planner, and
   check in no other plan. A step's `schema` is its
   args as JSON Schema, from which the page draws its form; an arg not in it is a link from an
