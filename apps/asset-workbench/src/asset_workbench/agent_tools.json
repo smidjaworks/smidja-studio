@@ -1205,8 +1205,8 @@
           "item": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 64,
-            "description": "A catalog asset's id or name (a weapon, an accessory, an outfit)."
+            "maxLength": 200,
+            "description": "A catalog asset's id or name (a weapon, an accessory, an outfit); its id when several have the name."
           },
           "how": {
             "type": "string",
@@ -1304,7 +1304,7 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 64,
+            "maxLength": 120,
             "description": "The new character's name. One the catalog has already (any case) is refused: use that character instead."
           },
           "role": {
@@ -1320,7 +1320,7 @@
           },
           "description": {
             "type": "string",
-            "maxLength": 2048,
+            "maxLength": 4000,
             "description": "Who it is and how it looks, in a few sentences."
           },
           "tags": {
@@ -2678,11 +2678,17 @@
     },
     {
       "name": "list_renders",
-      "description": "Read the open game's render line: each job, the newest first, with its id, kind, name, state (`waiting`, `running`, `interrupted`, `done`, `failed`, `stopped`), the ComfyUI host it goes to when it was sent to a particular one, how many of its pictures are done while it runs, why it failed, and what it made: each render's `render_id`, with its `library_id` once the person kept it. Whether the line is paused, and why, comes first. `state` lists only the jobs in that state; `limit` (20 when left out) and `offset` page it. Read it after queue_render to follow the job and to name what it made (add_picture and view_picture take those ids). It only reads, so it works in a turn that proposes too.",
+      "description": "Read the open game's render line: each job, the newest first, with its id, kind, name, state (`waiting`, `running`, `interrupted`, `done`, `failed`, `stopped`), the ComfyUI host it goes to when it was sent to a particular one, how many of its pictures are done while it runs, how many failed and why, and what it made: each render's `render_id`, with its `library_id` once the person kept it. Whether the line is paused, and why, comes first. A `done` job tried every picture, and some may have `failed`: retry_render makes those again. `job_id` lists only that job, `state` only the jobs in that state; `limit` (20 when left out) and `offset` page it. Read it after queue_render to follow the job and to name what it made (add_picture and view_picture take those ids). It only reads, so it works in a turn that proposes too.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "job_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Only this job; one the line no longer lists is refused."
+          },
           "state": {
             "type": "string",
             "enum": [
@@ -2756,7 +2762,7 @@
                     "failed",
                     "stopped"
                   ],
-                  "description": "`waiting` for its turn, `running`, `interrupted` (cut off; it goes on when the line is resumed), or ended: `done`, `failed`, `stopped`."
+                  "description": "`waiting` for its turn, `running`, `interrupted` (cut off; it goes on when the line is resumed), or ended: `done`, `failed` (it made nothing), `stopped`."
                 },
                 "asked_at": {
                   "type": "string"
@@ -2792,9 +2798,13 @@
                     "total"
                   ]
                 },
+                "failed": {
+                  "type": "integer",
+                  "description": "How many of its pictures failed, when any did; a `done` job may have some."
+                },
                 "error": {
                   "type": "string",
-                  "description": "Why it failed, when it did."
+                  "description": "Why it failed, or why the first of its pictures that failed did."
                 },
                 "made": {
                   "type": "array",
@@ -3520,12 +3530,17 @@
               "stopped"
             ],
             "description": "Where the job is now: `stopped`, `running` while it is still coming to a stop, or how it had ended before this."
+          },
+          "stopped": {
+            "type": "boolean",
+            "description": "Whether this call stopped it; false for a job that had ended already."
           }
         },
         "required": [
           "job_id",
           "label",
-          "state"
+          "state",
+          "stopped"
         ]
       },
       "annotations": {
@@ -3550,7 +3565,7 @@
     },
     {
       "name": "keep_pictures",
-      "description": "Keep renders of the open game, as the person does in assets: each is saved to the library and gets a `library_id`, which add_picture, tag and the catalog's tools take. Name them by their render ids (list_renders and list_pictures name them): pictures, clips or tracks. One kept already stays as it is. Look first (view_picture), and keep only what is worth keeping. With `state` it puts them aside or sends them back to review instead.",
+      "description": "Keep renders of the open game, as the person does in assets: each is saved to the library and gets a `library_id`, which add_picture, tag and the catalog's tools take. Name them by their render ids (list_renders and list_pictures name them): pictures, clips or tracks. One kept already stays as it is; one that could not be kept is named in `refused`. Look first (view_picture), and keep only what is worth keeping. With `state` it puts them aside or sends them back to review instead.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -3585,7 +3600,7 @@
         "properties": {
           "kept": {
             "type": "array",
-            "description": "Each render asked for, with the library entry it is now.",
+            "description": "Each render that is kept now, with the library entry it is.",
             "items": {
               "type": "object",
               "properties": {
@@ -3607,9 +3622,24 @@
             "type": "integer",
             "description": "How many were not kept before."
           },
+          "refused": {
+            "type": "array",
+            "description": "The renders asked for that could not be kept, when any could not.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "why": {
+            "type": "string",
+            "description": "Why they could not."
+          },
           "state": {
             "type": "string",
             "description": "Where they are now, when `state` asked for another than `kept`."
+          },
+          "changed": {
+            "type": "integer",
+            "description": "How many were somewhere else before, when `state` asked for another than `kept`."
           }
         },
         "required": [
@@ -5258,7 +5288,7 @@
     },
     {
       "name": "edit_character",
-      "description": "Change a catalog character, or give it reference pictures and a portrait. What is left out stays. create_character makes one, `tag` tags it.",
+      "description": "Change a catalog character, or give it reference pictures and a portrait. What is left out stays, and a picture that is not there is refused before anything is changed. create_character makes one, `tag` tags it.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -5609,7 +5639,7 @@
     },
     {
       "name": "export_game",
-      "description": "Export the characters' sprite sheets into a game's folder, with an assets.json. Call it without `write` first: it answers what would be written and why a sheet is held back. Show the person that before writing.",
+      "description": "Export the characters' sprite sheets into a game's folder, with an assets.json. Call it without `write` first: it answers what would be written and why a sheet is held back. Show the person that before writing. `left_out` counts the sheets the person has not approved yet, which `which` can still take. A write that finds files there not as an export left them writes nothing, and names them in `refused`.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -5676,10 +5706,26 @@
           },
           "sheets": {
             "type": "array",
+            "description": "Each sheet of the statuses asked for, as it was planned before anything was written.",
             "items": {
               "type": "object",
               "additionalProperties": true
             }
+          },
+          "left_out": {
+            "type": "integer",
+            "description": "How many sheets have a status `which` leaves out."
+          },
+          "refused": {
+            "type": "array",
+            "description": "The files that stopped the write, not as an export left them (changed there since, or never written by one); then nothing was written.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "why": {
+            "type": "string",
+            "description": "What stopped the write, when something did."
           },
           "written": {
             "type": "array",
@@ -5704,7 +5750,8 @@
         },
         "required": [
           "wrote",
-          "sheets"
+          "sheets",
+          "left_out"
         ]
       },
       "annotations": {
@@ -6298,7 +6345,7 @@
     },
     {
       "name": "import_files",
-      "description": "Bring pictures and sounds from this computer into the game's assets, each answered with its `library_id`. One the library has already is answered as `held`.",
+      "description": "Bring pictures and sounds from this computer into the game's assets, each answered with its `library_id`. One the library has already is answered as `held`, and one that cannot be brought in as `refused`, with why; the others still come in.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -6348,6 +6395,13 @@
           },
           "kept": {
             "type": "boolean"
+          },
+          "refused": {
+            "type": "array",
+            "description": "The files that could not be brought in, when any could not; `files` says why.",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [

@@ -60,7 +60,9 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
   `chat-`, is taken as `agent`). The workbench checks the arguments against the schema. Its
   answer is mapped: `image` to `ImageContent`, `text` to `TextContent` (the result's JSON when
   there is neither), `result` to the structured content. A refusal is the tool's error text,
-  `message (code)`, followed by each problem in its `errors` (`; field: message`).
+  `message (code)`, followed by each problem in its `errors` the message does not say already
+  (`; field: message`). Some clients show their model the structured content alone, so a result says
+  every fact its text does ([agent-tools](agent-tools.md#now-one-tool-surface-on-the-server)).
 
 ## Tools
 
@@ -137,7 +139,8 @@ computer by their whole paths, called at `POST /files/{name}` under no game: `fi
 pictures through the cut in one call. The app has to run; no game has to be open. A
 command may take ten minutes and a long set's tool a few, so the relay waits eleven for any call;
 one still unanswered is said to be possibly still at work, so it is not simply called again
-([agent-tools](agent-tools.md#who-is-offered-what)).
+([agent-tools](agent-tools.md#who-is-offered-what)). A call the client takes back is dropped here
+too, and the workbench then stops its command.
 
 - **One call is one change.** Each tool call is one batch, so it is one rev and one undo on the
   page.

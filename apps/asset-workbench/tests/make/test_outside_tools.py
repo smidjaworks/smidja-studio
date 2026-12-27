@@ -7,6 +7,7 @@ from __future__ import annotations
 import base64
 import time
 from io import BytesIO
+from pathlib import Path
 
 import pytest
 from conftest import get_json, post_json, refused, render
@@ -14,6 +15,7 @@ from PIL import Image
 
 from asset_workbench.agent_tools import described
 from asset_workbench.features.core.board_tools import TOOLS, caller_on
+from asset_workbench.services import saves
 from make.test_comfy_health import Down
 from make.test_source_images import _img2img
 
@@ -129,11 +131,11 @@ def test_stop_render_takes_a_waiting_job_off_the_line_and_leaves_an_ended_one(wo
     assert post_json(workbench.base, "/renders/pause", {})[0] == 200
     waiting = _ok(workbench, "generate", {"prompt": "a deer", "pipeline": "flux"})["result"]
 
-    assert _ok(workbench, "stop_render", {"job_id": waiting["job_id"]})["result"]["state"] == (
-        "stopped"
-    )
+    first = _ok(workbench, "stop_render", {"job_id": waiting["job_id"]})["result"]
+    assert (first["state"], first["stopped"]) == ("stopped", True)
     again = _ok(workbench, "stop_render", {"job_id": waiting["job_id"]})
     assert again["result"]["state"] == "stopped" and "had ended already" in again["text"]
+    assert again["result"]["stopped"] is False  # and the result says so too, not the text alone
     status, answer = _tool(workbench, "stop_render", {"job_id": "nope"})
     assert (status, answer["code"]) == (404, "job.missing")
 
@@ -167,6 +169,33 @@ def test_keep_pictures_keeps_renders_once_and_names_their_library_ids(workbench)
     assert _ok(workbench, "keep_pictures", {"render_ids": [first]})["result"]["new"] == 0
     status, answer = _tool(workbench, "keep_pictures", {"render_ids": [first, "nope"]})
     assert (status, answer["code"]) == (404, "render.missing")
+
+
+def test_keep_pictures_names_what_could_not_be_kept_and_why_in_its_result(workbench, monkeypatch):
+    ids = [image["id"] for image in render(workbench, count=2)[:2]]
+    land = saves._land
+
+    def full(source, destination):
+        if source.name == names[1]:
+            raise OSError("the disk is full")
+        return land(source, destination)
+
+    images = {i["id"]: i for i in get_json(workbench.base, "/generate/images.json")["images"]}
+    names = [Path(images[i]["file"]).name for i in ids]
+    monkeypatch.setattr(saves, "_land", full)
+    done = _ok(workbench, "keep_pictures", {"render_ids": ids})
+
+    result = done["result"]
+    assert [row["render_id"] for row in result["kept"]] == [ids[0]] and result["new"] == 1
+    assert result["refused"] == [ids[1]]
+    assert "the disk is full" in result["why"] and "the disk is full" in done["text"]
+
+
+def test_keep_pictures_says_how_many_it_put_aside(workbench):
+    ids = [image["id"] for image in render(workbench, count=2)[:2]]
+    aside = {"render_ids": ids, "state": "dropped"}
+    assert _ok(workbench, "keep_pictures", aside)["result"]["changed"] == 2
+    assert _ok(workbench, "keep_pictures", aside)["result"]["changed"] == 0
 
 
 @pytest.fixture

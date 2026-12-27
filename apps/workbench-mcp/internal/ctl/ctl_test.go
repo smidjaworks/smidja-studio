@@ -29,6 +29,7 @@ type fake struct {
 	rounds  []agenttools.Answer // what each call answers in turn, before the table is asked
 	broken  error               // what the call after the last round answers
 	refuses map[string]error
+	hangs   bool     // whether a call goes on until it is taken back
 	looks   []string // what the line's route answers, one a look; the last one stays
 	renders string   // what the render line answers, when it is asked beside another
 	route   string
@@ -46,11 +47,15 @@ func (f *fake) Tools(context.Context) ([]agenttools.Tool, error) {
 	return agenttools.Embedded()
 }
 
-func (f *fake) Call(_ context.Context, name string, args json.RawMessage) (agenttools.Answer, error) {
+func (f *fake) Call(ctx context.Context, name string, args json.RawMessage) (agenttools.Answer, error) {
 	if f.sent == nil {
 		f.sent = map[string]string{}
 	}
 	f.sent[name] = string(args)
+	if f.hangs {
+		<-ctx.Done()
+		return agenttools.Answer{}, ctx.Err()
+	}
 	if len(f.rounds) > 0 {
 		answer := f.rounds[0]
 		f.rounds = f.rounds[1:]
@@ -311,6 +316,29 @@ func TestAListThatGetsNoFurtherIsNotAskedForForEver(t *testing.T) {
 	}
 }
 
+func TestWhatWasNotDoneIsNamedAndEndsWithOne(t *testing.T) {
+	brought := answered(`{"files":[{"outcome":"new"},{"outcome":"refused"}],"kept":true,"refused":["notes.png"]}`, "1 new, 1 refused")
+	wb := &fake{answers: map[string]agenttools.Answer{"import_files": brought}}
+	got := run(t, wb, "import-files", "--files", "a.png", "--files", "notes.png")
+	if got.code != 1 || got.out != "1 new, 1 refused\n" || got.err != "error: 1 not done: notes.png\n" {
+		t.Fatalf("%+v", got)
+	}
+	wb.answers["import_files"] = answered(`{"files":[{"outcome":"new"}],"kept":true}`, "1 new")
+	if got := run(t, wb, "import-files", "--files", "a.png"); got.code != 0 || got.err != "" {
+		t.Fatalf("%+v", got)
+	}
+}
+
+func TestAnArgumentOfOneLetterIsNotAFlagOfSmidjactls(t *testing.T) {
+	wb := &fake{answers: map[string]agenttools.Answer{"list_pictures": answered(`{}`, "one fox"), "add_note": answered(`{}`, "noted")}}
+	if got := run(t, wb, "list-pictures", "--q", "fox", "-q"); got.code != 0 || wb.sent["list_pictures"] != `{"q":"fox"}` {
+		t.Fatalf("%+v sent %s", got, wb.sent["list_pictures"])
+	}
+	if got := run(t, wb, "list-boards", "--q"); got.code != 0 {
+		t.Fatalf("a tool with no q still reads --q as --quiet: %+v", got)
+	}
+}
+
 func TestARefusalIsTheWorkbenchsWordsAndCodeOne(t *testing.T) {
 	wb := &fake{refuses: map[string]error{"read_board": &api.Refusal{Code: "board.missing", Message: "there is no board 9"}}}
 	if got := run(t, wb, "read-board", "--board", "9"); got.code != 1 || got.err != "error: there is no board 9 (board.missing)\n" {
@@ -426,9 +454,11 @@ func TestWaitingFollowsAJobToItsEndAndSaysWhatItMade(t *testing.T) {
 func TestWaitingEndsWhenOnlyThePersonCanGoOn(t *testing.T) {
 	for look, want := range map[string]string{
 		`{"paused":true,"reason":"comfy","entries":[{"id":"r7","state":"waiting"}]}`: "error: r7 waits on the render line: it is paused since ComfyUI stopped answering; resume it in jobs\n",
-		`{"entries":[]}`: "error: r7 is no longer on the render line\n",
-		`{"entries":[{"id":"r7","state":"failed","error":"out of memory"}]}`: "error: r7 failed: out of memory\n",
-		`{"entries":[{"id":"r7","state":"stopped"}]}`:                        "error: r7 stopped\n",
+		`{"entries":[]}`: "error: r7 ended, but so many have since that the render line no longer lists how it went; look for what it made with smidjactl list-pictures\n",
+		`{"entries":[{"id":"r7","state":"failed","error":"out of memory"}]}`:                                               "error: r7 failed: out of memory\n",
+		`{"entries":[{"id":"r7","state":"stopped"}]}`:                                                                      "error: r7 stopped\n",
+		`{"entries":[{"id":"r7","state":"done","result":{"run_image_ids":["a1","a2"],"failed":1,"why":"out of memory"}}]}`: "error: r7: 1 of 3 failed: out of memory\n",
+		`{"entries":[{"id":"r7","state":"done","result":{"run_image_ids":[],"failed":2}}]}`:                                "error: r7: 2 of 2 failed\n",
 	} {
 		got := run(t, queued(look), "generate", "--prompt", "x", "--wait")
 		if got.code != 1 || !strings.HasSuffix(got.err, want) {
@@ -438,6 +468,13 @@ func TestWaitingEndsWhenOnlyThePersonCanGoOn(t *testing.T) {
 	got := run(t, queued(`{"entries":[{"id":"c2","state":"parked","parked":{"why":"keep what fits"}}]}`), "run-recipe", "--recipe", "r", "--wait")
 	if got.code != 1 || !strings.HasSuffix(got.err, "error: c2 waits for you in recipes: keep what fits\n") {
 		t.Fatalf("%+v", got)
+	}
+}
+
+func TestTheJobAloneIsAskedForOnceItEnded(t *testing.T) {
+	wb := queued(`{"entries":[{"id":"r7","state":"done"}]}`)
+	if got := run(t, wb, "generate", "--prompt", "x", "--wait"); got.code != 0 || wb.sent["list_renders"] != `{"job_id":"r7"}` {
+		t.Fatalf("%+v sent %s", got, wb.sent["list_renders"])
 	}
 }
 
@@ -514,6 +551,22 @@ func TestStoppingEndsAReadOfStdinThatNeverComes(t *testing.T) {
 	}
 }
 
+func TestStoppingACallSaysWhatBecomesOfTheWork(t *testing.T) {
+	for want, args := range map[string][]string{
+		"stopped; the workbench stops the command too, and what it had written by then stays":            {"files-size-frames", "cut"},
+		"stopped waiting; the workbench may still finish what it was asked, so look before asking again": {"new-board", "--name", "x"},
+		"stopped": {"list-boards"},
+	} {
+		ctx, cancel := context.WithCancel(context.Background())
+		time.AfterFunc(20*time.Millisecond, cancel)
+		var err bytes.Buffer
+		code := Run(ctx, Terminal{In: strings.NewReader(""), Out: io.Discard, Err: &err, Reach: func(string, string) Workbench { return &fake{hangs: true} }}, args)
+		if code != 130 || err.String() != "error: "+want+"\n" {
+			t.Errorf("%v: %d %s", args, code, err.String())
+		}
+	}
+}
+
 func TestStoppingTheWaitLeavesTheJobAndSaysSo(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(20*time.Millisecond, cancel)
@@ -532,6 +585,9 @@ func TestARouteIsReadAsItComes(t *testing.T) {
 	wb := &fake{opened: `{"a":1}`, kind: "application/json"}
 	if got := run(t, wb, "api", "/renders"); got.out != "{\n  \"a\": 1\n}\n" || wb.route != "renders" {
 		t.Fatalf("%+v %s", got, wb.route)
+	}
+	if got := run(t, wb, "api", "renders", "--out"); got.code != 2 || !strings.Contains(got.err, "--out needs a file") {
+		t.Fatalf("%+v", got)
 	}
 	wb = &fake{opened: "\x89PNG", kind: "image/png"}
 	if got := run(t, wb, "api", "library/image/a1"); got.code != 2 || got.out != "" || !strings.Contains(got.err, "save it with --out") {

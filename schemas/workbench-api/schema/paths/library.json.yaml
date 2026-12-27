@@ -4,7 +4,8 @@ get:
   summary: The library, searched
   description: >
     Everything kept or built, across every project, each told whether its file is still on
-    disk. `q` narrows them: words must all appear in the prompt, label, project or a tag;
+    disk. `q` narrows them: words must all appear in the prompt, label, a tag or the name of
+    another game it came from (not this one's, which nearly everything here has);
     `tag:`, `project:` and `label:` terms match those fields, a `-` in front of `tag:` or
     `project:` leaves them out, `kind:` keeps any of the kinds named, `starred:yes` the
     starred entries and `missing:yes` those whose file is gone; double quotes keep a phrase

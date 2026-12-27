@@ -1,1 +1,1 @@
-Bring pictures and sounds from this computer into the game's assets, each answered with its `library_id`. One the library has already is answered as `held`.
+Bring pictures and sounds from this computer into the game's assets, each answered with its `library_id`. One the library has already is answered as `held`, and one that cannot be brought in as `refused`, with why; the others still come in.

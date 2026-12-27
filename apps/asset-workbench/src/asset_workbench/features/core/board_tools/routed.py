@@ -112,6 +112,15 @@ def _found(tool: str, rows: Sequence[Row], said: str, what: str) -> Row:
     return (by_id or named)[0]
 
 
+def _check_picture(caller: Caller, picture: Mapping[str, object]) -> None:
+    """Refuses a picture named by an id nothing has, before anything is changed."""
+    live = cast("Live", boards_of(caller))
+    if "library_id" in picture:
+        live.gallery.require(str(picture["library_id"]))
+    else:
+        live.studio.generate.image(str(picture["render_id"]))
+
+
 def _library_id(caller: Caller, picture: Mapping[str, object]) -> str:
     """The library entry of a picture named by ``library_id`` or ``render_id``; a render is kept
     on the way, as every place that links one keeps it."""
@@ -185,6 +194,8 @@ def edit_character(args: JsonObject, caller: Caller) -> Answer:
         raise _bad("edit_character", "say what to change, or the pictures to add")
     if "portrait" in args and cast("int", args["portrait"]) >= len(pictures):
         raise _bad("edit_character", "portrait is the place in pictures, from 0")
+    for picture in pictures:
+        _check_picture(caller, picture)
     if fields:
         routes.ask("POST", "/catalog/characters/save", {"id": held["id"], **fields})
     changed = list(fields)
@@ -274,30 +285,57 @@ def take_back(args: JsonObject, caller: Caller) -> Answer:
 PLANNED = ("animation_id", "id", "state", "frames", "size", "on", "exportable", "files", "note")
 
 
+def _left_out(plan: Mapping[str, object], args: JsonObject) -> tuple[int, str]:
+    """How many sheets the statuses asked for (``which``) leave out, and that in words."""
+    counts, which = cast("Mapping[str, int]", plan["which_counts"]), args.get("which") or "approved"
+    count = counts["all"] - counts[str(which)]
+    if not count:
+        return 0, ""
+    wider = "`review` or `all`" if which == "approved" else "`all`"
+    said = f"{count} more left out by status: the person approves a sheet in the catalog, "
+    return count, said + f"or `which` {wider} takes them as they are"
+
+
+def _planned_text(rows: Sequence[Row]) -> str:
+    ticked = [row for row in rows if row.get("on")]
+    lines = [
+        f"{'+' if row.get('on') else '-'} {row['id']} (animation_id {row['animation_id']}) "
+        f"{row.get('state', '')} {row.get('note', '')}".rstrip()
+        for row in rows
+    ]
+    return "\n".join([f"{len(ticked)} of {len(rows)} sheets would be written", *lines])
+
+
+def _exported(done: Mapping[str, object], folder: str) -> tuple[JsonObject, str]:
+    """What a write did, and that in words. One stopped by files changed there, or never the
+    export's, wrote nothing and names them in ``refused``."""
+    if done.get("stopped"):
+        changed = [str(row["path"]) for row in _rows(done, "rows") if row["state"] == "changed"]
+        why = (
+            f"nothing written: not as an export left them: {', '.join(changed)}; "
+            "ask the person, then say `conflicts`: keep or replace"
+        )
+        return {"wrote": False, "refused": changed, "why": why}, why
+    said: JsonObject = {name: done.get(name) for name in ("written", "skipped", "manifest")}
+    written = cast("list[object]", done["written"])
+    return {"wrote": True, **said}, f"{len(written)} sheets written into {folder}"
+
+
 def export_game(args: JsonObject, caller: Caller) -> Answer:
     """What an export would write; written only with ``write``."""
-    writes = bool(args.get("write"))
-    route = "/catalog/export/game" if writes else "/catalog/export/game/plan"
+    routes = _routes(caller)
     sent = {name: value for name, value in args.items() if name != "write"}
-    done = _routes(caller).ask("POST", route, sent)
-    rows = [_only(row, PLANNED) for row in _rows(done, "rows")]
-    ticked = [row for row in rows if row.get("on")]
-    if writes and done.get("stopped"):
-        text = "nothing written: files in the folder changed since; say what `conflicts` does"
-    elif writes:
-        written = cast("list[object]", done["written"])
-        text = f"{len(written)} sheets written into {args['folder']}"
-    else:
-        lines = [
-            f"{'+' if row.get('on') else '-'} {row['id']} (animation_id {row['animation_id']}) "
-            f"{row.get('state', '')} {row.get('note', '')}".rstrip()
-            for row in rows
-        ]
-        text = "\n".join([f"{len(ticked)} of {len(rows)} sheets would be written", *lines])
-    answer: JsonObject = {"wrote": writes and not done.get("stopped"), "sheets": rows}
-    if writes:
-        answer |= {name: done.get(name) for name in ("written", "skipped", "manifest")}
-    return Answer(answer, text=text)
+    plan = routes.ask("POST", "/catalog/export/game/plan", sent)
+    rows = [_only(row, PLANNED) for row in _rows(plan, "rows")]
+    done: JsonObject = {"wrote": False}
+    text = _planned_text(rows)
+    if args.get("write"):
+        wrote = routes.ask("POST", "/catalog/export/game", sent)
+        done, text = _exported(wrote, str(args["folder"]))
+    left_out, why = _left_out(plan, args)
+    if left_out:
+        text += f"\n{why}"
+    return Answer({**done, "sheets": rows, "left_out": left_out}, text=text)
 
 
 # ---- prompts, palettes, boards ---------------------------------------------------------------
@@ -485,4 +523,6 @@ def import_files(args: JsonObject, caller: Caller) -> Answer:
         + (f", {row['why']}" if "why" in row else "")
         for row in rows
     )
-    return Answer({"files": rows, "kept": not check}, text=text)
+    refused = [row["file"] for row in rows if row["outcome"] == "refused"]
+    done: JsonObject = {"files": rows, "kept": not check}
+    return Answer({**done, "refused": refused} if refused else done, text=text)

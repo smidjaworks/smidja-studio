@@ -10,10 +10,11 @@ from __future__ import annotations
 import ctypes
 import os
 import subprocess
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
-from . import Command, Example, Installed
+from . import Command, Example, Installed, waited_for
+from .unseen import run_to_end
 
 # Where Windows keeps the path a program's installer recorded for it.
 APP_PATHS = r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths"
@@ -109,18 +110,20 @@ class WindowsProcesses:
             _start(command, detached)
 
     def run_unseen(
-        self, command: list[str], *, cwd: Path, env: Mapping[str, str], timeout: float
+        self,
+        command: list[str],
+        *,
+        cwd: Path,
+        env: Mapping[str, str],
+        timeout: float,
+        left: Callable[[], bool] = waited_for,
     ) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
+        return run_to_end(
             command,
             cwd=cwd,
             env=env,
             timeout=timeout,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
+            left=left,
             creationflags=subprocess.CREATE_NO_WINDOW,
         )
 

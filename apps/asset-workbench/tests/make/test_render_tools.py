@@ -8,7 +8,7 @@ from __future__ import annotations
 import time
 
 import pytest
-from conftest import capture_comfy, get_json, post_json, refused, render
+from conftest import FakeComfyClient, capture_comfy, get_json, post_json, refused, render
 
 from asset_workbench.agent_tools import Caller
 from asset_workbench.features.core.board_tools import PART, RENDERS, TOOLS, Scratch, caller_on
@@ -535,3 +535,45 @@ def test_an_edit_starts_from_the_picture_s_own_seed_while_it_fits():
     assert asks._seed(None, None, 4) == {}
     assert asks._seed(None, 2**32 - 2, 4) == {}
     assert _asks(shared={"picture_edit.same_seed": False})._seed(None, 3, 4) == {}
+
+
+def test_a_job_whose_pictures_all_failed_is_told_as_failed_with_why(workbench):
+    workbench.fakes.comfy = lambda: FakeComfyClient(fail={1, 2})
+    _, asked = _tool(workbench, "generate", {"prompt": "a deer", "pipeline": "flux", "count": 2})
+    job_id = asked["result"]["job_id"]
+    entry = _ended(workbench, job_id)
+    assert (entry["state"], entry["result"]["failed"]) == ("done", 2)  # the line's own words
+
+    _, listed = _tool(workbench, "list_renders", {"state": "failed"})
+
+    (job,) = listed["result"]["jobs"]
+    assert (job["id"], job["state"], job["failed"], job["made"]) == (job_id, "failed", 2, [])
+    assert "CUDA out of memory" in job["error"]
+    assert "2 of 2 failed: " in listed["text"] and "CUDA out of memory" in listed["text"]
+    assert _tool(workbench, "list_renders", {"state": "done"})[1]["result"]["jobs"] == []
+
+
+def test_a_job_that_made_some_is_done_and_says_how_many_failed(workbench):
+    workbench.fakes.comfy = lambda: FakeComfyClient(fail={2})
+    _, asked = _tool(workbench, "generate", {"prompt": "a deer", "pipeline": "flux", "count": 3})
+    job_id = asked["result"]["job_id"]
+    _ended(workbench, job_id)
+
+    _, listed = _tool(workbench, "list_renders", {"job_id": job_id})
+
+    (job,) = listed["result"]["jobs"]
+    assert (job["state"], job["failed"], len(job["made"])) == ("done", 1, 2)
+    assert "CUDA out of memory" in job["error"] and "1 of 3 failed" in listed["text"]
+
+
+def test_list_renders_takes_one_job_and_refuses_one_the_line_has_not(workbench):
+    jobs = []
+    for prompt in ("a deer", "an owl"):
+        _, asked = _tool(workbench, "generate", {"prompt": prompt, "pipeline": "flux"})
+        jobs.append(asked["result"]["job_id"])
+        _ended(workbench, jobs[-1])
+    _, listed = _tool(workbench, "list_renders", {"job_id": jobs[0]})
+    assert [job["id"] for job in listed["result"]["jobs"]] == [jobs[0]]
+    assert "failed" not in listed["result"]["jobs"][0] and "failed" not in listed["text"]
+    status, gone = _tool(workbench, "list_renders", {"job_id": "rq-nope"})
+    assert (status, gone["code"]) == (404, "job.missing")

@@ -104,6 +104,8 @@ func (t Terminal) api(ctx context.Context, wb Workbench, args []string) error {
 			if err := given.saveTo(value); err != nil {
 				return misuse("api: --out %s", err)
 			}
+		case name == "out":
+			return misuse("api: --out needs a file to write into")
 		case !isGiven && name != "json" && name != "wait" && given.own(name):
 		default:
 			return misuse("api takes no --%s; it takes a route, --out, --yes and --quiet", name)

@@ -27,7 +27,7 @@ type line struct {
 
 var lines = []line{
 	{name: "render line", id: "job_id", route: "renders", tool: "list_renders", jobs: "jobs",
-		args: func(string) any { return map[string]any{"limit": 100} }},
+		args: func(id string) any { return map[string]any{"job_id": id} }},
 	{name: "recipes line", id: "run_id", route: "recipe-runs", tool: "list_runs", jobs: "runs", renders: true,
 		args: func(id string) any { return map[string]any{"run": id} }},
 }
@@ -58,6 +58,24 @@ type entry struct {
 	Items []struct {
 		Status string `json:"status"`
 	} `json:"items"`
+	// Result is how an ended render went: it is "done" once every picture was tried.
+	Result struct {
+		Made   []string `json:"run_image_ids"`
+		Failed int      `json:"failed"`
+		Why    string   `json:"why"`
+	} `json:"result"`
+}
+
+// went is nil for a job that ended with all it was asked for, else what went wrong with it.
+func (e entry) went(id string) error {
+	if e.State != "done" {
+		return errors.New(strings.TrimSuffix(fmt.Sprintf("%s %s: %s", id, e.State, e.Error), ": "))
+	}
+	if failed := e.Result.Failed; failed > 0 {
+		said := fmt.Sprintf("%s: %d of %d failed: %s", id, failed, failed+len(e.Result.Made), e.Result.Why)
+		return errors.New(strings.TrimSuffix(said, ": "))
+	}
+	return nil
 }
 
 // pausedFor is why a line is paused, in words.
@@ -148,10 +166,7 @@ func (t Terminal) follow(ctx context.Context, wb Workbench, tool agenttools.Tool
 	if err := t.made(ctx, wb, on, id, given); err != nil {
 		return err
 	}
-	if ended.State != "done" {
-		return errors.New(strings.TrimSuffix(fmt.Sprintf("%s %s: %s", id, ended.State, ended.Error), ": "))
-	}
-	return nil
+	return ended.went(id)
 }
 
 // ended looks at the job until it has ended, and answers it as it is then.
@@ -173,7 +188,7 @@ func (t Terminal) ended(ctx context.Context, wb Workbench, on *line, id string, 
 			answeredAt = time.Now()
 			job, ahead, isThere := seen.find(id)
 			if !isThere {
-				return entry{}, fmt.Errorf("%s is no longer on the %s", id, on.name)
+				return entry{}, gone(id, on)
 			}
 			if said := job.progress(ahead); said != last {
 				t.note(given, "%s: %s", id, said)
@@ -295,7 +310,12 @@ func (t Terminal) made(ctx context.Context, wb Workbench, on *line, id string, g
 		answer.Text = wordsOf(answer.Text, id)
 		return t.show(answer, given)
 	}
-	return fmt.Errorf("%s ended, and is no longer on the %s", id, on.name)
+	return gone(id, on)
+}
+
+// gone is a job the line lists no more: it keeps the last ones that ended, and drops the rest.
+func gone(id string, on *line) error {
+	return fmt.Errorf("%s ended, but so many have since that the %s no longer lists how it went; look for what it made with smidjactl list-pictures", id, on.name)
 }
 
 // wordsOf is what a list's words say of the job: its own line and the ones set in under it (a

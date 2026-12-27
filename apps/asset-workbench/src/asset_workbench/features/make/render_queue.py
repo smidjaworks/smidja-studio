@@ -77,6 +77,16 @@ def rest_of_edit(
     }
 
 
+def _why_failed(answer: Mapping[str, object]) -> str:
+    """Why the first image a render could not make failed, in the words it failed with; "" when
+    none did."""
+    told = [
+        *cast("list[Mapping[str, object]]", answer.get("failed") or []),
+        *cast("list[Mapping[str, object]]", answer.get("retried") or []),
+    ]
+    return next((str(one["error"]) for one in told if one.get("error")), "")
+
+
 class RenderQueue(Line):
     """One project's line of renders, backed by render_queue.json in its folder."""
 
@@ -157,10 +167,12 @@ class RenderQueue(Line):
 
     def summary(self, answer: dict) -> dict:
         """What the file keeps of a render's answer: enough to say how it went."""
+        why = _why_failed(answer)
         return {
             "run_image_ids": list(answer.get("run_image_ids") or []),
             "failed": len(answer.get("failed") or [])
             or sum(1 for o in answer.get("retried") or [] if o.get("error")),
+            **({"why": why} if why else {}),
             "stopped": bool(answer.get("stopped")),
             "aborted": answer.get("aborted", 0),
             "not_rendered": answer.get("not_rendered", 0),

@@ -1,6 +1,7 @@
 // Package find answers where the running asset-workbench is.
 //
-// Its address is, in order: the one given (--url, or WORKBENCH_URL), else the port the desktop
+// Its address is, in order: the one given (--url, or WORKBENCH_URL; as a person writes it, address
+// reads it), else the port the desktop
 // app keeps in desktop.lock in the workbench home (ASSET_WORKBENCH_HOME, else ~/.asset-workbench;
 // the same lookup as asset_workbench.settings.home and desktop.lock_path), if it answers.
 // It is asked again for every call, so a workbench started again on another port is found.
@@ -11,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -51,13 +53,30 @@ func Base(ctx context.Context, given string) (string, error) {
 		given = os.Getenv("WORKBENCH_URL")
 	}
 	if given != "" {
-		return strings.TrimRight(given, "/") + "/", nil
+		base, _, err := address(given)
+		return base, err
 	}
 	home, err := Home()
 	if err != nil {
 		return "", ErrNotRunning
 	}
 	return fromLock(ctx, filepath.Join(home, LockFile))
+}
+
+// address reads the workbench's address as a person gives it: http:// may be left out, and the
+// whole address of a game's page, copied from the browser, names that game too ("" for none).
+func address(given string) (base, game string, err error) {
+	whole := given
+	if !strings.Contains(whole, "://") {
+		whole = "http://" + whole
+	}
+	at, err := url.Parse(whole)
+	if err != nil || at.Host == "" || at.Scheme != "http" && at.Scheme != "https" {
+		return "", "", fmt.Errorf("%q is no address of a workbench: give one such as http://127.0.0.1:31288", given)
+	}
+	before, named, _ := strings.Cut(at.Path, "/games/")
+	game, _, _ = strings.Cut(named, "/")
+	return at.Scheme + "://" + at.Host + strings.TrimRight(before, "/") + "/", game, nil
 }
 
 // fromLock is the address in the lock at path, if a workbench answers there.

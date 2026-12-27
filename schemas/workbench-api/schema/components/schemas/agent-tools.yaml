@@ -309,8 +309,10 @@ GiveItemInput:
     item:
       type: string
       minLength: 1
-      maxLength: 64
-      description: A catalog asset's id or name (a weapon, an accessory, an outfit).
+      maxLength: 200
+      description: >-
+        A catalog asset's id or name (a weapon, an accessory, an outfit); its id when several have
+        the name.
     how:
       $ref: 'catalog.yaml#/ItemHow'
       description: >-
@@ -328,7 +330,7 @@ CreateCharacterInput:
     name:
       type: string
       minLength: 1
-      maxLength: 64
+      maxLength: 120
       description: >-
         The new character's name. One the catalog has already (any case) is refused: use that
         character instead.
@@ -338,7 +340,7 @@ CreateCharacterInput:
         What it is in the game. Left out, `other`.
     description:
       type: string
-      maxLength: 2048
+      maxLength: 4000
       description: Who it is and how it looks, in a few sentences.
     tags:
       type: array
@@ -1908,7 +1910,10 @@ RenderStopped:
       description: >-
         Where the job is now: `stopped`, `running` while it is still coming to a stop, or how it
         had ended before this.
-  required: [job_id, label, state]
+    stopped:
+      type: boolean
+      description: Whether this call stopped it; false for a job that had ended already.
+  required: [job_id, label, state, stopped]
 
 KeepPicturesInput:
   type: object
@@ -1934,21 +1939,37 @@ PicturesKept:
   properties:
     kept:
       type: array
-      description: Each render asked for, with the library entry it is now.
+      description: Each render that is kept now, with the library entry it is.
       items:
         $ref: '#/MadeRender'
     new:
       type: integer
       description: How many were not kept before.
+    refused:
+      type: array
+      description: The renders asked for that could not be kept, when any could not.
+      items:
+        type: string
+    why:
+      type: string
+      description: Why they could not.
     state:
       type: string
       description: Where they are now, when `state` asked for another than `kept`.
+    changed:
+      type: integer
+      description: How many were somewhere else before, when `state` asked for another than `kept`.
   required: [kept, new]
 
 ListRendersInput:
   type: object
   additionalProperties: false
   properties:
+    job_id:
+      type: string
+      minLength: 1
+      maxLength: 80
+      description: Only this job; one the line no longer lists is refused.
     state:
       $ref: 'render-queue.yaml#/RenderEntry/properties/state'
       description: Only the jobs in this state; every state when left out.
@@ -1996,7 +2017,7 @@ RendersListed:
             $ref: 'render-queue.yaml#/RenderEntry/properties/state'
             description: >-
               `waiting` for its turn, `running`, `interrupted` (cut off; it goes on when the line
-              is resumed), or ended: `done`, `failed`, `stopped`.
+              is resumed), or ended: `done`, `failed` (it made nothing), `stopped`.
           asked_at:
             type: string
           ended_at:
@@ -2021,9 +2042,12 @@ RendersListed:
               total:
                 type: integer
             required: [done, total]
+          failed:
+            type: integer
+            description: How many of its pictures failed, when any did; a `done` job may have some.
           error:
             type: string
-            description: Why it failed, when it did.
+            description: Why it failed, or why the first of its pictures that failed did.
           made:
             type: array
             description: What it has made so far, in order; they wait in assets for the person to keep.
@@ -4234,9 +4258,23 @@ ExportGameAnswer:
       type: boolean
     sheets:
       type: array
+      description: Each sheet of the statuses asked for, as it was planned before anything was written.
       items:
         type: object
         additionalProperties: true
+    left_out:
+      type: integer
+      description: How many sheets have a status `which` leaves out.
+    refused:
+      type: array
+      description: >-
+        The files that stopped the write, not as an export left them (changed there since, or
+        never written by one); then nothing was written.
+      items:
+        type: string
+    why:
+      type: string
+      description: What stopped the write, when something did.
     written:
       type: array
       items:
@@ -4254,6 +4292,7 @@ ExportGameAnswer:
   required:
     - wrote
     - sheets
+    - left_out
 
 ListSavedInput:
   type: object
@@ -4588,6 +4627,11 @@ ImportFilesAnswer:
         additionalProperties: true
     kept:
       type: boolean
+    refused:
+      type: array
+      description: The files that could not be brought in, when any could not; `files` says why.
+      items:
+        type: string
   required:
     - files
     - kept

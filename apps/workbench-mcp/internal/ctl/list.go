@@ -79,7 +79,7 @@ func (t Terminal) goThrough(ctx context.Context, wb Workbench, tool agenttools.T
 			return err
 		}
 		if answer, err = wb.Call(ctx, tool.Name, args); err != nil {
-			return fmt.Errorf("%w; %d left: %s", err, before, strings.Join(done.Left, ", "))
+			return fmt.Errorf("%w; %d left: %s", takenBack(ctx, tool, err), before, strings.Join(done.Left, ", "))
 		}
 	}
 }

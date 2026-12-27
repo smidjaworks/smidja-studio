@@ -25,9 +25,10 @@ from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import TypeAlias
 
-from sqlalchemy import ColumnElement, func, literal_column, not_, or_
+from sqlalchemy import ColumnElement, and_, func, literal_column, not_, or_
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
+from sqlmodel.sql.expression import SelectOfScalar
 
 from sprite_workbench.web.errors import Invalid, Missing
 
@@ -209,16 +210,30 @@ def state_conds(
     return [col(LibraryEntry.state).in_(states)] if states else []
 
 
-def _text_conds(q: library_query.LibraryQuery) -> list[ColumnElement[bool]]:
-    """What the words, tags, projects and labels of the query say."""
+def _names_of(game: Collection[str]) -> SelectOfScalar[str | None]:
+    """Every name the entries made in the game of these keys (``game_keys``) say it has."""
+    other = aliased(LibraryEntry)
+    made_in = func.coalesce(
+        func.json_extract(other.extra, "$.project_path"),
+        func.json_extract(other.extra, "$.provenance.project_path"),
+    )
+    named = col(other.project).is_not(None)
+    return select(col(other.project)).where(named, made_in.in_(game)).distinct()
+
+
+def _text_conds(q: library_query.LibraryQuery, own: Collection[str]) -> list[ColumnElement[bool]]:
+    """What the words, tags, projects and labels of the query say. A word is looked for in the
+    name of the game an entry came from, but not in the names the catalog's own game (``own``, its
+    keys) goes by: nearly everything here has one, so the word would keep it all."""
     E = LibraryEntry
     conds: list[ColumnElement[bool]] = []
+    elsewhere = col(E.project).not_in(_names_of(own))
     for word in q.words:
         conds.append(
             or_(
                 folded(E.prompt).contains(word, autoescape=True),
                 folded(E.label).contains(word, autoescape=True),
-                folded(E.project).contains(word, autoescape=True),
+                and_(elsewhere, folded(E.project).contains(word, autoescape=True)),
                 has_tag("library", col(E.id), containing=word),
             )
         )
@@ -494,9 +509,8 @@ class LibraryRepository:
 
     # ---- searching ---------------------------------------------------------------------
 
-    @staticmethod
     def _matches(
-        q: library_query.LibraryQuery, states: tuple[str, ...] | None = (KEPT,)
+        self, q: library_query.LibraryQuery, states: tuple[str, ...] | None = (KEPT,)
     ) -> list[ColumnElement[bool]]:
         """The query as SQL conditions on ``library_entries``; every one must hold.
 
@@ -507,7 +521,8 @@ class LibraryRepository:
         themselves.
         """
         conds = state_conds(q, states)
-        return [*conds, *_text_conds(q), *_file_conds(q), *_measure_conds(q)]
+        own = self.games.forms(str(self.root)) if self.root is not None and q.words else []
+        return [*conds, *_text_conds(q, own), *_file_conds(q), *_measure_conds(q)]
 
     def search(
         self,

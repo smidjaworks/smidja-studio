@@ -92,6 +92,24 @@ func TestACommandKeepsTheGameItBeganWith(t *testing.T) {
 	}
 }
 
+func TestAnAddressOfAGamesPageNamesTheGame(t *testing.T) {
+	const page = "http://127.0.0.1:1/games/fox/#/assets"
+	for name, c := range map[string]struct{ url, game, keptURL, keptGame, want string }{
+		"the address":                    {url: page, want: "fox"},
+		"--game comes first":             {url: page, game: "owl", want: "owl"},
+		"the address, not the kept game": {url: page, keptGame: "owl", want: "fox"},
+		"the kept address":               {keptURL: page, want: "fox"},
+		"the kept game comes first":      {keptURL: page, keptGame: "owl", want: "owl"},
+	} {
+		t.Setenv("WORKBENCH_URL", c.keptURL)
+		t.Setenv("WORKBENCH_GAME", c.keptGame)
+		got, err := Scope(context.Background(), c.url, c.game)
+		if err != nil || got != "http://127.0.0.1:1/games/"+c.want+"/" {
+			t.Errorf("%s: %q, %v", name, got, err)
+		}
+	}
+}
+
 func TestScopedPutsTheGamesPrefix(t *testing.T) {
 	base := "http://127.0.0.1:31288/"
 	for game, want := range map[string]string{"": base, "fox": base + "games/fox/", "a b": base + "games/a%20b/"} {

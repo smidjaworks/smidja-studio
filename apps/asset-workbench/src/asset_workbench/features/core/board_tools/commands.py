@@ -5,7 +5,8 @@ Each call runs the tool's own command (``python -m sprite_packer …``) as a pro
 Python, so what it does, checks and refuses is the command line's: there is no second set of rules
 here. An argument is the flag of its name (``max_frames`` is ``--max-frames``), or for the few of
 ``POSITIONAL`` a word after the input; a test holds every argument to one the command has. A command that refuses is ``agent.command_refused`` with what
-it said, one that runs too long is stopped (``agent.command_slow``).
+it said, one that runs too long is stopped (``agent.command_slow``), and so is one nobody waits for
+any more (``agent.command_left``, kept in the caller's session).
 """
 
 from __future__ import annotations
@@ -24,6 +25,8 @@ from workbench_agent import JsonObject
 
 from .... import platforms
 from ....agent_tools import Answer, Caller
+from ....web.leaving import Leaving
+from .workbench import LEAVING
 
 # Each tool's command as it is typed in a terminal, and the module that is it.
 COMMANDS = {
@@ -79,8 +82,19 @@ def flags_of(args: JsonObject, folder: Path) -> list[str]:
     return said
 
 
+def _has_left(caller: Caller) -> Callable[[], bool]:
+    """Whether the one who called still waits, for a command to ask as it runs."""
+    leaving = cast("Leaving | None", caller.parts.get(LEAVING))
+    return leaving.left if leaving is not None else platforms.waited_for
+
+
 def _run(
-    name: str, args: JsonObject, extra: Sequence[str] = (), *, part_done: bool = False
+    name: str,
+    args: JsonObject,
+    caller: Caller,
+    extra: Sequence[str] = (),
+    *,
+    part_done: bool = False,
 ) -> tuple[str, str, str]:
     """Run ``name``'s command: the line as typed, what it printed and what it said beside. One
     that failed is refused, unless ``part_done`` and it printed what it did all the same."""
@@ -101,7 +115,14 @@ def _run(
                 cwd=folder,
                 env={**os.environ, "PYTHONIOENCODING": "utf-8"},
                 timeout=MOST_MINUTES * 60,
+                left=_has_left(caller),
             )
+        except platforms.Stopped:
+            raise Invalid(
+                "agent.command_left",
+                "{tool} was stopped, as nobody waits for it any more; what it had written stays",
+                tool=name,
+            ) from None
         except subprocess.TimeoutExpired:
             raise Invalid(
                 "agent.command_slow",
@@ -128,7 +149,7 @@ def _command(name: str) -> Callable[[JsonObject, Caller], Answer]:
     """The handler of the tool ``name``: its command run, answered with what it said."""
 
     def run(args: JsonObject, caller: Caller) -> Answer:
-        line, printed, beside = _run(name, args)
+        line, printed, beside = _run(name, args, caller)
         said = shortened("\n".join(part.strip() for part in (printed, beside) if part.strip()))
         written = "output" in args and not args.get("dry_run")
         done: JsonObject = {"command": line, "written": written, "said": said}
@@ -140,7 +161,7 @@ def _command(name: str) -> Callable[[JsonObject, Caller], Answer]:
 
 
 def files_colour_groups(args: JsonObject, caller: Caller) -> Answer:
-    line, printed, beside = _run("files_colour_groups", args, ["--groups"])
+    line, printed, beside = _run("files_colour_groups", args, caller, ["--groups"])
     table = cast("JsonObject", json.loads(printed))
     said = shortened(beside)
     return Answer({"command": line, "said": said, "table": table}, text=f"{said}\n{printed}")
@@ -149,7 +170,7 @@ def files_colour_groups(args: JsonObject, caller: Caller) -> Answer:
 def files_cut_list(args: JsonObject, caller: Caller) -> Answer:
     """A list with a piece that failed is answered, not refused: the others are cut."""
     budget = ["--json", f"--minutes={LIST_MINUTES}"]
-    line, printed, beside = _run("files_cut_list", args, budget, part_done=True)
+    line, printed, beside = _run("files_cut_list", args, caller, budget, part_done=True)
     made = cast("JsonObject", json.loads(printed))
     said = shortened(beside)
     done: JsonObject = {

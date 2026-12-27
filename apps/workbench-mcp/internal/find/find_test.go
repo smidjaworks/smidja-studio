@@ -25,6 +25,26 @@ func TestTheAddressGivenWins(t *testing.T) {
 	}
 }
 
+func TestAnAddressIsReadAsAPersonWritesIt(t *testing.T) {
+	for given, want := range map[string][2]string{
+		"127.0.0.1:31288":                             {"http://127.0.0.1:31288/", ""},
+		"localhost:31288/":                            {"http://localhost:31288/", ""},
+		"http://127.0.0.1:31288/games/fox/#/assets":   {"http://127.0.0.1:31288/", "fox"},
+		"http://127.0.0.1:31288/games/a%20b/":         {"http://127.0.0.1:31288/", "a b"},
+		"https://studio.test/under/games/fox?x=1#/ab": {"https://studio.test/under/", "fox"},
+	} {
+		base, game, err := address(given)
+		if err != nil || base != want[0] || game != want[1] {
+			t.Errorf("%s: %q, %q, %v", given, base, game, err)
+		}
+	}
+	for _, wrong := range []string{"http://", "ftp://127.0.0.1", "http://127.0.0.1:port", "::"} {
+		if _, err := Base(context.Background(), wrong); err == nil || !strings.Contains(err.Error(), "is no address of a workbench") {
+			t.Errorf("%s: %v", wrong, err)
+		}
+	}
+}
+
 func TestTheDesktopAppIsFoundByItsLock(t *testing.T) {
 	workbench := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/settings.json" {

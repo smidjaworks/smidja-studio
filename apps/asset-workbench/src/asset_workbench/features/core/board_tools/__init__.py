@@ -42,6 +42,7 @@ from .web import WEB, Searcher, addresses_in
 from .workbench import (
     AGENT,
     KEEPS,
+    LEAVING,
     PART,
     RECIPES,
     RENDERS,
@@ -59,6 +60,7 @@ from .workbench import (
 __all__ = [
     "AGENT",
     "KEEPS",
+    "LEAVING",
     "PART",
     "RECIPES",
     "RENDERS",

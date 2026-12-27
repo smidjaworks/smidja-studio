@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -31,6 +31,15 @@ from typing import Protocol
 
 # A command as its words, or (Windows only) one command line said as it is.
 Command = list[str] | str
+
+
+class Stopped(Exception):
+    """A command killed because nobody waits for what it prints any more."""
+
+
+def waited_for() -> bool:
+    """That nobody has left: what a command runs by when its caller does not say."""
+    return False
 
 
 @dataclass(frozen=True)
@@ -107,10 +116,17 @@ class Processes(Protocol):
         ...
 
     def run_unseen(
-        self, command: list[str], *, cwd: Path, env: Mapping[str, str], timeout: float
+        self,
+        command: list[str],
+        *,
+        cwd: Path,
+        env: Mapping[str, str],
+        timeout: float,
+        left: Callable[[], bool] = waited_for,
     ) -> subprocess.CompletedProcess[str]:
         """Run ``command`` to its end with no window of its own, and answer what it printed.
-        Past ``timeout`` seconds it is killed: ``subprocess.TimeoutExpired``."""
+        Past ``timeout`` seconds it is killed: ``subprocess.TimeoutExpired``; and so it is once
+        ``left()`` says nobody waits for it any more: :class:`Stopped`."""
         ...
 
 

@@ -405,6 +405,7 @@ ErrorCode:
     - agent.no_part
     - agent.command_refused
     - agent.command_slow
+    - agent.command_left
     - agent.no_session
     - agent.kind_unknown
     - agent.no_thing

@@ -149,7 +149,9 @@ def stop_render(args: JsonObject, caller: Caller) -> Answer:
         said = f"job {job_id} ({label}) had ended already: {state}"
     else:
         said = f"stopped job {job_id} ({label})"
-    return Answer({"job_id": job_id, "label": label, "state": state}, text=said)
+    stopped_now = state != before or state == "running"
+    done: JsonObject = {"job_id": job_id, "label": label, "state": state, "stopped": stopped_now}
+    return Answer(done, text=said)
 
 
 def retry_render(args: JsonObject, caller: Caller) -> Answer:
@@ -175,15 +177,21 @@ def keep_pictures(args: JsonObject, caller: Caller) -> Answer:
     if state != "kept":
         changed = len(cast("list[str]", answer["changed"]))
         where = "put aside" if state == "dropped" else "back to review"
-        return Answer({"kept": [], "new": 0, "state": state}, text=f"{changed} {where}")
-    kept = made_of(ids, board_pictures.kept_as(live.studio, live.gallery))
+        moved: JsonObject = {"kept": [], "new": 0, "state": state, "changed": changed}
+        return Answer(moved, text=f"{changed} {where}")
+    refused = cast("list[str]", answer.get("failed") or [])
+    entries = board_pictures.kept_as(live.studio, live.gallery)
+    kept = made_of([i for i in ids if i not in refused], entries)
     new = len(cast("list[str]", answer["changed"]))
     text = f"kept {new} of {len(ids)} now: " + ", ".join(
         f"{row['render_id']} as library {row.get('library_id', '?')}" for row in kept
     )
-    if answer.get("failed"):
-        text += "; not kept: " + "; ".join(cast("list[str]", answer["notes"]))
-    return Answer({"kept": kept, "new": new}, text=text)
+    done: JsonObject = {"kept": kept, "new": new}
+    if refused:
+        why = "; ".join(cast("list[str]", answer.get("notes") or []))
+        done |= {"refused": refused, "why": why}
+        text += f"; not kept: {', '.join(refused)} ({why})"
+    return Answer(done, text=text)
 
 
 # ---- frame sets ------------------------------------------------------------------------------

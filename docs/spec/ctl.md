@@ -24,7 +24,8 @@ Code:
 - **The app and the game** are found as workbench-mcp finds them
   ([mcp](mcp.md#finding-the-workbench)). `--url` and `--game` go before the command, since some tools
   take a `url`; after it they are refused saying so. `WORKBENCH_URL` and `WORKBENCH_GAME` work too.
-  An empty value is refused (2): a script's variable that was never set must not mean *whichever game
+  An address may leave out `http://`, and may be that of a game's page, copied from the browser: it
+  then names the game too, unless `--game` does. An empty value is refused (2): a script's variable that was never set must not mean *whichever game
   is open*. The app is found again for every call of a command, the game once
   (`find.Settled`), so a long wait stays with the game it began in.
 - **The list is asked of the app** with every command. When the app does not answer, the list built
@@ -50,7 +51,8 @@ Code:
 - Only what the flag's type and the needed arguments call for is checked here (2). Lengths, ranges
   and choices are the workbench's to refuse, in its own words (1).
 - **smidjactl's own flags** come after the command: `--json`, `--wait`, `--out FILE`, `-y/--yes`,
-  `-q/--quiet`, `-h/--help`. No tool may take an argument of these names.
+  `-q/--quiet`, `-h/--help`. No tool may take an argument of these long names. One letter is
+  smidjactl's after one dash only: `--q fox` and `--h 200` are the tool's `q` and `h`.
 
 ## The answer
 
@@ -58,7 +60,15 @@ Code:
   it has no text). Everything else, notes and errors, is on **stderr**; `--quiet` leaves the notes out.
 - **Exit codes**, the tools' own ([CONTRIBUTING.md](../../CONTRIBUTING.md)): 0 done; 1 refused by the
   workbench, failed, or the app not running; 2 asked for wrongly, nothing sent; 130 ctrl+c.
-- **A refusal** is `error: message (code)`, with each problem of its `errors`.
+- **A refusal** is `error: message (code)`, with each problem of its `errors` the message does not
+  say already.
+- **What of a call was not done** is in its result's `refused` (a file `import-files` could not bring
+  in, a picture `keep-pictures` could not keep, a file that stopped `export-game`): named after the
+  answer, and the command ends with 1.
+- **Ctrl+c during a call** says what becomes of the work. A `files-…` command is stopped by the
+  workbench too, and what it had written stays
+  ([agent-tools](agent-tools.md#who-is-offered-what)). Anything else that changes something may still
+  be finished there.
 - **A tool that answers what it did not get to** (`left` in its result, `only` among its arguments:
   `files_cut_list`) is called again for those until none is left (`list.go`). Its words are written as
   each call answers; with `--json` the answers are joined into one. Names in its `refused` make the
@@ -81,8 +91,10 @@ Code:
 - The line's plain route (`GET /renders`, `GET /recipe-runs`) is read every 2 seconds. It is not a
   tool call, so the log keeps nothing of the waiting. Each change is one line on stderr (*waiting, 2
   ahead*, *running, 1 of 4*).
-- When the job has ended it is read once with `list_renders` or `list_runs`, and its own row is the
-  answer: what it made, by the ids other commands take. A job that failed or was stopped is 1.
+- When the job has ended it is read once by its id, with `list_renders` or `list_runs`, and its own
+  row is the answer: what it made, by the ids other commands take. A job that failed or was stopped is
+  1, and so is one of whose pictures any failed: *r7: 1 of 4 failed: CUDA out of memory*, after the
+  answer. A line keeps the last ones that ended; a job no longer on it is 1 too, saying so.
 - What would need the person ends the wait (1), and leaves the job: a run that is parked, and a
   paused line. The job running on a paused line finishes the picture it is on first, which is said once
   and waited for; seen twice with pictures left and none being made, it is held, and the wait ends. A
@@ -112,7 +124,7 @@ each game. Commands run at once share it safely: the workbench numbers a client'
 
 - **`internal/ctl/ctl_test.go`**: flags, answers, exit codes, the waiting and the help against a
   stand-in for the workbench that has the real list. One test goes through every tool: its command
-  reads, explains itself, is listed once, and takes no argument that is a flag of smidjactl's own.
+  reads, explains itself, is listed once, and takes no argument that is a long flag of smidjactl's own.
 - **`cmd/smidjactl/smidjactl_test.go`** (Linux, only in the Docker runner): the binary against a real
   asset-workbench with a stand-in for ComfyUI. A batch is rendered with `--wait`, looked at, kept and
   put on the board from a terminal's folder.

@@ -41,9 +41,11 @@ from ....web.deps import (
     get_studio,
 )
 from ....web.inside import Inside
+from ....web.leaving import Leaving, working_until_left
 from ..board_tools import (
     AGENT,
     KEEPS,
+    LEAVING,
     PART,
     RECIPES,
     RENDERS,
@@ -148,13 +150,18 @@ async def call_files_tool(
     sessions: AgentSessions = Depends(get_sessions),
 ) -> JsonObject:
     """A command-line tool on files, for no game: the caller carries the part ``agent`` alone, so
-    a tool that needs a game is refused (``agent.no_part``)."""
-    caller = Caller(client_of(request.headers.get("x-agent-client", "")), {AGENT: None})
+    a tool that needs a game is refused (``agent.no_part``). Once nobody waits for the answer
+    (ctrl+c in a terminal, an agent's call taken back) its command is stopped."""
+    client = client_of(request.headers.get("x-agent-client", ""))
 
-    def run() -> JsonObject:
+    def run(leaving: Leaving) -> JsonObject:
+        caller = Caller(client, {AGENT: None, LEAVING: leaving})
         return _kept_call(name, args, caller, sessions, project="")
 
-    return await _apart(request.app, "file_threads", FILE_THREADS, run)
+    async def apart(work: Callable[[], JsonObject]) -> JsonObject:
+        return await _apart(request.app, "file_threads", FILE_THREADS, work)
+
+    return await working_until_left(request, run, on_thread=apart)
 
 
 async def _apart(app: FastAPI, line: str, most: int, run: Callable[[], JsonObject]) -> JsonObject:

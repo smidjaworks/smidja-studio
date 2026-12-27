@@ -18,7 +18,7 @@ It finds the running desktop app by itself. If you have two or more games open, 
 smidjactl --game <id> list-boards
 ```
 
-A workbench served to your browser (`task run:dev`, or `uv run asset-workbench`) is not found by itself. Give its address too: `smidjactl --url http://127.0.0.1:31288 --game <id> list-boards`. Settings › **about the app** shows the address, and the id is the part after `/games/` in the address of the game's page.
+A workbench served to your browser (`task run:dev`, or `uv run asset-workbench`) is not found by itself. Give its address too: `smidjactl --url http://127.0.0.1:31288 --game <id> list-boards`. Settings › **about the app** shows the address, and the id is the part after `/games/` in the address of the game's page. Or copy that page's whole address from the browser and give it to `--url`, in quotes: it names the game too.
 
 ## Finding a command
 
@@ -38,7 +38,7 @@ This renders four pictures from one prompt, each with the next seed (the number 
 smidjactl generate --prompt "a red fox, side view" --count 4 --wait
 ```
 
-Without `--wait` the command answers at once with the job's id, and the render goes on in the app. With it, the command says where the job is, ends when the job does, and names what it made. Press ctrl+c to stop waiting; the render goes on, and `smidjactl list-renders` says how far it is. To stop the render itself, use `stop-render`.
+Without `--wait` the command answers at once with the job's id, and the render goes on in the app. With it, the command says where the job is, ends when the job does, and names what it made. If some of the pictures failed, it says how many and why, and `retry-render` makes just those again. Press ctrl+c to stop waiting; the render goes on, and `smidjactl list-renders` says how far it is. To stop the render itself, use `stop-render`.
 
 Waiting ends early when only you can go on: the render line is paused, or a recipe run waits for you to choose something. The command says which, and the job stays where it is. A line you pause while your picture is being made finishes that picture first.
 
@@ -89,7 +89,9 @@ done
 
 `--json` is what makes this work: the answer comes as data for the script to read. The answer is all that goes to the output; notes and errors go to the error stream, so they never mix with it. `--quiet` leaves the notes out.
 
-A script can tell how a command ended by its exit code: **0** when it did what you asked, **1** when the app refused or something failed, **2** when the command was typed wrongly and nothing was sent, and **130** when you stopped it with ctrl+c.
+A script can tell how a command ended by its exit code: **0** when it did what you asked, **1** when the app refused or something failed, even a part of it (one file of ten that could not be brought in, one picture of four that failed), **2** when the command was typed wrongly and nothing was sent, and **130** when you stopped it with ctrl+c.
+
+Stopping a `files-…` command with ctrl+c stops the work as well, and what it had written by then stays. Anything else you asked for may still be finished in the app, so look before you ask again.
 
 ## Cutting a list of pictures
 

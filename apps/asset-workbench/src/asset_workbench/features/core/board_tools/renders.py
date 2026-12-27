@@ -124,6 +124,7 @@ class Job(TypedDict):
     host: NotRequired[str]
     words: NotRequired[str]
     progress: NotRequired[Progress]
+    failed: NotRequired[int]
     error: NotRequired[str]
     made: list[Made]
 
@@ -304,19 +305,39 @@ def _words(entry: Mapping[str, object]) -> str | None:
     return _text(body.get("instruction"))
 
 
+def _failed(entry: Mapping[str, object]) -> int:
+    """How many of an ended job's pictures failed."""
+    return _number((_object(entry.get("result")) or {}).get("failed")) or 0
+
+
+def _state(entry: Mapping[str, object]) -> str:
+    """The job's state as a model is told it. The line calls a job done once every picture was
+    tried; one that tried and made none failed."""
+    state = str(entry.get("state") or "")
+    return "failed" if state == "done" and _failed(entry) and not _made_ids(entry) else state
+
+
+def _error(entry: Mapping[str, object]) -> str | None:
+    """Why the job failed, or why the first of its pictures that failed did."""
+    return _text(entry.get("error")) or _text((_object(entry.get("result")) or {}).get("why"))
+
+
 def _job(entry: Mapping[str, object], kept: Mapping[str, str], hosts: Mapping[str, str]) -> Job:
     job: Job = {
         "id": str(entry["id"]),
         "kind": str(entry.get("kind") or ""),
         "label": str(entry.get("label") or ""),
-        "state": str(entry.get("state") or ""),
+        "state": _state(entry),
         "made": made_of(_made_ids(entry), kept),
     }
-    asked, ended, error = (_text(entry.get(key)) for key in ("asked_at", "ended_at", "error"))
+    asked, ended = (_text(entry.get(key)) for key in ("asked_at", "ended_at"))
+    failed, error = _failed(entry), _error(entry)
     if asked:
         job["asked_at"] = asked
     if ended:
         job["ended_at"] = ended
+    if failed:
+        job["failed"] = failed
     if error:
         job["error"] = error
     pipeline, words, progress = _text(_body(entry).get("workflow")), _words(entry), _progress(entry)
@@ -348,7 +369,11 @@ def _job_line(job: Job) -> str:
             m["render_id"] + (f" (kept {m['library_id']})" if "library_id" in m else "")
             for m in job["made"]
         )
-    if "error" in job:
+    if "failed" in job:
+        said += f"; {job['failed']} of {job['failed'] + len(job['made'])} failed"
+        said += f": {job['error']}" if "error" in job else ""
+        said += "; retry_render makes only those again"
+    elif "error" in job:
         said += f"; failed: {job['error']}"
     return said
 
@@ -358,8 +383,14 @@ def list_renders(args: JsonObject, caller: Caller) -> Answer:
     live = boards.live if isinstance(boards, Scratch) else boards
     line = live.studio.renders.state()
     entries = cast("list[dict[str, object]]", line["entries"])
-    wanted = _text(args.get("state"))
-    rows = [e for e in reversed(entries) if not wanted or e.get("state") == wanted]
+    wanted, asked = _text(args.get("state")), _text(args.get("job_id"))
+    if asked:
+        live.studio.renders.get(asked)  # refused when the line has no such job
+    rows = [
+        e
+        for e in reversed(entries)
+        if (not asked or e["id"] == asked) and (not wanted or _state(e) == wanted)
+    ]
     offset = _number(args.get("offset")) or 0
     shown = rows[offset : offset + (_number(args.get("limit")) or LISTED)]
     kept = board_pictures.kept_as(live.studio, live.gallery) if shown else {}

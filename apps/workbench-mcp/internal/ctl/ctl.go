@@ -211,7 +211,7 @@ func (t Terminal) call(ctx context.Context, wb Workbench, tools []agenttools.Too
 	}
 	answer, err := wb.Call(ctx, tool.Name, args)
 	if err != nil {
-		return err
+		return takenBack(ctx, tool, err)
 	}
 	if given.wait {
 		return t.follow(ctx, wb, tool, answer, given)
@@ -219,7 +219,36 @@ func (t Terminal) call(ctx context.Context, wb Workbench, tools []agenttools.Too
 	if worksThroughAList(tool, takes) {
 		return t.finish(ctx, wb, tool, answer, given)
 	}
-	return t.show(answer, given)
+	if err := t.show(answer, given); err != nil {
+		return err
+	}
+	return notDone(answer.Result)
+}
+
+// notDone is a failure for an answer that names what of the call was not done (`refused`: a file
+// not brought in, a picture not kept), nil when all of it was. The rest of it is done and shown.
+func notDone(result json.RawMessage) error {
+	var answered struct {
+		Refused []string `json:"refused"`
+	}
+	if json.Unmarshal(result, &answered) != nil || len(answered.Refused) == 0 {
+		return nil
+	}
+	return fmt.Errorf("%d not done: %s", len(answered.Refused), strings.Join(answered.Refused, ", "))
+}
+
+// takenBack is err, or, for a call ctrl+c ended, what becomes of the work asked for: a command on
+// files is stopped by the workbench once nobody waits for it, and anything else goes on to its end.
+func takenBack(ctx context.Context, tool agenttools.Tool, err error) error {
+	switch {
+	case ctx.Err() == nil:
+		return err
+	case slices.Contains(tool.Groups, "files"):
+		return errors.New("stopped; the workbench stops the command too, and what it had written by then stays")
+	case tool.Annotations != nil && tool.Annotations.ReadOnlyHint:
+		return errors.New("stopped")
+	}
+	return errors.New("stopped waiting; the workbench may still finish what it was asked, so look before asking again")
 }
 
 // allowed refuses what the tool cannot do, and what takes something away without --yes.

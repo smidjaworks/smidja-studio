@@ -157,6 +157,39 @@ def test_a_character_is_changed_and_given_a_render_as_its_portrait(workbench):
     _no(workbench, "agent.bad_args", "edit_character", {"character": "fox"})
 
 
+@pytest.mark.parametrize("picture", [{"library_id": "nope"}, {"render_id": "nope"}])
+def test_a_picture_that_is_not_there_changes_nothing_of_the_character(workbench, picture):
+    render_id = render(workbench, count=1)[0]["id"]
+    _ok(workbench, "create_character", {"name": "Fox", "description": "a red fox"})
+    asked = {"character": "Fox", "description": "a blue fox"}
+    asked["pictures"] = [{"render_id": render_id}, picture]
+    status, _ = _tool(workbench, "edit_character", asked)
+    assert status == 404
+    (fox,) = get_json(workbench.base, "/catalog.json")["characters"]
+    assert (fox["description"], fox["references"]) == ("a red fox", [])
+    assert get_json(workbench.base, "/library.json")["entries"] == []  # nor was the render kept
+
+
+def test_a_name_and_a_description_as_long_as_an_edit_takes_are_taken_at_the_start(workbench):
+    long = {"name": "F" * 120, "description": "a fox. " * 570}
+    _ok(workbench, "create_character", long)
+    _no(workbench, "agent.bad_args", "create_character", {"name": "F" * 121})
+
+
+def test_an_item_two_things_are_called_is_given_by_its_id(workbench):
+    _ok(workbench, "create_character", {"name": "Fox"})
+    staffs = [
+        _ok(workbench, "save_catalog_entry", {"kind": "asset", "name": "Staff"})["id"]
+        for _ in range(2)
+    ]
+    give = {"character": "Fox", "slot": "main hand", "item": "staff"}
+    said = _no(workbench, "agent.bad_args", "give_item", give)
+    assert all(staff in said for staff in staffs)
+    _ok(workbench, "give_item", {**give, "item": staffs[1]})
+    (fox,) = get_json(workbench.base, "/catalog.json")["characters"]
+    assert [item["asset_id"] for item in fox["items"]] == [staffs[1]]
+
+
 def test_an_item_and_a_tie_are_taken_back(workbench):
     for name in ("Fox", "Owl"):
         _ok(workbench, "create_character", {"name": name})
@@ -179,7 +212,7 @@ def test_an_export_writes_nothing_until_it_is_told_to(workbench, tmp_path):
     folder = tmp_path / "godot"
     folder.mkdir()
     planned = _ok(workbench, "export_game", {"folder": str(folder)})
-    assert planned == {"wrote": False, "sheets": []}
+    assert planned == {"wrote": False, "sheets": [], "left_out": 0}
     assert list(folder.iterdir()) == []
 
 
@@ -219,9 +252,12 @@ def test_files_brought_in_one_by_one_a_bad_one_stopping_none(workbench, picture,
     text = tmp_path / "notes.png"
     text.write_text("not a picture", encoding="utf-8")
     files = [str(text), str(tmp_path / "gone.png"), str(tmp_path / "fox.png")]
-    rows = _ok(workbench, "import_files", {"files": files})["files"]
+    done = _ok(workbench, "import_files", {"files": files})
+    rows = done["files"]
     assert [row["outcome"] for row in rows] == ["refused", "refused", "held"]
     assert all(row["why"] for row in rows[:2])
+    assert done["refused"] == files[:2]
+    assert "refused" not in _ok(workbench, "import_files", {"files": files[2:]})
 
 
 def test_a_set_is_copied_mirrored_recoloured_and_renamed_the_open_one_left_open(workbench, frames):
@@ -354,5 +390,5 @@ def test_the_catalog_is_searched_by_what_it_says_not_by_its_fields(workbench):
 def test_renders_are_put_aside_and_brought_back(workbench):
     render_id = render(workbench, count=1)[0]["id"]
     said = _ok(workbench, "keep_pictures", {"render_ids": [render_id], "state": "dropped"})
-    assert said == {"kept": [], "new": 0, "state": "dropped"}
+    assert said == {"kept": [], "new": 0, "state": "dropped", "changed": 1}
     _ok(workbench, "keep_pictures", {"render_ids": [render_id], "state": "to_review"})

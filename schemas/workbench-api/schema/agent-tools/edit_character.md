@@ -1,1 +1,1 @@
-Change a catalog character, or give it reference pictures and a portrait. What is left out stays. create_character makes one, `tag` tags it.
+Change a catalog character, or give it reference pictures and a portrait. What is left out stays, and a picture that is not there is refused before anything is changed. create_character makes one, `tag` tags it.

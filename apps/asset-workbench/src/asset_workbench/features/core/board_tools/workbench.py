@@ -72,6 +72,8 @@ SPRITES = "sprites"
 # tool marked ``mcp_only`` needs, and what keeps renders in the library (``outside.Keeper``).
 AGENT = "agent"
 KEEPS = "keeps"
+# Whether the caller still waits (``web/leaving.Leaving``): a command on files stops once not.
+LEAVING = "leaving"
 # The game's own routes, asked from inside (``web/inside.Inside``): the tools of ``routed.py``.
 ROUTES = "routes"
 

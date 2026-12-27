@@ -56,6 +56,12 @@ func leading(args []string) (before, []string, error) {
 	return said, args, nil
 }
 
+// isShort is whether arg is one letter after one dash (-q). After two it is an argument of that
+// name, as a tool may have: --q finds, --h is a height.
+func isShort(arg string) bool {
+	return !strings.HasPrefix(arg, "--") && len(arg) == 2
+}
+
 // cutFlag is a flag's name, and its value when it is written into it (--name=value).
 func cutFlag(arg string) (name, value string, isGiven bool) {
 	name, value, isGiven = strings.Cut(strings.TrimLeft(arg, "-"), "=")
@@ -112,11 +118,11 @@ func parse(tool agenttools.Tool, takes schema, args []string, in io.Reader) (fla
 			return given, misuse("%s: %q belongs to no flag; every value follows its own, and one with spaces or commas may need quotes", command, arg)
 		}
 		name, value, isGiven := cutFlag(arg)
-		if !isGiven && given.own(name) {
-			continue
-		}
 		key := strings.ReplaceAll(name, "-", "_")
 		argument, isKnown := takes.Properties[key]
+		if !isGiven && (isShort(arg) || !isKnown) && given.own(name) {
+			continue
+		}
 		if !isKnown && name != "out" {
 			return given, unknownFlag(command, name, takes)
 		}

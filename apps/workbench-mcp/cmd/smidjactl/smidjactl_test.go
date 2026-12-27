@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -25,9 +26,9 @@ import (
 )
 
 // comfy is a ComfyUI as far as a render needs one: it takes a prompt, has it done at once and
-// hands out one picture, whose bytes it answers too. It has no websocket, so the workbench asks for
-// the history instead.
-func comfy(t *testing.T) (*httptest.Server, []byte) {
+// hands out one picture, whose bytes it answers too; the prompts in broken, as it names them, it fails
+// on. It has no websocket, so the workbench asks for the history instead.
+func comfy(t *testing.T, broken ...string) (*httptest.Server, []byte) {
 	var asked atomic.Int64
 	var picture bytes.Buffer
 	png.Encode(&picture, image.NewRGBA(image.Rect(0, 0, 16, 16)))
@@ -40,6 +41,10 @@ func comfy(t *testing.T) (*httptest.Server, []byte) {
 		fmt.Fprintf(w, `{"prompt_id": "job-%d", "number": 1, "node_errors": {}}`, asked.Add(1))
 	})
 	mux.HandleFunc("GET /history/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if slices.Contains(broken, r.PathValue("id")) {
+			fmt.Fprintf(w, `{%q: {"outputs": {}, "status": {"status_str": "error"}}}`, r.PathValue("id"))
+			return
+		}
 		fmt.Fprintf(w, `{%q: {"outputs": {"9": {"images": [{"filename": "fox_00001_.png", "subfolder": "", "type": "output"}]}}, "status": {"status_str": "success"}}}`, r.PathValue("id"))
 	})
 	mux.HandleFunc("GET /view", func(w http.ResponseWriter, _ *http.Request) {
@@ -186,6 +191,35 @@ func (at terminal) oneSession() {
 		if time.Now().After(deadline) {
 			at.t.Fatalf("%s", out)
 		}
+	}
+}
+
+func TestWhatWentWrongInPartEndsACommandWithOne(t *testing.T) {
+	pipelines := t.TempDir()
+	if err := os.WriteFile(filepath.Join(pipelines, "fox.json"), []byte(pipeline), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	host, rendered := comfy(t, "job-2")
+	wb := workbenchtest.Start(t, map[string]any{"comfy_host": host.URL, "workflow_dir": pipelines})
+	at := terminal{t, wb, t.TempDir()}
+
+	out, said, code := at.run("generate", "--prompt", "a red fox", "--pipeline", "fox", "--count", "2", "--wait")
+	if code != 1 || !strings.Contains(said, "1 of 2 failed: ") || !strings.Contains(said, "generation failed") || !strings.Contains(out, "made ") {
+		t.Fatalf("%d %s\n%s", code, out, said)
+	}
+
+	os.WriteFile(filepath.Join(at.folder, "fox.png"), rendered, 0o644)
+	os.WriteFile(filepath.Join(at.folder, "notes.png"), []byte("not a picture"), 0o644)
+	out, said, code = at.run("import-files", "--files", "fox.png", "--files", "notes.png")
+	if code != 1 || !strings.Contains(said, "1 not done: "+filepath.Join(at.folder, "notes.png")) || !strings.Contains(out, "fox.png") {
+		t.Fatalf("%d %s\n%s", code, out, said)
+	}
+
+	// The page's address, as it is copied from the browser, is the workbench and the game.
+	page := strings.TrimPrefix(at.wb.Base, "http://") + "games/cli/#/assets"
+	found, err := exec.Command(at.wb.Bin, "--url", page, "list-pictures", "--q", "red fox", "--json").CombinedOutput()
+	if err != nil || !strings.Contains(string(found), `"total": 1`) {
+		t.Fatalf("%v\n%s", err, found)
 	}
 }
 

@@ -44,6 +44,18 @@ func TestARefusalSaysEveryProblemBehindIt(t *testing.T) {
 	}
 }
 
+func TestAProblemTheMessageSaysIsNotSaidAgain(t *testing.T) {
+	refused := Refusal{Code: "agent.bad_args", Message: "list_renders: limit: 500 is too many; state: no", Errors: []Problem{
+		{Field: "limit", Message: "limit: 500 is too many"},
+		{Field: "state", Message: "no"},
+		{Field: "offset", Message: "offset: -1 is too few"},
+	}}
+	want := "list_renders: limit: 500 is too many; state: no (agent.bad_args); offset: -1 is too few"
+	if refused.Error() != want {
+		t.Fatalf("%s", refused.Error())
+	}
+}
+
 func TestACallIsForwardedAsItCameWithThisWritersName(t *testing.T) {
 	var clients []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

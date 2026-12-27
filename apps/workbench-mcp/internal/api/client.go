@@ -40,7 +40,7 @@ type Problem struct {
 }
 
 // Error is the refusal as a model reads it: the message and its code, then every problem behind
-// it, so a call with three bad arguments is put right in one go.
+// it the message does not say already, so a call with three bad arguments is put right in one go.
 func (r *Refusal) Error() string {
 	said := fmt.Sprintf("%s (%s)", r.Message, r.Code)
 	if r.Code == "" {
@@ -48,10 +48,12 @@ func (r *Refusal) Error() string {
 	}
 	problems := make([]string, 0, len(r.Errors))
 	for _, problem := range r.Errors {
-		if problem.Field != "" {
-			problems = append(problems, problem.Field+": "+problem.Message)
-		} else if problem.Message != "" {
-			problems = append(problems, problem.Message)
+		said := problem.Message
+		if problem.Field != "" && !strings.HasPrefix(said, problem.Field+":") {
+			said = problem.Field + ": " + said
+		}
+		if said != "" && !strings.Contains(r.Message, said) {
+			problems = append(problems, said)
 		}
 	}
 	if len(problems) == 0 {

@@ -426,3 +426,34 @@ def test_an_agent_is_told_the_plan_and_writes_only_when_it_says_so(workbench, tm
     assert status == 200, done
     assert [row["id"] for row in done["result"]["written"]] == ["moss_imp/idle"]
     assert (game / "moss_imp" / "idle.tres").is_file()
+    # The sheets are the plan's, named, after a write too.
+    assert done["result"]["sheets"] == planned["result"]["sheets"]
+
+
+def test_an_agent_is_told_which_file_stopped_its_export(workbench, tmp_path):
+    _linked_enemy(workbench, tmp_path)
+    asked = {"folder": str(_game(tmp_path)), "write": True}
+    post_json(workbench.base, "/agent/tools/export_game", asked)
+    tres = tmp_path / "game-art" / "moss_imp" / "idle.tres"
+    tres.write_text("tuned in Godot", encoding="utf-8")
+
+    _, stopped = post_json(workbench.base, "/agent/tools/export_game", asked)
+
+    result = stopped["result"]
+    assert result["wrote"] is False and result["refused"] == ["moss_imp/idle.tres"]
+    assert "moss_imp/idle.tres" in stopped["text"] and "keep or replace" in result["why"]
+    assert {row["id"] for row in result["sheets"]} == {"moss_imp/idle", "moss_imp/attack"}
+    assert tres.read_text(encoding="utf-8") == "tuned in Godot"
+
+
+def test_an_agent_is_told_of_the_sheets_nobody_approved_yet(workbench, tmp_path):
+    _linked_enemy(workbench, tmp_path, statuses=("needs_review", "needs_review"))
+    asked = {"folder": str(_game(tmp_path))}
+
+    _, planned = post_json(workbench.base, "/agent/tools/export_game", asked)
+
+    assert planned["result"] == {"wrote": False, "sheets": [], "left_out": 2}
+    assert "2 more left out by status" in planned["text"]
+    _, wider = post_json(workbench.base, "/agent/tools/export_game", {**asked, "which": "review"})
+    assert (len(wider["result"]["sheets"]), wider["result"]["left_out"]) == (2, 0)
+    assert "left out" not in wider["text"]

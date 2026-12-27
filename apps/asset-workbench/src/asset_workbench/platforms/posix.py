@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import os
 import subprocess
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
-from . import Command, Example, Installed
+from . import Command, Example, Installed, waited_for
+from .unseen import run_to_end
 
 
 class PosixPrograms:
@@ -56,19 +57,15 @@ class PosixProcesses:
         start(command, own_session=True)
 
     def run_unseen(
-        self, command: list[str], *, cwd: Path, env: Mapping[str, str], timeout: float
+        self,
+        command: list[str],
+        *,
+        cwd: Path,
+        env: Mapping[str, str],
+        timeout: float,
+        left: Callable[[], bool] = waited_for,
     ) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            command,
-            cwd=cwd,
-            env=env,
-            timeout=timeout,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-        )
+        return run_to_end(command, cwd=cwd, env=env, timeout=timeout, left=left)
 
 
 class PosixInstall:

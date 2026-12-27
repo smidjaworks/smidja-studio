@@ -120,7 +120,10 @@ flowchart TB
   so the command line's checks and refusals are the only ones: an argument is the flag of its name
   (a test holds each to a real flag and its choices), an object is handed over as a JSON file, and
   the answer is `{command, written, output, said}`. A refusal is `agent.command_refused` with the
-  command's words; ten minutes is the most one runs (`agent.command_slow`). `dry_run` and `force`
+  command's words; ten minutes is the most one runs (`agent.command_slow`). Once nobody waits for the
+  answer (ctrl+c in a terminal, a call an agent's client took back) the route sees the connection gone
+  (`web/leaving.py`) and the command is killed (`agent.command_left`, in the session); what it had
+  written stays. `dry_run` and `force`
   are the commands' own; the tools that write are marked destructive, since `force` writes over, and takes
   out the frames the tool's last run left in `output` ([cli-conventions](cli-conventions.md#the-shared-shapes-of-a-check)).
   Left out: `batch-comfy` (the render line does it: `generate`) and `forge-prompts` (it calls a model
@@ -144,6 +147,8 @@ flowchart TB
   and `change_frame_set` (copy, mirror, recolour, rename; the open set stays open). They ask the
   route the page asks, from inside the app (the part `routes`, `web/inside.py`), so a check, a
   refusal and a line in the log are the route's. `keep_pictures` puts aside and sends back too.
+  `export_game` asks for the plan before it writes, so its `sheets` are the plan's either way;
+  `left_out` counts what `which` leaves out by status, since approving a sheet is the person's.
 - **Calls at once.** The calls run on threads of their own, 16 at once and 8 commands on files, the
   rest waiting (`routes/agent.py`): a tool that asks a route waits for the server's own threads, which
   the calls must therefore never hold.
@@ -170,6 +175,13 @@ flowchart TB
   (`jsonschema`), runs the handler, and answers the tool's structured result or the one error
   shape. Each call is one ops batch with its own `client`, so it is one undo on the page. The
   request is in the audit trail like any changing request.
+- **The result says every fact the text does.** The text is the answer in words, but some clients
+  show their model the structured result alone (Claude Code does). So why a picture was not kept,
+  which file stopped an export or that a job had ended already is a field too. What of a call was not
+  done is named in `refused`, which ends a command of smidjactl with 1 ([ctl](ctl.md#the-answer)).
+- **Nothing is half changed.** A tool that takes several steps checks what it was given before the
+  first (`edit_character` finds every picture before a field is saved), and a name several things
+  have is refused with their ids, never the first one taken.
 - **The relay.** workbench-mcp asks the server for its tools at start and forwards each call
   unchanged. A tool added on the server reaches agents without rebuilding Go; a `chatOnly` tool is
   left out of the live list as well as the built-in one, and `--tools` offers only the groups named
@@ -366,10 +378,12 @@ flowchart TB
   id, kind, label, state, `asked_at`, `ended_at`, the `host` it was put in line for (its saved
   name; left out for the one in use), the pipeline and the start of its words when the
   job says them, `progress` (`done` of `total`, from its items, with what a resumed job made before the
-  restart, its body's `made`) while it runs, `error`, and what
+  restart, its body's `made`) while it runs, how many of its pictures `failed`, `error` (the job's,
+  else why the first of them failed, the `why` its result keeps), and what
   it `made` (its answer's `run_image_ids`, else the pictures so far), each render id with the
-  `library_id` it was kept as; the line's `paused` and `reason` first. `state`, `limit` (20, at
-  most 100) and `offset` narrow and page it. It only reads, under ask first too.
+  `library_id` it was kept as; the line's `paused` and `reason` first. The line calls a job `done` once every picture was
+  tried; one that made none is told as `failed` here. `job_id` lists one job (`job.missing`), and
+  `state`, `limit` (20, at most 100) and `offset` narrow and page it. It only reads, under ask first too.
 - **Sprites** (2026-12-22; the user: the agent tools could not make sprites, while the app and the
   repo's tools do it all). Group `sprites` (with `list_pictures` and `list_characters`, whose ids
   they take): a kept clip, pictures or a folder taken to a clean, steady sheet assigned in the

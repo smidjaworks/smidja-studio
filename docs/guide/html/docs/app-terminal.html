@@ -95,7 +95,7 @@
 <pre><code>smidjactl list-boards</code></pre>
 <p>It finds the running desktop app by itself. If you have two or more games open, it cannot tell which one you mean, so it refuses and names each with its id. Say which one before the command:</p>
 <pre><code>smidjactl --game &lt;id&gt; list-boards</code></pre>
-<p>A workbench served to your browser (<code>task run:dev</code>, or <code>uv run asset-workbench</code>) is not found by itself. Give its address too: <code>smidjactl --url http://127.0.0.1:31288 --game &lt;id&gt; list-boards</code>. Settings › <strong>about the app</strong> shows the address, and the id is the part after <code>/games/</code> in the address of the game's page.</p>
+<p>A workbench served to your browser (<code>task run:dev</code>, or <code>uv run asset-workbench</code>) is not found by itself. Give its address too: <code>smidjactl --url http://127.0.0.1:31288 --game &lt;id&gt; list-boards</code>. Settings › <strong>about the app</strong> shows the address, and the id is the part after <code>/games/</code> in the address of the game's page. Or copy that page's whole address from the browser and give it to <code>--url</code>, in quotes: it names the game too.</p>
 <h2 id="finding-a-command">Finding a command</h2>
 <p>You need not remember any of them. <code>smidjactl tools</code> lists every command by what it is about, with a few words on each, and <code>smidjactl tools --group renders</code> only those of one group. Then ask the one you want what it takes:</p>
 <pre><code>smidjactl generate --help</code></pre>
@@ -103,7 +103,7 @@
 <h2 id="rendering-and-waiting-for-it">Rendering, and waiting for it</h2>
 <p>This renders four pictures from one prompt, each with the next seed (the number a render starts from; the same seed gives the same picture):</p>
 <pre><code>smidjactl generate --prompt "a red fox, side view" --count 4 --wait</code></pre>
-<p>Without <code>--wait</code> the command answers at once with the job's id, and the render goes on in the app. With it, the command says where the job is, ends when the job does, and names what it made. Press ctrl+c to stop waiting; the render goes on, and <code>smidjactl list-renders</code> says how far it is. To stop the render itself, use <code>stop-render</code>.</p>
+<p>Without <code>--wait</code> the command answers at once with the job's id, and the render goes on in the app. With it, the command says where the job is, ends when the job does, and names what it made. If some of the pictures failed, it says how many and why, and <code>retry-render</code> makes just those again. Press ctrl+c to stop waiting; the render goes on, and <code>smidjactl list-renders</code> says how far it is. To stop the render itself, use <code>stop-render</code>.</p>
 <p>Waiting ends early when only you can go on: the render line is paused, or a recipe run waits for you to choose something. The command says which, and the job stays where it is. A line you pause while your picture is being made finishes that picture first.</p>
 <p>The id of a render is what the other commands take. Look at one by saving it to a file, and keep the ones you like:</p>
 <pre><code>smidjactl view-picture --render-id &lt;id&gt; --out fox.png
@@ -133,7 +133,8 @@ smidjactl api generate/image/&lt;id&gt; --out dance.mp4</code></pre>
     done
 done</code></pre>
 <p><code>--json</code> is what makes this work: the answer comes as data for the script to read. The answer is all that goes to the output; notes and errors go to the error stream, so they never mix with it. <code>--quiet</code> leaves the notes out.</p>
-<p>A script can tell how a command ended by its exit code: <strong>0</strong> when it did what you asked, <strong>1</strong> when the app refused or something failed, <strong>2</strong> when the command was typed wrongly and nothing was sent, and <strong>130</strong> when you stopped it with ctrl+c.</p>
+<p>A script can tell how a command ended by its exit code: <strong>0</strong> when it did what you asked, <strong>1</strong> when the app refused or something failed, even a part of it (one file of ten that could not be brought in, one picture of four that failed), <strong>2</strong> when the command was typed wrongly and nothing was sent, and <strong>130</strong> when you stopped it with ctrl+c.</p>
+<p>Stopping a <code>files-…</code> command with ctrl+c stops the work as well, and what it had written by then stays. Anything else you asked for may still be finished in the app, so look before you ask again.</p>
 <h2 id="cutting-a-list-of-pictures">Cutting a list of pictures</h2>
 <p>A game needs dozens of small pictures: a counter, a stool, the people of an inn. You render each on a plain, strong colour, and then every one goes through the same work: the background out, what is left of it in the gaps, its drawn shadow, the empty room round it, and down to the size the game wants. Write that work down once, in a file, and one command does it for all of them:</p>
 <pre><code>smidjactl files-cut-list inn.json</code></pre>

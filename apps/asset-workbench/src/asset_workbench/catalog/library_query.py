@@ -60,7 +60,7 @@ _DAY = re.compile(r"^(?:(\d{4})-)?(\d{1,2})-(\d{1,2})$")
 
 @dataclass
 class LibraryQuery:
-    # every one must appear in the prompt, label, project or a tag
+    # every one must appear in the prompt, label, a tag or the name of another game it came from
     words: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)  # all of them
     not_tags: list[str] = field(default_factory=list)

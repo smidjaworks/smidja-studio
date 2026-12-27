@@ -122,6 +122,29 @@ def test_a_search_keeps_what_fits(library, text, expected):
     assert ids(library, text) == expected
 
 
+def test_a_word_of_the_games_own_name_finds_what_is_about_it_not_all_that_was_made_in_it(tmp_path):
+    root = tmp_path / "fox game"
+    root.mkdir()
+    service = GalleryService(for_project(root))
+
+    def entry(name, prompt, project, made_in=None):
+        said = {"id": name, "file": str(root / f"{name}.png"), "prompt": prompt}
+        return {**said, "project": project, **({"project_path": str(made_in)} if made_in else {})}
+
+    service.append(
+        [
+            entry("fox", "a red fox", "Fox Game", root),
+            entry("owl", "an owl", "Fox Game", root),
+            entry("stone", "a stone", "Fox Game"),  # one whose game was never written down
+            entry("copied", "a lantern", "Fox Den", tmp_path / "den"),
+        ]
+    )
+
+    assert ids(service, "fox") == ["fox", "copied"]
+    assert ids(service, "game") == []
+    assert ids(service, 'project:"fox game"') == ["fox", "owl", "stone"]  # asked for by name
+
+
 def test_missing_asks_the_disk_among_the_states_the_search_asks(library, tmp_path):
     # A render never kept whose file is gone: found by a search of every state, as the
     # board's list_pictures asks, not only by the library's kept-only default.

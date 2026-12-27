@@ -46,12 +46,24 @@ def _live(caller: Caller) -> Live:
     return boards
 
 
-def _found(rows, said: str) -> object | None:
-    """The row whose id is ``said``, else the first whose name is, in any case."""
+def _found(rows: Iterable[T], said: str) -> T | None:
+    """The row whose id is ``said``, else the one whose name is, in any case; several of that
+    name are refused, naming their ids."""
+    held = list(rows)
+    by_id = next((r for r in held if r.id == said), None)
+    if by_id is not None:
+        return by_id
     wanted = " ".join(said.split()).lower()
-    return next((r for r in rows if r.id == said), None) or next(
-        (r for r in rows if " ".join(r.name.split()).lower() == wanted), None
-    )
+    called = [r for r in held if " ".join(r.name.split()).lower() == wanted]
+    if len(called) > 1:
+        raise Invalid(
+            "agent.bad_args",
+            "{tool}: {why}",
+            tool=GIVES,
+            why=f"several are called {said}; name one by its id: "
+            + ", ".join(str(r.id) for r in called),
+        )
+    return called[0] if called else None
 
 
 def _names_like(names: Iterable[str], said: str) -> str:

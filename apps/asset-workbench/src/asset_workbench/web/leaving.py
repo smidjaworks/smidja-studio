@@ -18,6 +18,7 @@ import asyncio
 import contextlib
 import threading
 from collections.abc import Callable, Coroutine
+from functools import partial
 from typing import Any, Protocol, TypeVar
 
 LOOK_S = 0.5
@@ -86,13 +87,17 @@ class Leaving:
 
 
 async def working_until_left(
-    request: Asking, work: Callable[[Leaving], Answer], look_s: float = LOOK_S
+    request: Asking,
+    work: Callable[[Leaving], Answer],
+    look_s: float = LOOK_S,
+    on_thread: Callable[[Callable[[], Answer]], Coroutine[Any, Any, Answer]] = asyncio.to_thread,  # pyright: ignore[reportExplicitAny] -- any coroutine, typeshed's own spelling
 ) -> Answer:
-    """What blocking ``work`` answers, run on a thread; :class:`Left` once the request was
-    disconnected. The thread is then not waited for: ``leaving.left()`` is true before its stops
-    are called, and whatever ``work`` answers after that is dropped."""
+    """What blocking ``work`` answers, run on a thread (``on_thread``'s, for threads of its own);
+    :class:`Left` once the request was disconnected. The thread is then not waited for:
+    ``leaving.left()`` is true before its stops are called, and whatever ``work`` answers after
+    that is dropped."""
     leaving = Leaving()
-    task = asyncio.ensure_future(asyncio.to_thread(work, leaving))
+    task = asyncio.ensure_future(on_thread(partial(work, leaving)))
     try:
         while True:
             done, _ = await asyncio.wait({task}, timeout=look_s)

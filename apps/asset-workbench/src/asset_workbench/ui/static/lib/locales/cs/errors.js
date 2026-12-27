@@ -49,6 +49,7 @@ export default {
   "agent.drawing.too_wide": "body kresby sahají nanejvýš {span} na každou stranu",
   "agent.no_part": "{tool} potřebuje {part}, kam tento volající nedosáhne",
   "agent.command_refused": "{tool}: {why}",
+  "agent.command_left": "{tool} byl zastaven, nikdo už na něj nečeká; co stihl zapsat, zůstává",
   "agent.command_slow": "{tool} nedoběhl za {minutes} minut a byl zastaven; dej mu méně snímků",
   "agent.no_session": "relace agenta {id} není",
   "agent.kind_unknown": "kind musí být jedno z: {allowed}",

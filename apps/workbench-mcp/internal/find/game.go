@@ -64,7 +64,7 @@ func Settled(url, game string) func(context.Context) (string, error) {
 			return "", err
 		}
 		if game == "" {
-			if game, err = Game(ctx, base, game, url == "" && os.Getenv("WORKBENCH_URL") == ""); err != nil {
+			if game, err = gameFor(ctx, base, url, game); err != nil {
 				return "", err
 			}
 		}
@@ -80,11 +80,24 @@ func Scope(ctx context.Context, url, game string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	named, err := Game(ctx, base, game, url == "" && os.Getenv("WORKBENCH_URL") == "")
+	named, err := gameFor(ctx, base, url, game)
 	if err != nil {
 		return "", err
 	}
 	return Scoped(base, named), nil
+}
+
+// gameFor is the game a call goes to: the one named, else the one the address given is of, else
+// Game's. An address given on the command line comes before WORKBENCH_GAME, one in WORKBENCH_URL
+// after it.
+func gameFor(ctx context.Context, base, url, game string) (string, error) {
+	kept := os.Getenv("WORKBENCH_URL")
+	if game == "" && url != "" {
+		_, game, _ = address(url)
+	} else if game == "" && kept != "" && os.Getenv("WORKBENCH_GAME") == "" {
+		_, game, _ = address(kept)
+	}
+	return Game(ctx, base, game, url == "" && kept == "")
 }
 
 // Scoped is the address the relay calls for game under base: the game's own prefix

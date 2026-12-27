@@ -87,6 +87,32 @@ def test_a_command_run_unseen_answers_what_it_printed_and_is_killed_past_its_tim
         here.run_unseen(slow, cwd=tmp_path, env=os.environ, timeout=0.5)
 
 
+def test_a_command_run_unseen_is_killed_once_nobody_waits_for_it(tmp_path):
+    late = tmp_path / "late.txt"
+    started = tmp_path / "started.txt"
+    writes = (
+        "import pathlib, sys, time; pathlib.Path(sys.argv[1]).write_text('x'); "
+        "time.sleep(3); pathlib.Path(sys.argv[2]).write_text('x')"
+    )
+    command = [sys.executable, "-c", writes, str(started), str(late)]
+    begun = time.monotonic()
+    with pytest.raises(platforms.Stopped):
+        platforms.current().processes.run_unseen(
+            command, cwd=tmp_path, env=os.environ, timeout=60, left=started.exists
+        )
+    assert time.monotonic() - begun < 3
+    time.sleep(3)
+    assert not late.exists()
+
+
+def test_a_command_that_prints_more_than_a_pipe_holds_is_read_to_its_end(tmp_path):
+    much = [sys.executable, "-c", "print('x' * 1_000_000)"]
+    done = platforms.current().processes.run_unseen(
+        much, cwd=tmp_path, env=os.environ, timeout=60, left=lambda: False
+    )
+    assert len(done.stdout.strip()) == 1_000_000
+
+
 def test_explorer_shows_a_file_selected_its_path_always_quoted():
     # One command line, the path always quoted: Explorer splits on a comma as on a space.
     for path in (Path("C:/a b/c.png"), Path("C:/g/hero,idle.png")):

@@ -3,18 +3,23 @@ group ``files``): every argument a flag its command has, and the commands run fo
 
 from __future__ import annotations
 
+import http.client
 import importlib
 import json
 import subprocess
+import sys
+import time
+import urllib.parse
 from dataclasses import replace
 
 import pytest
-from conftest import get_json, post_json, until
+from conftest import get_json, post_json, refused, until
 from PIL import Image, ImageDraw
 
 from asset_workbench import platforms
 from asset_workbench.agent_tools import Caller, described
-from asset_workbench.features.core.board_tools import AGENT, TOOLS, commands
+from asset_workbench.features.core.board_tools import AGENT, LEAVING, TOOLS, commands
+from asset_workbench.web.leaving import Leaving
 
 FILES = {tool["name"]: tool for tool in described() if "files" in tool["groups"]}
 GREEN = (0, 200, 0)
@@ -325,3 +330,49 @@ def test_a_long_report_keeps_its_ends():
     assert said.startswith("line 0\n")
     assert said.endswith("line 499")
     assert "440 more lines" in said
+
+
+def test_a_command_nobody_waits_for_any_more_is_stopped(frames, tmp_path, monkeypatch):
+    asked: list[object] = []
+
+    class Watching(platforms.Processes):
+        def run_unseen(self, command, *, left, **_):
+            asked.append(left())
+            leaving.leave()
+            asked.append(left())
+            raise platforms.Stopped()
+
+    leaving = Leaving()
+    here = replace(platforms.current(), processes=Watching())
+    monkeypatch.setattr(platforms, "current", lambda: here)
+    caller = Caller("mcp-1", {AGENT: None, LEAVING: leaving})
+    refused("agent.command_left", TOOLS.call, "files_colour_groups", {"input": str(frames)}, caller)
+    assert asked == [False, True]
+
+
+def test_a_call_dropped_half_way_kills_its_command(workbench, frames, monkeypatch):
+    """The whole way: the connection closed, the route sees it and the process is killed."""
+    ended: list[str] = []
+    real = platforms.current()
+
+    class Sleeps(platforms.Processes):
+        def run_unseen(self, command, *, cwd, env, timeout, left=platforms.waited_for):
+            slow = [sys.executable, "-c", "import time; time.sleep(30)"]
+            try:
+                return real.processes.run_unseen(slow, cwd=cwd, env=env, timeout=timeout, left=left)
+            except platforms.Stopped:
+                ended.append("stopped")
+                raise
+
+    slow = replace(real, processes=Sleeps())
+    monkeypatch.setattr(platforms, "current", lambda: slow)
+    at = urllib.parse.urlsplit(workbench.base)
+    dropped = http.client.HTTPConnection(at.hostname or "", at.port, timeout=10)
+    body = json.dumps({"input": str(frames)})
+    dropped.request(
+        "POST", "/files/files_colour_groups", body, {"Content-Type": "application/json"}
+    )
+    time.sleep(1)
+    assert ended == []
+    dropped.close()
+    until(lambda: ended == ["stopped"])

@@ -39,7 +39,9 @@ step and the library place of before are this one place.
   that made them), *by look*, and *by sweep* while a sweep exists (one table per sweep, rows by
   columns, the same seeds in every cell).
 - **Search** (`shared/assets_search.tsx`, `AssetsSearch` over `ui/query_input.tsx`): one text, the
-  server's grammar (`catalog/library_query.py`): a finished `key:value` term is a chip (key dim, value
+  server's grammar (`catalog/library_query.py`): a word is looked for in the prompt, the label, the
+  tags and the name of another game an entry came from, never in this game's own name, which nearly
+  everything here has (`project:` asks for it); a finished `key:value` term is a chip (key dim, value
   bright, ×; a minus term `-tag:old` drawn as one that takes away). As a word is typed the box
   offers the keys (`tag:`, `project:`, `pipeline:`, `tab:`, `run:`, `seed:`, `starred:`, `busy:`,
   `missing:`, `date:`, `size:`, `w:`, `h:`, `bytes:`, `used:`, `character:`), then each key's values
