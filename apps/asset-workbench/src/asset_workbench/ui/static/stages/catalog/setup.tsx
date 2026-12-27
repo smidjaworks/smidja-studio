@@ -15,6 +15,7 @@ import { IconPlus, IconTrash } from "../../ui/icons.js";
 import { IconButton } from "../../ui/icon_button.js";
 import { saveBlob } from "../../lib/download.js";
 import { TagRules } from "./tag_rules.js";
+import { forgetCells } from "./cell_drawer.js";
 import { ItemSlots } from "./setup_slots.js";
 import { moved } from "../../lib/collections.js";
 import * as api from "../../lib/api.js";
@@ -99,7 +100,8 @@ function AnimTypes({ data, act }: Lists): JSX.Element {
       counted(data.animations.filter((one) => one.anim_type_id === a.id).length, (n) => tn(n, "{n} animation", "{n} animations")),
       counted(data.templates.filter((template) => template.anim_type_ids.includes(a.id)).length, (n) => tn(n, "{n} template", "{n} templates")),
     ]),
-    onConfirm: () => act(api.catalog.animTypes.remove(a.id), t("removed {name}; it is gone from every template and character", { name: a.name })) });
+    onConfirm: () => act(api.catalog.animTypes.remove(a.id), t("removed {name}; it is gone from every template and character", { name: a.name }))
+      .then((removed) => { if (removed) forgetCells({ typeId: a.id }); return removed; }) });
   return (
     <SetupTable title={t("animation types")} hint={t("the master list every character draws from")} add={t("animation type")} none={t("no animation types yet")}
       items={data.anim_types} columns={ANIM_TYPE_COLUMNS} Form={AnimTypeForm} formProps={{ data, act }} onMove={move} removal={removal} />

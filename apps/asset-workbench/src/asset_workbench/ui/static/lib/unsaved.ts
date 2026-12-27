@@ -34,14 +34,21 @@ export function guardUnload(holds: () => boolean): () => void {
   return () => { holders.delete(holds); };
 }
 
-// Typed changes of one kind of form, by the thing the form is about and the game shown.
+// Typed changes of one kind of form, by the thing the form is about and the game (`game`: the one
+// shown, unless said; an answer that comes late names the one its form was in).
 export type Drafts<T extends object> = {
-  // What was typed for `key` that still differs from `start`, the thing as it is saved now.
-  of: (key: string, start: T) => Partial<T>;
+  // What was typed for `key` that still differs from `start`, the thing as it is saved now. A list
+  // changed is what was put in and taken out, over the list as it is saved now: what another place
+  // saved into it since stays.
+  of: (key: string, start: T, game?: string) => Partial<T>;
   has: (key: string) => boolean;
   // Only what differs from `start` is kept; nothing is when nothing does.
-  keep: (key: string, changes: Partial<T>, start: T) => void;
-  forget: (key: string) => void;
+  keep: (key: string, changes: Partial<T>, start: T, game?: string) => void;
+  forget: (key: string, game?: string) => void;
+  // Forgets every key `isGone` answers yes for, in the game shown: the things removed with another.
+  forgetWhere: (isGone: (key: string) => boolean) => void;
+  // What was typed for `key` is `to`'s from now on: the thing has another name.
+  move: (key: string, to: string, game?: string) => void;
   // Draws the caller again as anything in the store changes.
   useChanges: () => void;
 };
@@ -57,21 +64,82 @@ function differing<T extends object>(changes: Partial<T>, start: T): Partial<T> 
   return kept;
 }
 
+// `from` without the first of each of `gone`: a list may hold two of the same.
+function without(from: ReadonlyArray<unknown>, gone: ReadonlyArray<unknown>): unknown[] {
+  const left = [...from];
+  for (const one of gone) {
+    const at = left.findIndex((other) => isSame(one, other));
+    if (at >= 0) left.splice(at, 1);
+  }
+  return left;
+}
+
+// `typed`, a list changed from `from`, with what was put into and taken out of `from` where it is
+// saved: `now` is the list saved by this time.
+function overSaved(typed: ReadonlyArray<unknown>, from: ReadonlyArray<unknown>, now: ReadonlyArray<unknown>): unknown[] {
+  if (isSame(from, now)) return [...typed];
+  const added = without(without(now, from), without(typed, from));
+  return [...without(typed, without(from, now)), ...added];
+}
+
+// What was typed, and the lists it was changed from, as they were saved then.
+type Held<T> = { typed: Partial<T>; from: Partial<T> };
+
+function typedOver<T extends object>({ typed, from }: Held<T>, start: T): Partial<T> {
+  const over: Partial<T> = { ...typed };
+  for (const field of Object.keys(from) as (keyof T)[]) {
+    const [list, before, now] = [typed[field], from[field], start[field]];
+    if (Array.isArray(list) && Array.isArray(before) && Array.isArray(now)) over[field] = overSaved(list, before, now) as T[keyof T];
+  }
+  return differing(over, start);
+}
+
+const listsOf = <T extends object>(kept: Partial<T>, start: T): Partial<T> =>
+  Object.fromEntries(Object.keys(kept).filter((field) => Array.isArray(start[field as keyof T])).map((field) => [field, start[field as keyof T]])) as Partial<T>;
+
+const shownGame = (): string => addressGame() ?? "";
+
 // `asks(kept)`: whether losing this is worth the browser's question; words typed are, a choice made is not.
 export function createDrafts<T extends object>({ asks = () => true }: { asks?: (kept: Partial<T>) => boolean } = {}): Drafts<T> {
-  const held = new Map<string, Partial<T>>();
+  const held = new Map<string, Held<T>>();
   const changes = createListeners();
-  const idOf = (key: string): string => `${addressGame() ?? ""}/${key}`;
-  guardUnload(() => [...held.values()].some(asks));
-  const forget = (key: string): void => { if (held.delete(idOf(key))) changes.tell(); };
-  const keep = (key: string, typed: Partial<T>, start: T): void => {
-    const kept = differing(typed, start);
-    if (!Object.keys(kept).length) return forget(key);
-    held.set(idOf(key), kept);
+  const idOf = (key: string, game: string = shownGame()): string => `${game}/${key}`;
+  guardUnload(() => [...held.values()].some(({ typed }) => asks(typed)));
+  const forget: Drafts<T>["forget"] = (key, game) => { if (held.delete(idOf(key, game))) changes.tell(); };
+  const forgetWhere: Drafts<T>["forgetWhere"] = (isGone) => {
+    const inGame = idOf("");
+    const gone = [...held.keys()].filter((id) => id.startsWith(inGame) && isGone(id.slice(inGame.length)));
+    gone.forEach((id) => held.delete(id));
+    if (gone.length) changes.tell();
+  };
+  const move: Drafts<T>["move"] = (key, to, game) => {
+    const kept = held.get(idOf(key, game));
+    if (!kept) return;
+    held.delete(idOf(key, game));
+    held.set(idOf(to, game), kept);
     changes.tell();
   };
-  return { of: (key, start) => differing(held.get(idOf(key)) ?? {}, start), has: (key) => held.has(idOf(key)), keep, forget, useChanges: changes.useChanges };
+  const keep: Drafts<T>["keep"] = (key, changed, start, game) => {
+    const typed = differing(changed, start);
+    if (!Object.keys(typed).length) return forget(key, game);
+    held.set(idOf(key, game), { typed, from: listsOf(typed, start) });
+    changes.tell();
+  };
+  const of: Drafts<T>["of"] = (key, start, game) => {
+    const kept = held.get(idOf(key, game));
+    return kept ? typedOver(kept, start) : {};
+  };
+  return { of, has: (key) => held.has(idOf(key)), keep, forget, forgetWhere, move, useChanges: changes.useChanges };
 }
+
+// A thing that may be removed or renamed at a place that knows nothing of the forms about it: an area
+// at the levels, a frame set by the dialogs every place shares. Who removed it tells; a store of
+// drafts about such things listens, so nothing typed for one that is gone is held, and asked about.
+export type Owner = { kind: "area"; id: string } | { kind: "set"; id: string; now?: string; game?: string };
+const ownerListeners = new Set<(owner: Owner) => void>();
+export const onOwnerGone = (hear: (owner: Owner) => void): void => { ownerListeners.add(hear); };
+// `now`, for one renamed: what it is called from now on; `game`: whose it is, when not the one shown.
+export const tellOwnerGone = (owner: Owner): void => ownerListeners.forEach((hear) => hear(owner));
 
 export type HeldDraft<T extends object> = {
   // The form as shown: what was typed laid over `start`.
@@ -83,13 +151,15 @@ export type HeldDraft<T extends object> = {
   forget: () => void;
 };
 
-// One form's draft in `drafts`, for what it is open on (`key`), over `start`.
+// One form's draft in `drafts`, for what it is open on (`key`), over `start`. Its `set` and `forget`
+// stay with the game it was drawn in: an answer it asked for may come once another game is shown.
 export function useDraft<T extends object>(drafts: Drafts<T>, key: string, start: T): HeldDraft<T> {
   drafts.useChanges();
-  const typed = drafts.of(key, start);
+  const game = shownGame();
+  const typed = drafts.of(key, start, game);
   const set: HeldDraft<T>["set"] = (change) => {
-    const before = drafts.of(key, start);
-    drafts.keep(key, { ...before, ...(typeof change === "function" ? change({ ...start, ...before }) : change) }, start);
+    const before = drafts.of(key, start, game);
+    drafts.keep(key, { ...before, ...(typeof change === "function" ? change({ ...start, ...before }) : change) }, start, game);
   };
-  return { draft: { ...start, ...typed }, set, isUnsaved: Object.keys(typed).length > 0, forget: () => drafts.forget(key) };
+  return { draft: { ...start, ...typed }, set, isUnsaved: Object.keys(typed).length > 0, forget: () => drafts.forget(key, game) };
 }

@@ -44,8 +44,8 @@ import { createDrafts, useDraft } from "../../lib/unsaved.js";
 import { useLibrary } from "./portrait.js";
 import { LinkField } from "./link_field.js";
 import type { FieldLink } from "./link_field.js";
-import { HER_MODE, ITEMS_MODE, VARIATION, VARIATION_PRESETS, asPicture, itemPictures, itemsText, renders, variationTitle } from "./new_variation_model.js";
-import type { ItemPicture, Start } from "./new_variation_model.js";
+import { HER_MODE, ITEMS_MODE, VARIATION, VARIATION_PRESETS, asPicture, askedAgain, itemPictures, itemsText, renders, variationTitle, wordsKeyOf } from "./new_variation_model.js";
+import type { Asked, ItemPicture, Start } from "./new_variation_model.js";
 import { ItemField, NameField, OwnTypes, StartBar } from "./new_variation_fields.js";
 import type { CatalogData, Character } from "./state.js";
 
@@ -57,7 +57,6 @@ export type MadeVariation = { id: string; name: string };
 export type VariationOpen = { base: { id: string; name: string } };
 export type VariationLive = { onMade?: ((made: MadeVariation) => void) | null };
 
-type Asked = { instruction: string; total: number };
 // What the session reached: the render asked, and the variation it made for it.
 type VariationSession = { asked: Asked | null; made: MadeVariation | null };
 
@@ -83,6 +82,15 @@ export function NewVariationDialog({ base, data, onMade, onResults = null, onClo
 // owns, the item, a picture of its own, and the words by what they were typed for (`wordsKey`).
 type VariationDraft = { start: Start; name: string; own: string[]; itemId: string; picked: FieldLink | null; words: Record<string, string> };
 const variationDrafts = createDrafts<VariationDraft>({ asks: (kept) => !!(kept.name || kept.picked || kept.words) });
+const NOT_CHOSEN: VariationDraft = { start: "her", name: "", own: [], itemId: "", picked: null, words: {} };
+
+// A base removed: nothing is made of it any more.
+export const forgetNewVariation = (baseId: string): void => variationDrafts.forget(baseId);
+
+// What the form starts on: nothing chosen; or, after a render that failed, what it was asked with
+// and the variation made for it.
+const startOf = ({ asked, made }: VariationSession): VariationDraft =>
+  ({ ...NOT_CHOSEN, name: made?.name ?? "", ...(asked ? askedAgain(asked) : {}) });
 
 function withWords(words: Record<string, string>, key: string, value: string): Record<string, string> {
   const next = { ...words, [key]: value };
@@ -90,12 +98,26 @@ function withWords(words: Record<string, string>, key: string, value: string): R
   return next;
 }
 
-function useChoices(baseId: string, data: CatalogData, made: MadeVariation | null) {
+// The words of *her picture* for the bar that asks the same in one sentence (variation_bar.tsx): a
+// sentence typed there and left is in the bar the next time, and in the dialog.
+export function herWords(baseId: string): KeptWords {
+  const held = { ...NOT_CHOSEN, ...variationDrafts.of(baseId, NOT_CHOSEN) };
+  const key = wordsKeyOf("her", "");
+  return {
+    typed: held.words[key] ? { edit: held.words[key] } : {},
+    keep: (_way, value) => {
+      const now = { ...NOT_CHOSEN, ...variationDrafts.of(baseId, NOT_CHOSEN) };
+      variationDrafts.keep(baseId, { ...now, words: withWords(now.words, key, value) }, NOT_CHOSEN);
+    },
+  };
+}
+
+function useChoices(baseId: string, data: CatalogData, session: VariationSession) {
   const { byId } = useLibrary();
-  const { draft, set, forget } = useDraft(variationDrafts, baseId, { start: "her", name: made?.name ?? "", own: [], itemId: "", picked: null, words: {} });
+  const { draft, set, forget } = useDraft(variationDrafts, baseId, startOf(session));
   const items = itemPictures(data, byId);
   const item = items.find((one) => one.asset.id === draft.itemId) ?? items[0] ?? null;
-  const wordsKey = draft.start + (draft.start === "items" ? item?.asset.id ?? "" : "");
+  const wordsKey = wordsKeyOf(draft.start, item?.asset.id ?? "");
   const words: KeptWords = {
     typed: draft.words[wordsKey] ? { edit: draft.words[wordsKey] } : {},
     keep: (_way, value) => set((now) => ({ words: withWords(now.words, wordsKey, value) })),
@@ -114,7 +136,7 @@ type AskProps = {
 
 function VariationAsk(props: AskProps): JSX.Element {
   const { base, onClose } = props;
-  const choices = useChoices(base.id, props.data, props.session.state.made);
+  const choices = useChoices(base.id, props.data, props.session.state);
   const her = asPicture(base.portrait, choices.byId, base.name);
   const title = variationTitle(base.name);
   const [isBusy, setBusy] = useState(false);
@@ -229,7 +251,7 @@ function useBegin(props: PartProps, pictures: EditPicture[], form: EditForm) {
       : { ...bodyOf(form, images), portrait_of: made.id };
     startEdit(track, `${id}:run`, { ...body, maker: "variation" }, form.mode.job(pictures), form.total);
     choices.forget();
-    props.session.update({ asked: { instruction: form.instruction.trim(), total: form.total } });
+    props.session.update({ asked: { instruction: form.instruction.trim(), total: form.total, start: choices.start, itemId: choices.item?.asset.id ?? "" } });
     launch(form.mode.launched(form.total));
   });
   return { begin, action };

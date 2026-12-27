@@ -13,7 +13,7 @@ import { DataTable, oneGroup } from "../../ui/data_table.js";
 import type { Column } from "../../ui/data_table.js";
 import { Avatar, STATUS_OPTIONS, StatusTag } from "../../shared/catalog_status.js";
 import { typesUnder } from "./items_model.js";
-import { typePath } from "./item_drawer.js";
+import { forgetNewAssets, typePath } from "./item_drawer.js";
 import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
 import { ConfirmButton, Field, FormActions, counted, usedBy } from "./fields.js";
@@ -34,7 +34,7 @@ function TypeForm({ data, item, parentId, act, onDone }: TypeFormProps): JSX.Ele
     act(api.catalog.assetTypes.save({ ...(item.id ? { id: item.id } : {}), name: draft.name, default_status: draft.default_status as AssetType["default_status"], parent_id: draft.parent_id || null }), // the status picked is one of STATUS_OPTIONS
       t("saved {name}", { name: draft.name })).then((saved) => saved && onDone());
   const remove = () =>
-    act(api.catalog.assetTypes.remove(item.id as string), t("removed {name} and the types under it; its assets keep their place without a type", { name: item.name })).then((removed) => removed && onDone()); // only a saved type offers remove
+    act(api.catalog.assetTypes.remove(item.id as string), t("removed {name} and the types under it; its assets keep their place without a type", { name: item.name })).then((removed) => { if (removed) { forgetNewAssets(blocked); onDone(); } }); // only a saved type offers remove
   return (
     <div class="cat-inline panel">
       <TextField label={t("type")} value={draft.name} placeholder={t("Lanterns")} onInput={(e) => setDraft({ ...draft, name: e.currentTarget.value })} />

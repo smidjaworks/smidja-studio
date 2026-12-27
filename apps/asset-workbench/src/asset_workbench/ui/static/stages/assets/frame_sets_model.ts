@@ -10,12 +10,12 @@ export type FrameSource = Overview["projects"][number];
 // A set as the place shows it: the server's, with its source's label (`sourceLabel`) and folder
 // (`project_path`, what every call about the set takes as its `project`), and whether
 // another set was made from it.
-export type ListedSet = Schema<"SizedFrameSet"> & { sourceLabel: string; project_path: string; parent_of: boolean };
+export type ListedSet = Schema<"SizedFrameSet"> & { sourceLabel: string; project_path: string; project_id: string; parent_of: boolean };
 // A set opened on its stage, or one of its sheets.
 export type OpenedSet = { project_path: string; set: string; sheet?: string };
 // What removing a set reads of it, and what the remove sheet is given for each.
-export type RemovableSet = Pick<ListedSet, "name" | "external" | "project_path">;
-export type SetToRemove = { name: string; project: string };
+export type RemovableSet = Pick<ListedSet, "name" | "external" | "project_path"> & { project_id?: string };
+export type SetToRemove = { name: string; project: string; game?: string };
 
 // `label` is a marked word, drawn with tw().
 type SetFilter = { id: string; label: string; test?: (set: ListedSet) => boolean };
@@ -37,7 +37,7 @@ export const keyOf = (set: ListedSet): string => `${set.path}\n${set.name}`;
 export const sizeLine = (set: ListedSet): string => `${tn(set.count, "{n} frame", "{n} frames")}${set.bytes != null ? ` · ${bytesText(set.bytes)}` : ""}`;
 // The sets of a list the remove sheet can take: not a folder opened as it is.
 export const removable = (list: RemovableSet[]): SetToRemove[] =>
-  list.filter((set) => !set.external).map((set) => ({ name: set.name, project: set.project_path }));
+  list.filter((set) => !set.external).map((set) => ({ name: set.name, project: set.project_path, game: set.project_id }));
 
 // Every set of the sources shown (one, when narrowed), in the order chosen.
 export function listedSets(projects: FrameSource[], narrowed: FrameSource | null, sort: string): ListedSet[] {
@@ -45,7 +45,7 @@ export function listedSets(projects: FrameSource[], narrowed: FrameSource | null
   return projects
     .filter((source) => !narrowed || source === narrowed)
     .flatMap((source) => source.sets.map((set) => ({
-      ...set, sourceLabel: source.label, project_path: source.path, parent_of: source.sets.some((other) => other.from === set.name),
+      ...set, sourceLabel: source.label, project_path: source.path, project_id: source.id, parent_of: source.sets.some((other) => other.from === set.name),
     })))
     .sort(order);
 }

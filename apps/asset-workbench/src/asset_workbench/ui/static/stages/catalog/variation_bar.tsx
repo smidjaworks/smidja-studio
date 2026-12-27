@@ -4,7 +4,8 @@
 // variation is made first, named from the words (renamed in its details), and the first result
 // becomes its picture, as the dialog's *her picture* does (new_variation.tsx). The other ways to
 // start (a picture I have, items, a recolour) and what it owns from the start are the dialog's,
-// *other ways…*. A base with no picture yet has only those.
+// *other ways…*. A base with no picture yet has only those. The sentence stays with the base until it
+// is rendered: the bar closed (Esc, another tab) opens on it again, and the dialog has it too.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
@@ -23,7 +24,7 @@ import type { EditForm } from "../../shared/edit_pictures.js";
 import type { EditPicture } from "../../shared/edit_modes.js";
 import { useLibrary } from "./portrait.js";
 import { BAR_MODE, asPicture, nameFrom } from "./new_variation_model.js";
-import { openNewVariation } from "./new_variation.js";
+import { herWords, openNewVariation } from "./new_variation.js";
 import type { MadeVariation } from "./new_variation.js";
 import type { Act, Character, VariationAsk } from "./state.js";
 
@@ -71,6 +72,7 @@ function useMakeVariation(base: Character, her: EditPicture, form: EditForm, onM
       const made = await api.catalog.characters.variation({ base_id: base.id, name: nameFrom(form.instruction), own: [] });
       const body = { ...bodyOf(form, [image]), portrait_of: made.id, maker: "variation" };
       startEdit(track, `variation-bar:${made.id}:run`, body, form.mode.job([her]), form.total);
+      herWords(base.id).keep("edit", "");
       showBanner.info(form.mode.launched(form.total));
       onMade(made);
       onBack();
@@ -82,7 +84,8 @@ function useMakeVariation(base: Character, her: EditPicture, form: EditForm, onM
 type HerBarProps = VariationBarProps & { her: EditPicture };
 
 function HerBar({ base, her, onBack, onMade, onOtherWays }: HerBarProps): JSX.Element {
-  const form = useEditForm([her], BAR_MODE, "");
+  const kept = herWords(base.id);
+  const form = useEditForm([her], BAR_MODE, "", { kept });
   const [isHowOpen, setHowOpen] = useState(false);
   const isDown = useComfyDown({ pipeline: form.workflow });
   const { begin, isBusy } = useMakeVariation(base, her, form, onMade, onBack);

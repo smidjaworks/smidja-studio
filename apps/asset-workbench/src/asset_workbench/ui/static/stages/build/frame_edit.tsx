@@ -49,7 +49,7 @@ import { useBackdrop } from "../../shared/backdrop.js";
 import { sendBody, sendOption, useSendSide } from "../../shared/send_side.js";
 import type { SendSide } from "../../shared/send_side.js";
 import { t, tn, tw } from "../../lib/i18n.js";
-import { createDrafts, useDraft } from "../../lib/unsaved.js";
+import { createDrafts, onOwnerGone, useDraft } from "../../lib/unsaved.js";
 import { ComfyNotice } from "../../shared/comfy_status.js";
 import { PROMPT_MAX } from "../../shared/edit_modes.js";
 import { useComfyDown } from "../../state/comfy.js";
@@ -69,6 +69,11 @@ const askDrafts = createDrafts<AskDraft>({ asks: (kept) => !!kept.instruction })
 type PickDraft = { chosen: string | null; name: string | null };
 const NOT_PICKED: PickDraft = { chosen: null, name: null };
 const pickDrafts = createDrafts<PickDraft>({ asks: () => false });
+// A set removed takes what was asked for it along; one renamed keeps it.
+onOwnerGone((owner) => {
+  if (owner.kind !== "set") return;
+  for (const drafts of [askDrafts, pickDrafts]) { if (owner.now) drafts.move(owner.id, owner.now, owner.game); else drafts.forget(owner.id, owner.game); }
+});
 
 type FrameEditSheetProps = FrameEditOpen & { onClose: () => void; onMade: (built: Made) => void };
 
