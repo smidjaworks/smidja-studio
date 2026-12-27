@@ -53,6 +53,13 @@ def test_no_portrait_a_gone_picture_or_nothing_to_measure_is_refused(tmp_path):
         portrait_height(snapshot({"kind": "library", "ref": "empty"}), "c", files.get)
     assert empty.value.code == "size.no_character"
     assert empty.value.params == {"name": "empty"}
+    # Not cut, its background lighter in the corners: a cut takes those alone, and leaves the canvas.
+    Image.radial_gradient("L").convert("RGB").save(tmp_path / "uncut.png")
+    files["uncut"] = {"file": str(tmp_path / "uncut.png")}
+    with pytest.raises(Invalid) as uncut:
+        portrait_height(snapshot({"kind": "library", "ref": "uncut"}), "c", files.get)
+    assert uncut.value.code == "picture.figure_not_found"
+    assert uncut.value.params == {"name": "uncut"}
     with pytest.raises(Missing) as nobody:
         portrait_height(snapshot(None), "nobody", files.get)
     assert nobody.value.code == "character.missing"

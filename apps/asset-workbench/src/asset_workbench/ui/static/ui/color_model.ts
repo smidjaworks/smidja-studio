@@ -50,7 +50,8 @@ function hsvToRgb({ h, s, v }: Hsv): Rgb {
 export const hsvHex = (hsv: Hsv): string => toHex(hsvToRgb(hsv));
 
 // The hues a model paints "magenta" and "green" in, and how full they stay: magenta strays towards
-// pink, seldom towards purple, and green pales. The server's copy is backdrops.py `is_key_colour`.
+// pink, seldom towards purple, and green pales. The server's copy is
+// background-remover's `is_key_colour`.
 const KEY_HUES = [{ from: 285, to: 330 }, { from: 100, to: 140 }];
 const KEY_LEAST = { s: 65, v: 70 };
 

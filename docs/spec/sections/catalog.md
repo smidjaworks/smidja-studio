@@ -113,10 +113,11 @@ Tabs:
   caption): the linked sets' chip and *use median* (their median), and
   *measure the portrait* (`GET /catalog/characters/{id}/portrait-height.json`,
   `character_sizes.portrait_height`): the character's silhouette box in its portrait, the
-  picture's own cut or a default background cut, as `sprite_workbench.size` measures frames, so a
+  picture's own cut or a background cut, as `sprite_workbench.size` measures frames, so a
   character no set is linked to yet gets a height in the pixels its renders share. A portrait not
   from the assets is `catalog.no_portrait`; one with nothing standing out of its background
-  `size.no_character`, as a picture's match size says it.
+  `size.no_character`, and one not cut whose background was not told from the figure
+  `picture.figure_not_found`, as a picture's match size says them.
   The lower sections, *requires*, *references*, *items*, *frame sets* and *from the board*, each fold to one
   line saying what they hold (`cat_fold.tsx`, `FoldSection`: *Bronze · 6 animations*, *3 pictures*,
   *2 of 4 slots filled*, *1 board*); *requires* and *from the board* open until folded,

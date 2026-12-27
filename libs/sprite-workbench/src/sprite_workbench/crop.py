@@ -3,7 +3,7 @@
 The frames cut to one box -- found around the character or everything that shows, or given --
 and then kept at the box's size, scaled back or centred, is the tool's work (``size-frames
 --crop``). Here a setting it refuses carries the tool's code as an ``Invalid``, a frame not cut
-yet is measured as a default cut would leave it (``size.silhouette``, as edit's character chip
+yet is measured as a cut would leave it (``size.silhouette``, as edit's character chip
 measures it), and the set's anchors move with the pixels (``moved_anchors``).
 
 ``find`` answers the dialog every frame's box and their union; ``run`` is the crop operation

@@ -7,7 +7,7 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
-import { t } from "../lib/i18n.js";
+import { errorText, t } from "../lib/i18n.js";
 import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
 import { SelectBox } from "../ui/select.js";
@@ -26,10 +26,13 @@ export type Measured = { id: string; picture: EditPicture };
 type Matched = Answer<"matchPictures">;
 type MatchBarProps = { measure: Measured; other: Measured; onBack: () => void; onMatched: (answer: Matched) => void; onOtherWays: () => void };
 
+type Height = Answer<"measurePictures">["pictures"][number];
+
 // Why there is nothing to make; null when there is.
-function whyNot(target: number, height: number): string | null {
-  if (!target || !height) return t("no character found in one of them");
-  return target === height ? t("they are the same height already") : null;
+function whyNot(measure?: Height, other?: Height): string | null {
+  const unfound = measure?.error ?? other?.error;
+  if (unfound) return errorText(unfound);
+  return measure?.height === other?.height ? t("they are the same height already") : null;
 }
 
 export function MatchBar({ measure, other, onBack, onMatched, onOtherWays }: MatchBarProps): JSX.Element {
@@ -38,9 +41,9 @@ export function MatchBar({ measure, other, onBack, onMatched, onOtherWays }: Mat
   const [anchor, setAnchor] = useState<Anchor>("feet");
   const [answer] = useAnswer(() => api.assets.measure([measure.id, other.id]), [measure.id, other.id],
     { empty: null, onError: (error) => showBanner.error(error) });
-  const heightOf = (id: string) => answer?.pictures.find((one) => one.id === id)?.height ?? 0;
-  const target = heightOf(measure.id);
-  const why = answer ? whyNot(target, heightOf(other.id)) : null;
+  const measuredOf = (id: string) => answer?.pictures.find((one) => one.id === id);
+  const target = measuredOf(measure.id)?.height ?? 0;
+  const why = answer ? whyNot(measuredOf(measure.id), measuredOf(other.id)) : null;
   const tall = target ? t("{name} · {n} px", { name: measure.picture.label || t("this picture"), n: target }) : measure.picture.label;
   const match = () => action.run(() => api.assets.match({ library_ids: [other.id], target, anchor, resample: "nearest", keep: "new" }),
     { onDone: (made: Matched) => { onMatched(made); onBack(); } });

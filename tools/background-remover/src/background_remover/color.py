@@ -7,6 +7,7 @@ the border of the image itself.
 
 from __future__ import annotations
 
+import colorsys
 from collections.abc import Iterable
 
 import numpy as np
@@ -118,6 +119,19 @@ def median_background(
         return None
     red, green, blue = (int(np.median(found[:, channel])) for channel in range(3))
     return red, green, blue
+
+
+# The hues a model paints a background asked for as "magenta" or "green" in (degrees), and how
+# full they stay.
+_KEY_HUES = ((285, 330), (100, 140))
+_KEY_LEAST_S, _KEY_LEAST_V = 0.65, 0.7
+
+
+def is_key_colour(rgb: RGB) -> bool:
+    """Whether ``rgb`` is a magenta or green a background is painted in to be keyed."""
+    h, s, v = colorsys.rgb_to_hsv(*(channel / 255 for channel in rgb))
+    full = s >= _KEY_LEAST_S and v >= _KEY_LEAST_V
+    return full and any(low <= h * 360 <= high for low, high in _KEY_HUES)
 
 
 # A border with more than this share off its main colour is "busy": the key a border

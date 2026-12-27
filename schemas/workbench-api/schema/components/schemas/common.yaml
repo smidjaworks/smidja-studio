@@ -332,6 +332,7 @@ ErrorCode:
     - picture.not_working_set
     - picture.nothing_saved
     - picture.no_character
+    - picture.figure_not_found
     - picture.side_is_its_own
     - stage.no_folder
     - edit.layer_kind_unknown

@@ -122,11 +122,11 @@ def standing_for(snapshot: dict, character_id: str | None) -> dict[str, object]:
 
 def portrait_height(snapshot: dict, character_id: str, entry_of) -> dict:
     """How tall the character stands in its portrait, in the portrait's pixels: its silhouette's
-    box (``size.measure``: the picture's own cut, else a default background cut). For a character
+    box (``size.measure``: the picture's own cut, else a background cut). For a character
     with no frame sets yet, the standing height to start from.
 
     Missing when there is no such character or its picture is gone; Invalid when it has no
-    portrait from the library or nothing stands out of the picture's background.
+    portrait from the library or no character is found in the picture (``picture_size.standing``).
     """
     character = character_of(snapshot, character_id)
     portrait = character.get("portrait") or {}

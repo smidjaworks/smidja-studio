@@ -2,7 +2,7 @@
 
 A video that zoomed in leaves frames whose character is bigger than in the rest. *match size
 to…* measures the character in a picture (``sprite_workbench.size.measure``: its silhouette's
-box, the picture's own cut, else what a default cut would keep) and scales the picture so the
+box, the picture's own cut, else what a cut would keep) and scales the picture so the
 character is as tall as a reference's, on the canvas the picture had (``size.match_height``):
 the feet (or centre, or top) stay on their row, room that opens is see-through and what passes
 the edge is cut. The target is a height in pixels: the page reads it from the reference picture
@@ -16,17 +16,19 @@ as it is.
 
 from __future__ import annotations
 
-from typing import Literal, TypedDict
+from typing import Literal, TypedDict, cast
 
 from PIL import Image
 
-from sprite_workbench.size import match_height
+from sprite_workbench.size import Measure, match_height
+from sprite_workbench.web.errors import Invalid
 
 from ...services import picture_file, picture_size
 from ...services.gallery_service import GalleryService
 from ...services.saves import SaveFlow
 from ...studio import Studio
 from . import picture_turn
+from .importing import ErrorBody
 
 # The most pictures one measure or one match takes.
 MAX_PICTURES = 200
@@ -45,7 +47,7 @@ class MatchKnobs(TypedDict):
 
 class PictureHeight(TypedDict):
     """One picture's character, measured: its box in the picture's pixels (``height`` 0 and the
-    rest naught when nothing stands out of it) and the picture's size."""
+    rest naught when no character was found in it, ``error`` saying why) and the picture's size."""
 
     id: str
     label: str
@@ -55,6 +57,7 @@ class PictureHeight(TypedDict):
     left: int
     canvas_width: int
     canvas_height: int
+    error: ErrorBody | None
 
 
 class Matched(TypedDict):
@@ -65,31 +68,36 @@ class Matched(TypedDict):
 
 
 def height_of(entry: dict[str, object]) -> PictureHeight:
-    """``entry``'s character, measured."""
-    image = picture_turn.opened(entry)
-    found = picture_size.measured(image)
+    """``entry``'s character, measured, or why there is none to measure."""
+    image, label = picture_turn.opened(entry), picture_turn.label_of(entry)
+    error: ErrorBody | None = None
+    try:
+        found = picture_size.standing(image, label)
+    except Invalid as refused:
+        found, error = Measure(None), cast(ErrorBody, refused.body())
     box = found.box or (0, 0, 0, 0)
     return {
         "id": str(entry["id"]),
-        "label": picture_turn.label_of(entry),
+        "label": label,
         "height": found.height,
         "width": found.width,
         "top": box[1],
         "left": box[0],
         "canvas_width": image.width,
         "canvas_height": image.height,
+        "error": error,
     }
 
 
 def matched(image: Image.Image, knobs: MatchKnobs, name: str) -> tuple[Image.Image, float]:
     """``image`` with its character ``knobs["target"]`` tall on its own canvas, and the scale; a
-    picture with nothing standing out of it is refused, naming it."""
+    picture with no character to be found in it is refused, naming it."""
     return match_height(
         image,
         knobs["target"],
         anchor=knobs["anchor"],
         resample=knobs["resample"],
-        found=picture_size.measured(image),
+        found=picture_size.standing(image, name),
         name=name,
     )
 
@@ -119,7 +127,7 @@ def match_pictures(
 ) -> Matched:
     """Each picture of ``ids`` with its character ``knobs["target"]`` tall, kept as a new asset or
     in its place; one already that tall is left as it is. Every picture is measured before any
-    is kept, so one with nothing in it refuses the lot."""
+    is kept, so one with no character found in it refuses the lot."""
     entries = _check(gallery, list(dict.fromkeys(ids)), keep)
     worked = []
     for entry in entries:
