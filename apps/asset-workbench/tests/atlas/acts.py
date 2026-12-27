@@ -146,6 +146,23 @@ def magenta_set(page: Page) -> None:
     page.reload()
 
 
+def old_way_set(page: Page) -> None:
+    """A set of its own made from the open one by a background removal, as they were made before
+    versions, open and offered a fold; hand work on it no version keeps, so the fold asks."""
+    base = page.url.split("/#")[0]
+    source = get_json(base, "/build/state.json")["active"]
+    knobs = {"method": "smooth", "color": "#fe33e5"}
+    asked = {"op": "remove-background", "knobs": knobs, "into": "set", "name": f"{source}-nobg"}
+    for path, body in (
+        ("/build/frames/derive", asked),
+        ("/build/edit/work", {"frames": {"0": {"key": knobs}}}),
+    ):
+        status, answer = post_json(base, path, body)
+        assert status == 200, answer
+    page.reload()
+    page.locator(".fold-band").wait_for()
+
+
 def writes(page: Page) -> None:
     """What the edit pipeline's enhancer answers from now on."""
     FakeComfyClient.answer = json.dumps({"edit_instruction": WRITTEN_PROMPT})

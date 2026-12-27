@@ -36,6 +36,7 @@ from atlas.acts import (
     magenta_set,
     missing_footage,
     missing_game,
+    old_way_set,
     open_edited,
     rclick,
     rclick_at,
@@ -655,6 +656,10 @@ STATES: list[State] = [
     s("edit-magenta-offer", "edit", "panel › background, a frame on magenta", EDIT,
       chain(magenta_set, section("background"),
             wait('.edit-panel button:has-text("use settings for this background")'))),
+    # Of the set the state above left open; on the sheet place, where no hand work is kept or dropped.
+    s("sheet-fold-offer", "sheet", "a set made the old way, offered to fold into its source", SHEET, old_way_set),
+    s("sheet-fold-asks", "sheet", "folding it asks what would be lost", SHEET,
+      button(re.compile("^fold into"), within=".fold-band")),
     # After every other state of their scenes: the listing they add to stays answered so.
     State("landing-missing", "landing", "a game made elsewhere, not found here", "#/",
           scene="landing", act=missing_game),
