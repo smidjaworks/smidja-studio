@@ -2,11 +2,11 @@
 
 Render a batch of prompts through a running [ComfyUI](https://github.com/comfyanonymous/ComfyUI)
 and collect what it makes (images, and video clips and audio tracks too), with a
-manifest tying each file back to its prompt and seed. Hand it a workflow you exported from ComfyUI and a list of prompts — a
+manifest tying each file back to its prompt and seed. Hand it a workflow you saved from ComfyUI and a list of prompts — a
 `prompts.json` from [`prompt-forge`](../prompt-forge), or your own — and it queues
 each one, waits for it, and saves the results.
 
-It finds where to inject the prompt on its own: given an API-format graph it traces
+It finds where to inject the prompt on its own: it traces
 the sampler's *positive* wire to the right text encoder, locates the seed widget,
 and finds the latent-size node, so you do not hand-edit JSON. Unusual graphs can
 pin any node by hand.
@@ -29,8 +29,8 @@ A hosted ComfyUI works as well, with a key: see [Comfy Cloud](#comfy-cloud).
 
 ## Usage
 
-Export your workflow from ComfyUI with **Save (API Format)** (not the plain Save —
-that writes a UI graph comfy-batch can't read). Then:
+Save your workflow from ComfyUI, with the plain **Save** or with **Save (API Format)**
+([which one](#either-save)). Then:
 
 ```powershell
 # render every prompt in a prompts.json through one workflow
@@ -51,6 +51,23 @@ uv run batch-comfy prompts/deer.json --workflow flux.json --dry-run
 
 See [examples/README.md](examples/README.md) for a worked run and its output.
 
+## Either save
+
+**Save (API Format)** writes the graph ComfyUI runs, and it is used as it is. The plain **Save**
+writes the canvas, which is made into that graph (`comfy_batch/convert.py`) as ComfyUI's own page
+does when it queues: subgraphs are opened (a node inside is `<instance>:<id>`), reroutes and
+bypassed nodes passed through, muted nodes and notes left out, a primitive's value written into
+every input it feeds.
+
+The plain save is the better one to hand over: it still says which inputs share one value and what
+the author called it (*Song Duration*, *ABC_planning*), which the API export loses. That is kept in
+each node's `_meta.shared`, which ComfyUI does not read.
+
+A save by an older ComfyUI lists its values without their names. The command refuses it, naming the
+nodes; a library caller may hand `load_workflow` ComfyUI's node info (`ComfyClient.object_info()`)
+to read it. A node only ComfyUI's page can resolve (Set/Get nodes, the old group nodes) is refused
+by name: use **Save (API Format)** there.
+
 ## How it maps a workflow
 
 An API-format workflow is a flat map of node id to `{class_type, inputs}`, where an
@@ -66,8 +83,12 @@ input is a literal or a link `[source_id, index]`. comfy-batch:
   `CFGGuider.positive`). The prompt may sit in a `prompt` widget rather than `text`, as on
   MiniMax H3's `MiniMaxH3ImageToVideo`, or in `caption`, as on MiniMax Music 3's
   `MiniMaxMusic3TextEncode`; the manifest's `auto_map.positive_widget` says which.
-- **finds the lyrics** of a music model: when the prompt node also has a `lyrics` widget
-  (Music 3's encoder does), each prompt's lyrics go there (`auto_map.lyrics_widget`).
+  When none of those is on the wire, names some models' encoders use are looked for (`tags`,
+  ACE-Step's; `style`, YuE2's; `description`, `instruction`), and a text that is wired in from a
+  node that only holds words is set on that node.
+- **finds the lyrics** of a music model: the nearest `lyrics` input on the same wire, each
+  prompt's lyrics go there (`auto_map.lyrics_widget`, and `lyrics_node` when it is not the
+  prompt's node).
   A negative made by zeroing the positive (`ConditioningZeroOut`) is no negative to set.
 - **finds the seed** on the sampler (`seed`, or `noise_seed`), following a link out
   to an external seed node if there is one. A custom sampler's seed is on its noise node
@@ -86,6 +107,16 @@ When a graph is exotic, pin nodes yourself and your choice wins:
 ```powershell
 uv run batch-comfy prompts/deer.json --workflow custom.json --node-map positive=6,seed=3,latent=5
 ```
+
+A text may be pinned to one input of its node, `<id>.<input>`, which is how a prompt under a name
+comfy-batch does not know is reached: `--node-map positive=94.tags,lyrics=94.lyrics`. A pin that
+names nothing to set is refused.
+
+**One value in several inputs is set in all of them.** ACE-Step's seed stands on its sampler and on
+its encoder, a song's length on the latent and on the encoder. A plain save says which inputs
+belong together; in an API export only a seed, and a length in seconds, with the same saved value
+on nodes feeding the same sampler are taken as one. An override of one of them sets the others too,
+unless they are asked for by themselves.
 
 ## Seeds
 
@@ -120,7 +151,7 @@ wrong node is being mapped, pin it with `--node-map` and the override follows.
 | Option                | Meaning                                                          |
 | --------------------- | ---------------------------------------------------------------- |
 | `prompts_file`        | a `prompts.json`, or a JSON list of prompt strings               |
-| `--workflow`          | a ComfyUI API-format workflow JSON (required)                    |
+| `--workflow`          | a workflow saved from ComfyUI, either way (required)             |
 | `--prompt`            | a prompt to render; repeatable, instead of a file                |
 | `--host`              | ComfyUI address (default: `http://127.0.0.1:8188`)               |
 | `--api-key`           | key for a hosted ComfyUI (default: `COMFY_API_KEY`, else none)   |
@@ -129,7 +160,7 @@ wrong node is being mapped, pin it with `--node-map` and the override follows.
 | `--seed-strategy`     | `fixed`, `increment` (default), or `random`                      |
 | `--seed-scope`        | `image` (default), `prompt`, or `batch`                          |
 | `--images-per-prompt` | images to render per prompt (default: 1)                         |
-| `--node-map`          | pin nodes, e.g. `positive=6,seed=3,latent=5`                     |
+| `--node-map`          | pin nodes, e.g. `positive=6,seed=3,latent=5`, `positive=94.tags` |
 | `--steps`             | override sampler steps                                           |
 | `--cfg`               | override the cfg scale                                           |
 | `--sampler`           | override the sampler (`sampler_name`)                            |
@@ -261,6 +292,11 @@ leaves `manifest.json` for the images saved before it, with the error under `fai
 next run into the folder is refused without `--force`. A ComfyUI that stops answering
 (including while an image is uploaded, or for 10 minutes while an output is fetched) is `Unreachable`. `should_stop` is asked
 before each generation and a True ends the batch early with `stopped` set.
+
+`param_fields(graph, node_map, object_info)` lists the sampler's knobs and the negative prompt, and
+`other_params(...)` every other value the graph holds: first what the workflow's author put
+forward, then the rest node by node, each with its kind, choices, range and saved value, and the
+inputs set along with it (`also`). Any of them goes back in through `run_batch(overrides=...)`.
 
 `gate(prompt_index)` is the finer control: asked before each generation, it answers
 `"go"`, `"hold"` (leave this prompt for later; the batch goes on with the others and

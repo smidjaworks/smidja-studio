@@ -15,7 +15,11 @@ whose seed may itself be wired from a seed node.
 
 A music model's encoder takes two texts: MiniMax Music 3's ``MiniMaxMusic3TextEncode``
 holds the prompt as ``caption`` and the words to sing as ``lyrics``. The second one is
-the ``lyrics`` role, set when a prompt comes with lyrics.
+the ``lyrics`` role, set when a prompt comes with lyrics. Either text may be wired in from a
+node that only holds words (YuE2's), and is then set there.
+
+A file from ComfyUI's plain *Save* is made into the same flat map first
+(:mod:`comfy_batch.convert`).
 """
 
 from __future__ import annotations
@@ -25,7 +29,10 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TypeGuard
+
+from .convert import is_plain_save, to_api
+from .graph import MAX_DEPTH, is_link, upstream
+from .shared import Groups, shared_inputs
 
 SAMPLER_CLASSES = frozenset(
     {"KSampler", "KSamplerAdvanced", "SamplerCustom", "SamplerCustomAdvanced"}
@@ -33,8 +40,6 @@ SAMPLER_CLASSES = frozenset(
 SAVE_CLASSES = frozenset({"SaveImage", "SaveImageWebsocket", "PreviewImage"})
 # A latent that comes out of one of these is img2img: there is no size to set.
 IMG2IMG_MARKERS = frozenset({"VAEEncode", "VAEEncodeForInpaint", "VAEEncodeTiled"})
-
-_MAX_DEPTH = 8
 
 
 @dataclass(frozen=True)
@@ -50,18 +55,27 @@ class NodeMap:
     # The widget on ``positive`` that holds the prompt: ``text`` on a text encoder,
     # ``prompt`` on a node that encodes its own (MiniMax H3's image-to-video node).
     positive_widget: str = "text"
-    # The widget on ``positive`` that holds the words to sing, when its node takes them.
+    # The widget that holds the words to sing, when the workflow takes them, and its node when
+    # that is not ``positive``.
     lyrics_widget: str | None = None
+    lyrics_node: str | None = None
     # The widget on ``negative`` that holds its prompt, as ``positive_widget`` is: ``prompt``
     # on Qwen-Image's edit encoders.
     negative_widget: str = "text"
 
+    @property
+    def lyrics_at(self) -> str:
+        """The node the lyrics are set on, when there is a ``lyrics_widget``."""
+        return self.lyrics_node or self.positive
+
     def as_dict(self) -> dict:
+        apart = {"lyrics_node": self.lyrics_node} if self.lyrics_node else {}
         return {
             "sampler": self.sampler,
             "positive": self.positive,
             "positive_widget": self.positive_widget,
             "lyrics_widget": self.lyrics_widget,
+            **apart,
             "negative": self.negative,
             "negative_widget": self.negative_widget,
             "seed_node": self.seed_node,
@@ -70,22 +84,18 @@ class NodeMap:
         }
 
 
-# The seed widget is set from the batch's seed strategy, not offered as a plain
-# override; everything else literal on the sampler node is fair game.
-_SEED_WIDGETS = frozenset({"seed", "noise_seed"})
-# How ComfyUI's object_info spells an input's type, mapped to a field kind.
-_KIND_BY_TYPE = {"INT": "int", "FLOAT": "float", "BOOLEAN": "bool", "STRING": "string"}
+def load_workflow(path: str | Path, object_info: dict | None = None) -> dict:
+    """Load and lightly validate a workflow, as its API-format graph.
 
-
-def load_workflow(path: str | Path) -> dict:
-    """Load and lightly validate an API-format workflow graph."""
+    A plain *Save* is made into one; ``object_info``, ComfyUI's node info, is what an older
+    save needs for that (:class:`~comfy_batch.convert.NeedsNodeInfo` without it).
+    """
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    # A UI-format export nests the graph under "nodes" as a list; the API format
-    # is a flat object of id -> node. Guide the user to the right export.
-    if not isinstance(data, dict) or "nodes" in data:
+    if is_plain_save(data):
+        return to_api(data, object_info)
+    if not isinstance(data, dict) or not data or "nodes" in data:
         raise ValueError(
-            "this is not an API-format workflow; in ComfyUI use "
-            "Save (API Format), not the plain Save"
+            "this is not a ComfyUI workflow; in ComfyUI use Save, or Save (API Format)"
         )
     for node in data.values():
         if not isinstance(node, dict) or "class_type" not in node:
@@ -93,21 +103,12 @@ def load_workflow(path: str | Path) -> dict:
     return data
 
 
-def _is_link(value: object) -> TypeGuard[list | tuple]:
-    return (
-        isinstance(value, (list, tuple))
-        and len(value) == 2
-        and isinstance(value[0], (str, int))
-        and isinstance(value[1], int)
-    )
-
-
 def _consumers(graph: dict) -> dict[str, list[str]]:
     """For each node, the nodes that read one of its outputs."""
     consumers: dict[str, list[str]] = {}
     for node_id, node in graph.items():
         for value in node.get("inputs", {}).values():
-            if _is_link(value):
+            if is_link(value):
                 consumers.setdefault(str(value[0]), []).append(node_id)
     return consumers
 
@@ -134,6 +135,11 @@ def _id_key(node_id: str):
 
 # The widgets a node holds its prompt in, in the order they are looked for.
 PROMPT_WIDGETS = ("text", "prompt", "caption")
+# What some models' own encoders call it (ACE-Step's tags, YuE2's style). The names are used for
+# other things too, so they are only looked for when the ones above are nowhere on the wire.
+_OTHER_PROMPT_WIDGETS = ("tags", "style", "description", "instruction")
+# The widgets of a node that only holds words, for a text that is wired in.
+_WORDS_WIDGETS = ("value", "text", "string", "prompt")
 # The widgets a node holds a song's words in.
 LYRICS_WIDGETS = ("lyrics",)
 
@@ -143,14 +149,9 @@ def _prompt_widget(node: dict) -> str | None:
     return next((w for w in PROMPT_WIDGETS if isinstance(inputs.get(w), str)), None)
 
 
-def _lyrics_widget(node: dict) -> str | None:
-    inputs = node.get("inputs", {})
-    return next((w for w in LYRICS_WIDGETS if isinstance(inputs.get(w), str)), None)
-
-
 def _trace_prompt(graph: dict, link, depth: int = 0) -> tuple[str, str] | None:
     """Follow a conditioning link back to the node that owns the prompt, and its widget."""
-    if not _is_link(link) or depth > _MAX_DEPTH:
+    if not is_link(link) or depth > MAX_DEPTH:
         return None
     node_id = str(link[0])
     node = graph.get(node_id)
@@ -160,11 +161,63 @@ def _trace_prompt(graph: dict, link, depth: int = 0) -> tuple[str, str] | None:
     if widget:
         return node_id, widget
     for value in node.get("inputs", {}).values():
-        if _is_link(value):
+        if is_link(value):
             found = _trace_prompt(graph, value, depth + 1)
             if found:
                 return found
     return None
+
+
+def _trace_words(graph: dict, link: object, widgets: tuple[str, ...]) -> tuple[str, str] | None:
+    """The nearest text on a wire under one of ``widgets``, followed to the node that holds the
+    words when it is wired in."""
+    for node_id in upstream(graph, link):
+        inputs = graph[node_id].get("inputs", {})
+        for widget in widgets:
+            if isinstance(inputs.get(widget), str):
+                return node_id, widget
+            for source in upstream(graph, inputs.get(widget)):
+                held = graph[source].get("inputs", {})
+                words = next((w for w in _WORDS_WIDGETS if isinstance(held.get(w), str)), None)
+                if words:
+                    return source, words
+    return None
+
+
+def _find_positive(graph: dict, inputs: dict) -> tuple[str, str]:
+    """The node and the widget that hold the prompt."""
+    link = _conditioning(graph, inputs, "positive")
+    found = _trace_prompt(graph, link) or _trace_words(
+        graph, link, PROMPT_WIDGETS + _OTHER_PROMPT_WIDGETS
+    )
+    if not found:
+        raise ValueError(
+            "could not trace the positive prompt node from the sampler; "
+            "pass --node-map positive=<id>.<input>"
+        )
+    return found
+
+
+def _pinned(graph: dict, role: str, pin: str, widgets: tuple[str, ...]) -> tuple[str, str]:
+    """The node and the widget a pin names: ``<id>.<input>``, or ``<id>`` alone when the node
+    has one of ``widgets``. A pin that names nothing to set is refused."""
+    node_id, _, widget = pin.partition(".")
+    if node_id not in graph:
+        raise ValueError(f"{role}={pin}: the workflow has no node {node_id}")
+    inputs = graph[node_id].get("inputs", {})
+    if widget:
+        if widget in inputs:
+            return node_id, widget
+        raise ValueError(f"{role}={pin}: node {node_id} has no input {widget!r}")
+    # A typed one before a wired one: a text over a wire replaces it.
+    named = [w for w in widgets if isinstance(inputs.get(w), str)]
+    named += [w for w in widgets if w in inputs]
+    if not named:
+        raise ValueError(
+            f"{role}={pin}: node {node_id} has no text input by a known name; "
+            f"say which, as {node_id}.<input>"
+        )
+    return node_id, named[0]
 
 
 def _conditioning(graph: dict, inputs: dict, which: str):
@@ -172,7 +225,7 @@ def _conditioning(graph: dict, inputs: dict, which: str):
     if which in inputs:
         return inputs[which]
     guider = inputs.get("guider")
-    if not _is_link(guider):
+    if not is_link(guider):
         return None
     guider_inputs = graph.get(str(guider[0]), {}).get("inputs", {})
     if which in guider_inputs:  # CFGGuider and DualCFGGuider name both
@@ -186,12 +239,12 @@ def _resolve_seed(graph: dict, sampler_id: str, inputs: dict) -> tuple[str, str]
     for key in ("seed", "noise_seed"):
         if key in inputs:
             value = inputs[key]
-            if _is_link(value):
+            if is_link(value):
                 return _seed_on(graph, str(value[0]))
             return sampler_id, key
     # SamplerCustomAdvanced takes its seed from a separate noise node.
     noise = inputs.get("noise")
-    if _is_link(noise):
+    if is_link(noise):
         return _seed_on(graph, str(noise[0]))
     raise ValueError(
         f"could not find a seed input on sampler {sampler_id!r}; pass --node-map seed=<id>"
@@ -204,7 +257,7 @@ def _seed_on(graph: dict, node_id: str, depth: int = 0) -> tuple[str, str]:
         if widget in inputs:
             # A seed wired from a seed node is set there: writing a number over the wire
             # would leave that node's own value doing nothing.
-            if _is_link(inputs[widget]) and depth < _MAX_DEPTH:
+            if is_link(inputs[widget]) and depth < MAX_DEPTH:
                 return _seed_on(graph, str(inputs[widget][0]), depth + 1)
             return node_id, widget
     return node_id, "seed"
@@ -212,7 +265,7 @@ def _seed_on(graph: dict, node_id: str, depth: int = 0) -> tuple[str, str]:
 
 def _trace_latent_size(graph: dict, link, depth: int = 0) -> str | None:
     """Follow the latent wire back to the node that sets width and height."""
-    if not _is_link(link) or depth > _MAX_DEPTH:
+    if not is_link(link) or depth > MAX_DEPTH:
         return None
     node_id = str(link[0])
     node = graph.get(node_id)
@@ -223,11 +276,11 @@ def _trace_latent_size(graph: dict, link, depth: int = 0) -> str | None:
     inputs = node.get("inputs", {})
     if "width" in inputs and "height" in inputs:
         # A size wired from elsewhere (a resolution selector) is set there, not here.
-        if _is_link(inputs["width"]) or _is_link(inputs["height"]):
+        if is_link(inputs["width"]) or is_link(inputs["height"]):
             return None
         return node_id
     for name in ("latent", "samples", "latent_image"):
-        if _is_link(inputs.get(name)):
+        if is_link(inputs.get(name)):
             found = _trace_latent_size(graph, inputs[name], depth + 1)
             if found:
                 return found
@@ -246,7 +299,7 @@ def _source_role(graph: dict, node_id: str) -> tuple[str | None, int | None]:
     for node in graph.values():
         inputs = node.get("inputs", {})
         for name, value in inputs.items():
-            if not _is_link(value) or str(value[0]) != node_id:
+            if not is_link(value) or str(value[0]) != node_id:
                 continue
             grown = _AUTOGROW.match(name)
             if not grown:
@@ -270,7 +323,7 @@ def _first_slot(inputs: dict, group: str) -> int:
     return min(
         int(m["n"])
         for other, link in inputs.items()
-        if _is_link(link) and (m := _AUTOGROW.match(other)) and m["group"] == group
+        if is_link(link) and (m := _AUTOGROW.match(other)) and m["group"] == group
     )
 
 
@@ -337,7 +390,7 @@ def drop_nodes(graph: dict, nodes) -> dict:
             continue
         node = copy.deepcopy(node)
         inputs = node.get("inputs", {})
-        for name in [k for k, v in inputs.items() if _is_link(v) and str(v[0]) in gone]:
+        for name in [k for k, v in inputs.items() if is_link(v) and str(v[0]) in gone]:
             del inputs[name]
         kept[node_id] = node
     return kept
@@ -347,7 +400,8 @@ def auto_map(graph: dict, overrides: dict[str, str] | None = None) -> NodeMap:
     """Detect the prompt/seed/size nodes, letting ``overrides`` pin any of them.
 
     ``overrides`` maps any of ``sampler``, ``positive``, ``negative``, ``seed``,
-    ``latent`` to a node id, which wins over detection.
+    ``latent``, ``lyrics`` to a node id, which wins over detection; a text may be pinned to one
+    input of its node, as ``<id>.<input>``.
     """
     overrides = overrides or {}
     samplers = [nid for nid, node in graph.items() if node.get("class_type") in SAMPLER_CLASSES]
@@ -363,24 +417,25 @@ def auto_map(graph: dict, overrides: dict[str, str] | None = None) -> NodeMap:
 
     inputs = graph[sampler_id].get("inputs", {})
 
+    texts = PROMPT_WIDGETS + _OTHER_PROMPT_WIDGETS + _WORDS_WIDGETS
     if "positive" in overrides:
-        positive = overrides["positive"]
-        positive_widget = _prompt_widget(graph.get(positive, {})) or "text"
+        positive, positive_widget = _pinned(graph, "positive", overrides["positive"], texts)
     else:
-        found = _trace_prompt(graph, _conditioning(graph, inputs, "positive"))
-        if not found:
-            raise ValueError(
-                "could not trace the positive prompt node from the sampler; "
-                "pass --node-map positive=<id>"
-            )
-        positive, positive_widget = found
+        positive, positive_widget = _find_positive(graph, inputs)
+    if "lyrics" in overrides:
+        lyrics = _pinned(graph, "lyrics", overrides["lyrics"], LYRICS_WIDGETS + texts)
+    else:
+        lyrics = _trace_words(graph, _conditioning(graph, inputs, "positive"), LYRICS_WIDGETS)
+    lyrics_node, lyrics_widget = lyrics or (None, None)
     negative, negative_widget = _negative(graph, inputs, overrides.get("negative"))
     if negative == positive:
         # A negative made by zeroing the positive (ConditioningZeroOut) has no text of its own.
         negative = None
 
     if "seed" in overrides:
-        seed_node, seed_widget = _seed_on(graph, overrides["seed"])
+        seed_node, _, seed_widget = overrides["seed"].partition(".")
+        if not seed_widget:
+            seed_node, seed_widget = _seed_on(graph, seed_node)
     else:
         seed_node, seed_widget = _resolve_seed(graph, sampler_id, inputs)
 
@@ -392,7 +447,8 @@ def auto_map(graph: dict, overrides: dict[str, str] | None = None) -> NodeMap:
         sampler=sampler_id,
         positive=positive,
         positive_widget=positive_widget,
-        lyrics_widget=_lyrics_widget(graph.get(positive, {})),
+        lyrics_widget=lyrics_widget,
+        lyrics_node=lyrics_node if lyrics_node != positive else None,
         negative=negative,
         negative_widget=negative_widget,
         seed_node=seed_node,
@@ -404,47 +460,9 @@ def auto_map(graph: dict, overrides: dict[str, str] | None = None) -> NodeMap:
 def _negative(graph: dict, inputs: dict, pinned: str | None) -> tuple[str | None, str]:
     """The node that holds the negative prompt (``pinned``, or traced) and its widget."""
     if pinned:
-        return pinned, _prompt_widget(graph.get(pinned, {})) or "text"
+        return _pinned(graph, "negative", pinned, ("negative_prompt", *PROMPT_WIDGETS, "value"))
     found = _trace_prompt(graph, _conditioning(graph, inputs, "negative"))
     return found or (None, "text")
-
-
-def _scalar_kind(value) -> str:
-    """The field kind for a literal whose type object_info did not pin down."""
-    # bool first: in Python bool is an int, and a checkbox is not a number field.
-    if isinstance(value, bool):
-        return "bool"
-    if isinstance(value, int):
-        return "int"
-    if isinstance(value, float):
-        return "float"
-    return "string"
-
-
-def _sampler_field(name: str, value, spec) -> dict:
-    """Describe one sampler input, typed from its object_info spec when given.
-
-    ``spec`` is object_info's ``[type, config]`` entry for this input, or ``None``
-    when ComfyUI wasn't reachable. A list ``type`` is an enum (its options); a
-    string names a scalar type. Without a spec the kind is read off the value.
-    """
-    options = None
-    if isinstance(spec, (list, tuple)) and spec:
-        type_decl = spec[0]
-        if isinstance(type_decl, (list, tuple)):  # an enum: the options list
-            kind, options = "enum", list(type_decl)
-        else:
-            kind = _KIND_BY_TYPE.get(type_decl, _scalar_kind(value))
-    else:
-        kind = _scalar_kind(value)
-    return {
-        "node": None,
-        "widget": name,
-        "label": name,
-        "kind": kind,
-        "options": options,
-        "value": value,
-    }
 
 
 def knob_nodes(graph: dict, node_map: NodeMap) -> list[str]:
@@ -452,7 +470,7 @@ def knob_nodes(graph: dict, node_map: NodeMap) -> list[str]:
     sampler and scheduler nodes wired into it (``KSamplerSelect``, ``BasicScheduler``)."""
     inputs = graph.get(node_map.sampler, {}).get("inputs", {})
     return [node_map.sampler] + [
-        str(inputs[name][0]) for name in ("sampler", "sigmas") if _is_link(inputs.get(name))
+        str(inputs[name][0]) for name in ("sampler", "sigmas") if is_link(inputs.get(name))
     ]
 
 
@@ -464,59 +482,9 @@ def knob_node(graph: dict, node_map: NodeMap, widget: str) -> str:
     return node_map.sampler
 
 
-def param_fields(graph: dict, node_map: NodeMap, object_info: dict | None = None) -> list[dict]:
-    """The overridable fields of a workflow: the sampler's knobs and the negative.
-
-    Each field is ``{node, widget, label, kind, options, value}``, where ``kind``
-    is one of int/float/bool/string/enum/text and ``options`` lists an enum's
-    choices (from ComfyUI's ``object_info`` when it was passed, else ``None`` and
-    the field is free text). Only literal inputs are offered -- a wired input has
-    no value to set -- and the seed widget is left out, since the batch's seed
-    strategy already drives it. The negative prompt comes last, as free text.
-    """
-    fields: list[dict] = []
-    for node_id in knob_nodes(graph, node_map):
-        node = graph.get(node_id, {})
-        inputs = node.get("inputs", {})
-        spec = _input_spec(object_info, node.get("class_type"))
-        # object_info's order reads best (steps, cfg, sampler_name, ...); fall back to
-        # the graph's own order when there is no spec.
-        names = list(spec) if spec else list(inputs)
-        for name in names:
-            if name not in inputs or name in _SEED_WIDGETS or _is_link(inputs[name]):
-                continue
-            field = _sampler_field(name, inputs[name], spec.get(name) if spec else None)
-            field["node"] = node_id
-            fields.append(field)
-
-    if node_map.negative is not None:
-        inputs = graph.get(node_map.negative, {}).get("inputs", {})
-        text = inputs.get(node_map.negative_widget)
-        if isinstance(text, str):
-            fields.append(
-                {
-                    "node": node_map.negative,
-                    "widget": node_map.negative_widget,
-                    "label": "negative",
-                    "kind": "text",
-                    "options": None,
-                    "value": text,
-                }
-            )
-    return fields
-
-
-def _input_spec(object_info: dict | None, class_type) -> dict | None:
-    """The merged required+optional input map for a node class, or ``None``."""
-    if not object_info or class_type not in object_info:
-        return None
-    info = object_info[class_type].get("input", {})
-    return {**info.get("required", {}), **info.get("optional", {})}
-
-
 def _holds(graph: dict, link, target: str, depth: int = 0) -> bool:
     """Does ``target`` sit upstream of this link (or is it the node the link comes from)?"""
-    if not _is_link(link) or depth > _MAX_DEPTH:
+    if not is_link(link) or depth > MAX_DEPTH:
         return False
     node_id = str(link[0])
     if node_id == target:
@@ -549,6 +517,14 @@ def find_prompt_enhancer(graph: dict, node_map: NodeMap) -> dict | None:
     return None
 
 
+def _shared_in(graph: dict) -> Groups:
+    try:
+        node_map = auto_map(graph)
+    except ValueError:  # no sampler to tell by: what the file says itself
+        node_map = None
+    return shared_inputs(graph, node_map)
+
+
 def resolve_overrides(graph: dict, overrides: dict) -> tuple[dict, list[str]]:
     """Split requested overrides into a patch and the ones with nowhere to go.
 
@@ -556,16 +532,23 @@ def resolve_overrides(graph: dict, overrides: dict) -> tuple[dict, list[str]]:
     skipped)`` where ``patch`` is the same shape, carrying only the widgets that
     exist as literals on their node, and ``skipped`` names the rest as
     ``"<node>.<widget>"`` so the caller can report them rather than drop them.
+
+    A value that stands in several inputs (:mod:`comfy_batch.shared`) is patched into each, but
+    not over one that is asked for by itself.
     """
+    groups = _shared_in(graph) if overrides else {}
     patch: dict[str, dict] = {}
     skipped: list[str] = []
     for node_id, widgets in overrides.items():
         inputs = graph.get(node_id, {}).get("inputs", {})
         for widget, value in widgets.items():
-            if widget not in inputs or _is_link(inputs[widget]):
+            if widget not in inputs or is_link(inputs[widget]):
                 skipped.append(f"{node_id}.{widget}")
                 continue
             patch.setdefault(node_id, {})[widget] = value
+            for other, name in groups.get((node_id, widget), ()):
+                if name not in overrides.get(other, {}):
+                    patch.setdefault(other, {})[name] = value
     return patch, skipped
 
 
@@ -584,16 +567,22 @@ def inject(
 
     ``lyrics`` goes in only when the prompt node takes them; ``None`` keeps the saved ones.
     ``extra`` is a ``{node_id: {widget: value}}`` patch from
-    :func:`resolve_render_params`, applied last.
+    :func:`resolve_overrides`, applied last.
     """
     patched = copy.deepcopy(graph)
-    patched[node_map.positive]["inputs"][node_map.positive_widget] = prompt
+    groups = shared_inputs(graph, node_map)
+
+    def put(node_id: str, widget: str, value: object) -> None:
+        for node, name in groups.get((node_id, widget), ((node_id, widget),)):
+            patched[node]["inputs"][name] = value
+
+    put(node_map.positive, node_map.positive_widget, prompt)
     if lyrics is not None and node_map.lyrics_widget:
-        patched[node_map.positive]["inputs"][node_map.lyrics_widget] = lyrics
-    patched[node_map.seed_node]["inputs"][node_map.seed_widget] = seed
+        put(node_map.lyrics_at, node_map.lyrics_widget, lyrics)
+    put(node_map.seed_node, node_map.seed_widget, seed)
     if node_map.latent and width and height:
-        patched[node_map.latent]["inputs"]["width"] = width
-        patched[node_map.latent]["inputs"]["height"] = height
+        put(node_map.latent, "width", width)
+        put(node_map.latent, "height", height)
     for node_id, widgets in (extra or {}).items():
         patched[node_id]["inputs"].update(widgets)
     return patched

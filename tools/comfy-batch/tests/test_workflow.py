@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from comfy_batch.params import param_fields
 from comfy_batch.workflow import (
     NodeMap,
     auto_map,
@@ -12,7 +13,6 @@ from comfy_batch.workflow import (
     inject,
     knob_node,
     load_workflow,
-    param_fields,
     resolve_overrides,
 )
 
@@ -277,10 +277,11 @@ def test_inject_applies_the_extra_patch_over_the_saved_values():
     assert graph["3"]["inputs"]["steps"] == 20  # the source graph is untouched
 
 
-def test_load_workflow_rejects_a_ui_format_export(tmp_path):
+@pytest.mark.parametrize("data", [{"nodes": [], "links": []}, {}, [], {"3": {"inputs": {}}}])
+def test_load_workflow_rejects_what_is_no_workflow(tmp_path, data):
     ui = tmp_path / "ui.json"
-    ui.write_text(json.dumps({"nodes": [], "links": []}), encoding="utf-8")
-    with pytest.raises(ValueError, match="API-format"):
+    ui.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError, match="workflow"):
         load_workflow(ui)
 
 

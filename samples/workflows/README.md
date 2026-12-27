@@ -1,11 +1,11 @@
 # Sample workflows
 
-Real ComfyUI workflows, exported in API format (File › Export (API)), that the
-tests load to check asset-workbench and comfy-batch read graphs as ComfyUI
+Real ComfyUI workflows, exported in API format (File › Export (API)) unless their section says
+otherwise, that the tests load to check asset-workbench and comfy-batch read graphs as ComfyUI
 actually writes them. They are kept as exported: to change one, re-export it
 from ComfyUI, never hand-edit it.
 
-The image, video and audio ones are also the app's bundled starters: asset-workbench keeps
+The Qwen, H3 and Music 3 ones are also the app's bundled starters: asset-workbench keeps
 identical copies in `src/asset_workbench/starters/`, so a re-export replaces both.
 
 Names follow ComfyUI's own templates: `<kind>_<model>_<task>.json`, lowercase
@@ -17,6 +17,8 @@ snake_case, where `kind` is one of asset-workbench's pipeline kinds (`image`,
 | `image_qwen_image_2_1_edit.json`          | image | edits a picture from reference images    |
 | `video_minimax_h3_image_to_video.json`    | video | animates a start frame, with sound       |
 | `audio_minimax_music_3_text_to_song.json` | audio | writes a song from a caption and lyrics  |
+| `audio_ace_step_1_5_text_to_song.json`    | audio | writes a song from tags and lyrics       |
+| `audio_yue2_text_to_song.json`            | audio | writes a song from a style and lyrics    |
 | `text_qwen3vl_4b_describe_image.json`     | text  | describes an image                       |
 
 ## image_qwen_image_2_1_edit
@@ -77,6 +79,32 @@ Saves MP3 (V0) under `audio/audio_minimax_music3`. Used by asset-workbench's
 `make` tests (`test_music_pipeline.py`, e2e `test_track_card.py`,
 `test_song_prompts.py`, `test_song_on_stage.py`): the prompt into `caption`,
 lyrics beside it, tracks keeping the lyrics they were sung with.
+
+## audio_ace_step_1_5_text_to_song
+
+ACE-Step 1.5 turbo, as ComfyUI's **plain Save** writes it (not the API export). The prompt is
+`tags` on `TextEncodeAceStepAudio1.5`, beside `lyrics`, tempo, key, time signature and language. A
+primitive titled *Song Duration* feeds the latent's `seconds` and the encoder's `duration`, another
+the seed of the encoder and of the `KSampler` (8 euler steps at cfg 1).
+
+| model file                          | folder         |
+| ----------------------------------- | -------------- |
+| `ace_step_1.5_turbo_aio.safetensors` | `checkpoints/` |
+
+Saves FLAC under `audio/ComfyUI`. Used by comfy-batch's `test_convert.py` and `test_params.py`, and
+asset-workbench's `make/test_any_pipeline.py`.
+
+## audio_yue2_text_to_song
+
+YuE2 3B, a **plain Save** too, the whole graph inside one subgraph. Its instance puts forward
+Style, Lyrics, `mode`, ABC_planning, `max_duration`, `seed` and `ckpt_name`. Style and lyrics are
+text nodes wired into both `YuE2GenerateABC` (the plan) and `YuE2GenerateMusic`.
+
+| model file                         | folder         |
+| ---------------------------------- | -------------- |
+| `yue2_3b_int8_convrot.safetensors` | `checkpoints/` |
+
+Saves FLAC under `audio/YuE2`. Used by the same tests.
 
 ## text_qwen3vl_4b_describe_image
 

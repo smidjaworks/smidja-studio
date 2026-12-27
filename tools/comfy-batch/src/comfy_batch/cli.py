@@ -21,15 +21,17 @@ DEFAULT_HOST = "http://127.0.0.1:8188"
 API_KEY_ENV = "COMFY_API_KEY"
 
 _SIZE = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
-_NODE_MAP_KEYS = ("positive", "negative", "seed", "latent", "sampler")
+_NODE_MAP_KEYS = ("positive", "negative", "lyrics", "seed", "latent", "sampler")
 
 _EPILOG = """\
 the workflow
-  --workflow takes a graph exported from ComfyUI with Save (API Format) -- the
-  flat node map, not the plain Save. batch-comfy finds the sampler, the positive
-  prompt node, the seed, and the latent-size node on its own. When a workflow is
-  unusual (several samplers, an external seed node), pin nodes by hand:
+  --workflow takes a workflow saved from ComfyUI, with Save (API Format) or the
+  plain Save. batch-comfy finds the sampler, the positive prompt node, the seed,
+  and the latent-size node on its own. When a workflow is unusual (several
+  samplers, a prompt under a name of its own), pin nodes by hand, a text by its
+  input when the node has several:
     --node-map positive=6,seed=3,latent=5
+    --node-map positive=94.tags,lyrics=94.lyrics
 
 the prompts
   Pass a prompts file (a prompt-forge prompts.json, or a JSON list of strings), or
@@ -95,7 +97,7 @@ def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
         "--workflow",
         required=True,
         type=Path,
-        help="a ComfyUI API-format workflow JSON",
+        help="a ComfyUI workflow JSON",
     )
     parser.add_argument(
         "--prompt",
@@ -138,7 +140,7 @@ def _add_batch_arguments(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--node-map",
-        help="pin nodes, e.g. positive=6,seed=3,latent=5",
+        help="pin nodes, e.g. positive=6,seed=3,latent=5 or positive=94.tags",
     )
     # Optional render knobs patched over the workflow's saved values. Each is
     # left alone when not given; one that the workflow has no widget for is

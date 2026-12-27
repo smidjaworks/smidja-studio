@@ -11,10 +11,13 @@ from .client import (
     collect_outputs,
     collect_text,
 )
+from .convert import NeedsNodeInfo, is_plain_save, to_api
 from .describe import describe_image, describe_workflow_ok, patch_describe
 from .enhance import enhancer_graph, write_prompt, written_text
 from .images import media_of, output_name, save_image
+from .params import other_params, param_fields
 from .seeds import seed_sequence
+from .shared import shared_inputs
 from .workflow import (
     NodeMap,
     auto_map,
@@ -23,7 +26,6 @@ from .workflow import (
     find_source_images,
     inject,
     load_workflow,
-    param_fields,
     resolve_overrides,
 )
 
@@ -32,6 +34,7 @@ __all__ = [
     "ComfyError",
     "Gone",
     "Interrupted",
+    "NeedsNodeInfo",
     "NodeMap",
     "Refused",
     "Unreachable",
@@ -45,8 +48,10 @@ __all__ = [
     "find_prompt_enhancer",
     "find_source_images",
     "inject",
+    "is_plain_save",
     "load_workflow",
     "media_of",
+    "other_params",
     "output_name",
     "param_fields",
     "patch_describe",
@@ -54,6 +59,8 @@ __all__ = [
     "run_batch",
     "save_image",
     "seed_sequence",
+    "shared_inputs",
+    "to_api",
     "write_manifest",
     "write_prompt",
     "written_text",
