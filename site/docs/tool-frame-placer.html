@@ -118,7 +118,7 @@ uv sync</code></pre>
 <tr><td><code>-o, --output</code></td><td><code>placed/&lt;folder&gt;</code></td><td>the output folder</td></tr>
 <tr><td><code>--sort</code></td><td><code>natural</code></td><td>frame order: <code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>say what would change, write nothing</td></tr>
-<tr><td><code>--force</code></td><td>off</td><td>write into a folder that already has files</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>write into a used folder, replacing the last run</td></tr>
 <tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
@@ -129,6 +129,7 @@ uv sync</code></pre>
     ...
     manifest.json</code></pre>
 <p>Every frame is written as a PNG under its own name. <code>manifest.json</code> records the folder, the box, and for each frame where its box was.</p>
+<p>To run it again into the same folder, add <code>--force</code>. The frames the last run put there are replaced by the new ones, so a shorter run leaves none of the old ones behind, and your own files in the folder are left alone.</p>
 <p>If the folder holds anchors placed in Smidja Studio's <a href="app-edit.html">edit</a> (an <code>anchors.json</code>), they are not copied, because the marks would no longer fit. In the app itself <code>place_frames</code> moves them along (see <a href="app-agent-tools.html#sprites">What an agent can do</a>), and the recipe <strong>pixel clip to sheet</strong> has a step for it.</p>
 <p>The examples page shows each of these commands run on the sample cutouts.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-frame-placer.md"><code>docs/guide/src/tool-frame-placer.md</code></a>.</p><nav class="pager" aria-label="Pages either side">

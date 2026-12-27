@@ -132,7 +132,7 @@ uv sync</code></pre>
 <tr><td><code>-o, --output</code></td><td><code>warped/&lt;folder&gt;</code></td><td>the output folder</td></tr>
 <tr><td><code>--sort</code></td><td><code>natural</code></td><td>picture order: <code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>say what would change, write nothing</td></tr>
-<tr><td><code>--force</code></td><td>off</td><td>write into a folder that already has files</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>write into a used folder, replacing the last run</td></tr>
 <tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
@@ -143,6 +143,7 @@ uv sync</code></pre>
     rug.png
     manifest.json</code></pre>
 <p>Every picture is written as a PNG under its own name. <code>manifest.json</code> records the folder, what was asked, and for each picture where its corners went.</p>
+<p>To run it again into the same folder, add <code>--force</code>. The pictures the last run put there are replaced by the new ones, so a shorter run leaves none of the old ones behind, and your own files in the folder are left alone.</p>
 <p>If the folder holds anchors placed in Smidja Studio's <a href="app-edit.html">edit</a> (an <code>anchors.json</code>), they are not copied, because the marks would no longer fit. In the app itself <code>warp_frames</code> moves them along (see <a href="app-agent-tools.html#sprites">What an agent can do</a>), and the recipe <strong>picture to game piece</strong> has a step for it.</p>
 <p>The examples page shows each of these commands run on a drawn rug and a drawn sign.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-frame-warper.md"><code>docs/guide/src/tool-frame-warper.md</code></a>.</p><nav class="pager" aria-label="Pages either side">

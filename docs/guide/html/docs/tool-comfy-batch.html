@@ -168,14 +168,14 @@ uv run batch-comfy prompts/deer.json --workflow flux.json --host https://cloud.c
 <tr><td><code>--lyrics</code></td><td>the words to sing, for a prompt without lyrics of its own</td></tr>
 <tr><td><code>-o, --output</code></td><td>the folder for the files and the manifest (default <code>renders/</code>)</td></tr>
 <tr><td><code>--dry-run</code></td><td>show the plan; contact nothing, write nothing</td></tr>
-<tr><td><code>--force</code></td><td>write into a folder that already holds a <code>manifest.json</code></td></tr>
+<tr><td><code>--force</code></td><td>write into a folder with a <code>manifest.json</code>; deletes nothing</td></tr>
 <tr><td><code>-q, --quiet</code></td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
 <p>To stop a long run, press Ctrl+C. ComfyUI is told to drop the picture it is on, and the pictures finished so far keep their manifest.</p>
 <p>The command ends with exit code 0 on success, 1 when ComfyUI failed, and 2 for a bad argument, a missing or wrongly saved file, a workflow it cannot read, or an output folder that was not forced. A run stopped with Ctrl+C ends with 130.</p>
 <h2 id="what-it-writes">What it writes</h2>
-<p>The rendered files and a <code>manifest.json</code>, straight into the output folder. No folder per run is made, so give each batch its own <code>-o</code>. A folder that already holds a <code>manifest.json</code> is refused unless you pass <code>--force</code>.</p>
+<p>The rendered files and a <code>manifest.json</code>, straight into the output folder. No folder per run is made, so give each batch its own <code>-o</code>. A folder that already holds a <code>manifest.json</code> is refused unless you pass <code>--force</code>. Even then nothing is deleted, because a render takes time to make: a file of the same name is written over, and a note tells you how many files of an earlier run are still there.</p>
 <p>The manifest records the workflow and the settings, the nodes that were found, and one entry per file: its prompt, its seed, its size, whether it is an image, a video or audio, and where it was saved. An animated GIF or WebP counts as an image. The summary counts the files by kind, for example:</p>
 <pre><code>2 videos, 2 audio tracks from 2 prompts</code></pre>
 <p>The examples page shows the dry runs above with a sample workflow and prompts file you can try.</p>

@@ -173,7 +173,7 @@ dry run: nothing written</code></pre>
 <tbody>
 <tr><td><code>input</code></td><td></td><td>a picture, or a folder of pictures</td></tr>
 <tr><td><code>color</code></td><td>read from the edge</td><td>the colour to remove: <code>#rrggbb</code>, a name or <code>r,g,b</code></td></tr>
-<tr><td><code>-o, --output</code></td><td><code>cutouts/&lt;name&gt;.png</code></td><td>the output file, or a folder (no file ending)</td></tr>
+<tr><td><code>-o, --output</code></td><td><code>cutouts/&lt;name&gt;</code></td><td>the output file, or a folder (no file ending)</td></tr>
 <tr><td><code>-t, --tolerance</code></td><td>12</td><td>how far a colour may be from the key and be erased</td></tr>
 <tr><td><code>-s, --soft</code></td><td>0</td><td>a further band where pixels fade</td></tr>
 <tr><td><code>--despill</code></td><td>off</td><td>remove the key's tint from faded pixels</td></tr>
@@ -189,12 +189,13 @@ dry run: nothing written</code></pre>
 <tr><td><code>--outline-gap</code></td><td>1</td><td><code>outline</code>: bridge breaks up to twice this wide</td></tr>
 <tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>report what would be removed, write nothing</td></tr>
-<tr><td><code>--force</code></td><td>off</td><td>overwrite an existing output</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>overwrite the output, replacing the last run</td></tr>
 <tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
 <h2 id="what-it-writes">What it writes</h2>
-<p>A single picture becomes <code>cutouts/&lt;name&gt;.png</code>. A folder's cutouts land in <code>cutouts/</code> itself, one PNG per picture under its own name, and with <code>--recursive</code> in the same subfolders.</p>
+<p>A single picture becomes <code>cutouts/&lt;name&gt;.png</code>. A folder's cutouts land in <code>cutouts/&lt;folder&gt;/</code>, one PNG per picture under its own name, and with <code>--recursive</code> in the same subfolders. So two clips keep apart: <code>picked/walk</code> goes to <code>cutouts/walk/</code> and <code>picked/jump</code> to <code>cutouts/jump/</code>. A <code>manifest.json</code> beside them records the folder that was read, the settings, and what was removed from each picture.</p>
+<p>A folder that already has files in it is refused unless you add <code>--force</code>. With <code>--force</code>, the cutouts the last run put there are replaced by the new ones, so a run over fewer frames leaves none of the old ones behind. Your own files in the folder are left alone. If the folder was made by an older version of the tool, which kept no record of what it wrote, nothing is deleted, and a note tells you how many other pictures are there so you can clear them out yourself.</p>
 <p>Every cutout is a PNG with transparency, the same size as the picture it came from. Nothing is cropped, so the frames of an animation stay lined up with each other. Cropping the empty space is left to <a href="tool-sprite-packer.html"><code>pack-sprites --trim</code></a>, which remembers where each frame sat.</p>
 <p>The examples page runs every method on sample frames and shows each result's summary.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-background-remover.md"><code>docs/guide/src/tool-background-remover.md</code></a>.</p><nav class="pager" aria-label="Pages either side">

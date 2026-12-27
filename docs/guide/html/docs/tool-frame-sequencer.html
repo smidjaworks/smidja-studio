@@ -123,7 +123,7 @@ written to sequenced\hurt</code></pre>
 <tr><td><code>-o, --output</code></td><td><code>sequenced/&lt;folder&gt;</code></td><td>the output folder</td></tr>
 <tr><td><code>--sort</code></td><td><code>natural</code></td><td>what the numbers count: <code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>say what would be copied, write nothing</td></tr>
-<tr><td><code>--force</code></td><td>off</td><td>write into a folder that is not empty</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>write into a used folder, replacing the last run</td></tr>
 <tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
@@ -135,7 +135,7 @@ written to sequenced\hurt</code></pre>
   003_frame_000010_t0.417s.png
   manifest.json</code></pre>
 <p>Each picture is an exact copy with its place in front of its old name, so the next tool, which goes by name, plays them in your order. <code>manifest.json</code> records the folder, the order, and which frame each copy is.</p>
-<p>If you run it again into the same folder with <code>--force</code>, the copies of the last run go first, so a shorter order does not end in old frames. Your own files there stay.</p>
+<p>If you run it again into the same folder with <code>--force</code>, the copies of the last run are taken out once the new ones are written, so a shorter order does not end in old frames. Your own files there stay.</p>
 <p>In Smidja Studio an agent does the same to a frame set with <code>sequence_frames</code> (see <a href="app-agent-tools.html#sprites">What an agent can do</a>), and the recipe <strong>pixel clip to sheet</strong> has a step for it. The examples page shows three orders run on the sample frames.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-frame-sequencer.md"><code>docs/guide/src/tool-frame-sequencer.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
 <a class="back" href="tool-frame-picker.html">◀ frame-picker</a>
