@@ -816,6 +816,8 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 .dtable .dt-head-row > th { padding: 16px 10px 4px; border-bottom: 1px solid var(--border-subtle); background: none;
   font-size: 13px; font-weight: 400; letter-spacing: normal; text-transform: none; color: var(--text-body); }
 .dtable .dt-head-row .group-head, .dtable .dt-head-row .look-head { margin: 0; }
+/* What a pane beside the table is about: a row (rowClass), or a group by its head (the group's className). */
+.dtable .dt-row.picked, .dtable .dt-group.picked > .dt-head-row > th { background: var(--accent-info-bg); box-shadow: inset 3px 0 0 var(--accent-info); }
 .dtable .dt-row + .dt-row > td { border-top: 1px solid var(--border-subtle); }
 .dtable .dt-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dtable .dt-acts { width: 200px; text-align: right; white-space: nowrap; }
@@ -1668,7 +1670,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .jobs-page-body { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
 .jobs-split { display: flex; gap: 14px; align-items: flex-start; min-height: 0; }
 .jobs-split > :first-child { flex: 1; min-width: 0; }
-.jobs-pane.dpane:not(.folded) { flex-basis: 340px; width: 340px; }
+.jobs-pane.dpane:not(.folded), .line-pane.dpane:not(.folded) { flex-basis: 340px; width: 340px; }
 .jobs-table td { vertical-align: middle; }
 .jobs-table td.dt-acts .rowacts { opacity: 1; }
 /* Its one button is ⋯. The job's title keeps its room beside the fixed columns: a table too narrow
@@ -1677,7 +1679,6 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .jobs-table { overflow-x: auto; }
 .jobs-table .dtable { min-width: 834px; }
 .jobs-table.with-host .dtable { min-width: 954px; }
-.jobs-table .dt-row.picked { background: var(--accent-info-bg); box-shadow: inset 3px 0 0 var(--accent-info); }
 .jobs-table .jstrip-what { align-items: center; }
 .jobs-table .jobs-time { text-align: right; }
 .jobs-thumb { flex: none; width: 28px; height: 28px; border-radius: 4px; object-fit: cover; background: var(--bg-panel-raised); }
@@ -1711,6 +1712,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .stat-tiles b { font-size: 16px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .stat-tiles .stat-label { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
+.stat-dot.stale { background: none; border: 1.5px solid var(--accent-warn); box-sizing: border-box; }
 
 .job {
   background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
@@ -4083,7 +4085,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .fseg.wide { display: flex; height: 36px; align-items: center; }
 .fseg.wide button { flex: 1; height: 30px; justify-content: center; }
 
-/* A status is a mark and a word, never a filled box; planned is a hollow mark, in progress a half one. */
+/* A status is a mark and a word, never a filled box; planned is a hollow mark, in progress a half one,
+   stale (was ready, no longer fits) a hollow one in warn. */
 .st { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 .st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
 .st.missing { color: var(--accent-danger); }
@@ -4091,7 +4094,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .st.planned::before { background: none; border: 1.5px solid currentColor; }
 .st.wip { color: var(--accent-info); }
 .st.wip::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%); border: 1.5px solid currentColor; }
-.st.review { color: var(--accent-warn); }
+.st.review, .st.stale { color: var(--accent-warn); }
+.st.stale::before { background: none; border: 1.5px solid currentColor; }
 .st.done { color: var(--accent-ok); }
 .st.none { color: var(--text-tertiary); font-weight: 400; }
 .st.none::before { display: none; }
@@ -4409,6 +4413,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 /* A track at row size: play, its waveform, its length. */
 .track-line { display: inline-flex; align-items: center; gap: 8px; flex: none; }
 .track-line-wave { width: 96px; height: 22px; flex: none; }
+.track-line.grow { flex: 1; min-width: 0; }
+.track-line.grow .track-line-wave { flex: 1; width: auto; min-width: 16px; }
 .track-line-len { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); min-width: 36px; }
 .fchip.cat-req { height: 30px; display: inline-flex; align-items: center; gap: 6px; }
 .fchip.cat-req.added { border-style: dashed; border-color: var(--accent-brand); color: var(--accent-brand-ink); }
@@ -5993,6 +5999,9 @@ button.owed-chip:hover { border-color: var(--text-primary); }
 .script-speaker { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-primary); }
 .script-speaker b { font-weight: 600; }
 .script .chip { font-family: inherit; font-size: 11px; letter-spacing: 0; text-transform: none; }
+/* A spoken line's intent after its expression, and its take (or why it has none) at the row's end. */
+.script-intent, .script-take { letter-spacing: 0; text-transform: none; color: var(--text-tertiary); }
+.script-take { flex: none; margin-left: auto; }
 .script-words { font-size: 14px; line-height: 1.5; color: var(--text-body); }
 .script-row.say { padding-top: 10px; }
 .script-state { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 10px; background: var(--bg-panel); border-left: 3px solid var(--accent-info); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 12px; color: var(--text-secondary); }
@@ -6127,6 +6136,43 @@ button.tree-pick { cursor: pointer; }
 .tree-thumb { width: 22px; height: 22px; flex: none; border-radius: 3px; object-fit: contain; background: var(--bg-panel-hover); }
 /* The assets' frame sets by character: the tree under the toolbar. */
 .fs-tree { margin-bottom: 12px; }
+
+/* ---- Lines and voices (voices canvas 2026-12-27, option A) ----
+   Being built: nothing draws these yet. A line of dialogue in the one table (DataTable): its state,
+   its words over where they are said, its direction, its take; the head of a voice's lines; a take;
+   a voice to pick; the bar that hears lines in order. */
+.line-table .dt-row { cursor: pointer; }
+.line-table td { padding-top: 8px; padding-bottom: 8px; }
+.line-table .dt-acts { width: 84px; }
+.line-table.tight .dt-acts { width: 40px; }
+.line-table .track-line-wave { width: 84px; }
+.line-said, .line-how { min-width: 0; }
+.line-said .dt-text { color: var(--text-primary); }
+.line-said .hint, .line-how .hint { max-width: 100%; font-size: 11px; color: var(--text-tertiary); }
+.line-how { align-items: flex-start; }
+.line-how .chip, .take-row .chip { font-family: inherit; font-size: 11px; }
+/* The head of a group of lines: the gaps' head with controls in it, so only its chevron folds. */
+.cat-group-head.cast-head { padding: 4px 0; cursor: default; }
+.cast-head .who { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.cat-group-head.cast-head:hover .who b { color: inherit; }
+.cast-head .sum { white-space: nowrap; }
+/* The pane of one line: a DetailsPane as wide as the jobs page's. */
+.line-pane .dpane-title { display: flex; align-items: center; gap: 8px; }
+.take-row { padding: 8px 0; border-top: 1px solid var(--border-subtle); }
+.take-row:first-child { border-top: 0; }
+.take-row.dropped { opacity: .45; }
+.take-top { display: flex; align-items: center; gap: 8px; }
+.take-under { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-left: 30px; font-size: 11px; color: var(--text-tertiary); }
+.voice-tile { padding: 14px 16px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-panel-raised); }
+.voice-tile.picked { border-color: var(--accent-info); outline: 2px solid var(--accent-info); outline-offset: -2px; }
+.voice-tile-top { display: flex; align-items: center; gap: 10px; }
+.voice-tile-top b { color: var(--text-primary); }
+.voice-tile .track-line-wave { height: 48px; }
+.bulk-row.listen-bar { flex-wrap: nowrap; width: 820px; max-width: 100%; }
+.listen-bar .track-btn { width: 30px; height: 30px; }
+.listen-bar b { color: var(--text-primary); font-weight: 600; white-space: nowrap; }
+.listen-bar .one-line { max-width: 270px; }
+.listen-bar .progress-bar { flex: 1; --bar-fill: var(--accent-brand); }
 
 /* Layout helpers (review 2026-12-20, P-13), last so they win over a rule of the same weight: a row of
    things that wraps (.row), a column (.stack), each 12px apart unless a .gap-N says otherwise; one
