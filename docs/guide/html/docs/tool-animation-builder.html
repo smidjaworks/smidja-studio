@@ -177,6 +177,7 @@ note: gif stores delays in hundredths of a second, so 7 of 7 frames moved and th
 </table></div>
 <p>Frames play in <code>natural</code> order by default, which reads numbers in names as numbers: <code>frame_2</code> comes before <code>frame_10</code>. <code>--sort name</code> is plain alphabetical order, <code>mtime</code> is by the time the file was last changed, and <code>none</code> takes the folder as it comes. Frame numbers in <code>--hold</code> and <code>--repeat</code> are positions in that order.</p>
 <h2 id="what-it-writes">What it writes</h2>
+<p>Keep the animation out of the folder your frames are in. The next time you build it, the old one would be one of the frames, so the command refuses to write over it, even with <code>--force</code>.</p>
 <pre><code>anims/
   run.gif
   run.json</code></pre>

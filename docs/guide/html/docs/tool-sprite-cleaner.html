@@ -147,7 +147,7 @@ uv sync</code></pre>
     ...
     manifest.json</code></pre>
 <p>Every frame is a PNG of the same size as before, so an animation stays lined up. <code>manifest.json</code> records the folder that was read, the settings, and everything that was found in each frame and where.</p>
-<p>To run it again into the same folder, add <code>--force</code>. The frames the last run put there are replaced by the new ones, so a shorter run leaves none of the old ones behind, and your own files in the folder are left alone.</p>
+<p>To run it again into the same folder, add <code>--force</code>. The frames the last run put there are replaced by the new ones, so a shorter run leaves none of the old ones behind, and your own files in the folder are left alone. The command tells you how many old files it took out, and <code>--dry-run</code> tells you how many it would, so you notice when you named the wrong folder. If a run was stopped halfway, the frames it had written stay too, and a note tells you how many other pictures are there so you can clear them out yourself. Two folders are always refused, even with <code>--force</code>: the one your frames are read from (or one inside it, with <code>--recursive</code>), and one that holds the <code>manifest.json</code> of another tool.</p>
 <p>The examples page shows each of these commands run on sample cutouts, with what they printed.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-sprite-cleaner.md"><code>docs/guide/src/tool-sprite-cleaner.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
 <a class="back" href="tool-background-remover.html">◀ background-remover</a>

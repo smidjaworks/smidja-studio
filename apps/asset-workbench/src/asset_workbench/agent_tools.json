@@ -2,7 +2,7 @@
   "tools": [
     {
       "name": "list_boards",
-      "description": "List the boards of the game open in Smidja Studio's workbench: which game that is (`game`, its id and name; every tool reads and writes that game, and it changes when the person opens another), each board's id, name and how many things it holds, and which board the workbench shows (`active`). Boards are where a game's ideas are collected before anything is made: notes, pages, colour swatches, pictures, sounds, character cards, drawings and groups, with relations between them.",
+      "description": "List the boards of the game open in Smidja Studio's workbench: which game that is (`game`, its id and name; every tool reads and writes that game), each board's id, name and how many things it holds, and which board the workbench shows (`active`). Boards are where a game's ideas are collected before anything is made: notes, pages, colour swatches, pictures, sounds, character cards, drawings and groups, with relations between them.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -14,7 +14,7 @@
         "properties": {
           "game": {
             "type": "object",
-            "description": "The game open in the workbench, which every tool reads and writes: its id in the games list (none for a folder opened that is not listed) and its name.",
+            "description": "The game every tool reads and writes: its id in the games list (none for a folder opened that is not listed) and its name.",
             "properties": {
               "id": {
                 "type": "string"
@@ -3111,7 +3111,7 @@
     },
     {
       "name": "list_pipelines",
-      "description": "List the pipelines a render can be made with, as the generate place offers them: each one's `ref`, name, what it makes (`image`, `video` or `audio`), its model, and the pictures it `needs` (`slots` names each one it takes, a reference that may be left out too). One that needs no picture makes something from words alone: generate takes it. One that needs a picture edits: queue_render's `way: edit` takes it. Name one as `pipeline` to get its `settings` too: every value of it that can be changed, with its saved value and what it takes, for generate's `settings`. `chosen` is the one the person's open generate tab renders with, generate's own choice when none is named. While ComfyUI answers (`live`), a pipeline it cannot run says what is `missing` there. Where the person has more than one ComfyUI, `hosts` lists them, and a pipeline that runs on another than the one in use says its `host`.",
+      "description": "List the pipelines a render can be made with, as the generate place offers them: each one's `ref`, name, what it makes (`image`, `video` or `audio`), its model, and the pictures it `needs` (`slots` names each one it takes, a reference that may be left out too). One that needs no picture makes something from words alone: generate takes it. One that needs a picture edits: queue_render's `way: edit` takes it. Name one as `pipeline` to get its `settings` too: every value of it that can be changed, with its saved value and what it takes, for generate's `settings`. A long text is cut, and its `length` says so. `chosen` is the one the person's open generate tab renders with, generate's own choice when none is named. While ComfyUI answers (`live`), a pipeline it cannot run says what is `missing` there, or which inputs its workflow leaves `unset`. Where the person has more than one ComfyUI, `hosts` lists them, and a pipeline that runs on another than the one in use says its `host`.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -3200,6 +3200,13 @@
                     "type": "string"
                   },
                   "description": "The nodes this ComfyUI lacks to run it; left out when it lacks none."
+                },
+                "unset": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The inputs its workflow gives nothing to, `<node>.<input>`, so that ComfyUI refuses it; left out when there are none."
                 }
               },
               "required": [
@@ -3221,7 +3228,7 @@
                 },
                 "name": {
                   "type": "string",
-                  "description": "What the person calls it; `host` takes it."
+                  "description": "What the person calls it; `host` takes it, or the `id` when several have the name."
                 },
                 "in_use": {
                   "type": "boolean",
@@ -3273,12 +3280,16 @@
                   ]
                 },
                 "value": {
-                  "description": "The value the workflow was saved with, used when it is not set.",
+                  "description": "The value the workflow was saved with, used when it is not set. A long text is cut; `length` is there then.",
                   "type": [
                     "string",
                     "number",
                     "boolean"
                   ]
+                },
+                "length": {
+                  "type": "integer",
+                  "description": "How many characters the saved text has, when `value` is only its beginning. Setting it replaces the whole text."
                 },
                 "options": {
                   "type": "array",
@@ -5678,7 +5689,7 @@
               "minLength": 1,
               "maxLength": 200
             },
-            "description": "Only these sheets, by the plan's `animation_id`."
+            "description": "Only these sheets, by the plan's `animation_id`; one the plan has not is refused."
           },
           "conflicts": {
             "type": "string",
@@ -6361,7 +6372,7 @@
               "maxLength": 1024,
               "description": "A whole path on this computer (`C:/art/fox`, `/home/me/fox`), never a relative one."
             },
-            "description": "PNG, JPEG, WebP, GIF, WAV, OGG, MP3 or FLAC files."
+            "description": "PNG, JPEG, WebP, GIF (64 MB each at most), WAV, OGG, MP3 or FLAC files (20 MB)."
           },
           "tags": {
             "type": "array",
@@ -9358,6 +9369,117 @@
           }
         ],
         "fills": {}
+      }
+    }
+  ],
+  "relay": [
+    {
+      "name": "list_games",
+      "description": "List the games of Smidja Studio: each one's id and name, whether a window of the app shows it (`in_window`), and which one this session works on (`works_on`). Every other tool that needs a game acts in that one. The session keeps the game of its first call, whatever window the person opens later; before that call, `would_take` is the game it would take.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "games": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "in_window": {
+                  "type": "boolean",
+                  "description": "Whether a window of the app shows it; left out when that is not known."
+                },
+                "gone": {
+                  "type": "boolean",
+                  "description": "Its folder is not where it was, so no call can go to it."
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "works_on": {
+            "type": "string",
+            "description": "The id of the game this session works on, left out while it has none. A folder opened on the command line is in no list."
+          },
+          "fixed_by": {
+            "type": "string",
+            "description": "What named that game when workbench-mcp was started; no other can be chosen then."
+          },
+          "would_take": {
+            "type": "string",
+            "description": "The id of the game the next call takes while there is none, the one open in a window."
+          }
+        },
+        "required": [
+          "games"
+        ]
+      },
+      "annotations": {
+        "title": "List games",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "choose_game",
+      "description": "Work on another game: every later call of this session goes to it, until another is chosen. No window opens or changes, and nothing in a game does. Use it when a call is refused since several games are open, or none; ask the person which one they mean when it is not plain. Refused when workbench-mcp was started for one game alone.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "game": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Its id or its name, as `list_games` says them. A name several games have needs the id."
+          }
+        },
+        "required": [
+          "game"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "in_window": {
+            "type": "boolean",
+            "description": "Whether a window of the app shows it; left out when that is not known."
+          },
+          "gone": {
+            "type": "boolean",
+            "description": "Its folder is not where it was, so no call can go to it."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "annotations": {
+        "title": "Choose game",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
       }
     }
   ]

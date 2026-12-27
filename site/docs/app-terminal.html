@@ -95,6 +95,7 @@
 <pre><code>smidjactl list-boards</code></pre>
 <p>It finds the running desktop app by itself. If you have two or more games open, it cannot tell which one you mean, so it refuses and names each with its id. Say which one before the command:</p>
 <pre><code>smidjactl --game &lt;id&gt; list-boards</code></pre>
+<p><code>smidjactl games</code> lists all your games with their ids, which ones are open, and which one a command goes to. A game needs no open window to be named.</p>
 <p>A workbench served to your browser (<code>task run:dev</code>, or <code>uv run asset-workbench</code>) is not found by itself. Give its address too: <code>smidjactl --url http://127.0.0.1:31288 --game &lt;id&gt; list-boards</code>. Settings › <strong>about the app</strong> shows the address, and the id is the part after <code>/games/</code> in the address of the game's page. Or copy that page's whole address from the browser and give it to <code>--url</code>, in quotes: it names the game too.</p>
 <h2 id="finding-a-command">Finding a command</h2>
 <p>You need not remember any of them. <code>smidjactl tools</code> lists every command by what it is about, with a few words on each, and <code>smidjactl tools --group renders</code> only those of one group. Then ask the one you want what it takes:</p>
@@ -170,6 +171,7 @@ done</code></pre>
 </table></div>
 <p><code>cut</code> has settings of its own. <code>tolerance</code> is how far a colour may be from the background and still go, 60 unless you say otherwise. The background's colour is read near the top and the bottom of the picture; name it yourself with <code>color</code>, or say <code>"sample_from": "top"</code> for a hill or a road that stands on the lower edge, where only the sky is background. <code>method</code> is <code>halo</code> unless you say <code>pixel</code> or <code>smooth</code>; those three, <code>halo_width</code> and <code>halo_tolerance</code> are the ones <a href="tool-background-remover.html#pixel-art-and-other-methods">the background remover</a> has.</p>
 <p>Background is taken wherever its colour is, in the middle of the piece too. When a patch of that colour belongs to the piece, a green gem on green for one, say both <code>"cut": {"everywhere": false}</code> and <code>"inside": false</code>. Either of them alone still takes the gem.</p>
+<p>The pictures and the folder for the pieces have to be on your own computer, a network drive with a letter included. A list that names another computer, <code>//server/art</code>, is refused before anything is cut, since a list somebody gave you should not make your computer sign in elsewhere.</p>
 <p>As it works it says a line for each piece when that one is done, with its size and the colour it took out. One that cannot be made does not stop the others: its line says why, it is named again at the end, and the command ends with the exit code 1.</p>
 <p>A cut can also go wrong and still make a picture. When something speaks for that, the line says what: hardly anything was cut, hardly anything is left, much of the edge is there still, or a good part of the piece went as loose bits. Those pieces are named at the end as <em>worth a look</em>, so begin with them when you check.</p>
 <p>When you have changed one line, cut only that piece again, and look at every step it went through if it comes out wrong:</p>
@@ -185,7 +187,7 @@ done</code></pre>
 </ul>
 <h2 id="what-asks-for-a-yes">What asks for a yes</h2>
 <p>A command that takes something away or writes over what is there does nothing until you add <code>--yes</code>: taking things off a board, stopping a render, merging tags, changing a picture. <code>export-game</code> needs it only with <code>--write</code>; without <code>--write</code> it just says what it would do. Saving a picture over a file that is there already needs <code>--yes</code> as well.</p>
-<p>The commands that work on plain files, those that begin with <code>files-</code>, write over nothing unless you add <code>--force</code> (or, for a list of pictures, the list says so). With <code>--force</code>, a command that writes a folder of frames also takes out the ones it wrote there last time. Your own files in the folder stay.</p>
+<p>The commands that work on plain files, those that begin with <code>files-</code>, write over nothing unless you add <code>--force</code> (or, for a list of pictures, the list says so). With <code>--force</code>, a command that writes a folder of frames also takes out the ones it wrote there last time. Your own files in the folder stay. If you stop such a command halfway, what it had written stays too, and <code>--force</code> does not clear it: delete it by hand.</p>
 <p>Some things have no command, and are done only in the app: removing boards, characters or assets, your settings and keys, and the work by hand in the frame editor.</p>
 <h2 id="reading-everything-else">Reading everything else</h2>
 <p><code>smidjactl api</code> followed by an address inside the app writes what the app answers there. It only reads, so nothing can go wrong with it. <code>smidjactl api renders</code> is the render line as the app itself reads it, with more detail than <code>list-renders</code> gives. It is meant for a script that needs something no command tells; what these addresses answer may change from one version of the app to the next.</p>
@@ -194,7 +196,7 @@ done</code></pre>
 <h2 id="when-something-is-off">When something is off</h2>
 <ul>
 <li><strong>It says the workbench is not running.</strong> Open the app. A workbench served to your browser needs <code>--url</code> and <code>--game</code>, as <a href="#setting-it-up">Setting it up</a> says.</li>
-<li><strong>It says no game is open in a window.</strong> Open one, or name it with <code>--game</code>.</li>
+<li><strong>It says no game is open in a window.</strong> Open one, or name it with <code>--game</code>; <code>smidjactl games</code> lists the ids.</li>
 <li><strong>It says the render line is paused.</strong> Open the <a href="app-shell.html#jobs">jobs page</a>, see why, and resume it.</li>
 <li><strong>Accents come out wrong in a script of Windows PowerShell.</strong> Put <code>[Console]::OutputEncoding = [Text.Encoding]::UTF8</code> at its top.</li>
 </ul>
