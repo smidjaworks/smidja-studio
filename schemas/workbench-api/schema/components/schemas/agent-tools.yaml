@@ -2943,7 +2943,9 @@ FilesSequenceFramesInput:
       description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output`; only when the person agrees.
+      description: >-
+        Write into `output` though it holds files: the frames this tool wrote there last are
+        replaced, other files stay. Only when the person agrees.
   required:
     - input
     - output
@@ -3037,7 +3039,9 @@ FilesRemoveBackgroundInput:
       description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output`; only when the person agrees.
+      description: >-
+        Write into `output` though it holds files: the cutouts this tool wrote there last are
+        replaced, other files stay. Only when the person agrees.
   required:
     - input
     - output
@@ -3088,7 +3092,9 @@ FilesCleanSpritesInput:
       description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output`; only when the person agrees.
+      description: >-
+        Write into `output` though it holds files: the frames this tool wrote there last are
+        replaced, other files stay. Only when the person agrees.
   required:
     - input
     - output
@@ -3121,7 +3127,9 @@ FilesPlaceFramesInput:
       description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output`; only when the person agrees.
+      description: >-
+        Write into `output` though it holds files: the frames this tool wrote there last are
+        replaced, other files stay. Only when the person agrees.
   required:
     - input
     - output
@@ -3224,7 +3232,9 @@ FilesSizeFramesInput:
       description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output`; only when the person agrees.
+      description: >-
+        Write into `output` though it holds files: the frames this tool wrote there last are
+        replaced, other files stay. Only when the person agrees.
   required:
     - input
 
@@ -3297,7 +3307,9 @@ FilesWarpFramesInput:
       description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output`; only when the person agrees.
+      description: >-
+        Write into `output` though it holds files: the pictures this tool wrote there last are
+        replaced, other files stay. Only when the person agrees.
   required:
     - input
     - output
@@ -3527,7 +3539,9 @@ FilesRecolourSpritesInput:
       description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output`; only when the person agrees.
+      description: >-
+        Write into `output` though it holds files: the frames this tool wrote there last are
+        replaced, other files stay. Only when the person agrees.
   required:
     - input
     - output

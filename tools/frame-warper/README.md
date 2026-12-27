@@ -96,7 +96,7 @@ One of `--floor`, `--wall`, `--corners` and `--to` is required.
 | `-o, --output` | `warped/<folder>` | output folder                                                                      |
 | `--sort`       | `natural`         | `natural`, `name`, `mtime`, `none`                                                 |
 | `--dry-run`    | off               | report what would change, write nothing                                            |
-| `--force`      | off               | write into a non-empty folder                                                      |
+| `--force`      | off               | write to a non-empty folder, replacing the last run                                |
 | `-q, --quiet`  | off               | no progress or summary output                                                      |
 
 A corner that starts with a minus is joined with `=`, and the flag is said again for the ones
@@ -116,6 +116,10 @@ Every picture is written as a PNG under its own name. `manifest.json` records th
 a path from the manifest's own folder), under `warp` the `way` it was said, the `resample`, where
 the result begins (`at`), and each picture's corners and map, whether an `anchors.json` was left
 behind, and per picture its `source`, `file`, `corners`, and `from` and `to` sizes.
+
+A folder that is not empty is refused without `--force`. With it, the pictures an earlier run left there
+(those its `manifest.json` lists) are replaced by the new ones once these are written, so a shorter
+run does not leave the longer one's between them. Any other file stays.
 
 ## As a library
 

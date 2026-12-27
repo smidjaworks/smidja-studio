@@ -63,7 +63,7 @@ moved, so its numbers would not fit them. The command says so.
 | `-o, --output` | `placed/<folder>` | output folder                                                  |
 | `--sort`       | `natural`         | `natural`, `name`, `mtime`, `none`                             |
 | `--dry-run`    | off               | report what would change, write nothing                        |
-| `--force`      | off               | write into a non-empty folder                                  |
+| `--force`      | off               | write to a non-empty folder, replacing the last run            |
 | `-q, --quiet`  | off               | no progress or summary output                                  |
 
 Two frames that share a name (`a.png`, `a.webp`) are refused, since each is written as its name's
@@ -83,6 +83,10 @@ Every frame is written as a PNG under its own name. `manifest.json` records the 
 path from the manifest's own folder), under `place` the box's `size`, each frame's place (`at`),
 how many boxes reach `outside` and each frame's move, whether an `anchors.json` was left behind,
 and per frame its `source`, `file`, `at`, and `from` and `to` sizes.
+
+A folder that is not empty is refused without `--force`. With it, the frames an earlier run left there
+(those its `manifest.json` lists) are replaced by the new ones once these are written, so a shorter
+run does not leave the longer one's between them. Any other file stays.
 
 ## As a library
 

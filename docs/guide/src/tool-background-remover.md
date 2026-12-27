@@ -166,12 +166,14 @@ dry run: nothing written
 | `--outline-gap`    | 1                    | `outline`: bridge breaks up to twice this wide     |
 | `--recursive`      | off                  | include subfolders                                 |
 | `--dry-run`        | off                  | report what would be removed, write nothing        |
-| `--force`          | off                  | overwrite an existing output                       |
+| `--force`          | off                  | overwrite the output, replacing the last run       |
 | `-q, --quiet`      | off                  | no progress or summary; errors still print         |
 
 ## What it writes
 
-A single picture becomes `cutouts/<name>.png`. A folder's cutouts land in `cutouts/<folder>/`, one PNG per picture under its own name, and with `--recursive` in the same subfolders. So two clips keep apart: `picked/walk` goes to `cutouts/walk/` and `picked/jump` to `cutouts/jump/`. A folder that already has files in it is refused unless you add `--force`.
+A single picture becomes `cutouts/<name>.png`. A folder's cutouts land in `cutouts/<folder>/`, one PNG per picture under its own name, and with `--recursive` in the same subfolders. So two clips keep apart: `picked/walk` goes to `cutouts/walk/` and `picked/jump` to `cutouts/jump/`. A `manifest.json` beside them records the folder that was read, the settings, and what was removed from each picture.
+
+A folder that already has files in it is refused unless you add `--force`. With `--force`, the cutouts the last run put there are replaced by the new ones, so a run over fewer frames leaves none of the old ones behind. Your own files in the folder are left alone. If the folder was made by an older version of the tool, which kept no record of what it wrote, nothing is deleted, and a note tells you how many other pictures are there so you can clear them out yourself.
 
 Every cutout is a PNG with transparency, the same size as the picture it came from. Nothing is cropped, so the frames of an animation stay lined up with each other. Cropping the empty space is left to [`pack-sprites --trim`](tool-sprite-packer.md), which remembers where each frame sat.
 

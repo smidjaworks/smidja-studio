@@ -136,7 +136,7 @@ Three things to know:
 | `--lyrics`            | the words to sing, for a prompt without lyrics of its own      |
 | `-o, --output`        | the folder for the files and the manifest (default `renders/`) |
 | `--dry-run`           | show the plan; contact nothing, write nothing                  |
-| `--force`             | write into a folder that already holds a `manifest.json`       |
+| `--force`             | write into a folder with a `manifest.json`; deletes nothing    |
 | `-q, --quiet`         | no progress or summary; errors still print                     |
 
 To stop a long run, press Ctrl+C. ComfyUI is told to drop the picture it is on, and the pictures finished so far keep their manifest.
@@ -145,7 +145,7 @@ The command ends with exit code 0 on success, 1 when ComfyUI failed, and 2 for a
 
 ## What it writes
 
-The rendered files and a `manifest.json`, straight into the output folder. No folder per run is made, so give each batch its own `-o`. A folder that already holds a `manifest.json` is refused unless you pass `--force`.
+The rendered files and a `manifest.json`, straight into the output folder. No folder per run is made, so give each batch its own `-o`. A folder that already holds a `manifest.json` is refused unless you pass `--force`. Even then nothing is deleted, because a render takes time to make: a file of the same name is written over, and a note tells you how many files of an earlier run are still there.
 
 The manifest records the workflow and the settings, the nodes that were found, and one entry per file: its prompt, its seed, its size, whether it is an image, a video or audio, and where it was saved. An animated GIF or WebP counts as an image. The summary counts the files by kind, for example:
 

@@ -196,7 +196,7 @@ def test_save_writes_every_frame_keyed_ones_as_remove_background_would(stage):
     # An untouched frame is an RGBA copy of the original.
     assert pixel(written[2], 0, 0) == (255, 255, 255, 255)
     assert summary["cutouts"][2]["cleared"] == 0
-    # No manifest: remove-background writes none, so neither does the stage.
+    # No manifest: the save answers with a summary.
     assert not (stage.output / "manifest.json").exists()
 
     with pytest.raises(FileExistsError, match="save with overwrite on"):

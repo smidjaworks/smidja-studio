@@ -51,7 +51,7 @@ So `0-8/4,8,8-0/4` plays 0, 4, 8, holds 8, and goes back. A frame the folder doe
 | `-o, --output` | `sequenced/<folder>` | the output folder                                                     |
 | `--sort`       | `natural`            | what the numbers count: `natural`, `name`, `mtime`, `none`            |
 | `--dry-run`    | off                  | say what would be copied, write nothing                               |
-| `--force`      | off                  | write into a folder that is not empty                                 |
+| `--force`      | off                  | write into a used folder, replacing the last run                      |
 | `-q, --quiet`  | off                  | no progress or summary; errors still print                            |
 
 ## What it writes
@@ -67,6 +67,6 @@ sequenced/hurt/
 
 Each picture is an exact copy with its place in front of its old name, so the next tool, which goes by name, plays them in your order. `manifest.json` records the folder, the order, and which frame each copy is.
 
-If you run it again into the same folder with `--force`, the copies of the last run go first, so a shorter order does not end in old frames. Your own files there stay.
+If you run it again into the same folder with `--force`, the copies of the last run are taken out once the new ones are written, so a shorter order does not end in old frames. Your own files there stay.
 
 In Smidja Studio an agent does the same to a frame set with `sequence_frames` (see [What an agent can do](app-agent-tools.md#sprites)), and the recipe **pixel clip to sheet** has a step for it. The examples page shows three orders run on the sample frames.

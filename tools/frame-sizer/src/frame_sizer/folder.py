@@ -15,6 +15,7 @@ from pathlib import Path
 from PIL import Image
 
 from .crop import CropSettings, crop_set
+from .earlier import drop_earlier, files_of_earlier_run
 from .images import find_images
 from .resize import ResizeSettings, resize_set
 from .size import DEFAULT_FLAG, NormaliseSettings, is_cut, measure, normalise_set, survey
@@ -90,12 +91,16 @@ def size_folder(
     crop: CropSettings | None = None,
     sort: str = "natural",
     dry_run: bool = False,
+    replace: bool = False,
     on_progress: Callable[[int, int], None] | None = None,
 ) -> dict:
     """Normalise, resize or crop the folder's frames into ``output``, and answer the manifest.
 
     Exactly one of ``normalise``, ``resize`` and ``crop``. A dry run does the work and writes
     nothing.
+
+    With ``replace`` the frames an earlier run wrote there (as its manifest lists them) are removed
+    once the new ones are written, and no other file.
     """
     if sum(how is not None for how in (normalise, resize, crop)) != 1:
         raise ValueError("size_folder takes a normalise, a resize or a crop, one of them")
@@ -124,7 +129,7 @@ def size_folder(
         ],
     }
     if not dry_run:
-        _write(output, manifest, frames)
+        _write(output, manifest, frames, paths, replace=replace)
     return manifest
 
 
@@ -141,10 +146,20 @@ def _entry(path: Path, before: Image.Image, after: Image.Image, info: dict, inde
     return entry
 
 
-def _write(output: Path, manifest: dict, frames: list[Image.Image]) -> None:
+def _write(
+    output: Path,
+    manifest: dict,
+    frames: list[Image.Image],
+    read: list[Path],
+    *,
+    replace: bool,
+) -> None:
     output.mkdir(parents=True, exist_ok=True)
     for entry, frame in zip(manifest["files"], frames):
         frame.save(output / entry["file"])
+    if replace:
+        written = [output / entry["file"] for entry in manifest["files"]]
+        drop_earlier(files_of_earlier_run(output), [*read, *written])
     (output / MANIFEST).write_text(json.dumps(manifest, indent=2), encoding="utf-8", newline="\n")
 
 

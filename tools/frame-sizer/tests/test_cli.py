@@ -9,7 +9,7 @@ import pytest
 from conftest import figure, run_cli
 from PIL import Image
 
-from frame_sizer import measure
+from frame_sizer import measure, resize_settings, size_folder
 
 HEIGHTS = [64, 62, 66, 44, 63, 74]
 
@@ -93,6 +93,66 @@ def test_a_dry_run_and_a_folder_already_written_write_nothing_more(frames, tmp_p
     again = run_cli(frames, "--normalise", "-o", out)
     assert again.returncode == 2 and "--force" in again.stderr
     assert run_cli(frames, "--normalise", "-o", out, "--force").returncode == 0
+
+
+def test_force_replaces_the_frames_of_the_run_before_and_nothing_else(frames, tmp_path):
+    out = tmp_path / "small"
+    asked = (frames, "--to", "32", "-o", out)
+    assert run_cli(*asked).returncode == 0
+    (out / "mine.png").write_bytes(b"mine")
+    for index in range(2, 6):
+        (frames / f"run_{index}.png").unlink()
+
+    assert run_cli(*asked, "--force", "--dry-run").returncode == 0
+    assert len(list(out.glob("run_*.png"))) == 6
+    assert run_cli(*asked, "--force").returncode == 0
+
+    assert sorted(p.name for p in out.iterdir()) == [
+        "manifest.json",
+        "mine.png",
+        "run_0.png",
+        "run_1.png",
+    ]
+
+
+def test_force_deletes_only_frames_its_own_manifest_lists_in_the_folder(frames, tmp_path):
+    out = tmp_path / "small"
+    out.mkdir()
+    outside = tmp_path / "outside.png"
+    outside.write_bytes(b"outside")
+    (out / "other.png").write_bytes(b"other")
+    asked = (frames, "--to", "32", "-o", out, "--force")
+
+    listed = [{"file": "../outside.png"}, {"file": outside.as_posix()}, {"file": 3}, "odd"]
+    (out / "manifest.json").write_text(json.dumps({"uncut": [], "files": listed}))
+    assert run_cli(*asked).returncode == 0
+    assert outside.exists()
+
+    # Another tool's manifest: its files are not this tool's to take out.
+    placed = {"place": {}, "files": [{"file": "other.png"}]}
+    (out / "manifest.json").write_text(json.dumps(placed))
+    assert run_cli(*asked).returncode == 0
+    assert (out / "other.png").exists()
+
+
+def test_a_forced_run_that_fails_has_deleted_nothing(frames, tmp_path, monkeypatch):
+    out = tmp_path / "small"
+    small = resize_settings({"width": 32, "height": 32})
+    size_folder(frames, out, resize=small)
+    for index in range(6):
+        (frames / f"run_{index}.png").rename(frames / f"walk_{index}.png")
+    save = Image.Image.save
+
+    def full(image, path, *args, **kwargs):
+        if Path(path).name == "walk_3.png":
+            raise OSError("no space left")
+        save(image, path, *args, **kwargs)
+
+    monkeypatch.setattr(Image.Image, "save", full)
+    with pytest.raises(OSError, match="no space left"):
+        size_folder(frames, out, resize=small, replace=True)
+
+    assert len(list(out.glob("run_*.png"))) == 6
 
 
 @pytest.mark.parametrize(

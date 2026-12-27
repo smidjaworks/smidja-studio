@@ -121,7 +121,8 @@ flowchart TB
   (a test holds each to a real flag and its choices), an object is handed over as a JSON file, and
   the answer is `{command, written, output, said}`. A refusal is `agent.command_refused` with the
   command's words; ten minutes is the most one runs (`agent.command_slow`). `dry_run` and `force`
-  are the commands' own; the tools that write are marked destructive, since `force` writes over.
+  are the commands' own; the tools that write are marked destructive, since `force` writes over, and takes
+  out the frames the tool's last run left in `output` ([cli-conventions](cli-conventions.md#the-shared-shapes-of-a-check)).
   Left out: `batch-comfy` (the render line does it: `generate`) and `forge-prompts` (it calls a model
   with a key; an agent writes its own prompts).
 - **A list of pictures in one call** (2026-12-26, `files_cut_list`, sprite-workbench's `cut-list`):

@@ -266,7 +266,9 @@ Copy the shape above. The details that are easy to miss:
 
 If it writes a folder of files, write a `manifest.json` beside them recording
 the source, the settings used, and one entry per file. That is what lets the
-next stage in the chain trace a frame back to its moment in the video.
+next stage in the chain trace a frame back to its moment in the video, and what
+`--force` goes by when it takes out the last run's files
+([cli-conventions](docs/spec/cli-conventions.md#the-shared-shapes-of-a-check)).
 
 ### Manifests
 
@@ -274,7 +276,7 @@ A path a manifest writes is `/`-separated on every system, and one naming the fo
 was made from is relative to the manifest's own folder (absolute only when no relative path
 reaches it, another drive), so a manifest names no drive or home folder and still reads when the
 whole tree moves or is opened on another system. sprite-packer (`paths.folder_seen_from`),
-animation-builder, frame-sizer, frame-placer, frame-warper and sprite-cleaner write `source.dir`; frame-picker and
+animation-builder, background-remover, frame-sizer, frame-placer, frame-warper and sprite-cleaner write `source.dir`; frame-picker and
 frame-sequencer write `source.folder` and each frame's `source`, frame-extractor `source.path` (the video), contact-sheet `source` and
 `settings.captions_from` (a list when several folders had a manifest), comfy-batch `source.prompts_file`, the same way under their old keys.
 comfy-batch's `saved_as` is the file as written (from where the run started) and
@@ -292,7 +294,7 @@ Shared across the tools, and worth keeping consistent in a new one:
 | -------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `-o, --output` | where to write                                                                                                          |
 | `--dry-run`    | report what would happen, write nothing                                                                                 |
-| `--force`      | write into a non-empty directory, or overwrite; extract-frames and pick-frames take out what their last run wrote there |
+| `--force`      | write into a non-empty directory, or overwrite; a tool that writes a folder of frames replaces its last run's there     |
 | `-q, --quiet`  | no per-item output and no summary                                                                                       |
 | `--recursive`  | include subfolders                                                                                                      |
 | `--sort`       | `natural`, `name`, `mtime` or `none`, natural by default                                                                |
@@ -313,7 +315,7 @@ each copy by hand.
 | the alembic `env.py` and migrations setup                                                                                                                         | `asset_workbench/catalog/migrations/` and `asset_workbench/audit/migrations/`                                                                                                                                                         | the audit trail is kept apart from the catalog                                                                                                                                        |
 | the registry pattern (listed twice refused, `Unknown*` errors, overrides applied on top)                                                                          | workbench-flags, workbench-prompts, workbench-llm, export-model's `Registry`, workbench-websearch's `ProviderRegistry`                                                                                                                | libs share no code they do not already depend on; keep the vocabulary alike (websearch's, the fifth, came with no ADR: it now speaks llm's words); a sixth copy is an ADR for one lib |
 | the ASGI type aliases                                                                                                                                             | `workbench_core/middleware.py` (from Starlette), `workbench_audit/middleware.py` (stdlib-only)                                                                                                                                        | workbench-audit stays stdlib-only                                                                                                                                                     |
-| what an earlier run left (`earlier.py`)                                                                                                                           | frame-extractor, frame-picker; only `_OWN`, the key of its own manifest, differs                                                                                                                                                      | tools stand alone and share no package                                                                                                                                                |
+| what an earlier run left (`earlier.py`)                                                                                                                           | every tool that writes a folder of frames ([the rule and the list](docs/spec/cli-conventions.md#the-shared-shapes-of-a-check)); only `_OWN` and `_LIST`, the keys of its own manifest, differ                                         | tools stand alone and share no package                                                                                                                                                |
 | the atomic writer (a temp name per write, fsync, retry on Windows, the temp removed)                                                                              | workbench-fs's `FileSystem.write_bytes` (the original, which every lib takes), `sprite_packer/atomic.py`, palette-extractor's `palette._write_atomic`                                                                                 | tools stand alone and share no package                                                                                                                                                |
 
 Anything else written twice is a duplicate to fold, in its own project or into base (asset-workbench's

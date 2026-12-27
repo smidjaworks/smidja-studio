@@ -7,14 +7,17 @@ what it did.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import json
+import os
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-from .color import RGB, border_flatness, sample_background, sample_checker
+from .color import RGB, border_flatness, sample_background, sample_checker, to_hex
+from .earlier import drop_earlier, files_of_earlier_run
 from .grid import Grid, detect_grid, from_cells, grid_of_size, to_cells
 from .images import find_images
 from .mask import (
@@ -58,6 +61,7 @@ def _two_colours(color: Key) -> tuple[RGB, RGB]:
 
 
 DEFAULT_DIR = Path("cutouts")
+MANIFEST = "manifest.json"
 
 
 @dataclass
@@ -401,14 +405,17 @@ def cut_out(
     on_done: Callable[[Cutout], None] | None = None,
     **options,
 ) -> list[Cutout]:
-    """Cut the background out of a file or a folder of them.
+    """Cut the background out of a file or a folder of them. A folder gets a ``manifest.json``
+    beside its cutouts.
 
     With ``color`` left as None each image is keyed on its own sampled border
     colour, so a batch of mismatched captures still comes out right. The rest
     of ``options`` go to ``remove_background``, ``method`` among them.
 
     Without ``force`` a picture already there, or a folder's output folder that is
-    not empty, is a FileExistsError and nothing is written.
+    not empty, is a FileExistsError and nothing is written. With it, the cutouts an
+    earlier run wrote into a folder's output (as its manifest lists them) are removed
+    once the new ones are written, and no other file.
     """
     source = Path(source)
     if not source.exists():
@@ -429,4 +436,70 @@ def cut_out(
         results.append(cutout)
         if on_done is not None:
             on_done(cutout)
+    if source.is_dir() and not dry_run:
+        if force:
+            drop_earlier(files_of_earlier_run(into), [path for pair in pairs for path in pair])
+        settings: dict[str, object] = {
+            "color": _named(color),
+            "border": border,
+            "sample_from": sample_from,
+        }
+        settings |= {name: _cell_of(value) for name, value in options.items()}
+        text = json.dumps(_manifest(source, into, settings, results), indent=2)
+        (into / MANIFEST).write_text(text, encoding="utf-8", newline="\n")
     return results
+
+
+def others_in(
+    output: str | Path, cutouts: Sequence[Cutout], *, recursive: bool = False
+) -> list[Path]:
+    """The images in ``output`` that are none of ``cutouts``, nor what they were cut from."""
+    known = {path.resolve() for cut in cutouts for path in (cut.path, cut.output) if path}
+    return [
+        path for path in find_images(output, recursive=recursive) if path.resolve() not in known
+    ]
+
+
+def _manifest(
+    source: Path, output: Path, settings: dict[str, object], cutouts: Sequence[Cutout]
+) -> dict[str, object]:
+    return {
+        "source": {"dir": _seen_from(source, output), "count": len(cutouts)},
+        "settings": settings,
+        "files": [_entry(source, output, cutout) for cutout in cutouts],
+    }
+
+
+def _entry(source: Path, output: Path, cutout: Cutout) -> dict[str, object]:
+    assert cutout.path is not None and cutout.output is not None
+    return {
+        "source": cutout.path.relative_to(source).as_posix(),
+        "file": cutout.output.relative_to(output).as_posix(),
+        "color": _named(cutout.color),
+        "grid": _cell_of(cutout.grid),
+        "removed": cutout.removed,
+        "softened": cutout.softened,
+        "repainted": cutout.repainted,
+    }
+
+
+def _named(color: Key) -> str | list[str] | None:
+    """A key as the manifest says it: ``#rrggbb``, a checkerboard's two, or None."""
+    if color is None:
+        return None
+    if len(color) == 2:
+        return [to_hex(one) for one in color]
+    return to_hex(color)
+
+
+def _cell_of(value: object) -> object:
+    """A grid as its cell size; any other value as it is."""
+    return value.cell if isinstance(value, Grid) else value
+
+
+def _seen_from(folder: Path, output: Path) -> str:
+    """The source folder as a path from the manifest's own folder (absolute across drives)."""
+    try:
+        return Path(os.path.relpath(folder.resolve(), output.resolve())).as_posix()
+    except ValueError:
+        return folder.resolve().as_posix()

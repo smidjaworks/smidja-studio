@@ -75,6 +75,26 @@ def test_a_folder_with_files_in_it_is_written_only_when_forced(drawings, tmp_pat
     assert (quiet.returncode, quiet.stderr) == (0, "")
 
 
+def test_force_replaces_the_pictures_of_the_run_before_and_nothing_else(drawings, tmp_path):
+    out = tmp_path / "out"
+    args = (drawings, "--floor", "1x1", "--tile", "64x32", "-o", out)
+    assert run_cli(*args).returncode == 0
+    (out / "mine.png").write_bytes(b"mine")
+    outside = tmp_path / "outside.png"
+    outside.write_bytes(b"outside")
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    manifest["files"].append({"file": "../outside.png"})
+    (out / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (drawings / "blue.webp").unlink()
+
+    assert run_cli(*args, "--force", "--dry-run").returncode == 0
+    assert (out / "blue.png").exists()
+    assert run_cli(*args, "--force").returncode == 0
+
+    assert sorted(p.name for p in out.iterdir()) == ["manifest.json", "mine.png", "red.png"]
+    assert outside.exists()
+
+
 @pytest.mark.parametrize(
     "args, said",
     [

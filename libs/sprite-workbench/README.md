@@ -254,7 +254,7 @@ Each file is written by the tool whose page asked for it, so every manifest
 is byte-for-byte what `pick-frames`, `pack-sprites` or `build-animation`
 would have written. A hand-picked manifest still calls itself
 `"mode": "manual"` and records the grouping under `suggestions`.
-`remove-background` keeps no manifest, so `cutouts/` has none either; its
+`cutouts/` has no manifest (edit's save answers with a summary instead); its
 hidden folders are not images, so pack and animate never read them.
 
 ## Hosting the stages

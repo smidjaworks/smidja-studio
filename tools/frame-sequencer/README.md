@@ -66,7 +66,7 @@ by the frames' names, and they have new ones. The command says so.
 | `-o, --output` | `sequenced/<folder>`  | output folder                                        |
 | `--sort`       | `natural`             | what the numbers count: `natural`, `name`, `mtime`, `none` |
 | `--dry-run`    | off                   | report what would be copied, write nothing           |
-| `--force`      | off                   | write into a non-empty folder                        |
+| `--force`      | off                   | write to a non-empty folder, replacing the last run  |
 | `-q, --quiet`  | off                   | no progress or summary output                        |
 
 ## Output
@@ -86,8 +86,9 @@ tool sorts by name, so it plays them in this order. `manifest.json` records the 
 path from the manifest's own folder), the `order`, and per frame its `place`, its `index` in the
 folder, its `source` and its `file`.
 
-With `--force`, the frames an earlier run wrote there (its manifest names them) go first, so a
-shorter sequence does not end in the old one's frames. Any other file in the folder stays.
+A folder that is not empty is refused without `--force`. With it, the frames an earlier run wrote
+there (its manifest names them) go once the new ones are written, so a shorter sequence does not end
+in the old one's frames. Any other file in the folder stays.
 
 ## As a library
 
