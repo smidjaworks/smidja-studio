@@ -381,10 +381,9 @@ DuplicateBody:
       $ref: '#/SetMode'
     current:
       type: boolean
-      default: true
       description: >-
-        Copy the frames of the set's current version (its picks, its cutouts); false copies the
-        ones it was first made with. Each keeps what the frame of its name records.
+        Copy the frames of the set's current version (its picks, its cutouts), as when left out;
+        false copies the ones it was first made with. Each keeps what the frame of its name records.
   required:
     - name
 

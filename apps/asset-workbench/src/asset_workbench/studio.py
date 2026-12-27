@@ -968,8 +968,8 @@ class Studio:
 
     def _link_set(
         self,
-        built: dict,
-        parents: list[dict],
+        built: dict[str, object],
+        parents: list[dict[str, object]],
         *,
         op: str,
         detail: str | None = None,
@@ -978,7 +978,7 @@ class Studio:
         """Record what a set was made from, at ``version`` (its current when none is named). The
         set stands whether or not the home can be written."""
         self._row_of(built, version=version)
-        lineage.link(self.folder, self.set_node(built["name"]), parents, op=op, detail=detail)
+        lineage.link(self.folder, self.set_node(str(built["name"])), parents, op=op, detail=detail)
 
     def _reset_set(self, name: str, mode: str) -> None:
         """Drop the build stages held for a set that was just written, and, when it was
