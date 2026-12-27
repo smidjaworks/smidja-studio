@@ -173,6 +173,11 @@ def _ref_key_of(link: Mapping[str, object]) -> tuple[str, str, str | None]:
     )
 
 
+def _key_of_row(ref: CharacterRef) -> tuple[str, str, str | None]:
+    """``ref_key`` of a picture as it is kept."""
+    return ref_key(ref.kind, ref.ref, ref.project, ref.set_id)
+
+
 def _name(data: dict, what: str) -> str:
     name = " ".join(str(data.get("name") or "").split())
     if not name:
@@ -783,6 +788,50 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
             )
         self._s.flush()
 
+    def _boards_of(self, character_id: str) -> list[CharacterBoard]:
+        return list(
+            self._s.exec(
+                select(CharacterBoard)
+                .where(col(CharacterBoard.character_id) == character_id)
+                .order_by(col(CharacterBoard.position))
+            ).all()
+        )
+
+    def add_board(self, character_id: str, link: Mapping[str, object]) -> int:
+        """Link one board after those a character came from; one it has already stays as it is.
+        Answers how many were added."""
+        self._get(Character, character_id, "character")
+        have = self._boards_of(character_id)
+        project, board_id = str(link["project"]), str(link["board_id"])
+        if any((b.project, b.board_id) == (project, board_id) for b in have):
+            return 0
+        item_ids = cast("list[str]", link.get("item_ids") or [])
+        self._s.add(
+            CharacterBoard(
+                character_id=character_id,
+                position=next_position(have),
+                project=project,
+                board_id=board_id,
+                item_ids=json.dumps(list(dict.fromkeys(item_ids))),
+            )
+        )
+        self._s.flush()
+        return 1
+
+    def remove_board(self, character_id: str, project: str, board_id: str) -> int:
+        """Unlink one board from a character, the others as they are. Answers how many went:
+        none when it was not linked any more."""
+        self._get(Character, character_id, "character")
+        gone = [
+            b
+            for b in self._boards_of(character_id)
+            if (b.project, b.board_id) == (project, board_id)
+        ]
+        for board in gone:
+            self._s.delete(board)
+        self._s.flush()
+        return len(gone)
+
     def _refs_of(self, character_id: str) -> list[CharacterRef]:
         return list(
             self._s.exec(
@@ -796,44 +845,46 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         """Replace a character's gallery, kept in the order sent. A link that does not say its
         role or caption keeps the one it had (a save that only drops a picture leaves the rest
         as they are); a new one is a reference with no caption."""
-        had = {ref_key(r.kind, r.ref, r.project, r.set_id): r for r in self._refs_of(character_id)}
+        had = {_key_of_row(r): r for r in self._refs_of(character_id)}
         self._s.exec(delete(CharacterRef).where(col(CharacterRef.character_id) == character_id))
         seen: set[tuple[str, str, str | None]] = set()
         for position, link in enumerate(links):
-            fields = link_fields(link, "ref", self._sets)
-            if fields["ref_kind"] is None:
-                raise Invalid("catalog.reference_empty", "a reference is a link, not empty")
-            set_id = cast("str | None", fields["ref_set"])
-            key = ref_key(
-                cast(str, fields["ref_kind"]),
-                cast(str, fields["ref_ref"]),
-                cast("str | None", fields["ref_project"]),
-                set_id,
-            )
+            ref = self._new_ref(character_id, position, link)
+            key = _key_of_row(ref)
             # One set sent by its id and again by its name is one picture.
             if key in seen:
                 continue
             seen.add(key)
             old = had.get(key)
-            role = link.get("role") or (old.role if old else vocab.DRAWN_FROM)
-            caption = link.get("caption")
-            self._s.add(
-                CharacterRef(
-                    character_id=character_id,
-                    position=position,
-                    kind=cast(str, fields["ref_kind"]),
-                    ref=cast(str, fields["ref_ref"]) or "",  # never empty: the link has a kind
-                    project=cast("str | None", fields["ref_project"]),
-                    set_id=set_id,
-                    version=cast("int | None", fields["ref_version"]),
-                    role=checked_role(role),
-                    caption=checked_caption(
-                        caption if caption is not None else (old.caption if old else "")
-                    ),
-                )
-            )
-            self._sets.repo.claim(set_id, character_id)
+            if old is not None:
+                ref.role = ref.role if link.get("role") else old.role
+                ref.caption = ref.caption if link.get("caption") is not None else old.caption
+            self._put_ref(ref)
         self._s.flush()
+
+    def _new_ref(
+        self, character_id: str, position: int, link: Mapping[str, object]
+    ) -> CharacterRef:
+        """A link sent, checked, as a row of the gallery that is not kept yet; one that does not
+        say its role or caption is a reference with no caption."""
+        fields = link_fields(link, "ref", self._sets)
+        if fields["ref_kind"] is None:
+            raise Invalid("catalog.reference_empty", "a reference is a link, not empty")
+        return CharacterRef(
+            character_id=character_id,
+            position=position,
+            kind=cast(str, fields["ref_kind"]),
+            ref=cast(str, fields["ref_ref"]) or "",  # never empty: the link has a kind
+            project=cast("str | None", fields["ref_project"]),
+            set_id=cast("str | None", fields["ref_set"]),
+            version=cast("int | None", fields["ref_version"]),
+            role=checked_role(str(link.get("role") or vocab.DRAWN_FROM)),
+            caption=checked_caption(str(link.get("caption") or "")),
+        )
+
+    def _put_ref(self, ref: CharacterRef) -> None:
+        self._s.add(ref)
+        self._sets.repo.claim(ref.set_id, ref.character_id)
 
     def update_refs(
         self, character_id: str, ids: list[str], role: str | None, caption: str | None
@@ -864,19 +915,35 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
 
     def add_references(self, character_id: str, links: list[dict]) -> int:
         """Put ``links`` after the pictures a character is drawn from; one it has already stays
-        where it is. Answers how many were added."""
+        where it is. Only the new ones are written, so the others keep their ids, and one whose
+        frame set was removed since does not refuse them. Answers how many were added."""
         self._get(Character, character_id, "character")
-        have = [ref_row(r, self._sets) for r in self._refs_of(character_id)]
-        seen = {_ref_key_of(link) for link in have}
-        added = []
+        have = self._refs_of(character_id)
+        seen = {_key_of_row(r) for r in have}
+        first = next_position(have)
+        added = 0
         for link in links:
-            key = _ref_key_of(link)
-            if key not in seen:
-                seen.add(key)
-                added.append(link)
-        if added:
-            self._set_references(character_id, have + added)
-        return len(added)
+            if _ref_key_of(link) in seen:
+                continue
+            ref = self._new_ref(character_id, first + added, link)
+            # A set named by its folder and name is the one it has by its id.
+            if _key_of_row(ref) in seen:
+                continue
+            seen.add(_key_of_row(ref))
+            self._put_ref(ref)
+            added += 1
+        self._s.flush()
+        return added
+
+    def remove_refs(self, character_id: str, ids: list[str]) -> int:
+        """Take some pictures out of a character's gallery, by their ids, the others as they are.
+        Answers how many went; one that is not there any more is passed over."""
+        self._get(Character, character_id, "character")
+        gone = [r for r in self._refs_of(character_id) if r.id in set(ids)]
+        for ref in gone:
+            self._s.delete(ref)
+        self._s.flush()
+        return len(gone)
 
     def removal(self, kind: str, item_id: str) -> Removal:
         """What removing a character or an area takes with it (``catalog/removal.py``)."""

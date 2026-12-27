@@ -1020,6 +1020,12 @@ paths:
     $ref: ./paths/catalog@characters@add-references.yaml
   /catalog/characters/refs/update:
     $ref: ./paths/catalog@characters@refs@update.yaml
+  /catalog/characters/refs/remove:
+    $ref: ./paths/catalog@characters@refs@remove.yaml
+  /catalog/characters/boards/add:
+    $ref: ./paths/catalog@characters@boards@add.yaml
+  /catalog/characters/boards/remove:
+    $ref: ./paths/catalog@characters@boards@remove.yaml
   /catalog/characters/remove:
     $ref: ./paths/catalog@characters@remove.yaml
   /catalog/relations/save:

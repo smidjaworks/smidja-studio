@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Catalog
+  summary: Unlink a board from a character
+  description: >-
+    Takes one board's link from the character and leaves its other links as they are; the board
+    itself stays. `item_ids` is not read. An unknown character is a 404.
+  operationId: removeCharacterBoard
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/CharacterBoardBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/CharacterBoardRemoved
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogNoProject

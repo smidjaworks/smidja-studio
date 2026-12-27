@@ -1006,6 +1006,10 @@ export const catalog = {
     addReferences: (body: BodyOf<"addCharacterReferences">): Promise<Answer<"addCharacterReferences">> => postJson("/catalog/characters/add-references", body),
     // What some pictures of a character's gallery are (reference, promotional, concept), or their caption.
     updateRefs: (body: BodyOf<"updateCharacterRefs">): Promise<Answer<"updateCharacterRefs">> => postJson("/catalog/characters/refs/update", body),
+    // By their ids, so a picture given to the character since the page read it stays.
+    removeRefs: (body: BodyOf<"removeCharacterRefs">): Promise<Answer<"removeCharacterRefs">> => postJson("/catalog/characters/refs/remove", body),
+    linkBoard: (body: BodyOf<"addCharacterBoard">): Promise<Answer<"addCharacterBoard">> => postJson("/catalog/characters/boards/add", body),
+    unlinkBoard: (body: BodyOf<"removeCharacterBoard">): Promise<Answer<"removeCharacterBoard">> => postJson("/catalog/characters/boards/remove", body),
     // generate… on a character's sounds: a new generate tab with the action's sound prompt.
     soundTab: (body: BodyOf<"openCharacterSoundTab">): Promise<Answer<"openCharacterSoundTab">> => postJson("/catalog/characters/sound-tab", body),
     // An item in one of a character's slots (a base's or a variation's; none empties it).

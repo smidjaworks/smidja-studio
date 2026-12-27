@@ -195,6 +195,15 @@ class CatalogService:
     ) -> int:
         return self._writer.update_refs(character_id, ids, role, caption)
 
+    def remove_refs(self, character_id: str, ids: list[str]) -> int:
+        return self._writer.remove_refs(character_id, ids)
+
+    def add_board(self, character_id: str, link: Mapping[str, object]) -> int:
+        return self._writer.add_board(character_id, link)
+
+    def remove_board(self, character_id: str, project: str, board_id: str) -> int:
+        return self._writer.remove_board(character_id, project, board_id)
+
     def removal(self, kind: str, item_id: str, cards: Callable[[str], int]) -> Removal:
         """What removing the character or the area ``item_id`` takes with it and leaves without
         it, for every place that asks before removing one. ``cards`` counts a character's cards

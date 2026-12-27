@@ -242,6 +242,23 @@ def test_a_removed_sets_links_say_removed_and_a_new_set_of_its_name_inherits_non
     assert link["removed"] is True
 
 
+def test_a_gallery_holding_a_picture_of_a_removed_set_takes_another(old_game):
+    game, engine = old_game
+    ids = _ids(engine)
+    clip = {"kind": "frameset", "ref": "clip", "project": str(game)}
+    with Session(engine) as session:
+        FrameSetRepository(session).removed("Fox-nobg")
+        repo = CatalogRepository(session)
+        assert repo.add_references("c1", [{"kind": "library", "ref": "e1"}, clip]) == 2
+        # Named by its id now, it is the one just linked by its name.
+        assert repo.add_references("c1", [{"kind": "frameset", "set_id": ids["clip"]}]) == 0
+        session.commit()
+    with engine.connect() as c:
+        held = c.execute(text("SELECT id, ref, set_id FROM character_refs ORDER BY position")).all()
+    assert held[0].id == "r1"
+    assert [r.set_id for r in held] == [ids["Fox-nobg"], None, ids["clip"]]
+
+
 def test_a_link_sent_by_name_is_kept_by_id_and_by_an_unknown_or_removed_id_is_refused(old_game):
     game, engine = old_game
     ids = _ids(engine)

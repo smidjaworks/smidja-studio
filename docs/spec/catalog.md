@@ -87,7 +87,10 @@ leave out `role` or `caption` keeps what each picture it already has says, so dr
 the others as they are; `add-references` takes a `role` for every picture it adds (one it has
 keeps its own). `POST /catalog/characters/refs/update` sets the role, the caption or both on one
 or many pictures by their ids (`catalog.reference_role`, `catalog.reference_caption`,
-`catalog.reference_missing`, `catalog.reference_no_change`).
+`catalog.reference_missing`, `catalog.reference_no_change`). `refs/remove` takes pictures out by
+their ids and `boards/add`, `boards/remove` link and unlink one board, so a change made on a page
+read a while ago touches nothing given to the character since. `add-references` writes only the
+new rows: the others keep their ids, and one whose frame set was removed since refuses nothing.
 
 Direction names are fixed per count, so a cell means the same thing everywhere:
 

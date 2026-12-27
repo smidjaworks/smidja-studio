@@ -180,6 +180,18 @@ class CharacterRefsBody(BaseModel):
     caption: str | None = Field(default=None, max_length=240)
 
 
+class RemoveRefsBody(BaseModel):
+    # Some pictures of one character's gallery to take out, by their ids.
+    character_id: str
+    ids: list[str] = Field(min_length=1, max_length=2000)
+
+
+class CharacterBoardBody(BaseModel):
+    # One board to link to a character, or to unlink from it (its project and id say which).
+    character_id: str
+    board: BoardLink
+
+
 class ApplyTemplateBody(BaseModel):
     character_id: str
     template_id: str | None = None

@@ -746,6 +746,20 @@ def probe_catalog_characters(s: Session, ctx: Shared) -> None:
     )  # 400: nothing to set
     s.call(
         "POST",
+        "/catalog/characters/refs/remove",
+        body={"character_id": goblin["id"], "ids": [shown["references"][1]["id"], "nope"]},
+    )
+    s.call(
+        "POST", "/catalog/characters/refs/remove", body={"character_id": "nobody", "ids": ["x"]}
+    )  # 404: no such character
+    for way in ("add", "remove"):
+        s.call(
+            "POST",
+            f"/catalog/characters/boards/{way}",
+            body={"character_id": goblin["id"], "board": {"board_id": "1"}},
+        )
+    s.call(
+        "POST",
         "/catalog/apply-template",
         body={"character_id": goblin["id"], "template_id": template["id"], "clear_overrides": True},
     )
