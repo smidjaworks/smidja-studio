@@ -168,7 +168,9 @@ Settings › assets › **import** chooses what import takes (pictures, sounds).
 
 ## Copy from another game
 
-**copy from another game…** shows what another game keeps, to tick and copy here. Choose the game at the top, search if there are many, and tick the pictures you want, or **tick all** to take every one shown. The column on the right shows the picture you point at with its prompt, and the ones you have ticked so far; click one there to leave it out. A copy brings the same file with its prompt, stars and tags.
+**copy from another game…** shows what another game keeps, to tick and copy here. Choose the game at the top, search if there are many, and tick the pictures you want, or **tick all** to take every one shown. The column on the right shows the picture you point at with its prompt, and the ones you have ticked so far; click one there to leave it out. Each copy is a file of this game's own, with its name, prompt, star and tags, so what you later edit or remove in one game leaves the other as it was. A sheet brings its animations along.
+
+A picture this game already keeps is not copied again, and nothing you changed about it here is touched. The message at the end says how many were copied and how many were already here. If the picture was edited in the other game since, it is a different picture now and comes in beside the first.
 
 While this is your only game, the button is off and says **no other game yet**.
 
@@ -404,7 +406,7 @@ Every render, kept picture and frame set remembers what it was made from. Open o
 
 ## Removing
 
-**remove…** is the last, red entry of a tile's right-click menu and of the selection bar. It asks first, and the question says whether the catalog, a board or a level still uses what you are removing, since those would be left with a missing picture or sound. A frame set built from a picture keeps its frames. A render that is removed is deleted with its file. A kept item is forgotten, and its file stays on disk.
+**remove…** is the last, red entry of a tile's right-click menu and of the selection bar. It asks first, and the question says whether the catalog, a board or a level still uses what you are removing, since those would be left with a missing picture or sound. A frame set built from a picture keeps its frames. A render that is removed is deleted with its file. A kept item is forgotten, and its file stays on disk. If you copied a picture to another game in an older version of the app, that game still shows this game's file: the file then stays on disk too, and the question says so.
 
 Dropping is the gentler choice: a dropped render is out of the way and can be restored from the **dropped** state.
 

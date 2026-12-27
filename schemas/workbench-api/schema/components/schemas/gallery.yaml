@@ -87,7 +87,13 @@ AssetUses:
       type: integer
       minimum: 0
       description: A frame set was built from it; the set keeps its own frames.
-  required: [catalog, board, level, frameset]
+    other_games:
+      type: integer
+      minimum: 0
+      description: >-
+        Its very file is listed by another game too (copied there before copying brought the
+        file), so removing it leaves the file on the disk.
+  required: [catalog, board, level, frameset, other_games]
 
 LibraryKind:
   type: string

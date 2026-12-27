@@ -105,8 +105,13 @@ def test_another_games_library_is_read_and_copied_into_the_open_one(bare_workben
     assert [e["id"] for e in found["entries"]] == ["d0"]
     status, copied = post_json(fox, "/library/copy", {"game": ids["deer"], "ids": ["d0"]})
 
-    assert status == 200 and copied == {"copied": 1}
-    assert [e["prompt"] for e in get_json(fox, "/library.json")["entries"]] == ["a deer"]
+    assert status == 200 and copied == {"copied": 1, "already": 0, "gone": 0}
+    (entry,) = get_json(fox, "/library.json")["entries"]
+    assert entry["prompt"] == "a deer"
+    # A file of this game's own, so what happens to deer's leaves it.
+    assert entry["id"] != "d0" and entry["file"] != str(picture)
+    status, again = post_json(fox, "/library/copy", {"game": ids["deer"], "ids": ["d0"]})
+    assert status == 200 and again == {"copied": 0, "already": 1, "gone": 0}
     status, _ = post_json(fox, "/library/copy", {"game": ids["fox"], "ids": ["d0"]})
     assert status == 400  # the open game is not another game
 

@@ -4,8 +4,8 @@ post:
   summary: Delete renders
   description: >-
     Drops the renders (their assets rows go at the next read) and deletes their files.
-    Copies already saved to the library are files of their own and stay. A bad id
-    deletes nothing.
+    Copies already saved to the library are files of their own and stay, and so does a file
+    a library entry points at, in this game or in another. A bad id deletes nothing.
   operationId: deleteRenders
   requestBody:
     required: true

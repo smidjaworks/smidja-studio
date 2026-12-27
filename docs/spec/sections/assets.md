@@ -266,7 +266,8 @@ step and the library place of before are this one place.
   right-click menu's. Remove is offered only there and in the selection bar; its `RemoveDialog` (`remove_assets.tsx`) first asks `/assets/uses` and, when the
   catalog links to the asset, a board shows it or a level places it, says so in the warning colour
   with how many of the chosen each uses, since those are left with a missing picture or sound; a
-  frame set built from one keeps its frames; when `/assets/uses` cannot be read it says it does not
+  frame set built from one keeps its frames; a file another game lists too stays on the disk, said
+  with how many; when `/assets/uses` cannot be read it says it does not
   know what uses them, never that nothing does. One asset and a selection ask the same way, and
   removing stays allowed). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
@@ -1059,10 +1060,22 @@ type (`AssignDialog`, [catalog](catalog.md)). *Add to the catalog* links kept en
 (`library_ids`, `fromLibrary`, no *check they match*, which reads renders) and renders here through
 `fromRenders`; *change view* copies a kept picture into the project's sources first (its clip, when
 asked, starts from that copy). *copy from another game…* (`shared/copy_from_game.tsx`) shows another
-game's kept items to tick and copy here (`POST /library/copy`: the same file, prompt, stars and tags),
+game's kept items to tick and copy here (`POST /library/copy`, `SaveFlow.copied_entries`). Each comes
+as an entry of its own, with a new id, the label, prompt, star and tags, how it was made, and a copy
+of its file: in this game's references, and in the assets folder when one is set, as an import is; a
+sheet's or an animation's manifest goes beside it. So an edit, a pack or a remove in one game never
+reaches the other. A picture this game keeps already is skipped and nothing of it changes: it is
+known by its bytes (and its kind), since the copy's path is another than what it was copied from; one
+edited in place in either game since is another picture and comes as a new one, and one dropped here
+comes back. One whose file is gone is left out. The toast says how many were copied and how many were
+already here, a warning how many had lost their file. It is
 a picker in two panes (the one set's D16, approved 2026-12-19; `TwoPane`, 880 for prompts, 1120 for pictures): the game it copies from on its own line (*1 of 2 other games*), then the search, how many there are and *tick all* (S M L for pictures), then a ticked list of prompts or the pickers' grid; the right column shows the one pointed at in full and what is chosen so far (a picture clicked there is left out). With no other game the button is off and says *no other game yet* (`CopyFromGameButton`).
 Removing asks with the shared `RemoveDialog`: a render held here is deleted with its file, a kept
-item is forgotten (its file stays).
+item is forgotten (its file stays). Copies made before copying brought the file still list the other
+game's own, so a render's file that another listed game's library has a row for, in any state, stays
+on the disk (`shown_elsewhere`, for `assets/remove` and `generate/delete` alike), and the dialog says
+how many do. The other catalogs are only read, never made, upgraded or written; every file counts as
+listed when one cannot be read, and a game whose folder is not there is not asked.
 
 The server searches, sorts, pages and counts (`catalog/library_query.py`); the page parses nothing.
 Every pick (kind, project, file missing, the star and tag filter) is a term added to the search text,
@@ -1123,7 +1136,8 @@ picture dropped from disk links to nothing.
 ## Routes
 `features/gallery/routes/`: `assets.py` (`assets.json?q=&sort=&limit=&offset=`,
 `assets/{facets,state,mark,remove}`, `assets/uses` (`{ids}` in, `{catalog, board, level,
-frameset}` out: how many of them each still uses, what `used:` finds; it changes nothing and is
+frameset, other_games}` out: how many of them each still uses, what `used:` finds, and how many
+files another game lists; it changes nothing and is
 not in the audit trail), `assets/import` and `assets/import/check`: `{files: [{name,
 data}], tags?}` in, `{files: [{name, outcome: new|held|refused, kind?, id?, error?}]}` out, in the
 order sent; the check keeps nothing and is not in the audit trail), `gallery.py` (`library.json` and

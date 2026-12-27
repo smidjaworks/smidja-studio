@@ -36,7 +36,7 @@ from ... import gallery, game_keys, lineage
 from ...catalog import library_query
 from ...catalog.repository import LibraryRepository, library_uses
 from ...services import tag_service
-from ...services.gallery_service import GalleryService, no_entry
+from ...services.gallery_service import GalleryService, no_entry, shown_elsewhere
 from ...services.saves import Report, SaveFlow
 from ...studio import Studio
 from ..make.backgrounds import BackgroundCheck
@@ -57,12 +57,14 @@ class PictureCharacter(TypedDict):
 
 class Uses(TypedDict):
     """How many of some assets are used, by where: catalog entries that link to them, boards
-    that show them, levels that place them, frame sets built from them."""
+    that show them, levels that place them, frame sets built from them, other games that list
+    their very file."""
 
     catalog: int
     board: int
     level: int
     frameset: int
+    other_games: int
 
 
 _norm = gallery.norm_file
@@ -502,7 +504,9 @@ class AssetsService:
 
     def uses(self, studio: Studio | None, ids: list[str]) -> Uses:
         """How many of the assets ``ids`` something still uses, by where (what ``used:`` finds):
-        what a remove for good leaves without its picture. An unknown id is refused."""
+        what a remove for good leaves without its picture, and how many another game lists,
+        whose files it leaves be. An unknown id is refused."""
+        rows = self._rows(studio, ids)
         # A row leaves out what it has none of (a sheet is no render's); ``_used`` reads both.
         picked = [
             {
@@ -510,22 +514,24 @@ class AssetsService:
                 "render_id": row.get("render_id"),
                 "project_path": row.get("project_path"),
             }
-            for row in self._rows(studio, ids)
+            for row in rows
         ]
+        elsewhere = shown_elsewhere(studio.folder, [row["file"] for row in rows]) if studio else ()
         with self._db_of(studio).reading() as session:
             if session is None:
-                return {"catalog": 0, "board": 0, "level": 0, "frameset": 0}
+                return {"catalog": 0, "board": 0, "level": 0, "frameset": 0, "other_games": 0}
             used = self._used(LibraryRepository(session), picked, studio)
         return {
             "catalog": len(used["catalog"]),
             "board": len(used["board"]),
             "level": len(used["level"]),
             "frameset": len(used["frameset"]),
+            "other_games": len(elsewhere),
         }
 
     def remove(self, studio: Studio | None, ids: list[str]) -> dict:
         """Remove for good: each render held here is deleted (its file too, unless a kept entry
-        still is that file), and every row is forgotten; a kept file other than a render's stays
+        still is that file, here or in another game), and every row is forgotten; a kept file other than a render's stays
         on disk, as the library's remove left it. The files that could not be deleted."""
         rows = self._rows(studio, ids)
         left: list[str] = []
@@ -541,13 +547,15 @@ class AssetsService:
                 and row.get("project_path") == here
                 and (row["render_id"] in newest or row["state"] != KEPT)
             ]
-            renders = [str(image["id"]) for image in studio.generate.found(asked)]
+            images = studio.generate.found(asked)
+            renders = [str(image["id"]) for image in images]
             if renders:
                 kept = {
                     _norm(f)
                     for f in self._library_of(studio).files()
                     if _norm(f) not in {_norm(r["file"]) for r in rows}
                 }
+                kept |= shown_elsewhere(studio.folder, [str(image["file"]) for image in images])
                 left = studio.generate.delete(renders, keep_files=frozenset(kept))
         with self._db_of(studio).writing() as session:
             repo = LibraryRepository(session)

@@ -27,14 +27,17 @@ function usedRows(uses: Uses | null, isFailed: boolean): UsedRow[] | null {
   return rows.filter(([, count]) => count > 0);
 }
 
-// What stays, in words: the files, and the frame sets built from the chosen; first, when what
-// uses them could not be read, that it is not known.
+// What stays, in words: the files (those another game lists too among them), and the frame sets
+// built from the chosen; first, when what uses them could not be read, that it is not known.
 function staysLine(uses: Uses | null, isFailed: boolean): string {
   const unknown = isFailed ? t("What uses them could not be read: a catalog slot, a board or a level may be left with a missing picture or sound.") : "";
   const sets = uses && uses.frameset > 0
     ? tn(uses.frameset, "The frame set built from {n} of them keeps its frames.", "The frame sets built from {n} of them keep their frames.")
     : "";
-  return [unknown, t("A render's file is deleted from the game's renders folder. A file kept from elsewhere stays on disk; only the list forgets it."), sets]
+  const elsewhere = uses && uses.other_games > 0
+    ? tn(uses.other_games, "{n} file is listed by another game too, so it stays on disk.", "{n} files are listed by another game too, so they stay on disk.")
+    : "";
+  return [unknown, t("A render's file is deleted from the game's renders folder. A file kept from elsewhere stays on disk; only the list forgets it."), elsewhere, sets]
     .filter(Boolean).join(" ");
 }
 

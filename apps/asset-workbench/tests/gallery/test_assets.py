@@ -438,12 +438,13 @@ def test_uses_counts_where_the_assets_to_remove_are_still_used(workbench):
     )
     post_json(workbench.base, "/build/frames/build", {"render_ids": [d], "name": "deer"})
 
+    none = {"catalog": 0, "board": 0, "level": 0, "frameset": 0, "other_games": 0}
     status, one = post_json(workbench.base, "/assets/uses", {"ids": [a]})
-    assert status == 200 and one == {"catalog": 1, "board": 0, "level": 0, "frameset": 0}
+    assert status == 200 and one == {**none, "catalog": 1}
     status, every = post_json(workbench.base, "/assets/uses", {"ids": [a, b, c, d]})
-    assert every == {"catalog": 1, "board": 1, "level": 0, "frameset": 1}
+    assert every == {**none, "catalog": 1, "board": 1, "frameset": 1}
     status, nothing = post_json(workbench.base, "/assets/uses", {"ids": [c]})
-    assert nothing == {"catalog": 0, "board": 0, "level": 0, "frameset": 0}
+    assert nothing == none
 
     status, refused = post_json(workbench.base, "/assets/uses", {"ids": ["nope"]})
     assert status == 404 and refused["code"] == "library.missing"

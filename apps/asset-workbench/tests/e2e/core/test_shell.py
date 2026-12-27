@@ -12,9 +12,11 @@ from conftest import (
     choose,
     get_json,
     open_game,
+    png,
     post_json,
     problems_beyond_no_project,
     seed_prompts,
+    upload,
 )
 from playwright.sync_api import expect
 
@@ -482,6 +484,37 @@ def test_the_prompts_place_copies_prompts_from_another_game(bare_workbench, page
     expect(dialog).to_have_count(0)
     expect(page.locator(".plib-page .pitem")).to_have_count(1)
     expect(page.locator(".plib-page .pitem")).to_contain_text("a meadow at noon")
+    expect(page.locator(".toast", has_text="copied 1 prompt")).to_be_visible()
+
+
+@pytest.mark.allow_problems
+def test_the_assets_place_copies_pictures_and_says_what_was_already_here(
+    bare_workbench, page, tmp_path
+):
+    wb = bare_workbench
+    meadow = add_project(wb, tmp_path / "meadow")
+    open_game(wb, meadow)
+    files = [upload("sage.png", png(colour=(20, 160, 60))), upload("poppy.png", png())]
+    assert post_json(wb.base, "/assets/import", {"files": files, "tags": []})[0] == 200
+    forest = add_project(wb, tmp_path / "forest")
+    open_game(wb, forest)
+    page.goto(f"{wb.base}/#/assets")
+
+    def copy(*names: str) -> None:
+        page.get_by_role("button", name="copy from another game…").click()
+        dialog = page.get_by_role("dialog", name="copy pictures from another game")
+        expect(dialog).to_contain_text("the other game keeps its own")
+        for name in names:
+            dialog.get_by_role("button", name=f"copy {name}", exact=True).click()
+        dialog.locator(".dialog-footer .btn").last.click()
+        expect(dialog).to_have_count(0)
+
+    copy("sage")
+    expect(page.locator(".toast", has_text="copied 1 image")).to_be_visible()
+    copy("sage", "poppy")
+    both = page.locator(".toast", has_text="copied 1 image · 1 was already here")
+    expect(both).to_be_visible()
+    expect(page.locator(".assets .gallery-tile")).to_have_count(2)
 
 
 @pytest.mark.allow_problems
