@@ -12,7 +12,7 @@ import { joined, msText } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import { Status } from "./controls.js";
 import { SavedRow } from "./saved_row.js";
-import { ConnectionDialog } from "./connection_dialog.js";
+import { ConnectionDialog, connectionDrafts } from "./connection_dialog.js";
 import type { LlmConnection } from "./saved_lists.js";
 import type { SettingsState } from "./state.js";
 
@@ -54,7 +54,7 @@ export function ConnectionList({ state }: { state: SettingsState }): JSX.Element
       {connections.editing && <ConnectionDialog state={state} connection={editing} />}
       {removing && <RemoveDialog what={removing.name} kind={t("connection")}
         stays={t("Its provider's key stays in the keyring, for any other connection of that provider.")}
-        onConfirm={() => connections.remove(removing.id)} onClose={() => connections.setRemoving(null)} />}
+        onConfirm={() => connections.remove(removing.id).then(() => connectionDrafts.forget(removing.id))} onClose={() => connections.setRemoving(null)} />}
     </>
   );
 }

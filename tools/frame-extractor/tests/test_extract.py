@@ -241,3 +241,10 @@ def test_force_deletes_only_what_its_own_manifest_lists_in_the_folder(video, tmp
     (out / "manifest.json").write_text(json.dumps(listed))
     write_frames(video, out, max_frames=1, replace=True)
     assert outside.exists()
+
+    # Its own, naming the video it reads.
+    clip = out / "clip.mp4"
+    clip.write_bytes(video.read_bytes())
+    (out / "manifest.json").write_text('{"frames_extracted": 1, "frames": [{"file": "clip.mp4"}]}')
+    write_frames(clip, out, max_frames=1, replace=True)
+    assert clip.exists()

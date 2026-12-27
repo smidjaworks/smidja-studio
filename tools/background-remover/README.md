@@ -11,8 +11,8 @@ packs them into a sheet.
 ```powershell
 uv run --project ../frame-extractor extract-frames run.mp4
 uv run --project ../frame-picker pick-frames frames/run --unique
-uv run remove-background picked/run "#00ff00" --soft 40 --despill -o clean/
-uv run --project ../sprite-packer pack-sprites clean --trim --layout packed
+uv run remove-background picked/run "#00ff00" --soft 40 --despill
+uv run --project ../sprite-packer pack-sprites cutouts/run --trim --layout packed
 ```
 
 ## Setup
@@ -201,7 +201,15 @@ note: this looks like upscaled pixel art (8px blocks), which the smooth key
 
 Point it at a directory to do the lot. Each image is keyed on **its own**
 sampled colour unless one is named, so a batch of mismatched captures still
-comes out right.
+comes out right. The cutouts of `picked/walk` go to `cutouts/walk/`, or into
+the folder `-o` names, so two clips never share one.
+
+A folder that is not empty is refused without `--force`. With it, the cutouts an
+earlier run left there (those its `manifest.json` lists) are replaced by the new
+ones once these are written, so a run over fewer frames does not leave the others
+between them. Any other file stays. A folder cut out before this command wrote a
+manifest has none to go by: nothing in it is deleted, and a note says how many
+other pictures are there.
 
 ```powershell
 uv run remove-background frames/run --recursive -o clean/
@@ -219,7 +227,7 @@ order, `frame_9` before `frame_10`, as the other tools read it.
 | ------------------ | -------------------- | ------------------------------------------------- |
 | `input`            | —                    | image, or folder of images                        |
 | `color`            | sampled              | colour to remove: `#rrggbb`, a name, or `r,g,b`   |
-| `-o, --output`     | `cutouts/<name>.png` | output file, or a folder (a name with no suffix)  |
+| `-o, --output`     | `cutouts/<name>`     | output file, or a folder (a name with no suffix)  |
 | `-t, --tolerance`  | `12`                 | how far a channel may stray and still be erased   |
 | `-s, --soft`       | `0`                  | fade, rather than erase, over this much further   |
 | `--despill`        | off                  | take the key colour out of faded edge pixels      |
@@ -235,7 +243,7 @@ order, `frame_9` before `frame_10`, as the other tools read it.
 | `--outline-gap`    | `1`                  | `outline`: bridge breaks up to twice this wide    |
 | `--recursive`      | off                  | include subfolders                                |
 | `--dry-run`        | off                  | report what would go, write nothing               |
-| `--force`          | off                  | overwrite an existing output                      |
+| `--force`          | off                  | overwrite the output, replacing the last run      |
 | `-q, --quiet`      | off                  | no progress or summary output                     |
 
 ## Output
@@ -257,6 +265,11 @@ A method other than `smooth` names itself, the grid it snapped to, and for
 ```
 256x256, #ffffff, pixel, 8px grid: 51% cleared (33600 pixels)
 ```
+
+A folder's cutouts get a `manifest.json` beside them: the folder read (`source.dir`, as a path from
+the manifest's own folder), the settings, and per picture its `source`, its `file`, the `color` keyed
+(two for `checker`, `null` for `outline`), the cell of the `grid` it was snapped to, and the pixels
+`removed`, `softened` and `repainted`. A single picture gets none.
 
 It speaks up when a key plainly missed, or took the subject with it.
 
@@ -295,6 +308,10 @@ model rendered: the median of what lies a little way in from the top and the
 bottom, of one picture or of a whole clip. Their background is noise round one
 colour, so the commonest exact colour of the edge can be that of a post which
 stands on it.
+
+`is_key_colour(rgb)` says whether a colour is a magenta or green a background is
+painted in to be keyed: one no sprite is likely to hold, so a wide `tolerance`
+takes what a model shades towards the corners and nothing of the figure.
 
 `background_mask` returns the per-pixel alpha multiplier on its own, for a
 different notion of what to do with it, and `edge_connected` is just a flood

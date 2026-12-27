@@ -3,9 +3,10 @@
 // reach the open one. A picker in two panes, 880 for prompts and 1120 for pictures: on the left the
 // game it copies from on its own line, then the search, how many there are and "tick all" (and S M
 // L for pictures), then a ticked list of prompts or the pickers' grid; on the right the one pointed
-// at in full and what is chosen so far. The library copies index rows only: the files stay where
-// they are. With no other game the dialog does not open: its button is off and says why
-// (`CopyFromGameButton`).
+// at in full and what is chosen so far. A picture comes with a copy of its file, so neither game's
+// changes reach the other; what this game has already is skipped, and the toast says how many came
+// and how many were here. With no other game the dialog does not open: its button is off and says
+// why (`CopyFromGameButton`).
 
 import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
@@ -20,6 +21,7 @@ import { SelectBox } from "../ui/select.js";
 import { TextField } from "../ui/fields.js";
 import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
+import { joined } from "../lib/format.js";
 import { useAnswer } from "../lib/hooks.js";
 import { EmptyState, Loading, NoMatch } from "../ui/empty.js";
 import { IconBookmark, IconFolder, IconLibrary } from "../ui/icons.js";
@@ -35,21 +37,25 @@ type CopyKind = "library" | "prompts";
 // A picture or a prompt kept in the other game.
 type CopyEntry = { id: string; label?: string; prompt?: string; kind?: string };
 type Game = api.ShownProject;
+// What a copy came to: how many came in, how many this game had, and how many had lost their file.
+type Copied = { fresh: number; already: number; gone: number };
 
 const KINDS: Record<CopyKind, {
   count: (n: number) => string; found: (n: number) => string; word: string; foot: string;
   ask: (game: string, query: string) => Promise<{ entries: CopyEntry[] }>;
-  copy: (game: string, ids: string[]) => Promise<unknown>;
+  copy: (game: string, ids: string[]) => Promise<Copied>;
 }> = {
   library: {
     count: (n) => tn(n, "{n} image", "{n} images"), found: (n) => tn(n, "{n} picture", "{n} pictures"), word: w("pictures"),
-    foot: w("the pictures stay where they are; this game's assets list them too"),
-    ask: (game, query) => api.games.library(game, query), copy: (game, ids) => api.games.copyLibrary(game, ids),
+    foot: w("each is copied into this game with its file; the other game keeps its own"),
+    ask: (game, query) => api.games.library(game, query),
+    copy: (game, ids) => api.games.copyLibrary(game, ids).then(({ copied, already, gone }) => ({ fresh: copied, already, gone })),
   },
   prompts: {
     count: (n) => tn(n, "{n} prompt", "{n} prompts"), found: (n) => tn(n, "{n} prompt", "{n} prompts"), word: w("prompts"),
     foot: w("kept in this game's saved prompts; the other game keeps its own"),
-    ask: (game, query) => api.games.prompts(game, query), copy: (game, ids) => api.games.copyPrompts(game, ids),
+    ask: (game, query) => api.games.prompts(game, query),
+    copy: (game, ids) => api.games.copyPrompts(game, ids).then(({ added, already }) => ({ fresh: added.length, already, gone: 0 })),
   },
 };
 
@@ -228,6 +234,16 @@ function CopySide({ kind, copyFrom }: CopyPartProps): JSX.Element {
   );
 }
 
+// What the copy came to, as its toasts: what came and what was here, then what had lost its file.
+function sayCopied(showBanner: ReturnType<typeof useBanner>, how: (typeof KINDS)[CopyKind], { fresh, already, gone }: Copied): void {
+  const done = joined(
+    fresh > 0 && t("copied {things}", { things: how.count(fresh) }),
+    already > 0 && tn(already, "{n} was already here", "{n} were already here"),
+  );
+  if (done) showBanner.done(done);
+  if (gone > 0) showBanner.warn(tn(gone, "{n} was not copied: its file is gone", "{n} were not copied: their files are gone"));
+}
+
 type CopyFromGameProps = { kind: CopyKind; onCopied?: (() => void) | null; onClose: () => void };
 
 // `kind` is "library" or "prompts"; `onCopied()` after a copy (the place reads its list again).
@@ -237,8 +253,8 @@ export function CopyFromGame({ kind, onCopied, onClose }: CopyFromGameProps): JS
   const { how, game, chosen } = copyFrom;
   const { busy, problem, run } = useAction({ inline: true });
   const handleCopy = () => run(() => how.copy(game, [...chosen.keys()]), {
-    onDone: () => {
-      showBanner.done(t("copied {things}", { things: how.count(chosen.size) }));
+    onDone: (copied) => {
+      sayCopied(showBanner, how, copied);
       if (onCopied) onCopied();
       onClose();
     },

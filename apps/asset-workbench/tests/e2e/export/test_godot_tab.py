@@ -8,7 +8,12 @@ import re
 
 import pytest
 from conftest import get_json, post_json, problems_beyond_no_project
-from export.test_godot_sync import _approved_idle, _godot, _open
+from export.test_godot_sync import (
+    _approved_idle,
+    _approved_with_a_drifting_walk,
+    _godot,
+    _open,
+)
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from playwright.sync_api import expect
 
@@ -65,6 +70,24 @@ def test_the_godot_tab_syncs_the_art_and_says_so(bare_workbench, page, tmp_path)
     assert (folder / "art" / "assets.json").is_file()
     page.get_by_role("button", name=re.compile("^every file")).click()
     expect(table.locator(".badge.mini").first).to_have_text("unchanged")
+
+
+def test_what_a_sync_leaves_out_is_said_before_and_after_it(bare_workbench, page, tmp_path):
+    folder = _godot(tmp_path)
+    _open(bare_workbench, folder)
+    _approved_with_a_drifting_walk(bare_workbench, tmp_path, folder / "smidja")
+    page.goto(f"{bare_workbench.base}/#/game?tab=godot")
+
+    left_out = page.get_by_role("group", name="not going")
+    expect(left_out).to_contain_text("moss_imp/walk: frames stand up to 50% off 40 px")
+    page.get_by_role("button", name=re.compile(r"^sync \d+ files? to Godot$")).click()
+
+    expect(page.locator(".toast", has_text="to Knight Quest; 1 not going")).to_be_visible()
+    expect(page.get_by_role("button", name="nothing to sync")).to_be_disabled()
+    expect(page.get_by_text("Nothing to write.", exact=True)).to_be_visible()
+    expect(left_out).to_be_visible()
+    page.goto(f"{bare_workbench.base}/#/game?tab=about")
+    expect(page.get_by_text("Nothing to write. 1 not going.")).to_be_visible()
 
 
 def test_about_syncs_through_a_dialog(bare_workbench, page, tmp_path):

@@ -1,6 +1,7 @@
 """Copying another game's library entries and saved prompts into the request's game: each game
 keeps its own, so "copy from another game…" is the way one game's pictures or prompts reach
-another. The other game's library and prompts are read under its own prefix
+another. A picture comes with a copy of its file (``SaveFlow.copied_entries``), so nothing done to
+it in either game reaches the other. The other game's library and prompts are read under its own prefix
 (``/games/<id>/library.json``, ``/games/<id>/prompt-library.json``, web/game_scope.py), which
 answer what its window reads (ADR 0009)."""
 
@@ -19,11 +20,14 @@ from ....services.catalog_database import for_project
 from ....services.gallery_service import GalleryService
 from ....services.prompt_library import PromptLibrary
 from ....services.registry import Registry
+from ....services.saves import Copied, SaveFlow
+from ....studio import Studio
 from ....web.deps import (
-    get_gallery,
     get_home,
     get_prompt_library_writer,
     get_registry,
+    get_save_flow,
+    get_studio,
 )
 
 router = APIRouter()
@@ -55,18 +59,20 @@ class CopyBody(BaseModel):
     ids: list[str]
 
 
-@router.post("/library/copy")
+@router.post("/library/copy", response_model=None)
 def copy_library(
     body: CopyBody,
     registry: Registry = Depends(get_registry),
-    gallery: GalleryService = Depends(get_gallery),
-) -> dict:
-    """Copy entries of another game's library into the open game's: the same file, prompt, stars and
-    tags. An entry for a file the open game already holds is left as it is."""
-    source = library_of(other_game(registry, body.game))
-    entries = [source.require(entry_id) for entry_id in body.ids]
-    gallery.append(entries)
-    return {"copied": len(entries)}
+    studio: Studio = Depends(get_studio),
+    flow: SaveFlow = Depends(get_save_flow),
+) -> Copied:
+    """Copy entries of another game's library into the open game's: a copy of each file, with its
+    label, prompt, star and tags. A picture the open game already has is skipped and left as it
+    is, and one whose file is gone is left out; the answer counts each."""
+    entry = other_game(registry, body.game)
+    source = library_of(entry)
+    entries = [source.require(entry_id) for entry_id in dict.fromkeys(body.ids)]
+    return flow.copied_entries(studio, entries, projects.work_root(entry))
 
 
 @router.post("/prompt-library/copy")

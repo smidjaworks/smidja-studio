@@ -18,6 +18,7 @@ import { IconChevronLeft, IconChevronRight } from "../../../../ui/icons.js";
 import { IconButton } from "../../../../ui/icon_button.js";
 import { Check, Segmented, checkedOf } from "../../../../ui/toggles.js";
 import { t, tn } from "../../../../lib/i18n.js";
+import { createDrafts } from "../../../../lib/unsaved.js";
 import type { Editor } from "../editor.js";
 import { newSetName } from "../editor_panel.js";
 import { SaveSplitButton } from "../new_set_menu.js";
@@ -30,7 +31,7 @@ type BarProps = { editor: Editor; redraw: Redraw };
 type Scope = "one" | "checked" | "all";
 
 // The words typed last for a set, kept while the page is open: they outlive a save and a look by hand.
-const drafts = new Map<string, string>();
+const redrawWords = createDrafts<{ instruction: string }>({ asks: () => false });
 
 // Which frames go: the one shown, the checked when two or more are, or all.
 function useScope(e: Editor) {
@@ -54,9 +55,10 @@ function useFramesForm(e: Editor, frames: number[]): EditForm {
   const set = e.version?.set ?? "";
   const pictures: EditPicture[] = frames.map((index) => ({ key: String(index), thumb: routes.sourceUrl(index, 128, e.stage.revision) }));
   // The new frames go back among the set's others, so they keep the set's background.
-  const form = useEditForm(pictures, EDIT_MODE, drafts.get(set) ?? lastSent(e, "instruction"), false, true);
+  const sent = { instruction: lastSent(e, "instruction") };
+  const form = useEditForm(pictures, EDIT_MODE, { ...sent, ...redrawWords.of(set, sent) }.instruction, { keeps: true });
   const each = frames.length > 1 ? 1 : form.seeds;
-  return { ...form, seeds: each, total: frames.length * each, setInstruction: (words) => { drafts.set(set, words); form.setInstruction(words); } };
+  return { ...form, seeds: each, total: frames.length * each, setInstruction: (words) => { redrawWords.keep(set, { instruction: words }, sent); form.setInstruction(words); } };
 }
 
 // What the last ask was sent with: its words, and the pipeline another go renders with.

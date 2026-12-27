@@ -12,6 +12,7 @@ from pathlib import Path
 
 from .batch import run_batch
 from .client import ComfyClient
+from .images import of_earlier_runs
 from .seeds import SCOPES, STRATEGIES
 from .workflow import NodeMap, auto_map, knob_node, load_workflow
 
@@ -169,7 +170,11 @@ def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="report what it would queue without contacting ComfyUI or writing",
     )
-    parser.add_argument("--force", action="store_true", help="overwrite an existing render folder")
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="write into a folder that has a manifest.json; deletes nothing",
+    )
     parser.add_argument(
         "-q", "--quiet", action="store_true", help="suppress progress and the summary"
     )
@@ -435,10 +440,21 @@ def _summarize(
     count = manifest["count"]
     print(f"{_made(manifest['images'])} from {len(prompts)} prompts", file=sys.stderr)
     print(f"written to {output}", file=sys.stderr)
+    _note_earlier(len(of_earlier_runs(output, [e["saved_as"] for e in manifest["images"]])), output)
     if count == 0:
         print(
             "\nnote: nothing came back. Check the workflow ends in a node that saves a file\n"
             "      (SaveImage, SaveVideo, VHS_VideoCombine, SaveAudio), or pin it with --node-map.",
+            file=sys.stderr,
+        )
+
+
+def _note_earlier(count: int, output: Path) -> None:
+    if count:
+        print(
+            f"\nnote: {count} file{'s' if count != 1 else ''} of an earlier run "
+            f"{'are' if count != 1 else 'is'} still in {output}: a render is never deleted here.\n"
+            "      Give each batch its own -o to keep them apart.",
             file=sys.stderr,
         )
 

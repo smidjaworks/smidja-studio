@@ -3679,7 +3679,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
   border: 1px solid var(--accent-info); border-radius: var(--radius-md); background: var(--accent-info-bg); color: var(--text-primary); font-size: 12.5px; }
 .clip-band-text { flex: 1; min-width: 0; }
 /* FoldBand (stages/build/fold_band.tsx, A1): the same band, offering once to fold a set made the old
-   way into its source as the next version. */
+   way into its source as its next versions. */
 .fold-band .btn.tonal { white-space: nowrap; }
 
 /* ---- describe an image (prompts step) ---------------------------------- */
@@ -4162,6 +4162,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .cat-drawer { position: absolute; top: 0; right: 0; bottom: 0; z-index: 4; width: min(440px, 100%); display: flex; flex-direction: column;
   background: var(--bg-bar); border-left: 1px solid var(--border-strong); box-shadow: var(--shadow-snackbar); }
 .cat-drawer-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); }
+.cat-drawer-head > [role="status"] { flex: none; }
 .drawer-title { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .drawer-title h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Every drawer slides in from the right (ui/drawer.tsx), and a sheet rises from below; `still` draws

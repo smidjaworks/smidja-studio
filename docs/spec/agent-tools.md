@@ -121,7 +121,8 @@ flowchart TB
   (a test holds each to a real flag and its choices), an object is handed over as a JSON file, and
   the answer is `{command, written, output, said}`. A refusal is `agent.command_refused` with the
   command's words; ten minutes is the most one runs (`agent.command_slow`). `dry_run` and `force`
-  are the commands' own; the tools that write are marked destructive, since `force` writes over.
+  are the commands' own; the tools that write are marked destructive, since `force` writes over, and takes
+  out the frames the tool's last run left in `output` ([cli-conventions](cli-conventions.md#the-shared-shapes-of-a-check)).
   Left out: `batch-comfy` (the render line does it: `generate`) and `forge-prompts` (it calls a model
   with a key; an agent writes its own prompts).
 - **A list of pictures in one call** (2026-12-26, `files_cut_list`, sprite-workbench's `cut-list`):
@@ -373,14 +374,17 @@ flowchart TB
   repo's tools do it all). Group `sprites` (with `list_pictures` and `list_characters`, whose ids
   they take): a kept clip, pictures or a folder taken to a clean, steady sheet assigned in the
   catalog, one tool a step of the build pages, in order. `make_frame_set` makes a set from exactly
-  one of `render_id` (a clip, decoded `start` to `end` seconds, at most `max_frames`), `render_ids`
+  one of `render_id` (a clip, decoded `start` to `end` seconds, stopping after `max_frames`: the
+  answer then says how many there were, `clip_frames`, and its text *24 of the clip's 120*), `render_ids`
   (pictures, a frame each) and `folder` (files on this computer: `agent.no_files` for a chat,
   `agent.remote_file` for a UNC path); none or two is `sprites.choose_source`. A taken name is
   numbered on, and the set the person has open stays open (`Studio.build`, `import_folder` and
   `import_render` with `opens=False`). `list_frame_sets` (reads) says each set's kind, frames,
   current version, every version (`n`, `what`, `count`, `mark`) and the sheets packed from it with
   their animations and the sheet's `library_id` (the library entry whose provenance is the set).
-  `pick_frames` saves picks as the next version: `indices`, else at most `keep` (12) of the pick
+  `pick_frames` saves picks as the next version: `indices`, counted in the current version as
+  `view_frames` numbers them (also when that is itself a pick, which pick chooses anew from the
+  frames it was made from: `sprite_work.picked`), else at most `keep` (12) of the pick
   page's suggestions spread over the set (`way: spread`), or the frames that say the movement best
   (`way: poses`, `loop` from one round of it: sprite-workbench's `PickStage.poses`).
   `sequence_frames` (2026-12-25) takes the frames named instead (`frames`, `8,10,13,10` or

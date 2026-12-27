@@ -174,7 +174,7 @@ wrong node is being mapped, pin it with `--node-map` and the override follows.
 | `--lyrics`            | the words to sing, for a prompt without lyrics of its own        |
 | `-o`, `--output`      | folder for the images and manifest (default: `renders/`)         |
 | `--dry-run`           | report what it would queue without contacting ComfyUI or writing |
-| `--force`             | overwrite an existing render folder                              |
+| `--force`             | write into a folder that has a manifest; deletes nothing         |
 | `-q`, `--quiet`       | suppress progress and the summary                                |
 
 Exit codes: `2` for a bad argument, a missing/wrong-format file, an unmappable
@@ -260,6 +260,9 @@ by kind:
 Ctrl+C stops the run: ComfyUI is told to drop the generation it is on, the manifest of what was
 saved is written (`stopped` set, so the next run into the folder still needs `--force`), and the
 command ends with exit code 130.
+
+With `--force` a file of the same name is written over and nothing is deleted, since a render costs
+time to make. When renders of an earlier run are still in the folder, a note says how many.
 
 `prompts_file` is `/`-separated and seen from the manifest's own folder (absolute only on
 another drive); `saved_as` is the file's path as written, `/`-separated. The manifest is

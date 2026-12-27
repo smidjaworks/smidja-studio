@@ -123,7 +123,7 @@ background-remover's `--grid` does. The detection is sprite-packer's
 | `--odd-tolerance`  | `64`             | how far a channel must stray to be odd              |
 | `--recursive`      | off              | include subfolders                                  |
 | `--dry-run`        | off              | report what would change, write nothing             |
-| `--force`          | off              | overwrite an existing output                        |
+| `--force`          | off              | overwrite the output, replacing the last run        |
 | `-q, --quiet`      | off              | no progress or summary output                       |
 
 `--tolerance`, `--leftover-size`, `--enclosed` and `--no-fringe` are refused without
@@ -143,6 +143,10 @@ written to examples\out\background.png
 
 A picture with nothing see-through in it still has its background, so there is
 nothing for a speck to float in; a note says to cut it first.
+
+A folder that is not empty is refused without `--force`. With it, the pictures an earlier run left there
+(those its `manifest.json` lists) are replaced by the new ones once these are written, so a shorter
+run does not leave the longer one's between them. Any other file stays.
 
 ## As a library
 

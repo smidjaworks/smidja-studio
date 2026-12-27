@@ -7,7 +7,7 @@ get:
     uses: its own cut when it has one, else a default background cut. A standing height to start
     from for a character no frame set is linked to yet. 400 `catalog.no_portrait` when it has no
     portrait from the assets, `size.no_character` when nothing stands out of the
-    background.
+    background, `picture.figure_not_found` when a picture not cut yet could not be told from it.
   operationId: getCharacterPortraitHeight
   parameters:
   - name: character_id

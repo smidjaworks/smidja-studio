@@ -28,7 +28,7 @@ import { useClipPictures, useWriteClips } from "./use_clips.js";
 import { useRefineRows } from "./use_refine_rows.js";
 import { useSaved } from "./use_saved.js";
 import { useTable } from "./use_table.js";
-import { placeFor, useRewrite, useUndo, useWriterLine, useWriting } from "./use_writer.js";
+import { placeFor, useRewrite, useRowRemoval, useUndo, useWriterLine, useWriting } from "./use_writer.js";
 import type { WriterLine } from "./use_writer.js";
 
 type Tabs = Answer<"getGenerateTabs">;
@@ -111,7 +111,8 @@ function useStageCore({ pipeline, tab, knownTab, onChanged }: StageOptions) {
   } });
   const clips = useClipPictures(shape);
   const setUndo = useUndo(batch.setRows);
-  return { job, cancel, folds, shape, line, batch, from, writing, isWriting, sync, clips, setUndo, offered };
+  const removeRow = useRowRemoval(batch);
+  return { job, cancel, folds, shape, line, batch, from, writing, isWriting, sync, clips, setUndo, removeRow, offered };
 }
 
 type StageCore = ReturnType<typeof useStageCore>;
@@ -158,7 +159,7 @@ function rowActsOf({ core, table, refine, saved, rewrite, variationsOf }: RowAct
     tagRow: (at, change) => setRows((now) => updateAt(now, at, (row) => ({ ...row, tags: change(tagsOf(row)) }))),
     applyEdited: (at, text) => setRows((now) => withEdited(now, at, text)),
     saveToLibrary: saved.saveToLibrary,
-    removeRow: (at) => setRows((now) => now.filter((_, i) => i !== at)),
+    removeRow: core.removeRow,
     choosePicture: (at) => { core.clips.loadImages(); core.clips.setPicking(at); },
     select: table.select,
     startEdit: (at) => { table.point(at); setRows((now) => startEditing(now, at)); },

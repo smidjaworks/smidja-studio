@@ -434,7 +434,7 @@ dry run: nothing written</code></pre>
 <pre><code class="language-powershell">uv run remove-background examples/input --soft 40 --despill -o examples/out/cutouts</code></pre>
 <p>Same report, then:</p>
 <pre><code>written to examples\out\cutouts</code></pre>
-<p>Seven RGBA PNGs, each still 128x128. Nothing is cropped, so the frames stay registered against each other and <code>pack-sprites --trim</code> can decide what to do about the empty space later.</p>
+<p>Seven RGBA PNGs, each still 128x128, and a <code>manifest.json</code> of what was done. Nothing is cropped, so the frames stay registered against each other and <code>pack-sprites --trim</code> can decide what to do about the empty space later.</p>
 <h3 id="6-pixel-art-through-the-smooth-key">6. Pixel art through the smooth key</h3>
 <pre><code class="language-powershell">uv run remove-background examples/pixel-art/fox-on-white.png -o examples/out/pixel-smooth.png</code></pre>
 <pre><code>256x256, #ffffff: 51% cleared (31225 pixels, 2208 faded)

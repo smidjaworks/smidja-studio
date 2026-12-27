@@ -60,7 +60,8 @@ function useOffered(character: Measured["character"] | null, ids: string[], knob
 function useReference(refId: string | null): { reference: Height | null; refused: string } {
   const asked = useAnswer(() => (refId ? api.assets.measure([refId]) : null), [refId], { empty: null });
   const found = asked.answer ? asked.answer.pictures[0] : null;
-  const refused = refId && asked.error ? t("the reference could not be measured: {why}", { why: errorText(asked.error) }) : "";
+  const why = asked.error ?? found?.error;
+  const refused = refId && why ? t("the reference could not be measured: {why}", { why: errorText(why) }) : "";
   return { reference: found && found.id === refId ? found : null, refused };
 }
 
@@ -74,9 +75,11 @@ function useMatch(ids: string[]) {
   const character = measured ? measured.character : null;
   const { offered, choose } = useOffered(character, ids, knobs, set);
   const target = knobs.by === "standing" ? (character && character.standing) || null : reference ? reference.height || null : null;
+  // The first picture no character was found in, said before the match would refuse it.
+  const unfound = errorText(measured?.pictures.find((p) => p.error)?.error);
   const changing = measured ? measured.pictures.filter((p) => p.height > 0 && target && p.height !== target).length : 0;
   return { ids, knobs, set, measured, unread: measured ? null : asked.error, reread: asked.reload,
-    reference, refused, character, target, changing, offered, choose };
+    reference, refused, unfound, character, target, changing, offered, choose };
 }
 
 export type Matching = ReturnType<typeof useMatch>;
@@ -118,7 +121,7 @@ export function MatchSizeDialog({ ids, onClose, onChoose, onMatched }: MatchSize
       <DialogHeader onClose={onClose} title={heading} />
       {measured
         ? <TwoPane main={<MatchMain state={state} isSeveral={isSeveral} />}
-          side={<><MatchSide state={state} isSeveral={isSeveral} /><DialogError error={action.problem || state.refused} /></>} />
+          side={<><MatchSide state={state} isSeveral={isSeveral} /><DialogError error={action.problem || state.unfound || state.refused} /></>} />
         : <div class="dialog-body"><Unmeasured state={state} /></div>}
       <DialogFoot outcome={footerText(state, isSeveral)} onCancel={onClose} onCommit={confirm}
         commit={isSeveral ? severalLabel(changing, knobs.keep) : t("match size")}

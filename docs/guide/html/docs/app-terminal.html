@@ -184,7 +184,7 @@ done</code></pre>
 </ul>
 <h2 id="what-asks-for-a-yes">What asks for a yes</h2>
 <p>A command that takes something away or writes over what is there does nothing until you add <code>--yes</code>: taking things off a board, stopping a render, merging tags, changing a picture. <code>export-game</code> needs it only with <code>--write</code>; without <code>--write</code> it just says what it would do. Saving a picture over a file that is there already needs <code>--yes</code> as well.</p>
-<p>The commands that work on plain files, those that begin with <code>files-</code>, write over nothing unless you add <code>--force</code> (or, for a list of pictures, the list says so).</p>
+<p>The commands that work on plain files, those that begin with <code>files-</code>, write over nothing unless you add <code>--force</code> (or, for a list of pictures, the list says so). With <code>--force</code>, a command that writes a folder of frames also takes out the ones it wrote there last time. Your own files in the folder stay.</p>
 <p>Some things have no command, and are done only in the app: removing boards, characters or assets, your settings and keys, and the work by hand in the frame editor.</p>
 <h2 id="reading-everything-else">Reading everything else</h2>
 <p><code>smidjactl api</code> followed by an address inside the app writes what the app answers there. It only reads, so nothing can go wrong with it. <code>smidjactl api renders</code> is the render line as the app itself reads it, with more detail than <code>list-renders</code> gives. It is meant for a script that needs something no command tells; what these addresses answer may change from one version of the app to the next.</p>

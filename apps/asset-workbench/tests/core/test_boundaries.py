@@ -146,6 +146,8 @@ BASE = [
     # Saved palettes: generate, the colour box and the board all offer them.
     "services/saved_palettes",
     "services/set_admin",
+    # A set's pivots and boxes taken along: the studio's copies carry them, and frames' recolour.
+    "services/set_anchors",
     "services/sheets",
     # The one way into tags: everything above the repositories that tags goes through it.
     "services/tag_service",

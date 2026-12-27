@@ -17,7 +17,7 @@ from .... import model_prompts
 from ....backdrops import hex_of
 from ....exports.bundle import contact_sheet, export_folder, export_zip
 from ....services.comfy_service import SEED_LIMIT, ComfyService
-from ....services.gallery_service import GalleryService
+from ....services.gallery_service import GalleryService, shown_elsewhere
 from ....services.media_knobs import media_knobs
 from ....services.pipeline_takes import Takes, load_pipeline
 from ....services.references import (
@@ -462,12 +462,11 @@ def delete(
 ) -> dict:
     """Renders gone for good: out of the assets and off the disk.
     Copies already saved to the library are files of their own and stay; so does a
-    render's own file when a library entry is that file (saved with no library folder),
-    and ``in_library`` counts those."""
-    protected = library.files()
-    kept_files = {
-        norm_file(image["file"]) for image in (studio.generate.image(i) for i in set(body.ids))
-    } & protected
+    render's own file when a library entry is that file (saved with no library folder, or
+    listed by another game it was copied into), and ``in_library`` counts those."""
+    files = [studio.generate.image(i)["file"] for i in set(body.ids)]
+    protected = library.files() | shown_elsewhere(studio.folder, files)
+    kept_files = {norm_file(file) for file in files} & protected
     left = studio.generate.delete(body.ids, keep_files=protected)
     deleted = len(set(body.ids))
     studio.events.record(Deleted(count=deleted))

@@ -6,6 +6,7 @@
 
 import type { JSX } from "preact";
 import { useKeys } from "../../lib/keys.js";
+import { useSelfPress } from "../../lib/hooks.js";
 import { t } from "../../lib/i18n.js";
 import { IconCheck } from "../../ui/icons.js";
 
@@ -49,9 +50,10 @@ export function FrameLightbox({ src, caption, step, onToggle, isPicked = false, 
     return true;
   }, { modal: true, active: src != null });
 
+  const scrimPress = useSelfPress(onClose);
   if (src == null) return null;
   return (
-    <div class="lightbox" role="dialog" aria-modal="true" aria-label={t("the frame, enlarged")} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div class="lightbox" role="dialog" aria-modal="true" aria-label={t("the frame, enlarged")} {...scrimPress}>
       <img src={src} alt="" />
       {onToggle && <LightboxPick isPicked={isPicked} onToggle={onToggle} />}
       <div class="cap">{caption}</div>

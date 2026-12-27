@@ -108,8 +108,8 @@ Groups: **b** board, **c** catalog, **t** tags, **r** recipes, **n** renders, **
 | `view_frames`     | a set's frames (its current `version`, or another; `indices`) as one numbered image the model sees | (read, agents only) | s       |
 | `set_frame_version` | an earlier or later version of a set made its current one           | (a switch, no version; agents only) | s       |
 | `list_frame_sets` | the game's frame sets: kind, frames, current version and every version, the sheets packed from each with their animations and `library_id`; one `set` | (read)                 | s       |
-| `make_frame_set`  | a frame set from a clip (`render_id`, `start`/`end` seconds, `max_frames`), pictures (`render_ids`) or a `folder`, named; the open set stays open | (a set, not a batch)   | s       |
-| `pick_frames`     | the frames kept as the set's next version: `indices`, or `keep` of the pick page's suggestions (`way: spread`) or of the poses (`way: poses`, `loop`) | (a version)            | s       |
+| `make_frame_set`  | a frame set from a clip (`render_id`, `start`/`end` seconds, `max_frames` to stop after), pictures (`render_ids`) or a `folder`, named; the open set stays open | (a set, not a batch)   | s       |
+| `pick_frames`     | the frames kept as the set's next version: `indices` as `view_frames` numbers them, or `keep` of the pick page's suggestions (`way: spread`) or of the poses (`way: poses`, `loop`) | (a version)            | s       |
 | `sequence_frames` | the frames named (`frames`: `8,10,13,10`, `7-51/2`), in that order and as often as named, as the next version | (a version)            | s       |
 | `remove_background` | the set's background removed (`method`, `tolerance`, `color`, `everywhere`; `one_color` for the whole set, answered) as its next version | (a version)            | s       |
 | `clean_frames`    | the strays a cut leaves (edge leftovers, specks, pinholes) taken out as the next version; none leaves it as it was | (a version)            | s       |

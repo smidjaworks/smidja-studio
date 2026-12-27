@@ -64,7 +64,7 @@ tasks:
       - "{{.PY}} scripts/affected-tests.py --base {{.BASE}} {{.CLI_ARGS}}"
 
   test:all:
-    desc: Run every project's whole suite (before fast-forwarding main)
+    desc: Run every project's whole suite (before a release, or when a shared part changed)
     cmds:
       - "{{.PY}} scripts/affected-tests.py --run --all {{.CLI_ARGS}}"
 

@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
 from conftest import run_cli
+
+from frame_sequencer import sequence_folder
 
 
 @pytest.fixture
@@ -88,6 +91,25 @@ def test_only_plain_names_of_its_own_manifest_are_cleared(frames, tmp_path):
     (out / "manifest.json").write_text(json.dumps({"frames": [{"file": "picked.png"}]}))
     assert run_cli(frames, "--frames", "0", "-o", out, "--force").returncode == 0
     assert (out / "picked.png").exists()
+
+
+def test_a_run_that_fails_has_deleted_nothing(frames, tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    sequence_folder(frames, out, [0, 1, 2])
+    copy = shutil.copy2
+
+    def full(source, target):
+        if Path(target).name.startswith("001_"):
+            raise OSError("no space left")
+        return copy(source, target)
+
+    monkeypatch.setattr(shutil, "copy2", full)
+    with pytest.raises(OSError, match="no space left"):
+        sequence_folder(frames, out, [7, 8])
+
+    assert {"000_frame_0.png", "001_frame_1.png", "002_frame_2.png"} <= {
+        p.name for p in out.iterdir()
+    }
 
 
 def test_a_dry_run_writes_nothing_and_quiet_says_nothing(frames, tmp_path):

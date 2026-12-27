@@ -3,8 +3,10 @@ post:
   - Library
   summary: Copy entries of another game's library into the open game's
   description: >-
-    The same file, prompt, stars and tags. An entry for a file the open game already holds is
-    left as it is.
+    Each comes as an entry of its own: a copy of the file in the open game (and in the library
+    folder when there is one, a sheet's manifest beside it), with its label, prompt, star and tags.
+    A picture the open game already keeps, by its bytes, is skipped and left as it is, and one
+    whose file is gone is left out; the answer counts each.
   operationId: copyLibraryEntries
   requestBody:
     required: true

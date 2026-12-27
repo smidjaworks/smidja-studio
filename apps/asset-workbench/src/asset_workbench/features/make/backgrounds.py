@@ -16,10 +16,10 @@ from typing import TypedDict
 
 from PIL import Image
 
-from background_remover import border_flatness
+from background_remover import border_flatness, is_key_colour
 from background_remover.color import BUSY_SHARE
 
-from ...backdrops import hex_of, is_key_colour
+from ...backdrops import hex_of
 from .made_with import backdrop_of
 from .palette_use import to_rgb
 

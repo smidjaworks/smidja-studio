@@ -11,18 +11,24 @@ be called while the same request holds the catalog's writing session (writers go
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+import logging
+import sqlite3
+from collections.abc import Callable, Collection, Iterable, Mapping
+from contextlib import closing
 from pathlib import Path
 from typing import Any, TypeAlias
+from urllib.parse import quote
 
 from sprite_workbench.web.errors import Missing, Refusal
 
-from .. import clock
+from .. import clock, lineage
 from ..catalog import library_query
 from ..catalog.repository import LibraryRepository
 from ..marks import marks_of
-from ..sources import norm_file
-from .catalog_database import CatalogDatabase
+from ..projectdir import state_dir
+from ..sources import norm_file, same_path
+from ..stored_paths import to_stored
+from .catalog_database import FILENAME, CatalogDatabase
 from .file_facts import file_facts
 from .tag_service import Owner, TagService
 
@@ -44,6 +50,72 @@ def shown_name(entry: Mapping[str, object]) -> str:
 def no_entry(entry_id: str) -> Missing:
     """The one refusal for a library entry that is not there, by whatever place asks."""
     return Missing("library.missing", "no library entry {id}", id=entry_id)
+
+
+_log = logging.getLogger(__name__)
+
+
+def shown_elsewhere(game: Path, files: Iterable[str | Path]) -> frozenset[str]:
+    """Which of ``files`` of the game in ``game`` another game the server knows lists in its
+    library (in any state), as ``sources.norm_file`` spells them. Copying from another game once
+    listed the other game's own file, so deleting one must leave it be.
+
+    The other catalogs are only read, through a connection that cannot write, make or upgrade
+    them, let go at once. Of a catalog that cannot be read, every file counts as listed: a file
+    kept for nothing is better than one lost. A game whose folder is not there cannot be asked."""
+    left = {norm_file(file): Path(file) for file in files}
+    found: set[str] = set()
+    for other in lineage.known_games():
+        catalog = state_dir(other.folder) / FILENAME
+        if not left or same_path(other.folder, game) or not catalog.is_file():
+            continue
+        try:
+            listed = _listed_in(catalog, other.folder, left)
+        except sqlite3.Error:
+            _log.warning("the library of %s could not be asked", other.folder, exc_info=True)
+            return frozenset({*found, *left})
+        found |= listed
+        left = {key: file for key, file in left.items() if key not in listed}
+    return frozenset(found)
+
+
+def _listed_in(catalog: Path, root: Path, files: Mapping[str, Path]) -> set[str]:
+    """The keys of ``files`` the library in ``catalog`` (of the game in ``root``) has a row for."""
+    # Each way a row may hold a file: as kept now, and as kept before (native, absolute).
+    forms = {
+        form: key
+        for key, file in files.items()
+        for form in (to_stored(file, root.resolve()), str(file))
+    }
+    with closing(_opened_to_read(catalog)) as connection:
+        has_library = connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'library_entries'"
+        ).fetchone()
+        return _rows_of(connection, list(forms), forms) if has_library else set()
+
+
+def _rows_of(
+    connection: sqlite3.Connection, asked: list[str], forms: Mapping[str, str], size: int = 500
+) -> set[str]:
+    """What ``forms`` names each of ``asked`` that a row holds, asked ``size`` at a time."""
+    found: set[str] = set()
+    for at in range(0, len(asked), size):
+        some = asked[at : at + size]
+        marks = ", ".join("?" * len(some))
+        rows: Collection[tuple[str]] = connection.execute(
+            f"SELECT file FROM library_entries WHERE file IN ({marks})", some
+        ).fetchall()
+        found |= {forms[file] for (file,) in rows}
+    return found
+
+
+def _opened_to_read(catalog: Path) -> sqlite3.Connection:
+    """A connection that only reads. A file with no log beside it is open nowhere, so it is read
+    as it lies, which leaves no log beside it either."""
+    path = quote(catalog.absolute().as_posix())
+    address = f"file://{path if path.startswith('/') else '/' + path}"
+    is_open = catalog.with_name(catalog.name + "-wal").exists()
+    return sqlite3.connect(f"{address}?{'mode=ro' if is_open else 'immutable=1'}", uri=True)
 
 
 class GalleryService:

@@ -266,7 +266,8 @@ step and the library place of before are this one place.
   right-click menu's. Remove is offered only there and in the selection bar; its `RemoveDialog` (`remove_assets.tsx`) first asks `/assets/uses` and, when the
   catalog links to the asset, a board shows it or a level places it, says so in the warning colour
   with how many of the chosen each uses, since those are left with a missing picture or sound; a
-  frame set built from one keeps its frames; when `/assets/uses` cannot be read it says it does not
+  frame set built from one keeps its frames; a file another game lists too stays on the disk, said
+  with how many; when `/assets/uses` cannot be read it says it does not
   know what uses them, never that nothing does. One asset and a selection ask the same way, and
   removing stays allowed). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
@@ -508,7 +509,7 @@ step and the library place of before are this one place.
     free reference of the pipeline, by the same picker), one chip that says the pipeline, how many
     and each changed setting, and *render N*, N being what it will make of all the pictures. Enter
     renders, shift+Enter is a new line. Esc or back gives the actions back; the words stay with those
-    pictures (`drafts`) while the page is open.
+    pictures (`askDrafts`) while the page is open.
   - The chip opens `AskHow` over the bar (`shared/ask_how.tsx`): pipeline, pictures, seed (*new each
     time* or *from its seed*), longest side sent, the two ticks, and *N more*, the pipeline's own
     settings and *size back*, with *put it back* for the changed ones.
@@ -700,8 +701,9 @@ step and the library place of before are this one place.
     below; rewriting its prompt is the variant above (its prompt filled in, *back to its prompt*,
     *draft with the writer*, *open in generate →*, `variant: true`, `· variant`). The title, the
     hint in the foot and its button follow the way (*edit N renders with a pipeline* / *a variant
-    of …*; *render N edits* / *render N variants*). Each way keeps its own text while the dialog
-    is open, so switching back finds it as it was left; the picture's prompt is read as the
+    of …*; *render N edits* / *render N variants*). Each way keeps its own text, so switching back
+    finds it as it was left, and so does opening the same pictures again after closing the dialog
+    (`editDrafts`; asked for, it is forgotten); the picture's prompt is read as the
     dialog opens on one picture, whichever way it shows. The last way chosen is the person's
     (`picture_edit.words`, a global pref, *say* until one is chosen, or *prompt* for one whose
     `viewer.make_last` was still *a variant…*). With more than one picture *rewrite its prompt*
@@ -973,11 +975,15 @@ that opens is see-through, what passes the edge is cut (`sprite_workbench.size.m
   table scrolls on its own), *keep as* new assets or in their place in the column,
   and *match N pictures · new assets*. Anything but a picture is left out, saying so. A picture
   already at the height is left as it is; one with nothing to measure refuses the lot
-  (`size.no_character`, naming it), before anything is kept.
+  (`size.no_character` or `picture.figure_not_found`, naming it), before anything is kept.
 - **Measuring** (`POST /assets/picture/measure`): each picture's character box
-  (`sprite_workbench.size.measure`: its cut, else what a default cut keeps; on a copy at most
-  1024 px a side, answered in the picture's pixels), and the catalog character the first is of
+  (`sprite_workbench.size.measure`: its cut, else what a cut would keep, on a magenta or green
+  painted to be keyed with room for the corners a model shades, tolerance 48, on any other ground
+  the default 12; on a copy at most 1024 px a side, answered in the picture's pixels), and the catalog character the first is of
   (`AssetsService.character_of`, as `character:` finds it), with its standing height.
+  A picture not cut yet whose box comes out as the whole canvas is one whose background was not
+  found: it has no height, and its `error` (`picture.figure_not_found`) says to cut the background
+  out first, in the dialog and in the bar, before anything is scaled by the canvas.
 - **Keeping** (`POST /assets/picture/match`): as the quick turn keeps, a new asset *<label> ·
   edited* or in the picture's place; the item history says *matched to N px tall (×s)*.
 
@@ -1059,10 +1065,22 @@ type (`AssignDialog`, [catalog](catalog.md)). *Add to the catalog* links kept en
 (`library_ids`, `fromLibrary`, no *check they match*, which reads renders) and renders here through
 `fromRenders`; *change view* copies a kept picture into the project's sources first (its clip, when
 asked, starts from that copy). *copy from another game…* (`shared/copy_from_game.tsx`) shows another
-game's kept items to tick and copy here (`POST /library/copy`: the same file, prompt, stars and tags),
+game's kept items to tick and copy here (`POST /library/copy`, `SaveFlow.copied_entries`). Each comes
+as an entry of its own, with a new id, the label, prompt, star and tags, how it was made, and a copy
+of its file: in this game's references, and in the assets folder when one is set, as an import is; a
+sheet's or an animation's manifest goes beside it. So an edit, a pack or a remove in one game never
+reaches the other. A picture this game keeps already is skipped and nothing of it changes: it is
+known by its bytes (and its kind), since the copy's path is another than what it was copied from; one
+edited in place in either game since is another picture and comes as a new one, and one dropped here
+comes back. One whose file is gone is left out. The toast says how many were copied and how many were
+already here, a warning how many had lost their file. It is
 a picker in two panes (the one set's D16, approved 2026-12-19; `TwoPane`, 880 for prompts, 1120 for pictures): the game it copies from on its own line (*1 of 2 other games*), then the search, how many there are and *tick all* (S M L for pictures), then a ticked list of prompts or the pickers' grid; the right column shows the one pointed at in full and what is chosen so far (a picture clicked there is left out). With no other game the button is off and says *no other game yet* (`CopyFromGameButton`).
 Removing asks with the shared `RemoveDialog`: a render held here is deleted with its file, a kept
-item is forgotten (its file stays).
+item is forgotten (its file stays). Copies made before copying brought the file still list the other
+game's own, so a render's file that another listed game's library has a row for, in any state, stays
+on the disk (`shown_elsewhere`, for `assets/remove` and `generate/delete` alike), and the dialog says
+how many do. The other catalogs are only read, never made, upgraded or written; every file counts as
+listed when one cannot be read, and a game whose folder is not there is not asked.
 
 The server searches, sorts, pages and counts (`catalog/library_query.py`); the page parses nothing.
 Every pick (kind, project, file missing, the star and tag filter) is a term added to the search text,
@@ -1123,7 +1141,8 @@ picture dropped from disk links to nothing.
 ## Routes
 `features/gallery/routes/`: `assets.py` (`assets.json?q=&sort=&limit=&offset=`,
 `assets/{facets,state,mark,remove}`, `assets/uses` (`{ids}` in, `{catalog, board, level,
-frameset}` out: how many of them each still uses, what `used:` finds; it changes nothing and is
+frameset, other_games}` out: how many of them each still uses, what `used:` finds, and how many
+files another game lists; it changes nothing and is
 not in the audit trail), `assets/import` and `assets/import/check`: `{files: [{name,
 data}], tags?}` in, `{files: [{name, outcome: new|held|refused, kind?, id?, error?}]}` out, in the
 order sent; the check keeps nothing and is not in the audit trail), `gallery.py` (`library.json` and

@@ -2093,7 +2093,9 @@ MakeFrameSetInput:
       type: integer
       minimum: 2
       maximum: 240
-      description: For a clip only, how many frames to keep at most, spread over the span; every frame when left out.
+      description: >-
+        For a clip only, stop after this many frames from the start of the span; every frame when
+        left out. To keep a few frames spread over the movement, leave it out and use pick_frames.
 
 FrameSetMade:
   type: object
@@ -2110,6 +2112,11 @@ FrameSetMade:
     render_id:
       type: string
       description: The clip it was decoded from.
+    clip_frames:
+      type: integer
+      description: >-
+        How many frames the clip has (from `start` to `end`), only when `max_frames` cut it off: the
+        set holds the first of them.
   required: [set, frames, made_from]
 
 ListFrameSetsInput:
@@ -2268,7 +2275,9 @@ PickFramesInput:
       items:
         type: integer
         minimum: 0
-      description: The frames to keep, by their place in the set from 0, instead of a suggestion.
+      description: >-
+        The frames to keep, by their place from 0 in the set's current version (the numbers
+        view_frames draws), instead of a suggestion.
   required: [set]
 
 FramesPicked:
@@ -2280,7 +2289,10 @@ FramesPicked:
       type: array
       items:
         type: integer
-      description: The frames kept, by their place in the set from 0.
+      description: >-
+        The frames kept, by their place from 0 before this pick: the `indices` given, else among
+        the frames a suggestion chooses from (those the last pick was made from, when the set was
+        at a pick).
     frames:
       type: integer
     version:
@@ -2997,7 +3009,9 @@ FilesSequenceFramesInput:
       description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output`; only when the person agrees.
+      description: >-
+        Write into `output` though it holds files: the frames this tool wrote there last are
+        replaced, other files stay. Only when the person agrees.
   required:
     - input
     - output
@@ -3012,7 +3026,8 @@ FilesRemoveBackgroundInput:
       description: An image, or a folder of images, by its whole path.
     output:
       $ref: '#/FilesPath'
-      description: The file (for one image) or folder (for a folder) to write, by its whole path.
+      description: The file (for one image) or folder (for a folder) to write, by its whole path. Give
+        each clip a folder of its own; one that holds files already is refused without `force`.
     method:
       type: string
       enum:
@@ -3090,7 +3105,9 @@ FilesRemoveBackgroundInput:
       description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output`; only when the person agrees.
+      description: >-
+        Write into `output` though it holds files: the cutouts this tool wrote there last are
+        replaced, other files stay. Only when the person agrees.
   required:
     - input
     - output
@@ -3141,7 +3158,9 @@ FilesCleanSpritesInput:
       description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output`; only when the person agrees.
+      description: >-
+        Write into `output` though it holds files: the frames this tool wrote there last are
+        replaced, other files stay. Only when the person agrees.
   required:
     - input
     - output
@@ -3174,7 +3193,9 @@ FilesPlaceFramesInput:
       description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output`; only when the person agrees.
+      description: >-
+        Write into `output` though it holds files: the frames this tool wrote there last are
+        replaced, other files stay. Only when the person agrees.
   required:
     - input
     - output
@@ -3277,7 +3298,9 @@ FilesSizeFramesInput:
       description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output`; only when the person agrees.
+      description: >-
+        Write into `output` though it holds files: the frames this tool wrote there last are
+        replaced, other files stay. Only when the person agrees.
   required:
     - input
 
@@ -3350,7 +3373,9 @@ FilesWarpFramesInput:
       description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output`; only when the person agrees.
+      description: >-
+        Write into `output` though it holds files: the pictures this tool wrote there last are
+        replaced, other files stay. Only when the person agrees.
   required:
     - input
     - output
@@ -3580,7 +3605,9 @@ FilesRecolourSpritesInput:
       description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output`; only when the person agrees.
+      description: >-
+        Write into `output` though it holds files: the frames this tool wrote there last are
+        replaced, other files stay. Only when the person agrees.
   required:
     - input
     - output

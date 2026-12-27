@@ -1321,14 +1321,26 @@ def test_prompts_written_before_the_list_arrives_are_kept_after_it_and_saved(
     )
 
 
-def test_cancelling_the_dialog_adds_nothing(workbench, page):
+def test_closing_the_dialog_adds_nothing_and_keeps_what_was_written_until_it_is_added(
+    workbench, page
+):
     open_stage(page, workbench, "prompts")
     page.get_by_role("button", name="my own").first.click()
     dialog = page.get_by_role("dialog", name="add your own prompts")
-    dialog.get_by_label("your prompt").fill("a half-typed idea")
+    written = dialog.get_by_label("your prompt")
+    written.fill("a half-typed idea\nand another")
+    dialog.get_by_label("add prompt 2").uncheck()
     dialog.get_by_role("button", name="cancel").click()
     expect(dialog).to_have_count(0)
     expect(page.locator(".prow")).to_have_count(0)
+
+    page.get_by_role("button", name="my own").first.click()
+    expect(written).to_have_value("a half-typed idea\nand another")
+    expect(dialog.get_by_label("add prompt 2")).not_to_be_checked()
+    dialog.get_by_role("button", name="add 1 prompt").click()
+    expect(page.locator(".prow")).to_have_count(1)
+    page.get_by_role("button", name="my own").first.click()
+    expect(written).to_have_value("")
 
 
 def test_a_pasted_numbered_list_is_split_and_a_repeated_prompt_is_left_out(workbench, page):

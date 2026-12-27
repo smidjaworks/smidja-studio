@@ -36,7 +36,7 @@ import type { ItemAction } from "../../shared/item_menu.js";
 import { MirrorSheet, mirroredLine } from "../../shared/mirror_sheet.js";
 import { BelongsToDialog, belongedLine } from "../../shared/belongs_to.js";
 import { SetsByCharacter } from "./sets_by_character.js";
-import { charactersOf, setTree } from "./sets_tree_model.js";
+import { charactersOf, currentCount, setTree } from "./sets_tree_model.js";
 import { t, tn, w } from "../../lib/i18n.js";
 
 // The frame sets' keys (lib/keymap.js), under the grid, as in the library; a click opens the band.
@@ -108,7 +108,7 @@ function useSetDialogs(state: FrameSetsState, onChanged: () => void) {
   const mirrored = (result: Answer<"mirrorFrameSet">): void => { state.setMirroring(null); changed(mirroredLine(result)); };
   // What a set can become, first in its tile's menu; a folder opened as it is makes nothing here.
   const makes = (set: ListedSet): ItemAction[] => (set.external ? [] : setMakeActions({
-    set: { name: set.name, count: set.count, project: set.project_path }, taken: state.all.map((one) => one.name),
+    set: { name: set.name, count: currentCount(set), project: set.project_path }, taken: state.all.map((one) => one.name),
     onMirror: () => state.setMirroring(set), onMade: made, onError: failed,
   }));
   // The rows "this set ▾" has beside the makes (shared/set_make.tsx): an unchanged copy, the set's

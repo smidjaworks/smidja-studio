@@ -1001,7 +1001,7 @@ DeletedRenders:
       minimum: 0
       description: >
         How many renders' files stayed on disk because a library entry is that very file
-        (saved with no library folder set). They left the gallery all the same.
+        (saved with no library folder set), or another game's is. They left the gallery all the same.
   required:
     - deleted
     - in_library

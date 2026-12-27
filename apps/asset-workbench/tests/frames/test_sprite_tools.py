@@ -317,6 +317,28 @@ def test_a_set_is_brought_to_an_exact_size_or_cut_to_one_box(walking):
     assert answer["params"] == {"given": "height, to"}
 
 
+def test_frames_named_count_in_the_version_the_set_is_at(walking):
+    # view_frames numbers the current version's frames; pick chooses from what that was made from.
+    wb = walking
+    _ok(wb, "pick_frames", {"set": "walk", "indices": [0, 2, 4, 6]})
+
+    kept = _ok(wb, "pick_frames", {"set": "walk", "indices": [1, 3]})["result"]
+
+    assert kept == {"set": "walk", "indices": [1, 3], "frames": 2, "version": 3}
+    first = next(
+        Path(s["path"])
+        for s in get_json(wb.base, "/state.json")["build"]["sets"]
+        if s["name"] == "walk"
+    )
+    wanted = [first / "frame_002.png", first / "frame_006.png"]
+    assert [i.tobytes() for i in _frames(wb, "walk")] == [
+        Image.open(path).convert("RGBA").tobytes() for path in wanted
+    ]
+    # The third version has two frames, so there is no frame 2 of it.
+    status, answer = _tool(wb, "pick_frames", {"set": "walk", "indices": [2]})
+    assert (status, answer["code"]) == (400, "pick.no_frame")
+
+
 def test_only_a_named_hole_size_fills_a_large_gap(workbench, tmp_path):
     # A ring: clearing every loose piece must leave the gap in it.
     folder = tmp_path / "ring"
@@ -371,3 +393,17 @@ def test_a_clip_span_is_decoded_into_a_set_and_the_open_set_stays_open(workbench
     assert get_json(workbench.base, "/state.json")["build"]["active"] == before
     again = _ok(workbench, "make_frame_set", {"render_id": clip, "name": "clip walk"})
     assert again["result"]["set"] == "clip walk-2"
+
+
+def test_a_clip_cut_off_by_max_frames_says_how_many_there_were(workbench):
+    workbench.fakes.comfy = MediaComfyClient  # three frames, 8 a second
+    clip = {"render_id": render(workbench, count=1)[0]["id"], "name": "clip walk"}
+
+    cut = _ok(workbench, "make_frame_set", {**clip, "max_frames": 2})
+    assert (cut["result"]["frames"], cut["result"]["clip_frames"]) == (2, 3)
+    assert "the first 2 of the clip's 3, cut off there by max_frames" in cut["text"]
+
+    span = _ok(workbench, "make_frame_set", {**clip, "start": 0.0, "end": 0.3, "max_frames": 2})
+    assert span["result"]["clip_frames"] == 3 and "the part asked for's 3" in span["text"]
+    for whole in ({"max_frames": 3}, {"max_frames": 9}, {}):
+        assert "clip_frames" not in _ok(workbench, "make_frame_set", {**clip, **whole})["result"]

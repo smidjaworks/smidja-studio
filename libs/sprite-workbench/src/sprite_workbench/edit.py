@@ -10,8 +10,8 @@ the key with the same library call the preview used, and writes
 ``cutouts/<name>/`` -- one RGBA PNG per input, named as ``remove-background``
 names them. A frame with a key and no hand work is exactly what the command
 writes; a frame never touched is an RGBA copy of the original, so the folder
-is complete for pack and animate. The command keeps no manifest, so neither
-does this stage: the save answers with a summary, not a file.
+is complete for pack and animate. This stage keeps no manifest: the save
+answers with a summary, not a file.
 
 The hand work itself is kept beside the cutouts as the page goes (``work``),
 and a save composes from it, so saving again never undoes it. Every save is the

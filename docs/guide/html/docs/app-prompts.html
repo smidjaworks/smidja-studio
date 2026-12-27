@@ -105,6 +105,7 @@
 <h3 id="from-an-image">From an image</h3>
 <p>Inside the idea field sits <strong>from an image</strong>. Pick a picture and say what to look for: a set of labelled lines or a question in your own words, a short, normal or long answer, and how freely the model may word it. The describe pipeline, a pipeline that reads a picture and says what is in it, then describes the picture, and the answer comes back as lines. Tick the lines you want and add them to the anchor or to the rules. The dialog only reads; your batch changes only when you write.</p>
 <p>You do not have to wait with the dialog open. Close it and the describing goes on; the jobs page holds it and a message says when it is ready. It takes its turn in the render line, the queue of work waiting for ComfyUI: asked while renders wait, the dialog says its place in line, and you can take it off the line again.</p>
+<p>Closing the dialog loses nothing: open it again and the picture, your question, the answer and the lines you ticked are as you left them, until you insert them.</p>
 <p>A question you ask often can be saved as a preset by naming it.</p>
 <h3 id="clip-prompts">Clip prompts</h3>
 <p>For a video pipeline that starts from a picture, you choose the pictures and each one becomes a clip prompt that starts from it. When the picture is a render, its clip prompt is written from the prompt that made it. The pictures can also come from the assets or from disk: choose several at once, drop them on the panel, or paste them. Such a picture has no prompt, so its clip is written from the words you type for it, or else from what the describe pipeline reads off it.</p>
@@ -117,7 +118,7 @@
 <li>Choices in braces become a prompt matrix, described below.</li>
 </ul>
 <p>The prompts it will add are listed under the field, each with its label and a box. Untick one to leave it out. A prompt that is already in the batch, or repeated further up, is left out and says so.</p>
-<p>You can give them a label, which goes in front of each, and tags. Tick <strong>also add them to the game's saved prompts</strong> to keep them there too. Beside the field, <strong>ways to write several</strong> shows examples you can try; hide it once you know them. <strong>Ctrl+Enter</strong> adds the prompts and <strong>Esc</strong> closes the dialog.</p>
+<p>You can give them a label, which goes in front of each, and tags. Tick <strong>also add them to the game's saved prompts</strong> to keep them there too. Beside the field, <strong>ways to write several</strong> shows examples you can try; hide it once you know them. <strong>Ctrl+Enter</strong> adds the prompts and <strong>Esc</strong> closes the dialog; what you wrote waits there until you add it.</p>
 <h3 id="a-prompt-matrix">A prompt matrix</h3>
 <p>Write choices in braces, separated by bars, and you get a prompt for every combination. <code>chibi {fire|ice} {fox|wolf} mage</code> adds four prompts, each labelled with the words it took: <code>fire · fox</code>, <code>fire · wolf</code> and so on. If you typed a label, it goes before those words.</p>
 <p>An empty choice, <code>{big|} slime</code>, gives the prompt once with the word and once without. To write a real brace or bar, put a backslash before it: <code>\{</code>, <code>\}</code>, <code>\|</code>.</p>
@@ -139,7 +140,7 @@
 <p>To work on several prompts at once, select their rows. The box in the head selects every row shown. A bar appears with <strong>render ×N</strong>, <strong>add to saved prompts</strong>, <strong>copy to tab</strong> and <strong>remove N…</strong>, which asks before it removes. <strong>Esc</strong> clears the selection.</p>
 <p>The filter in the head narrows the list by label or text.</p>
 <h2 id="each-row">Each row</h2>
-<p>On a row you can render it, copy its text, add it to the saved prompts, keep or cull it, or remove it. Rendering a row waits only on its own render, so you can send other rows while it runs; the line queues them.</p>
+<p>On a row you can render it, copy its text, add it to the saved prompts, keep or cull it, or remove it. A removed prompt goes at once, and a message at the top offers <strong>undo</strong> for half a minute: it comes back where it was, and what you changed in the meantime stays. Rendering a row waits only on its own render, so you can send other rows while it runs; the line queues them.</p>
 <p>Rewrite has the writer change one prompt. Give it a quick nudge (<em>shorter</em>, <em>different pose</em>, <em>more detail</em>, <em>change the element</em>) or say what you want in your own words. It works in two ways. <strong>new variation</strong> writes a fresh prompt, with the writer seeing the others so it does not repeat them. <strong>edit this one</strong> changes only what you ask for: you see the prompt with the changed words marked, you can keep asking, and <strong>use this</strong> puts the result on the row. Either way the row keeps the old text, and <strong>keep old</strong> brings it back.</p>
 <p>A prompt of your own or from the saved prompts also has <strong>write variations of this one</strong>.</p>
 <p>Refine improves a prompt by looking at what it renders. Say what you want, and each round renders the prompt, describes the render and improves the prompt from the difference. Before the first round, the left of the panel shows the prompt you start from and what a round does; after it, the rounds sit at the top of the left, and a click on one shows it. What you want and how a round runs are in the column on the right. You run rounds one at a time, or pick how many to run by themselves (up to 5) and press <strong>auto-run</strong> beside that number; the column also sets the images per round, the seed and the describe pipeline. Refine only proposes: <strong>use round N</strong> puts that round's prompt on the row, and the old one stays for <strong>keep old</strong>. You can compare the rounds in a table, and you can have it match a reference picture instead of a description.</p>
@@ -155,7 +156,7 @@
 <li>give it tags.</li>
 <li>see its variations, the prompts written from it, nested under it.</li>
 <li>search, and save a search by name. Plain words must all appear in the prompt, its label or a tag; <code>tag:idle</code> and <code>label:</code> narrow it, <code>-tag:old</code> leaves things out, and quotes hold a phrase together.</li>
-<li>bring prompts over from another game with <strong>copy from another game…</strong>: pick the game, tick its prompts (or <strong>tick all</strong>), and they are saved here. The right side shows the prompt you point at in full and the ones ticked so far. While this is your only game, the button is off and says <strong>no other game yet</strong>.</li>
+<li>bring prompts over from another game with <strong>copy from another game…</strong>: pick the game, tick its prompts (or <strong>tick all</strong>), and they are saved here. One this game already has is not saved twice, and the message says how many were copied and how many were already here. The right side shows the prompt you point at in full and the ones ticked so far. While this is your only game, the button is off and says <strong>no other game yet</strong>.</li>
 </ul>
 <p>Removing a saved prompt, a style or a saved search asks first. A removed prompt takes its earlier versions with it; its variations stay as prompts of their own.</p>
 <h2 id="songs">Songs</h2>
@@ -185,7 +186,7 @@ Write each prompt as one paragraph of 40 to 80 words ...</code></pre>
 <li><strong>X</strong> selects the row.</li>
 <li><strong>Enter</strong> edits it.</li>
 <li><strong>R</strong> renders it.</li>
-<li><strong>D</strong> deletes it and moves on to the next.</li>
+<li><strong>D</strong> deletes it and moves on to the next; the message at the top offers <strong>undo</strong>.</li>
 <li><strong>Esc</strong> clears the selection, then leaves the row.</li>
 </ul>
 <p>You can change these in settings › keys.</p>

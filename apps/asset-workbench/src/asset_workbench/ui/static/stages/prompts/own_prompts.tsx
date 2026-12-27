@@ -4,12 +4,12 @@
 // (canvas G3) that adds every combination, each row labelled and kept with the words it took; a
 // pasted list (numbered, bulleted, one a line or blank lines between) adds one prompt per item.
 // Under the field the prompts it adds, each with a box to leave it out. The reading is
-// own_prompts_model.ts's.
+// own_prompts_model.ts's. Closed before they are added, what was written stays (`ownDrafts`).
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
 import { t, tn, tw, w } from "../../lib/i18n.js";
 import { usePref } from "../../lib/prefs.js";
+import { createDrafts, useDraft } from "../../lib/unsaved.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconText } from "../../ui/icons.js";
 import { Check, checkedOf } from "../../ui/toggles.js";
@@ -101,24 +101,28 @@ function Helper({ onTry, onHide }: HelperProps): JSX.Element {
 
 type OwnOptions = { tags: string[]; save: boolean };
 
+// What was written and not added yet. `off`: left out by their words, so a row stays unticked while
+// the field changes around it. `sure`: the count of a big matrix that was agreed to.
+type OwnDraft = OwnOptions & { text: string; label: string; off: string[]; sure: number };
+const NOT_WRITTEN: OwnDraft = { text: "", label: "", tags: [], save: false, off: [], sure: 0 };
+const ownDrafts = createDrafts<OwnDraft>({ asks: (kept) => !!kept.text });
+
 // The dialog's fields and what they make: the text and label, the rows left out, the tick a big
 // matrix waits for, and whether "add" can go.
 function useOwnPrompts(rows: ReadonlyArray<{ prompt: string; label: string }>) {
-  const [text, setText] = useState("");
-  const [label, setLabel] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
-  const [save, setSave] = useState(false);
-  // Left out by their words, so a row stays unticked while the field changes around it.
-  const [off, setOff] = useState<Set<string>>(() => new Set());
-  const [sure, setSure] = useState(0);
+  const { draft: { text, label, tags, save, sure, ...draft }, set, forget } = useDraft(ownDrafts, "own", NOT_WRITTEN);
+  const off = new Set(draft.off);
   const read = readOwn(text, label.trim(), rows);
   const chosen = read.made.filter((row) => row.twin === undefined && !off.has(row.prompt));
   const isTooMany = read.count > MATRIX_MAX;
   const isUnsure = read.count > MATRIX_ASK && sure !== read.count;
-  const flip = (prompt: string, on: boolean) => setOff((now) => toggled(now, prompt, !on));
-  const tryText = (example: string) => { setText(example); setOff(new Set()); };
-  return { text, setText, label, setLabel, tags, setTags, save, setSave, off, sure, setSure, read, chosen,
-    isTooMany, isUnsure, isBlocked: chosen.length === 0 || isTooMany || isUnsure, flip, tryText };
+  return { text, label, tags, save, off, sure, read, chosen, forget,
+    isTooMany, isUnsure, isBlocked: chosen.length === 0 || isTooMany || isUnsure,
+    setText: (next: string) => set({ text: next }), setLabel: (next: string) => set({ label: next }),
+    setTags: (change: (now: string[]) => string[]) => set((now) => ({ tags: change(now.tags) })),
+    setSave: (next: boolean) => set({ save: next }), setSure: (count: number) => set({ sure: count }),
+    flip: (prompt: string, on: boolean) => set((now) => ({ off: [...toggled(new Set(now.off), prompt, !on)] })),
+    tryText: (example: string) => set({ text: example, off: [] }) };
 }
 
 type OwnPromptsDialogProps = {
@@ -137,6 +141,7 @@ export function OwnPromptsDialog({ rows, knownTags = [], onAdd, onClose }: OwnPr
   const handleAdd = () => {
     if (own.isBlocked) return;
     onAdd(own.chosen.map(({ label, prompt, axes }) => ({ label, prompt, axes })), { tags: own.tags, save: own.save });
+    own.forget();
   };
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); handleAdd(); }

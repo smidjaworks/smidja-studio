@@ -364,7 +364,7 @@ MirrorBody:
       $ref: '#/SetMode'
     source:
       type: [string, 'null']
-      description: The set to mirror; the open one when left out.
+      description: The set to mirror, its current version's frames; the open one when left out.
   required:
     - name
 
@@ -382,9 +382,8 @@ DuplicateBody:
     current:
       type: boolean
       description: >-
-        Copy the frames of the set's current version (its picks, its cutouts) rather than its
-        own (false when left out); each keeps what the frame of its name records. The pick frames
-        dialog makes its picks into a taken name this way.
+        Copy the frames of the set's current version (its picks, its cutouts), as when left out;
+        false copies the ones it was first made with. Each keeps what the frame of its name records.
   required:
     - name
 
@@ -800,8 +799,8 @@ FoldBody:
       type: string
       enum: [fold, keep]
       description: >-
-        `fold`: its frames become the next version of the set it was made from, its links and
-        sheets follow, and it is removed. `keep`: it stays a set of its own and is not offered again.
+        `fold`: its versions become the next ones of the set it was made from, its links, sheets
+        and scene follow, and it is removed, with what cannot come along (`leftByFold`). `keep`: it stays a set of its own and is not offered again.
   required: [answer]
 
 FoldOffer:
@@ -819,8 +818,33 @@ FoldOffer:
     version:
       type: integer
       minimum: 2
-      description: The version it would be there.
-  required: [into, into_id, version]
+      description: The version its own frames would be there, the first of its versions.
+    last:
+      type: integer
+      minimum: 2
+      description: >-
+        The version its current one would be there, the last; the same as `version` for a set with
+        one version.
+  required: [into, into_id, version, last]
+
+FoldLeft:
+  type: object
+  description: >-
+    What folding a set would remove with it because it cannot come along. All 0: nothing is lost.
+  properties:
+    hand_work:
+      type: integer
+      minimum: 0
+      description: Frames with hand work in edit that no version keeps (not saved yet).
+    scenes:
+      type: integer
+      minimum: 0
+      description: Its composed scene, 0 or 1; 0 when it moves, the other set having none.
+    pictures:
+      type: integer
+      minimum: 0
+      description: The pictures dropped on that scene.
+  required: [hand_work, scenes, pictures]
 
 FoldedSet:
   type: object
@@ -830,11 +854,22 @@ FoldedSet:
       type: string
       description: The set the frames went into.
     version:
-      $ref: './stages.yaml#/SetVersion'
+      description: The version its current one is there, that set's current now.
+      allOf:
+        - $ref: './stages.yaml#/SetVersion'
+    versions:
+      type: array
+      minItems: 1
+      description: The number each of its versions has there, in order; the last is `version`'s.
+      items:
+        type: integer
+        minimum: 2
     links:
       type: integer
       minimum: 0
-      description: Catalog links and gallery pictures that name that set at the version now.
+      description: >-
+        Catalog links and gallery pictures that name that set now, each at the number the version
+        it named has there.
     library:
       type: integer
       minimum: 0
@@ -844,7 +879,7 @@ FoldedSet:
       description: The folded set's sheets, which are that set's now.
       items:
         type: string
-  required: [set, version, links, library, sheets]
+  required: [set, version, versions, links, library, sheets]
 
 FoldAnswer:
   type: object
@@ -937,12 +972,17 @@ StageFolders:
     count:
       type: integer
       minimum: 0
+    version:
+      type: integer
+      minimum: 1
+      description: The number of the version it reads, which its frames' numbers count in.
     revision:
       $ref: '#/StageRevision'
   required:
     - input
     - output
     - count
+    - version
     - revision
 
 StageRevision:

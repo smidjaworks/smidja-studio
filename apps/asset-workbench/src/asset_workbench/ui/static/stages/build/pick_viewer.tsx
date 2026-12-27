@@ -5,11 +5,12 @@
 
 import type { JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useSelfPress } from "../../lib/hooks.js";
 import { usePlayer } from "../../lib/player.js";
 import { clamp, sizeText } from "../../lib/format.js";
 import { Facts } from "../../ui/facts.js";
 import { Thumb } from "../../shared/thumb.js";
-import { closeOnSelf, FramesBar, FrameStrip, StageNav, usePreloaded, useViewerKeys, ViewerShell, rateOf } from "../../shared/viewer_shell.js";
+import { FramesBar, FrameStrip, StageNav, usePreloaded, useViewerKeys, ViewerShell, rateOf } from "../../shared/viewer_shell.js";
 import * as api from "./api.js";
 import { fmt } from "./pick_model.js";
 import type { PickFrame } from "./pick_model.js";
@@ -62,9 +63,10 @@ function PickViewerStage({ picks, play, revision, onSize, onClose }: PickViewerS
   const stage = useFocusIn();
   const { at, go } = play;
   const index = picks[at];
+  const stagePress = useSelfPress(onClose);
   return (
     <div class="fsv-main" ref={stage} tabIndex={-1}>
-      <div class="lbx-stage" onClick={closeOnSelf(onClose)}>
+      <div class="lbx-stage" {...stagePress}>
         <img class="lbx-img fsv-img" src={api.pick.frameUrl(index, revision)} alt={t("pick {n}, frame {frame}", { n: at + 1, frame: index + 1 })}
           onLoad={(event) => onSize(index, { width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })} />
         <StageNav index={at} last={picks.length - 1} onGo={go} noun="frame" />

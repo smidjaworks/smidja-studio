@@ -107,6 +107,32 @@ def test_a_picture_with_nothing_in_it_refuses_the_whole_match(workbench):
     assert refused["params"]["name"] == "empty"
 
 
+def shaded(height: int) -> Image.Image:
+    """``figure`` on a grey ground lighter in its corners, never cut: a default cut takes the
+    corners alone, so what is left of the ground reaches every edge."""
+    ground = Image.radial_gradient("L").resize((96, 96)).convert("RGBA")
+    ground.alpha_composite(figure(height))
+    return ground
+
+
+def test_a_picture_whose_background_is_not_told_from_its_figure_is_refused_not_scaled_by_its_canvas(
+    workbench,
+):
+    one, uncut = imported(workbench, {"one": figure(64), "uncut": shaded(64)})
+    ids = [one["id"], uncut["id"]]
+
+    _, answer = post_json(workbench.base, "/assets/picture/measure", {"library_ids": ids})
+    status, refused = post_json(
+        workbench.base, "/assets/picture/match", {"library_ids": ids, "target": 40}
+    )
+
+    found, lost = answer["pictures"]
+    assert found["height"] == 64 and found["error"] is None
+    assert lost["height"] == 0 and lost["error"]["code"] == "picture.figure_not_found"
+    assert status == 400 and refused["code"] == "picture.figure_not_found"
+    assert refused["params"] == {"name": "uncut"}
+
+
 def test_the_edit_page_lays_the_match_on_before_the_crop(workbench):
     (zoomed,) = imported(workbench, {"zoomed": figure(64)})
     opened = open_editor(workbench, zoomed["id"])

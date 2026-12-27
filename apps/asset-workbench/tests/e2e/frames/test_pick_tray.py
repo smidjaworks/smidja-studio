@@ -10,7 +10,7 @@ from conftest import choose, get_json, post_json
 from PIL import Image, ImageDraw
 from playwright.sync_api import expect
 
-from e2e.conftest import PICK_THUMBS, open_stage, pick_what_differs
+from e2e.conftest import PICK_THUMBS, drag_out, open_stage, pick_what_differs
 
 
 def two_runs(workbench, tmp_path, name="poses"):
@@ -220,6 +220,28 @@ def test_the_enlarged_frame_says_whether_it_is_picked_and_picks_it(workbench, pa
     expect(box.locator(".lightbox-state")).to_have_text("picked")
     page.keyboard.press("Escape")
     expect(box).to_have_count(0)
+
+
+def test_a_drag_that_leaves_what_a_viewer_shows_does_not_close_it_and_a_press_beside_does(
+    workbench, page, tmp_path
+):
+    # Text selected and let go past its edge is a click of the scrim to the browser.
+    open_pick(workbench, page, tmp_path)
+    page.locator(".grid .cell").nth(0).focus()
+    page.keyboard.press("l")
+    box = page.locator(".lightbox")
+    drag_out(page, box.locator(".cap"), box)
+    expect(box).to_be_visible()
+    box.click(position={"x": 5, "y": 5})
+    expect(box).to_have_count(0)
+
+    page.get_by_role("button", name="find frame 4").dblclick()
+    viewer = picks_viewer(page)
+    stage = viewer.locator(".lbx-stage")
+    drag_out(page, stage.get_by_role("button", name="previous frame"), stage)
+    expect(viewer).to_be_visible()
+    stage.click(position={"x": 5, "y": 5})
+    expect(viewer).to_have_count(0)
 
 
 def test_the_tray_stays_at_the_foot_of_the_window_while_the_grid_scrolls(workbench, page, tmp_path):

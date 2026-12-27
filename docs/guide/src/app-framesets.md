@@ -48,7 +48,7 @@ A card's **⋯** menu holds everything a set can do:
 - **make from this set** starts something new from it: **edit with a pipeline…**, **mirrored copy…** and **make moves…**. These are the same rows as in **this set ▾** above the frame places, and they open over the assets. See [Build](app-build.md).
 - **show frames** opens the viewer.
 - **open the set** opens it in the frame places, on the step you would go on with: edit once its frames are picked, the sheet once it is cut out or packed.
-- **duplicate** copies it unchanged, as `<set>-copy`.
+- **duplicate** copies it as it is now, as `<set>-copy`: the frames of the version it is at, with their pivots, boxes and points.
 - **assign to catalog…** gives the set's saved sheet to a character in the catalog. Save the sheet first.
 - **rename…** and **remove…** are described below.
 

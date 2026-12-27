@@ -12,7 +12,7 @@ import { footprint, type Footprint, type SetRef } from "./set_ref.js";
 import { useAnswer } from "../lib/hooks.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
-type Counted = "frames" | "versions" | "cutouts" | "sheets" | "animations" | "scenes" | "pictures" | "bytes";
+type Counted = "frames" | "versions" | "cutouts" | "hand_work" | "sheets" | "animations" | "scenes" | "pictures" | "bytes";
 
 // The labels are marked words, drawn with tw().
 const ROWS: ReadonlyArray<[Counted, string]> = [
@@ -22,9 +22,10 @@ const ROWS: ReadonlyArray<[Counted, string]> = [
   ["sheets", w("sprite sheet")],
   ["animations", w("animation")],
 ];
-// What only some sets have, so its row shows only when there is any: compose's scene of the set,
-// and the pictures added to its sheet or dropped on its scene.
+// What only some sets have, so its row shows only when there is any: edit's hand work, compose's
+// scene of the set, and the pictures added to its sheet or dropped on its scene.
 const EXTRA_ROWS: ReadonlyArray<[Counted, string]> = [
+  ["hand_work", w("frames with hand work")],
   ["scenes", w("composed scene")],
   ["pictures", w("added pictures")],
 ];

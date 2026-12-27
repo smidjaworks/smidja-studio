@@ -18,5 +18,16 @@ CopiedEntries:
     copied:
       type: integer
       minimum: 0
+      description: How many came in, each with a copy of its file.
+    already:
+      type: integer
+      minimum: 0
+      description: How many the open game had already; nothing of them changed.
+    gone:
+      type: integer
+      minimum: 0
+      description: How many were left out because their file is no longer on the disk.
   required:
     - copied
+    - already
+    - gone

@@ -13,8 +13,9 @@ import re
 import shutil
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import TypedDict
 
+from .earlier import drop_earlier, files_of_earlier_run
 from .images import find_images
 from .sequence import check_sequence
 
@@ -72,8 +73,9 @@ def sequence_folder(
 ) -> Manifest:
     """Copy the folder's frames named by ``order`` into ``output``, and answer the manifest.
 
-    What an earlier run wrote there goes first, or its frames would play among these; any other
-    file stays. A dry run checks the order and writes nothing.
+    What an earlier run wrote there (as its manifest lists it) goes once the new frames are
+    written, or it would play among them; any other file stays. A dry run checks the order and
+    writes nothing.
     """
     folder, output = Path(folder), Path(output)
     paths = find_images(folder, sort=sort)
@@ -104,30 +106,14 @@ def _write(
     on_progress: Callable[[int, int], None] | None,
 ) -> None:
     output.mkdir(parents=True, exist_ok=True)
-    _drop_earlier(output)
     frames = manifest["frames"]
     for done, frame in enumerate(frames, start=1):
         shutil.copy2(paths[frame["index"]], output / frame["file"])
         if on_progress is not None:
             on_progress(done, len(frames))
+    written = [output / frame["file"] for frame in frames]
+    drop_earlier(files_of_earlier_run(output), [*paths, *written])
     (output / MANIFEST).write_text(json.dumps(manifest, indent=2), encoding="utf-8", newline="\n")
-
-
-def _drop_earlier(output: Path) -> None:
-    """The frames an earlier run's manifest says it wrote into ``output``, removed: only those,
-    and only by a plain name, so nothing outside the folder can be meant. A manifest of another
-    tool, which has no ``order``, names nothing here."""
-    try:
-        held: object = json.loads((output / MANIFEST).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return
-    if not isinstance(held, dict) or "order" not in held:
-        return
-    rows = cast("dict[str, object]", held).get("frames")
-    for row in cast("list[object]", rows) if isinstance(rows, list) else []:
-        name = cast("dict[str, object]", row).get("file") if isinstance(row, dict) else None
-        if isinstance(name, str) and name == Path(name).name:
-            (output / name).unlink(missing_ok=True)
 
 
 def _seen_from(folder: Path, output: Path) -> str:

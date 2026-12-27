@@ -78,8 +78,10 @@ The browser tests are nine tenths of asset-workbench's time, so a change runs it
 tests and, of the browser tests, the files it edits and the `smoke` set: every place on the rail
 opened on a game with work in it (`e2e/core/test_smoke.py`) and the two journeys. `--full` runs
 the areas' browser tests too. A change that breaks a browser test it did not edit is otherwise
-caught only by `--all`, which runs everything before `main` moves: while working on the page, run
-the browser files of what you change by name (below).
+caught only by `--all`: while working on the page, run the browser files of what you change by name
+(below). `--all` takes about half an hour, nearly all of it these browser tests, and is not run
+before every move of `main`: whoever made the change decides, by the rule in
+[AGENTS.md](../../../AGENTS.md#rules).
 
 Two marks cut across the areas. `page` is on a regular test outside `tests/ui/` that reads the
 page's files or the built guide: a changed page file runs those and `tests/ui/`, since no other

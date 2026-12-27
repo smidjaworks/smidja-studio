@@ -9,12 +9,13 @@ from __future__ import annotations
 import json
 import os
 import shutil
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from sprite_workbench import versions
 from sprite_workbench import work as kept_work
+from sprite_workbench.compose import ANIM
 from sprite_workbench.web.errors import Exists, Missing
 from workbench_events import Removed
 from workbench_fs import read_text_shared, write_atomic
@@ -27,6 +28,7 @@ from . import sheets
 from .carried import carried
 
 if TYPE_CHECKING:
+    from ..catalog.repository.framesets import SetRow
     from .registry import KnownFolder, Registry
 
 
@@ -204,16 +206,57 @@ def remove(folder: Path, output_root: Path, name: str) -> dict:
     return gone
 
 
-def remove_folded(folder: Path, output_root: Path, name: str, into_id: str) -> list[str]:
-    """Remove the set ``name`` once its frames were folded into the set ``into_id`` as a version
-    (A1): its sheets (its own and the ones started from it) become that set's, kept with their
-    animations and added pictures; its frames, versions, cutouts and composed scene go, and its
-    row is stamped removed. Answers the sheets that moved."""
-    rows = SetRows(folder)
-    moved = sheets.of_set(output_root, name, rows.id_of(name))
+def scene_counts(output_root: Path, name: str) -> tuple[int, int]:
+    """The composed scene the set ``name`` has (0 or 1), and how many pictures were dropped on it."""
+    document, pictures, _ = _keyed_paths(Path(output_root), name)["scenes"]
+    return int(document.is_file()), _files([pictures]) if pictures.is_dir() else 0
+
+
+def scene_moves(output_root: Path, name: str, into: str) -> list[tuple[Path, Path]] | None:
+    """The composed scene of the set ``name`` (its layers file, the pictures dropped on it), each
+    file with where it goes as the set ``into``'s; [] when ``name`` has none, None when ``into``
+    has a scene of its own, so it cannot move. Its drawn cache is drawn again."""
+    olds, news = (_keyed_paths(Path(output_root), n)["scenes"][:2] for n in (name, into))
+    moves = [(old, new) for old, new in zip(olds, news, strict=True) if old.exists()]
+    return None if moves and any(new.exists() for new in news) else moves
+
+
+def folded_moves(
+    folder: Path, output_root: Path, name: str, into: str, numbers: Mapping[int, int]
+) -> list[tuple[Path, Path]]:
+    """Where the frames of the set ``name`` are once it is folded into ``into``: each version's
+    folder with the one of its number there (``numbers``), and its picks and cutouts from before
+    versions as a rename moves them. What names a folder (an atlas) is repointed by these."""
+    root = Path(output_root)
+
+    def frames(set_name: str, n: int) -> Path:
+        own = frameset.set_path(folder, set_name)
+        return own if n == 1 else versions.root_of(root, set_name) / str(n)
+
+    olds, news = _keyed_paths(root, name), _keyed_paths(root, into)
+    return [
+        *((frames(name, n), frames(into, there)) for n, there in numbers.items()),
+        (olds["versions"][1], news["versions"][1]),
+        *zip(olds["cutouts"], news["cutouts"], strict=True),
+    ]
+
+
+def remove_folded(
+    folder: Path, output_root: Path, name: str, into: SetRow, moves: list[tuple[Path, Path]]
+) -> list[str]:
+    """Remove the set ``name`` once its versions were folded into the set ``into`` (A1), whose
+    ``moves`` say where its frames are now (``folded_moves``): its sheets (its own and the ones
+    started from it) become that set's, kept with their animations and added pictures; what names
+    it on disk (atlases, animation records, scenes) names ``into``, as a rename does; its scene
+    moves when ``into`` has none. Its frames, versions, cutouts and a scene that could not move
+    go, and its row is stamped removed. Answers the sheets that moved."""
+    rows, root = SetRows(folder), Path(output_root)
+    moved = sheets.of_set(root, name, rows.id_of(name))
     for sheet in moved:
-        sheets.record_owner(output_root, sheet, into_id)
-    found = _keyed_paths(Path(output_root), name)
+        sheets.record_owner(root, sheet, into["id"])
+    with carried(scene_moves(root, name, into["name"]) or []):
+        renamed_outputs(root, {name: into["name"]}, moves)
+    found = _keyed_paths(root, name)
     frameset.remove_set(folder, name)
     for path in [*found["versions"], *found["cutouts"], *found["scenes"]]:
         shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
@@ -227,14 +270,26 @@ def remove_folded(folder: Path, output_root: Path, name: str, into_id: str) -> l
 # an engine's ``<name>.tres``), and the files written as JSON there.
 _NAMED_FILES = ("sheets", "anims")
 _REWRITTEN = ("sheets", "anims", "compose")
+# What a sheet's knobs keep by set: ``{set: [its files]}``.
+_BY_SET = ("frame_order", "left_out")
+
+
+def _renamed_ref(ref: str, names: dict[str, str]) -> str:
+    """What a ``set`` names (a set, or one's sheet animation, ``anim:<set>:<name>``, in a scene)
+    with the set by its new name. ``anim:<name>`` is the open sheet's and names no set."""
+    if ref.startswith(ANIM) and ":" in ref[len(ANIM) :]:
+        owner, animation = ref[len(ANIM) :].rsplit(":", 1)
+        return f"{ANIM}{names.get(owner, owner)}:{animation}"
+    return names.get(ref, ref)
 
 
 def renamed_sets(
     value: object, names: dict[str, str], repoint: Callable[[str], str] | None = None
 ) -> object:
     """A stage's JSON (a sheet's atlas or knobs, an animation's record, a composed scene) with
-    the sets in ``names`` called by their new names wherever one is named: a ``set``, a key of
-    ``frame_order``. ``repoint`` changes any other text, a path to what moved."""
+    the sets in ``names`` called by their new names wherever one is named: a ``set``
+    (``_renamed_ref``), a key of ``frame_order`` or ``left_out``. ``repoint`` changes any other
+    text, a path to what moved."""
     if isinstance(value, list):
         return [renamed_sets(row, names, repoint) for row in cast("list[object]", value)]
     if isinstance(value, str):
@@ -244,8 +299,8 @@ def renamed_sets(
     out: dict[str, object] = {}
     for key, inner in cast("dict[str, object]", value).items():
         if key == "set" and isinstance(inner, str):
-            out[key] = names.get(inner, inner)
-        elif key == "frame_order" and isinstance(inner, dict):
+            out[key] = _renamed_ref(inner, names)
+        elif key in _BY_SET and isinstance(inner, dict):
             order = cast("dict[str, object]", inner)
             out[key] = {names.get(n, n): renamed_sets(f, names, repoint) for n, f in order.items()}
         else:
@@ -319,7 +374,9 @@ def moved_output(output_root: Path, name: str, to: str) -> Callable[[str], str]:
     return moved
 
 
-def _rewrite_json(file: Path, names: dict[str, str], moves: list[tuple[Path, Path]]) -> None:
+def rewrite_json(file: Path, names: dict[str, str], moves: list[tuple[Path, Path]]) -> None:
+    """A stage's JSON ``file`` naming the sets in ``names`` by their new names, and what is in
+    ``moves`` by where it went; one that is not there, or not JSON, is left."""
     try:
         held = json.loads(read_text_shared(file))
     except (OSError, ValueError):
@@ -327,6 +384,16 @@ def _rewrite_json(file: Path, names: dict[str, str], moves: list[tuple[Path, Pat
     changed = renamed_sets(held, names, repointer(file.parent, moves))
     if changed != held:
         write_atomic(file, json.dumps(changed, indent=2))
+
+
+def renamed_outputs(root: Path, names: dict[str, str], moves: list[tuple[Path, Path]]) -> None:
+    """Every sheet, animation record and scene under the output root ``root`` (any set's) names
+    the sets in ``names`` by their new names and what moved by where it is (``rewrite_json``)."""
+    for kind in _REWRITTEN:
+        held = root / kind
+        for file in sorted(held.glob("*.json")) if held.is_dir() else []:
+            if not (kind == "sheets" and file.name == sheets.OWNERS):
+                rewrite_json(file, names, moves)
 
 
 def _rewrite_text(file: Path, moves: list[tuple[Path, Path]]) -> None:
@@ -393,11 +460,7 @@ def rename(folder: Path, output_root: Path, name: str, to: str) -> dict:
     names = {name: to}
     # The sheets named apart from their set: their owners file names it.
     sheets.renamed_owners(root, names)
-    for kind in _REWRITTEN:
-        held = root / kind
-        for file in sorted(held.glob("*.json")) if held.is_dir() else []:
-            if not (kind == "sheets" and file.name == sheets.OWNERS):
-                _rewrite_json(file, names, everything)
+    renamed_outputs(root, names, everything)
     for _, new in moves:
         if new.is_file() and new.suffix.lower() not in (".json", *frameset.IMAGE_SUFFIXES):
             _rewrite_text(new, moves)

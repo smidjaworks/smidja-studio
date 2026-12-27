@@ -114,10 +114,14 @@ def test_a_sheet_says_the_version_of_its_set_it_was_packed_from(tmp_path):
     _sheet(out, "fox", "../versions/fox/6")
     _sheet(out, "deer", "../../frames/deer")
     _sheet(out, "owl", None)
+    # Another set's folder says nothing of this set's versions.
+    _sheet(out, "crow", "../versions/crow-nobg/6")
+    _sheet(out, "hare", "../../frames/hare-nobg")
 
-    rows = {r["name"]: r for r in sheets.list_sheets(out, ["fox", "deer", "owl"])}
+    rows = {r["name"]: r for r in sheets.list_sheets(out, ["fox", "deer", "owl", "crow", "hare"])}
 
     assert rows["fox"]["version"] == 6
     assert rows["deer"]["version"] == 1
     assert rows["owl"]["version"] is None
+    assert rows["crow"]["version"] is None and rows["hare"]["version"] is None
     assert rows["fox"]["animation_names"] == ["idle", "scared"]

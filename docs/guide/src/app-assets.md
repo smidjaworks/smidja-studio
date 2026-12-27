@@ -168,7 +168,9 @@ Settings › assets › **import** chooses what import takes (pictures, sounds).
 
 ## Copy from another game
 
-**copy from another game…** shows what another game keeps, to tick and copy here. Choose the game at the top, search if there are many, and tick the pictures you want, or **tick all** to take every one shown. The column on the right shows the picture you point at with its prompt, and the ones you have ticked so far; click one there to leave it out. A copy brings the same file with its prompt, stars and tags.
+**copy from another game…** shows what another game keeps, to tick and copy here. Choose the game at the top, search if there are many, and tick the pictures you want, or **tick all** to take every one shown. The column on the right shows the picture you point at with its prompt, and the ones you have ticked so far; click one there to leave it out. Each copy is a file of this game's own, with its name, prompt, star and tags, so what you later edit or remove in one game leaves the other as it was. A sheet brings its animations along.
+
+A picture this game already keeps is not copied again, and nothing you changed about it here is touched. The message at the end says how many were copied and how many were already here. If the picture was edited in the other game since, it is a different picture now and comes in beside the first.
 
 While this is your only game, the button is off and says **no other game yet**.
 
@@ -200,7 +202,7 @@ Starting a track, or a clip with its sound on, pauses whatever was playing befor
 ## Sending work on
 
 - **build sprites →** copies the chosen renders into a frame set, the frames a sprite sheet is built from, and opens it in pick, edit or the sheet, as you choose. The selection bar asks for the set's name and where to go next, then **build the set**. The frames come in the order you selected the pictures, and each picture shows its number while the bar is open; select another to add it at the end. If the name is already a set's, the bar asks whether to add to it, replace it or pick a new name. **other ways…** opens a dialog with more: the frames as they will arrive fill the left side as tiles (**S**, **M** or **L**), and the choices stand on the right: the name, what to do if it is taken, another order, and **check they match**, which asks your game's describe pipeline whether the pictures all show the same character. A frame that differs is marked where it stands; **differ** beside the count shows only those, each with the reason and **leave out**. The check reads every picture, 32 at most at a time, one batch after another; the bottom of the dialog says which batch it is on, and each batch is compared within itself. A frame set is made of pictures, so clips chosen among pictures are left out, and a message says so. One clip chosen by itself is decoded at once into a set named after the clip's prompt, without the questions **decode frames…** asks, and [Pick](app-pick.md) opens on its frames.
-- **add to the catalog…** makes a character, an asset or a background from the pictures (see [Catalog](app-catalog.md)). A character takes every picture: one is the portrait and the rest are its references. An asset or a background takes one. **Describe from the portrait** fills in the description for you. The catalog then opens on what was made.
+- **add to the catalog…** makes a character, an asset or a background from the pictures (see [Catalog](app-catalog.md)). A character takes every picture: one is the portrait and the rest are its references. An asset or a background takes one. **Describe from the portrait** fills in the description for you. If you close the dialog before you make it, what you filled in stays with those pictures. The catalog then opens on what was made.
 - **assign to catalog…**, on a kept sheet or animation, puts it on a catalog character's animation.
 - **export** opens a menu of three ways out. **download a zip** saves the files at once, with a list of each one's prompt, seed, star and tags. **copy to a folder…** writes the same files into a folder on this computer, which you choose in your system's folder window. **contact sheet…** is the one way that asks first: how many columns, how big each picture, and what goes under each (prompt and seed, the seed only, or nothing). It downloads one picture with all of them in a grid; clips and tracks are left out, and the list of prompts and seeds is kept inside the picture. To see who is taller than whom, choose **one scale** instead: [the figures stand side by side](#who-is-taller). To make a frame set of them, use **build sprites →** beside it.
 
@@ -216,7 +218,7 @@ A picture that still has its background cannot stand there. The dialog says whic
 
 What a picture can become is one list. Select a picture and the bar at the foot has it as **edit** and **recolour**; a tile's right-click menu has the same two. Sides and moves are a character's, so here they start from **sides and moves…** on the picture's page (see [A picture up close](#a-picture-up-close)). The catalog's portrait has them as **edit…**, **change view…**, **make moves…** and **recolour…**; a board picture's right-click menu has **edit…** and **recolour…**. An entry that cannot run on what is chosen stays in its place, greyed, and says why: recolour, a view and moves take one picture, and none takes a clip, a track or a sheet.
 
-The dialogs that render close when the renders start, so you can go on working. The jobs page follows them and leads you back to the results.
+The dialogs that render close when the renders start, so you can go on working. The jobs page follows them and leads you back to the results. Close one before you render and nothing you wrote is lost: open it on the same picture again and your words are there.
 
 ### Again, with a new seed
 
@@ -265,7 +267,7 @@ Press **c** to turn **before / after** on and off, or hold **space** to see the 
 
 ### Match size
 
-A character can come out bigger in one picture than in another, for instance in frames of a clip that zoomed in. **match size to…** (the ruler, in the editor) scales the picture so its character is as tall as in another picture, or as tall as the catalog character's standing height. The picture keeps its size and the feet stay where they were. Room that opens is see-through, and what passes the edge is cut. The two pictures stand side by side, a line at the top of each character. Until you pick the reference, its place holds **choose from assets…**; for a character from the catalog it starts filled with one of that character's pictures, and the others wait in a strip underneath. **choose another…** swaps it.
+A character can come out bigger in one picture than in another, for instance in frames of a clip that zoomed in. **match size to…** (the ruler, in the editor) scales the picture so its character is as tall as in another picture, or as tall as the catalog character's standing height. The picture keeps its size and the feet stay where they were. Room that opens is see-through, and what passes the edge is cut. The two pictures stand side by side, a line at the top of each character. A picture need not be cut out first: on a plain background the character is found by itself. When it cannot be told from its background, the app says so and scales nothing: cut the background out, then match. Until you pick the reference, its place holds **choose from assets…**; for a character from the catalog it starts filled with one of that character's pictures, and the others wait in a strip underneath. **choose another…** swaps it.
 
 For two pictures there is a quicker way. Click the one that has the right size, ctrl-click the other, and choose **match size to one picture…** in the bar's **more**. The bar then says how tall the first one is, and **make it 412 px** (or whatever that height is) makes a new picture of the other at that height.
 
@@ -404,7 +406,7 @@ Every render, kept picture and frame set remembers what it was made from. Open o
 
 ## Removing
 
-**remove…** is the last, red entry of a tile's right-click menu and of the selection bar. It asks first, and the question says whether the catalog, a board or a level still uses what you are removing, since those would be left with a missing picture or sound. A frame set built from a picture keeps its frames. A render that is removed is deleted with its file. A kept item is forgotten, and its file stays on disk.
+**remove…** is the last, red entry of a tile's right-click menu and of the selection bar. It asks first, and the question says whether the catalog, a board or a level still uses what you are removing, since those would be left with a missing picture or sound. A frame set built from a picture keeps its frames. A render that is removed is deleted with its file. A kept item is forgotten, and its file stays on disk. If you copied a picture to another game in an older version of the app, that game still shows this game's file: the file then stays on disk too, and the question says so.
 
 Dropping is the gentler choice: a dropped render is out of the way and can be restored from the **dropped** state.
 

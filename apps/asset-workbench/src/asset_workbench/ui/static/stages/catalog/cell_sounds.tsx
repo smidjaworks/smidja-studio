@@ -1,27 +1,36 @@
 // A character's sounds on one of its animations, in the animation's drawer (S1 of the TODO canvas
 // 2026-11-06): the frames as a strip, a tick where a sound starts, and the sounds, each with the
 // frame it starts on (none: as the animation starts). Several on one frame are takes the game
-// picks between. Kept with the drawer's save, as the character's whole list.
+// picks between. Kept with the drawer's save, in the character's whole list as it is by then; until
+// then only this animation's are held, so two cells' unsaved sounds never undo each other.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
+import { createDrafts, useDraft } from "../../lib/unsaved.js";
 import { t, tn } from "../../lib/i18n.js";
 import { NumberField } from "../../ui/fields.js";
 import { useLibrary } from "./portrait.js";
 import { SoundAdd, SoundRow } from "./sound_parts.js";
-import { draftOf, isFor, isSame, soundsFor, withActionSounds } from "./sounds_model.js";
+import { draftOf, isFor, soundsFor, withActionSounds } from "./sounds_model.js";
 import type { SoundAction, SoundDraft } from "./sounds_model.js";
+import { cellKeyOf } from "./state.js";
 import type { Act, AnimType, Character, OpenSoundTab } from "./state.js";
 
-// The character's sounds as kept and as edited, and their save (nothing to save: resolved).
-export function useCellSounds(character: Character | undefined, act: Act) {
+// An animation's sounds changed and not saved, by character and animation.
+export const cellSoundDrafts = createDrafts<{ sounds: SoundDraft[] }>();
+
+// The character's sounds on one animation, as kept and as edited, and their save (nothing to save: resolved).
+export function useCellSounds(character: Character | undefined, typeId: string, act: Act) {
   const kept = (character?.sounds ?? []).map(draftOf);
-  const [all, setAll] = useState<SoundDraft[]>(kept);
-  const isChanged = !!character && !isSame(all, kept);
-  const save = (): Promise<unknown> => (character && isChanged
-    ? act(api.catalog.characters.save({ id: character.id, sounds: all }), null) : Promise.resolve(true));
-  return { all, setAll, isChanged, save };
+  const action: SoundAction = { anim_type_id: typeId };
+  const { draft, set, isUnsaved, forget } = useDraft(cellSoundDrafts, cellKeyOf(character?.id ?? "", typeId), { sounds: kept.filter(isFor(action)) });
+  const save = async (): Promise<unknown> => {
+    if (!character || !isUnsaved) return true;
+    const saved = await act(api.catalog.characters.save({ id: character.id, sounds: withActionSounds(kept, action, draft.sounds) }), null);
+    if (saved) forget();
+    return saved;
+  };
+  return { mine: draft.sounds, put: (sounds: SoundDraft[]) => set({ sounds }), isUnsaved, forget, save };
 }
 export type CellSoundsState = ReturnType<typeof useCellSounds>;
 
@@ -30,8 +39,7 @@ type CellSoundsProps = { character: Character; type: AnimType; frames: number | 
 export function CellSounds({ character, type, frames, sounds, act, onSoundTab }: CellSoundsProps): JSX.Element {
   const { byId } = useLibrary();
   const action: SoundAction = { anim_type_id: type.id };
-  const mine = sounds.all.filter(isFor(action));
-  const put = (next: SoundDraft[]) => sounds.setAll((now) => withActionSounds(now, action, next));
+  const { mine, put } = sounds;
   const cued = new Set(mine.map((sound) => sound.frame).filter((frame): frame is number => frame !== null));
   return (
     <div class="cat-section">

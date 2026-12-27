@@ -8,6 +8,8 @@ import re
 from conftest import get_json, post_json
 from playwright.sync_api import expect
 
+from asset_workbench.services.catalog_database import for_project
+from asset_workbench.services.gallery_service import GalleryService
 from e2e.conftest import open_assets, rendered
 
 
@@ -182,3 +184,19 @@ def test_removing_an_asset_the_catalog_uses_says_so_first(workbench, page):
     page.keyboard.press("Escape")
     kept = get_json(workbench.base, "/assets.json?q=state%3Akept")["entries"]
     assert first in [entry["id"] for entry in kept]
+
+
+def test_removing_a_render_another_game_lists_says_its_file_stays(workbench, page, tmp_path):
+    _gallery(workbench, page)
+    other = tmp_path / "meadow"
+    other.mkdir()
+    post_json(workbench.base, "/projects/add", {"path": str(other)})
+    # As a copy was made before copying brought the file: the other game lists this one's own.
+    held = get_json(workbench.base, "/generate/images.json")["images"]
+    GalleryService(for_project(other)).append([{"id": i["id"], "file": i["file"]} for i in held])
+
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Delete")
+
+    question = page.get_by_role("alertdialog", name="remove this render?")
+    expect(question).to_contain_text("1 file is listed by another game too, so it stays on disk.")

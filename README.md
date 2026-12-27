@@ -140,8 +140,8 @@ cd tools/frame-extractor
 uv run extract-frames clip.mp4
 uv run --project ../frame-picker pick-frames frames/clip --unique --pick sharpest
 uv run --project ../background-remover remove-background picked/clip --soft 40 --despill
-uv run --project ../sprite-packer pack-sprites cutouts --trim
-uv run --project ../animation-builder build-animation cutouts --fps 8 --hold last=400
+uv run --project ../sprite-packer pack-sprites cutouts/clip --trim
+uv run --project ../animation-builder build-animation cutouts/clip --fps 8 --hold last=400
 ```
 
 ```
@@ -154,13 +154,13 @@ written to picked\clip
 frame_000004_t0.167s.png: 640x640, #ffffff: 52% cleared (209590 pixels, 3054 faded)
 ...
 7 images, 51% cleared overall
-written to cutouts
+written to cutouts\clip
 
 7 sprites packed into 1920x1920 (grid, 3x3 of 640x640 cells, 63% used)
-written to sheets\cutouts.png and sheets\cutouts.json
+written to sheets\clip.png and sheets\clip.json
 
 7 frames, 1180ms, gif 640x640, loops forever
-written to anims\cutouts.gif and anims\cutouts.json
+written to anims\clip.gif and anims\clip.json
 
 note: gif stores delays in hundredths of a second, so 6 of 7 frames moved and the
       animation runs 1180ms rather than 1150ms. For exact timing:

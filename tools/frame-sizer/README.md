@@ -58,7 +58,7 @@ what they printed.
 ## How it decides
 
 **The character** is what the frame's alpha keeps (alpha over 8 of 255, so a soft edge or a stray
-speck does not count). Run `remove-background` first: a frame with no transparency at all has
+speck does not count). Run `remove-background` first: a frame with nothing see-through (no alpha under 128) has
 nothing to tell the character from the background, so its box is the whole frame, and the command
 says how many such frames it found.
 
@@ -123,7 +123,7 @@ moved, so its numbers would not fit them. The command says so.
 | `--no-trim`    | off                        | keep the canvas instead of cropping to the sprite (`--to`) |
 | `--sort`       | `natural`                  | `natural`, `name`, `mtime`, `none`                         |
 | `--dry-run`    | off                        | report what would change, write nothing                    |
-| `--force`      | off                        | write into a non-empty folder                              |
+| `--force`      | off                        | write to a non-empty folder, replacing the last run        |
 | `-q, --quiet`  | off                        | no progress or summary output                              |
 
 Without `--normalise`, `--to` or `--crop` the command only surveys; `--flag` and `--target` still
@@ -146,6 +146,10 @@ path from the manifest's own folder), what was done (`normalise`, `resize` or `c
 the settings, the cell or the size, the `note`), the frames with no transparency, whether an
 `anchors.json` was left behind, and per frame its `source`, `file`, `from` and `to` sizes and, for a
 normalise, the `scale` it got (`null`: its pixels were kept).
+
+A folder that is not empty is refused without `--force`. With it, the frames an earlier run left there
+(those its `manifest.json` lists) are replaced by the new ones once these are written, so a shorter
+run does not leave the longer one's between them. Any other file stays.
 
 ## As a library
 

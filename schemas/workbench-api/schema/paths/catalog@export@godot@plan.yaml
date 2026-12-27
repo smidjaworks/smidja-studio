@@ -7,6 +7,8 @@ post:
     export's sheets (with the options it was last run with in this game), their atlases,
     SpriteFrames and `assets.json`, and every saved level under `levels/`. Each is new, an
     update, unchanged (the sheets are packed to compare) or changed in Godot (kept by a sync).
+    What does not go is in `held`, with why: whether a sheet whose height drifts is held back is
+    the last export's choice too.
     Writes nothing. Refused for a game that is not in a Godot project.
   operationId: planGodotSync
   responses:

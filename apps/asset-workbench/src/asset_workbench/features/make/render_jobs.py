@@ -31,7 +31,7 @@ from workbench_events import Rendered
 from ... import lineage, model_prompts, prompt_outputs
 from ...catalog.db import Character
 from ...catalog.repository import CatalogRepository
-from ...frameset import read_set
+from ...frameset import frame_records, read_set
 from ...marks import MAX_TAGS
 from ...services.comfy_service import SEED_LIMIT, prompt_enhancer
 from ...services.media_knobs import media_knobs
@@ -1068,17 +1068,18 @@ class RenderJobs:
         lineage.link(studio.folder, child, [parent], op="edit")
 
     def _frame_renders(self, name: str | None) -> list[str | None]:
-        """The render each frame of set ``name`` was made from, by frame (None for one from no
-        render, and for every frame of a folder opened as a set): whose tags its edits carry."""
+        """The render each frame of set ``name``'s current version was made from, by frame (None
+        for one from no render; empty for a folder opened as a set): whose tags its edits carry."""
         try:
-            frames = read_set(self.studio.folder, str(name))["frames"]
+            recorded = frame_records(read_set(self.studio.folder, str(name))["frames"])
         except Missing:
             return []
-        return [f.get("render_id") if isinstance(f.get("render_id"), str) else None for f in frames]
+        made_from = [recorded(f.name).get("render_id") for f in self.studio.frame_files(str(name))]
+        return [render if isinstance(render, str) else None for render in made_from]
 
     def _sent_frames(self, body: EditBody) -> dict[int, Path]:
-        """The file each frame asked for is sent as, each once: the set's own, or what edit
-        showed of it (``shown``); refused when the set (``frameset.missing``), a frame or a
+        """The file each frame asked for is sent as, each once: the current version's, or what
+        edit showed of it (``shown``); refused when the set (``frameset.missing``), a frame or a
         shown picture is not there."""
         files = self.studio.frame_files(body.set)
         if body.shown is not None:

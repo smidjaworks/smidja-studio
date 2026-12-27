@@ -44,6 +44,7 @@ export default {
   ">2mb": ">2mb",
   ">N, <N or N pixels": ">N, <N nebo N pixelů",
   "A render's file is deleted from the game's renders folder. A file kept from elsewhere stays on disk; only the list forgets it.": "Soubor renderu se smaže ze složky renderů hry. Soubor ponechaný odjinud zůstane na disku; zapomene ho jen seznam.",
+  "{n} files are listed by another game too, so they stay on disk.": { one: "{n} soubor uvádí i jiná hra, takže zůstane na disku.", few: "{n} soubory uvádí i jiná hra, takže zůstanou na disku.", other: "{n} souborů uvádí i jiná hra, takže zůstanou na disku." },
   "Kept before history was recorded, so where it came from is not known.": "Ponecháno dřív, než se zapisovala historie, takže není známo, odkud pochází.",
   "More like seed {seed}": "Víc jako seed {seed}",
   "Nothing here fits.": "Nic tu neodpovídá.",

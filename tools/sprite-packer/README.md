@@ -179,6 +179,10 @@ The copy is a PNG per image under the name it had, with a `manifest.json` beside
 folder read (as a path from the copy), the table, the look, and how many pixels changed in
 each file.
 
+A folder that is not empty is refused without `--force`. With it, the frames an earlier run left there
+(those its `manifest.json` lists) are replaced by the new ones once these are written, so a shorter
+run does not leave the longer one's between them. Any other file stays.
+
 | flag           | default                  |                                                       |
 | -------------- | ------------------------ | ----------------------------------------------------- |
 | `input`        | —                        | folder of frames                                      |
@@ -188,7 +192,7 @@ each file.
 | `--sort`       | `natural`                | `natural`, `name`, `mtime`, `none`                    |
 | `--recursive`  | off                      | include subfolders                                    |
 | `--dry-run`    | off                      | count what the look would change, write nothing       |
-| `--force`      | off                      | write into a non-empty folder                         |
+| `--force`      | off                      | write to a non-empty folder, replacing the last run   |
 | `-q, --quiet`  | off                      | no progress or summary output                         |
 
 ## Engine exports

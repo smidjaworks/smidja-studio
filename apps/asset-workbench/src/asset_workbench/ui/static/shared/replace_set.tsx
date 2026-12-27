@@ -127,8 +127,12 @@ export async function takenNames(): Promise<Set<string>> {
 }
 
 // `given` is the names already taken when the host knows them (else they are read); `suggest` is
-// the name offered until one is typed: a string, or one made from the taken names (shown once read).
-type UseSetNameOptions = { given?: ReadonlySet<string> | null; suggest: string | ((taken: ReadonlySet<string>) => string) };
+// the name offered until one is typed: a string, or one made from the taken names (shown once read);
+// `kept`, for a dialog that keeps what is typed as it closes, the name typed before and where to keep one.
+type UseSetNameOptions = {
+  given?: ReadonlySet<string> | null; suggest: string | ((taken: ReadonlySet<string>) => string);
+  kept?: { name: string | null; keep: (typed: string) => void } | null;
+};
 
 export type SetNameState = {
   taken: ReadonlySet<string> | null; name: string; clean: string; isNamed: boolean; type: (typed: string) => void;
@@ -147,16 +151,17 @@ function useTakenNames(given: ReadonlySet<string> | null | undefined): ReadonlyS
 // A set's name as a dialog asks it: the suggested one until typed, whether it is taken, and the
 // mode chosen for a taken name (`sent` is what a make sends; `needsChoice` while a taken name is
 // still on *new name*).
-export function useSetName({ given, suggest }: UseSetNameOptions): SetNameState {
+export function useSetName({ given, suggest, kept = null }: UseSetNameOptions): SetNameState {
   const taken = useTakenNames(given);
-  const [typed, setTyped] = useState<string | null>(null);
+  const [typed, setTyped] = useState<string | null>(kept?.name ?? null);
   const [mode, setMode] = useState<SetMode>("new");
+  const type = (next: string): void => { setTyped(next); kept?.keep(next); };
   const suggested = typeof suggest === "string" ? suggest : taken ? suggest(taken) : "";
   const name = typed ?? suggested;
   const clean = name.trim();
   const isTaken = !!taken && !!clean && taken.has(clean);
   return {
-    taken, name, clean, isNamed: typed !== null, type: setTyped, isTaken, mode, setMode,
+    taken, name, clean, isNamed: typed !== null, type, isTaken, mode, setMode,
     sent: modeFor(isTaken, mode), needsChoice: isTaken && mode === "new",
   };
 }

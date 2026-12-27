@@ -13,7 +13,8 @@ place plans the same files:
     <project>/<art>/levels/<level>/...      each saved level (``level.py``), its ledger beside it
 
 The sheets are written with the options the game export was last run with in this game (its
-``export.game`` preference: pattern, which, variations; never its folder or engine). A file
+``export.game`` preference: pattern, which, variations, whether a height that drifts is held back;
+never its folder or engine). A sheet left out is said in ``held``, with why. A file
 changed in Godot since it was synced is kept, and said; nothing is ever written outside the
 project's art folder. The plan packs the sheets as sync would, so a file whose bytes are the
 same is *unchanged*, and reads nothing it would not write.
@@ -25,7 +26,7 @@ import tempfile
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import NotRequired, TypedDict, cast
 
 from sprite_workbench.web.errors import Invalid
 from workbench_export import FileSet, GameFolder
@@ -69,6 +70,15 @@ class SyncRow(TypedDict):
     made_by: made_by.Hit | None
 
 
+class Held(TypedDict):
+    """A sheet, or a level's picture, that does not go, and why; ``said`` is a sheet's reason as
+    its export row says it, for the page's own words."""
+
+    name: str
+    why: str
+    said: NotRequired[game_export.Said]
+
+
 class SyncPlan(TypedDict):
     """What sync would do: a row per file, the counts per state, what is held back and why."""
 
@@ -76,7 +86,7 @@ class SyncPlan(TypedDict):
     art: str
     rows: list[SyncRow]
     counts: dict[str, int]
-    held: list[dict[str, str]]
+    held: list[Held]
     synced: str | None
 
 
@@ -87,7 +97,6 @@ class Synced(SyncPlan):
     kept: list[str]
 
 
-Held = dict[str, str]
 Found = dict[str, object]
 
 
@@ -129,7 +138,15 @@ class _Part:
 
 
 # The game export's options a sync takes from the last export run by hand.
-_CARRIED = ("pattern", "which", "variations", "write_followed", "frame_data", "manifest")
+_CARRIED = (
+    "pattern",
+    "which",
+    "variations",
+    "write_followed",
+    "frame_data",
+    "manifest",
+    "hold_drift",
+)
 
 
 def require(studio: Studio) -> Path:
@@ -203,7 +220,7 @@ def sheet_body(studio: Studio, art_folder: Path) -> game_export.ExportSent:
     body = {key: held[key] for key in _CARRIED if key in held}
     return cast(
         game_export.ExportSent,
-        {**body, "engine": "godot", "folder": str(art_folder), "hold_drift": True},
+        {**body, "engine": "godot", "folder": str(art_folder)},
     )
 
 
@@ -233,7 +250,10 @@ def _sheets(
         manifest[game_export.MANIFEST] = game_export.manifest_bytes(
             folder, made["packed"], made["opts"]
         )
-    held = [{"name": s["id"], "why": s["why"]} for s in made["skipped"]]
+    held: list[Held] = [
+        {"name": row["id"], "why": row.get("note") or row["state"], "said": row["said"]}
+        for row in made["held"]
+    ]
     return (
         _Part(folder, LEDGER, FileSet(files=sheets), art),
         _Part(folder, LEDGER, FileSet(files=manifest), art, replace=True),
@@ -331,7 +351,7 @@ def _answer(
     names = catalog.names()
     rows = [_row(part, row, names) for part, done in zip(parts, planned) for row in done["rows"]]
     for done in planned:
-        held = [*held, *done["held"]]
+        held = [*held, *(Held(name=h["name"], why=h["why"]) for h in done["held"])]
     rows.sort(key=lambda r: r["path"])
     states = ("new", "update", "unchanged", "changed")
     return {

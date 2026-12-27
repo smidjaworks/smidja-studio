@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import filecmp
 import uuid
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Literal, TypedDict
 
@@ -64,6 +64,15 @@ class Made(TypedDict):
     parents: list[dict]
     op: str
     detail: str | None
+
+
+class Copied(TypedDict):
+    """What copying another game's entries came to: how many came in, how many were here already
+    and how many had no file left to copy."""
+
+    copied: int
+    already: int
+    gone: int
 
 
 def _stored(
@@ -264,6 +273,49 @@ class SaveFlow:
             met.add(entry["id"])
         return answer
 
+    def copied_entries(self, studio: Studio, entries: Sequence[Entry], made_in: Path) -> Copied:
+        """Entries of another game's library (the game in ``made_in``) into this one, each with a
+        copy of its file, under an id of its own. The file goes into the project's references, and
+        into the library folder when there is one, as an imported one does; a sheet's manifest
+        goes beside it. The copy keeps all the entry says of itself: its label, prompt, star and
+        tags, and how it was made.
+
+        One this library already shows is skipped and nothing of it changes. That is asked of the
+        files' bytes, not their paths: a copy is under another name than what it was copied from,
+        and one made before copying brought the file still shows the other game's own. One dropped
+        here is not shown: it comes back."""
+        library = self._library(studio)
+        here = _KeptFiles(library.annotated_entries())
+        taken = set(library.files())
+        landed = self._landing(studio)
+        files: list[tuple[Path, str]] = []
+        carried: dict[Path, Entry] = {}
+        already = gone = 0
+        for entry in entries:
+            source, kind = Path(entry["file"]), str(entry.get("kind") or "still")
+            try:
+                if here.holds(source, kind):
+                    already += 1
+                    continue
+                data = source.read_bytes()
+            except OSError:
+                gone += 1
+                continue
+            named = reference_file(studio.folder, data, source.suffix, (source.suffix.lower(),))
+            # A picture and a sheet may be the same bytes: each entry has a file of its own.
+            file = _land(source, named, free=lambda file: landed(file) not in taken)
+            here.add(file, kind)
+            taken.add(landed(file))
+            files.append((file, str(entry.get("label") or "")))
+            carried[file] = {
+                "project_path": str(made_in.resolve()),
+                **{k: v for k, v in entry.items() if k not in _NOT_CARRIED},
+                "kind": kind,
+            }
+        if files:
+            self._kept_files(studio, files, "image", carried=carried)
+        return {"copied": len(files), "already": already, "gone": gone}
+
     def holds_files(self, studio: Studio, uploads: list[DiskFile]) -> list[bool]:
         """Whether the library already holds each file ``imported_files`` would be handed, in
         order (one met earlier in ``uploads`` counts as held); nothing is written."""
@@ -296,10 +348,12 @@ class SaveFlow:
         media: str,
         marks: Marks | None = None,
         made: Made | None = None,
+        carried: Mapping[Path, Entry] | None = None,
     ) -> list[dict]:
         """The library entry of each stored file ``(file, label)``, in order; one not there yet
         is copied into the library folder (when there is one) and recorded, with ``marks``, and
-        linked as ``made`` says."""
+        linked as ``made`` says. ``carried`` is what the entry of a file copied from another game
+        says of itself, by the file."""
         pictures = [file for file, _ in files]
         labels = dict(files)
         landed = self._landing(studio)
@@ -314,7 +368,13 @@ class SaveFlow:
             entries, notes, _ = self._copy_in(
                 studio,
                 [
-                    {"file": str(p), "label": labels[p], "media": media, **(marks or {})}
+                    {
+                        "file": str(p),
+                        "label": labels[p],
+                        "media": media,
+                        **(marks or {}),
+                        **({"carried": carried[p]} if carried else {}),
+                    }
                     for p in missing
                 ],
                 made=made,
@@ -380,6 +440,8 @@ class SaveFlow:
             entry = gallery.make_entry(
                 image, recorded, project_label=label, project_path=studio.folder
             )
+            if image.get("carried"):
+                entry = _with_carried(entry, image["carried"])
             if ids is not None:
                 entry["id"] = ids[done]
             elif image.get("id"):
@@ -432,6 +494,55 @@ def _render_row_id(library: GalleryService, studio: Studio, image: Entry, entry:
         or (None if library.entry(image["id"]) else image["id"])
         or entry["id"]
     )
+
+
+class _KeptFiles:
+    """The files a library's kept entries show, asked by their bytes and the entry's kind (a sheet
+    and a still of the same picture are two things)."""
+
+    def __init__(self, entries: Iterable[Entry]) -> None:
+        self._files: dict[tuple[str, int], list[Path]] = {}
+        for entry in entries:
+            try:
+                self.add(Path(entry["file"]), str(entry["kind"]))
+            except OSError:
+                continue  # its file is gone: it shows nothing
+
+    def add(self, file: Path, kind: str) -> None:
+        self._files.setdefault((kind, file.stat().st_size), []).append(file)
+
+    def holds(self, file: Path, kind: str) -> bool:
+        """Whether an entry of ``kind`` shows ``file``, or another of the same bytes. OSError when
+        ``file`` is not there."""
+        return any(
+            _same_bytes(file, held) for held in self._files.get((kind, file.stat().st_size), [])
+        )
+
+
+def _same_bytes(file: Path, held: Path) -> bool:
+    try:
+        return filecmp.cmp(file, held, shallow=False)
+    except OSError:
+        return False
+
+
+# What a copy of another game's entry does not take from it: its id, its file and that file's
+# size, and its review state (a copy is kept).
+_NOT_CARRIED = ("id", "file", "file_size", "state")
+# What is said of a copy's file as it is on the disk now, whatever the entry it is of said.
+_FILE_FACTS = ("file_size", "width", "height")
+
+
+def _with_carried(entry: Entry, carried: Entry) -> Entry:
+    """``entry`` saying of itself what ``carried`` does (the other game's entry it is a copy of),
+    with that one's manifest copied beside its own file."""
+    copy = {**entry, **carried, **{k: entry[k] for k in _FILE_FACTS if k in entry}}
+    if carried.get("manifest_file"):
+        manifest, beside = Path(carried["manifest_file"]), Path(entry["file"]).with_suffix(".json")
+        if manifest.is_file():
+            write_whole(manifest, beside)
+        copy["manifest_file"] = str(beside)
+    return copy
 
 
 # What an entry that keeps a replaced picture does not take from the entry it was: its id and

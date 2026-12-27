@@ -120,8 +120,9 @@ class DuplicateBody(BaseModel):
     source: str | None = None
     # "new", "add" or "replace", for a name already taken; the studio checks it.
     mode: str = "new"
-    # The frames of the set's current version (its picks, its cutouts) rather than its own.
-    current: bool = False
+    # The frames of the set's current version (its picks, its cutouts); false, those it was first
+    # made with.
+    current: bool = True
 
 
 class DeriveBody(BaseModel):
@@ -272,7 +273,7 @@ def import_frames(
 
 @router.post("/frames/mirror")
 def mirror(body: MirrorBody, studio: Studio = Depends(get_studio)) -> dict:
-    """A flipped copy of a frame set, made and opened."""
+    """A flipped copy of a frame set's current version, made and opened."""
     return studio.mirror(body.name, flip=body.flip, mode=body.mode, source=body.source)
 
 
@@ -296,7 +297,7 @@ def layered_set(
 
 @router.post("/frames/duplicate")
 def duplicate(body: DuplicateBody, studio: Studio = Depends(get_studio)) -> dict:
-    """An unchanged copy of a frame set, made and opened."""
+    """An unchanged copy of a frame set's current version, made and opened."""
     return studio.duplicate(body.name, source=body.source, mode=body.mode, current=body.current)
 
 
@@ -362,10 +363,17 @@ def shown(body: ShownBody, studio: Studio = Depends(get_studio)) -> dict[str, ob
     return studio.shown_frames(body.indices, body.revision)
 
 
+@router.get("/frames/sets/{name}/fold", response_model=None)
+def left_by_fold(name: str, studio: Studio = Depends(get_studio)) -> set_fold.LeftBehind:
+    """What folding the set would remove with it because it cannot come along: hand work not
+    saved, a scene when the set it folds into has one. All 0: nothing is lost."""
+    return set_fold.left_behind(studio, name)
+
+
 @router.post("/frames/sets/{name}/fold")
 def fold_set(name: str, body: FoldBody, studio: Studio = Depends(get_studio)) -> dict[str, object]:
     """A set made the old way (a background removed, a resize, a normalise as a set of its own)
-    folded into the set it was made from as its next version, or kept as it is and not offered
+    folded into the set it was made from as its next versions, or kept as it is and not offered
     again (A1). The answer is what the fold did (null when kept), the sets and the open one."""
     done = set_fold.answered(studio, name, body.answer)
     return {"folded": done, "sets": studio.sets(), "active": studio.active_set}

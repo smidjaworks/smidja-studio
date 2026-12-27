@@ -8,7 +8,7 @@ root environment, so run it with any Python 3.11+.
 
     python scripts/affected-tests.py            # print the plan
     python scripts/affected-tests.py --run      # run it
-    python scripts/affected-tests.py --all      # every project, whole (before main)
+    python scripts/affected-tests.py --all      # every project, whole (a release, a shared part changed)
     python scripts/affected-tests.py --run --host   # on this machine, not in Docker
     python scripts/affected-tests.py --run --full   # every browser test of the areas, too
     python scripts/affected-tests.py --run --failed # only what failed in the last --run
@@ -21,8 +21,8 @@ is on, and asset-workbench's `windows` tests when the change is one they can not
 
 asset-workbench's browser tests are nine tenths of its time. A change runs its areas' regular
 tests, the smoke set of browser tests (`smoke`, tests/e2e/core/test_smoke.py) and the browser
-test files it edits; `--full` runs the areas' browser tests as well, and `--all` runs everything,
-as before main. Two marks cut across the areas: a page file runs, of the regular tests, those
+test files it edits; `--full` runs the areas' browser tests as well, and `--all` runs everything
+(AGENTS.md says when). Two marks cut across the areas: a page file runs, of the regular tests, those
 that read the page (`page`, and tests/ui/), the only ones it can break; a change of Python runs
 those that read the whole source (`guard`: the types, the import rules, the codes), whatever
 its area. After a run that failed, `--failed` reruns only the tests that did: it says the

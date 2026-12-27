@@ -22,7 +22,8 @@
 // app/session_dialogs.tsx). The dialog has no results step (gaps canvas 6B): what it makes waits
 // in assets, to review, under a band that names the picture (stages/assets/assets_groups.tsx),
 // and the strip's "see the edits…" leads there. The band's "again, with changes…" opens the
-// dialog on the same picture with the words it was asked with (`openAgain`).
+// dialog on the same picture with the words it was asked with (`openAgain`). Closed before it is
+// asked, the words typed stay with the pictures (`editDrafts`) and are there when it opens again.
 //
 // Asked, it is a tool (approved 2026-12-19, D22): the pictures the pipeline takes on the stage
 // with their node names (EditStage, SlotStage), the pipeline, the words and the options in the
@@ -57,6 +58,7 @@ import { VariantPrompt, useOwnPrompt } from "./variant_prompt.js";
 import { EditWords, PROMPT, useWords } from "./edit_words.js";
 import type { WordsState } from "./edit_words.js";
 import { usePref } from "../lib/prefs.js";
+import { createDrafts } from "../lib/unsaved.js";
 import { RenderOptions, isSeedChoice } from "./render_options.js";
 import { useBackdrop } from "./backdrop.js";
 import { knobsBody, knobsOption, useEditKnobs } from "./edit_knobs.js";
@@ -106,35 +108,59 @@ export const isEditRunning = (pictures: EditPicture[]): boolean => isRunning(ses
 // The same edit asked again, the same way, with the words it was asked with to change (the band
 // over its results in assets). What is left of the one before is let go: its results are in assets.
 export function openAgain(pictures: EditPicture[], isVariant: boolean, text: string): void {
+  editDrafts.forget(editKey(pictures));
   forgetSession(sessionId(EDIT, editKey(pictures)));
   openDialog(EDIT, editKey(pictures), { pictures, text, variant: isVariant });
 }
+
+// The words typed and not asked for yet, one text a way (an instruction, a prompt), by the pictures
+// they are about. A prompt only read from the picture is not typed.
+type EditDraft = { edit: string; variant: string };
+const NO_WORDS: EditDraft = { edit: "", variant: "" };
+const editDrafts = createDrafts<EditDraft>();
+
+// Where a form's typed words are kept until it asks: what is there, and a way's words as they are
+// typed ("" when the box holds nothing of the person's own).
+export type KeptWords = { typed: Partial<EditDraft>; keep: (way: keyof EditDraft, value: string) => void };
+
+const keptWords = (key: string): KeptWords => ({
+  typed: editDrafts.of(key, NO_WORDS),
+  keep: (way, value) => editDrafts.keep(key, { ...editDrafts.of(key, NO_WORDS), [way]: value }, NO_WORDS),
+});
 
 // The words in the box. A dialog that switches (`isSwitched`: say what to change, rewrite its
 // prompt) keeps a text for each way, so switching back finds it as it was left; and it reads a lone
 // picture's prompt while the instruction is shown too, so the prompt is there when switched to.
 // A prompt is the one that made the picture, filled in once read; not over the words opened with.
-function useBoxText(pictures: EditPicture[], mode: EditMode, text: string, isSwitched: boolean) {
-  const keyOf = (isVariant: boolean): string => (isSwitched && isVariant ? "variant" : "edit");
-  const [texts, setTexts] = useState<Record<string, string>>(() => ({ [keyOf(mode.isVariant)]: text }));
-  const setTextOf = (key: string) => (value: string): void => setTexts((now) => ({ ...now, [key]: value }));
-  const isPrompted = mode.isVariant || (isSwitched && pictures.length === 1);
-  const own = useOwnPrompt(isPrompted ? pictures[0] : null, setTextOf(keyOf(true)), !!text && mode.isVariant);
+// What is typed is kept in `kept`, when there is one, and is what the box opens with next.
+function useBoxText(pictures: EditPicture[], mode: EditMode, text: string, { isSwitched, kept }: { isSwitched: boolean; kept: KeptWords | null }) {
+  const keyOf = (isVariant: boolean): keyof EditDraft => (isSwitched && isVariant ? "variant" : "edit");
   const key = keyOf(mode.isVariant);
+  const [typed] = useState<Partial<EditDraft>>(kept?.typed ?? {});
+  const [texts, setTexts] = useState<Partial<EditDraft>>(() => ({ [key]: text, ...typed }));
+  const show = (way: keyof EditDraft, value: string): void => setTexts((now) => ({ ...now, [way]: value }));
+  const keep = (way: keyof EditDraft, value: string): void => kept?.keep(way, value);
+  const isPrompted = mode.isVariant || (isSwitched && pictures.length === 1);
+  const fillOwn = (prompt: string): void => { show(keyOf(true), prompt); keep(keyOf(true), ""); };
+  const own = useOwnPrompt(isPrompted ? pictures[0] : null, fillOwn, (!!text && mode.isVariant) || !!typed[keyOf(true)]);
   // The prompt's own box filled in from elsewhere (the ask bar's written prompt), shown or not.
-  const fillPrompt = (prompt: string) => { own.touch(); setTextOf(keyOf(true))(prompt); };
-  return { instruction: texts[key] ?? "", setInstruction: setTextOf(key), own, fillPrompt };
+  const fillPrompt = (prompt: string) => { own.touch(); show(keyOf(true), prompt); };
+  return { instruction: texts[key] ?? "", setInstruction: (value: string) => { show(key, value); keep(key, value); }, own, fillPrompt };
 }
 
+type EditFormWays = { isSwitched?: boolean; keeps?: boolean; kept?: KeptWords | null };
+
 // The edit being set up: the pipeline and what it takes, the instruction, the seeds and the knobs.
-// `keeps`: the background stays as it is unless a colour is chosen (frames redrawn in their set).
-export function useEditForm(pictures: EditPicture[], mode: EditMode, text: string, isSwitched = false, keeps = false) {
+// `isSwitched`: the box changes between saying what to change and the whole prompt. `keeps`: the
+// background stays as it is unless a colour is chosen (frames redrawn in their set). `kept`:
+// where what is typed is kept until it is asked for.
+export function useEditForm(pictures: EditPicture[], mode: EditMode, text: string, { isSwitched = false, keeps = false, kept = null }: EditFormWays = {}) {
   // The pipeline a frame set's edit uses too: one choice for "edit with a pipeline" everywhere.
   const { workflows: edits, workflow, setWorkflow, slots: shown } = useEditPipeline("frame_edit.workflow", canEdit);
   const pictureSlots = usePictureSlots(shown, workflow);
   // The first picture is what "as the source" and the longest side sent are said of.
   const knobs = useEditKnobs(workflow, "picture_edit", { pipelines: edits, src: pictures.length ? fullPictureUrl(pictures[0]) : null });
-  const { instruction, setInstruction, own, fillPrompt } = useBoxText(pictures, mode, text, isSwitched);
+  const { instruction, setInstruction, own, fillPrompt } = useBoxText(pictures, mode, text, { isSwitched, kept });
   const [seeds, setSeeds] = usePref<number>("picture_edit.seeds", 4, { valid: isSeedChoice });
   const [sameSeed, setSameSeed] = usePref("picture_edit.same_seed", true);
   const [snap, setSnap] = usePref("picture_edit.snap", false);
@@ -305,6 +331,7 @@ function useBegin(id: string, pictures: EditPicture[], form: EditForm, onAsked: 
   const begin = () => action.run(async () => {
     const images = await heldIds(pictures);
     startEdit(track, `${id}:run`, bodyOf(form, images), form.mode.job(pictures), form.total);
+    editDrafts.forget(editKey(pictures));
     onAsked({ instruction: form.instruction.trim().slice(0, ASKED_KEPT), total: form.total, variant: form.mode.isVariant });
     launch(form.mode.launched(form.total));
   });
@@ -325,13 +352,14 @@ type EditPicturesAskProps = {
 };
 
 // "open in generate", for a prompt: the session is let go, since nothing was put on the line from here.
-function useToGenerate({ id, onGenerate, onClose }: EditPicturesAskProps, form: EditForm): (() => void) | null {
+function useToGenerate({ id, pictures, onGenerate, onClose }: EditPicturesAskProps, form: EditForm): (() => void) | null {
   const { one } = form;
   if (!onGenerate || !one || !form.mode.isVariant) return null;
   return () => {
     const own = form.own.own?.prompt;
     onGenerate({ label: t("variant · {name}", { name: one.label || t("picture") }), prompt: form.instruction.trim(), own: own || undefined,
       picture: { render: one.render, library: one.library, name: one.label } });
+    editDrafts.forget(editKey(pictures));
     forgetSession(id);
     onClose();
   };
@@ -360,7 +388,7 @@ function useAskMode({ pictures, variant }: EditPicturesAskProps): { words: Words
 function EditPicturesAsk(props: EditPicturesAskProps): JSX.Element {
   const { id, pictures, onAsked, onClose } = props;
   const { words, mode } = useAskMode(props);
-  const form = useEditForm(pictures, mode, props.text, !!words);
+  const form = useEditForm(pictures, mode, props.text, { isSwitched: !!words, kept: keptWords(editKey(pictures)) });
   const { begin, action } = useBegin(id, pictures, form, onAsked);
   const toGenerate = useToGenerate(props, form);
   const title = mode.title(pictures);

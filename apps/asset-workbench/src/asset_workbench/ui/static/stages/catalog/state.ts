@@ -41,6 +41,9 @@ export type CatalogDrawer =
   | { kind: "background"; id: string | null; areaId?: string; name?: string }
   | { kind: "asset"; id: string | null; typeId?: string };
 
+// What a cell's drawer keeps its draft by.
+export const cellKeyOf = (ownerId: string, typeId: string): string => `${ownerId}/${typeId}`;
+
 // What every tab and drawer is given.
 export type CatalogContext = {
   data: CatalogData;

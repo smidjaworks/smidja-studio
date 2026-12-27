@@ -45,6 +45,9 @@ RESAMPLES = ("nearest", "smooth")
 DEFAULT_FLAG = 10  # percent of the target a frame may drift before it is flagged
 MAX_HEIGHT = 4096
 ALPHA_FLOOR = 8  # alpha at or under this is not the character (soft edges, stray specks)
+# A pixel is see-through when its alpha is under this: image models save whole pictures, background
+# and all, a shade under opaque.
+SEE_THROUGH = 128
 
 
 @dataclass(frozen=True)
@@ -82,9 +85,9 @@ def alpha_of(image: Image.Image) -> Image.Image:
 
 
 def is_cut(image: Image.Image) -> bool:
-    """Whether the frame has any transparency, so its alpha says where the character is."""
+    """Whether anything in the frame is see-through, so its alpha says where the character is."""
     low, _high = cast("tuple[int, int]", alpha_of(image).getextrema())
-    return low < 255
+    return low < SEE_THROUGH
 
 
 def measure(

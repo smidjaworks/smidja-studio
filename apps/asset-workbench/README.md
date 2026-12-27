@@ -113,8 +113,8 @@ folders** too (the game's menu › **sources…**, or **+ add footage…** at th
 dropdown); a footage folder opens as a frame set named after it and nothing is copied. Every place
 belongs to the open game: its assets, prompts, frame sets, disk and catalog are its own, kept in
 `<game>/.asset-workbench/catalog.sqlite3`. With no game open there is no rail, only the games
-page. The assets and prompts places have **copy from another game…** to bring pictures or
-prompts across.
+page. The assets and prompts places have **copy from another game…** to bring pictures (each with
+a copy of its file) or prompts across.
 
 The address follows the page, so a reload, Back or a pasted link lands where you were. The hash
 comes after the game's `/games/<id>/`:

@@ -31,7 +31,9 @@ Under the folders, a table lists what a sync writes. Each row is one thing in yo
 
 **what changes** shows only the files a sync would touch, and **every file** shows them all. Press **sync N files to Godot** to write them. A message says how many went, for example *synced 5 files to Knight Quest*, and the tab says when you last synced.
 
-A sync writes the same files as the catalog's game export with the options you last chose there: every approved sheet with its atlas and its SpriteFrames, and the game's `assets.json`. Each SpriteFrames finds its picture by its path in the project, so it opens in Godot as it is. Every saved level goes too, under `levels/` in the art folder. If two levels' names would give the same folder, the sync stops and names them, so rename one and sync again.
+A sync writes the same files as the catalog's game export with the options you last chose there: every approved sheet with its atlas and its SpriteFrames, and the game's `assets.json`. If you told the export not to hold back sets whose height drifts, a sync does not either. Each SpriteFrames finds its picture by its path in the project, so it opens in Godot as it is. Every saved level goes too, under `levels/` in the art folder. If two levels' names would give the same folder, the sync stops and names them, so rename one and sync again.
+
+When something stays behind, **not going** under the table names it and says why: a walk whose frames drift from the character's height, a sheet whose frame set is gone, a sprite in a level whose animation is not approved yet. Put it right and sync again. The message after a sync counts what stayed behind too, for example *synced 5 files to Knight Quest; 1 not going*.
 
 ### Find where a file came from
 
@@ -48,7 +50,7 @@ The **about** tab of a Godot game shows the project again and says how many file
 
 ## See when it is behind
 
-The status bar at the bottom of the window keeps count. While files wait for a sync, an amber item says how many more need a look, and the list it opens has a **Godot** row under *this game*, for example *5 files to sync · last synced 2 hours ago*. **sync…** on that row opens the Godot tab. Once you sync, the row says *in sync*.
+The status bar at the bottom of the window keeps count. While files wait for a sync, an amber item says how many more need a look, and the list it opens has a **Godot** row under *this game*, for example *5 files to sync · last synced 2 hours ago*. **sync…** on that row opens the Godot tab. Once you sync, the row says *in sync*, or how many are not going when a sync leaves something out. A sheet left out keeps the item amber until you put it right.
 
 ## Move a game into a Godot project
 

@@ -168,13 +168,26 @@ def _refuse_existing(output: Path, *, dry_run: bool, force: bool) -> None:
 cover the phrasings the tools use. The other refusal is
 `_refuse_dirty_dir(output, dry_run=..., force=...)` for the folder tools that
 only refuse a non-empty destination (minus `dry_run` where the tool has no
-such flag). Where a folder tool's file names change with its settings (extract-frames,
-pick-frames), `--force` also takes out what its own last run left: the files its `manifest.json`
-lists, after the new ones are written, and nothing else in the folder. A command that writes a
-second file beside its output refuses that one too, with the same words. Checks that appear once — one
-range, one combination — stay inline in `_validate` as a plain
-`raise UsageError(...)`; a helper earns a name by being used twice or being
-the same shape across tools.
+such flag). In every tool that writes a folder of frames (extract-frames, pick-frames,
+sequence-frames, remove-background, clean-sprites, place-frames, size-frames, warp-frames,
+recolour-sprites) `--force` also takes out what its own last run left, or a shorter run would leave
+the longer one's frames between its own and the next step would take them:
+
+- **Only** the files its own `manifest.json` there lists and this run did not write. A file no
+  manifest names stays, and so do another tool's, a JSON file, whatever this run read and whatever
+  lies outside the folder: a manifest is a file anyone can edit.
+- **After** the new files are written, so a run that fails has deleted nothing.
+- With `--dry-run`, nothing.
+
+The code is `earlier.py`, copied into each. In the library it is `replace=True` (background-remover's
+`cut_out` has `force`; `sequence_folder` always does it). batch-comfy deletes no render, since each
+cost time to make: it says how many files of an earlier run are still in the folder.
+remove-background, which wrote no manifest before 2026-12-27, says how many pictures it left alone.
+
+A command that writes a second file beside its output refuses that one too, with the same words.
+Checks that appear once — one range, one combination — stay inline in `_validate` as a plain
+`raise UsageError(...)`; a helper earns a name by being used twice or being the same shape across
+tools.
 
 ## `main` reads as five moves
 
@@ -241,6 +254,7 @@ signature, the same why-comments — so a reader moving between tools finds
 | `parse_size`/`_cell`                     | `WxH` to a `(width, height)` tuple, 1x1 the floor              |
 | `_require_directory`                     | the `no such {what}: {path}` refusal                           |
 | `_refuse_existing` / `_refuse_dirty_dir` | the two overwrite refusals                                     |
+| `files_of_earlier_run` / `drop_earlier`  | what `--force` takes out, in a module of its own, `earlier.py` |
 
 A fix to one copy is a fix to all of them, applied tool by tool. sprite-packer's `parse_cell` and
 `parse_color` live in its public `parsing.py` (its `cli.py` imports them), since sprite-workbench

@@ -6,11 +6,12 @@
 
 import { useCallback, useEffect, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
+import { joined } from "../lib/format.js";
 import { errorText, t, tn } from "../lib/i18n.js";
 import { useRecheckOnVisible } from "../lib/hooks.js";
 import { registerStatusFeed } from "../state/status_sources.js";
 import type { StatusSource } from "../state/status_sources.js";
-import { followGodot, godotFolders, syncedLine, writes } from "./godot_model.js";
+import { followGodot, godotFolders, leftOut, syncedLine, writes } from "./godot_model.js";
 import type { SyncPlan } from "./godot_model.js";
 
 const READ_MS = 120000;
@@ -51,13 +52,16 @@ function godotLine({ plan, error }: PlanRead): string {
   if (error) return t("could not read what a sync would write: {reason}", { reason: error });
   if (!plan) return t("reading what a sync would write…");
   const n = writes(plan);
-  const head = n ? tn(n, "{n} file to sync", "{n} files to sync") : t("in sync");
-  return `${head} · ${syncedLine(plan.synced)}`;
+  const out = leftOut(plan);
+  // With something left out the game is not "in sync", whatever its files say.
+  const head = n ? tn(n, "{n} file to sync", "{n} files to sync") : out ? "" : t("in sync");
+  return joined(head, out, syncedLine(plan.synced));
 }
 
 function godotTone({ plan, error }: PlanRead): StatusSource["tone"] {
   if (error || !plan) return "unknown";
-  return writes(plan) ? "warn" : "ok";
+  // A sheet left out is to be put right; a level's picture (an unpainted layer) may just not be made yet.
+  return writes(plan) || plan.held.some((one) => one.said) ? "warn" : "ok";
 }
 
 function useGodotFeed(): StatusSource[] {

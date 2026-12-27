@@ -8,6 +8,7 @@ import type { ToastWhat } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
 import { t } from "../../lib/i18n.js";
 import { useAnswer } from "../../lib/hooks.js";
+import { createDrafts, useDraft } from "../../lib/unsaved.js";
 import { useProgress } from "../../state/progress.js";
 import { useAction } from "../../ui/action.js";
 import { knobsBody } from "../../shared/edit_knobs.js";
@@ -49,12 +50,11 @@ export function usePicturePage(host: PictureHost, item: Entry, isRead: boolean, 
 }
 
 // The sides drafted for each picture, while the page is open.
-const drafts = new Map<string, SidesDraft>();
+const sidesDrafts = createDrafts<SidesDraft>({ asks: () => false });
 
 export function useSidesDraft(id: string): [SidesDraft, (change: (now: SidesDraft) => SidesDraft) => void] {
-  const [draft, setDraft] = useState<SidesDraft>(() => drafts.get(id) ?? NO_DRAFT);
-  const change = (next: (now: SidesDraft) => SidesDraft) => setDraft((now) => { const made = next(now); drafts.set(id, made); return made; });
-  return [draft, change];
+  const { draft, set } = useDraft(sidesDrafts, id, NO_DRAFT);
+  return [draft, set];
 }
 
 // Puts each side asked on the line as an edit of its own, waiting in its place on the grid.

@@ -119,7 +119,7 @@ Same report, then:
 written to examples\out\cutouts
 ```
 
-Seven RGBA PNGs, each still 128x128. Nothing is cropped, so the frames stay
+Seven RGBA PNGs, each still 128x128, and a `manifest.json` of what was done. Nothing is cropped, so the frames stay
 registered against each other and `pack-sprites --trim` can decide what to do
 about the empty space later.
 

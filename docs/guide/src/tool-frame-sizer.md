@@ -98,7 +98,7 @@ The frames come out the size of the box. `--after fit` scales the cut back up to
 | `--no-trim`    | off                           | with `--to`: keep the whole frame                   |
 | `--sort`       | `natural`                     | frame order: `natural`, `name`, `mtime`, `none`     |
 | `--dry-run`    | off                           | say what would change, write nothing                |
-| `--force`      | off                           | write into a folder that already has files          |
+| `--force`      | off                           | write into a used folder, replacing the last run    |
 | `-q, --quiet`  | off                           | no progress or summary; errors still print          |
 
 ## What it writes
@@ -113,7 +113,9 @@ sized/
 
 Every frame is written as a PNG under its own name. `manifest.json` records the folder that was read, what was done, and for each frame its size before and after and how much it was scaled.
 
-A frame with no transparent pixels at all has not had its background removed, so the tool cannot tell the character from the background and measures the whole frame. It tells you how many such frames it found; run background-remover on them first.
+To run it again into the same folder, add `--force`. The frames the last run put there are replaced by the new ones, so a shorter run leaves none of the old ones behind, and your own files in the folder are left alone.
+
+A frame with no see-through pixels has not had its background removed, so the tool cannot tell the character from the background and measures the whole frame. It tells you how many such frames it found; run background-remover on them first.
 
 If the folder holds anchors placed in Smidja Studio's [edit](app-edit.md) (an `anchors.json`: where the character stands and where it can be hit), they are not copied, because the frames moved and the marks would no longer fit them. The tool says so; place them again on the new frames.
 

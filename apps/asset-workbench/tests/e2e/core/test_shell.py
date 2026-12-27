@@ -12,9 +12,11 @@ from conftest import (
     choose,
     get_json,
     open_game,
+    png,
     post_json,
     problems_beyond_no_project,
     seed_prompts,
+    upload,
 )
 from playwright.sync_api import expect
 
@@ -482,6 +484,37 @@ def test_the_prompts_place_copies_prompts_from_another_game(bare_workbench, page
     expect(dialog).to_have_count(0)
     expect(page.locator(".plib-page .pitem")).to_have_count(1)
     expect(page.locator(".plib-page .pitem")).to_contain_text("a meadow at noon")
+    expect(page.locator(".toast", has_text="copied 1 prompt")).to_be_visible()
+
+
+@pytest.mark.allow_problems
+def test_the_assets_place_copies_pictures_and_says_what_was_already_here(
+    bare_workbench, page, tmp_path
+):
+    wb = bare_workbench
+    meadow = add_project(wb, tmp_path / "meadow")
+    open_game(wb, meadow)
+    files = [upload("sage.png", png(colour=(20, 160, 60))), upload("poppy.png", png())]
+    assert post_json(wb.base, "/assets/import", {"files": files, "tags": []})[0] == 200
+    forest = add_project(wb, tmp_path / "forest")
+    open_game(wb, forest)
+    page.goto(f"{wb.base}/#/assets")
+
+    def copy(*names: str) -> None:
+        page.get_by_role("button", name="copy from another game…").click()
+        dialog = page.get_by_role("dialog", name="copy pictures from another game")
+        expect(dialog).to_contain_text("the other game keeps its own")
+        for name in names:
+            dialog.get_by_role("button", name=f"copy {name}", exact=True).click()
+        dialog.locator(".dialog-footer .btn").last.click()
+        expect(dialog).to_have_count(0)
+
+    copy("sage")
+    expect(page.locator(".toast", has_text="copied 1 image")).to_be_visible()
+    copy("sage", "poppy")
+    both = page.locator(".toast", has_text="copied 1 image · 1 was already here")
+    expect(both).to_be_visible()
+    expect(page.locator(".assets .gallery-tile")).to_have_count(2)
 
 
 @pytest.mark.allow_problems
@@ -1021,6 +1054,42 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
     expect(page.locator(".toast", has_text="key removed")).to_be_visible()
     assert workbench.key_store.get("llm:openai") in (None, "")
     expect(editing.get_by_label("API key", exact=True)).to_have_value("")
+
+
+def test_a_connection_and_a_host_half_typed_wait_in_memory_only(workbench, page):
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page, "LLM")
+    dialog.get_by_role("button", name="add a connection…").click()
+    adding = page.get_by_role("dialog", name="add an LLM connection")
+    choose(adding, "LLM provider", "OpenAI")
+    adding.get_by_label("model", exact=True).fill("the-large-one")
+    adding.get_by_label("API key", exact=True).fill("sk-half-typed")
+    page.keyboard.press("Escape")
+    expect(adding).to_have_count(0)
+    dialog.get_by_role("button", name="add a connection…").click()
+    expect(adding.get_by_label("name", exact=True)).to_have_value("OpenAI")
+    expect(adding.get_by_label("model", exact=True)).to_have_value("the-large-one")
+    expect(adding.get_by_label("API key", exact=True)).to_have_value("sk-half-typed")
+    page.keyboard.press("Escape")
+
+    dialog = open_settings(page, "ComfyUI")
+    dialog.get_by_role("button", name="add a host…").click()
+    host = page.get_by_role("dialog", name="add a ComfyUI host")
+    host.get_by_label("name", exact=True).fill("the 4090 box")
+    host.get_by_label("address", exact=True).fill("http://10.0.0.9:8188")
+    page.keyboard.press("Escape")
+    expect(host).to_have_count(0)
+    dialog.get_by_role("button", name="add a host…").click()
+    expect(host.get_by_label("address", exact=True)).to_have_value("http://10.0.0.9:8188")
+    host.get_by_role("button", name="add the host").click()
+    expect(host).to_have_count(0)
+    dialog.get_by_role("button", name="add a host…").click()
+    expect(host.get_by_label("name", exact=True)).to_have_value("")
+
+    # The key is in this page's memory and nowhere else.
+    kept = page.evaluate("JSON.stringify([{...localStorage}, {...sessionStorage}])")
+    assert "sk-half-typed" not in kept
+    assert "sk-half-typed" not in str(get_json(workbench.base, "/preferences.json"))
 
 
 def test_a_custom_connection_takes_a_key_for_its_address(workbench, page):

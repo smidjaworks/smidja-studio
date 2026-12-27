@@ -11,6 +11,7 @@ from pathlib import Path
 from PIL import Image
 
 from .clean import KINDS, Cleaned, CleanSettings, clean, is_cut
+from .earlier import drop_earlier, files_of_earlier_run
 from .images import find_images
 
 DEFAULT_DIR = Path("cleaned")
@@ -67,11 +68,15 @@ def clean_files(
     *,
     recursive: bool = False,
     dry_run: bool = False,
+    replace: bool = False,
     on_done: Callable[[CleanedFile], None] | None = None,
 ) -> list[CleanedFile]:
     """Clean a picture or a folder of them. A folder gets a ``manifest.json`` beside its pictures.
 
     A dry run does the work and writes nothing.
+
+    With ``replace`` the pictures an earlier run wrote into a folder's output (as its manifest lists
+    them) are removed once the new ones are written, and no other file.
     """
     source = Path(source)
     output = default_output(source) if output is None else Path(output)
@@ -88,6 +93,9 @@ def clean_files(
         if on_done is not None:
             on_done(done)
     if source.is_dir() and not dry_run:
+        if replace:
+            kept = [path for done in results for path in (done.source, done.output)]
+            drop_earlier(files_of_earlier_run(output), kept)
         text = json.dumps(_manifest(source, output, settings, results), indent=2)
         (output / MANIFEST).write_text(text, encoding="utf-8", newline="\n")
     return results

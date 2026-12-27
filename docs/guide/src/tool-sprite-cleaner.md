@@ -85,7 +85,7 @@ If it finds no grid, count the pixels across one block and give the number, like
 | `--odd-tolerance`  | 64               | how different such a pixel must be, 0 to 255               |
 | `--recursive`      | off              | include subfolders                                         |
 | `--dry-run`        | off              | say what would change, write nothing                       |
-| `--force`          | off              | write over results that are already there                   |
+| `--force`          | off              | write over results already there, replacing the last run    |
 | `-q, --quiet`      | off              | no progress or summary; errors still print                 |
 
 ## What it writes
@@ -99,5 +99,7 @@ cleaned/
 ```
 
 Every frame is a PNG of the same size as before, so an animation stays lined up. `manifest.json` records the folder that was read, the settings, and everything that was found in each frame and where.
+
+To run it again into the same folder, add `--force`. The frames the last run put there are replaced by the new ones, so a shorter run leaves none of the old ones behind, and your own files in the folder are left alone.
 
 The examples page shows each of these commands run on sample cutouts, with what they printed.

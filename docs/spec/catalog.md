@@ -920,7 +920,7 @@ Into the open Godot game's art folder (made when it is missing), each `.tres` na
 the cell has none). A base with variations keeps its animations under its name as before, plus
 `base` (its label's slug) and `variations`: by label, each with its `portrait` (a library entry id),
 `own` (animation → direction → entry) and `follows` (the base's entries it uses). Rows are held back, not dropped: height drift over 10% of the character's
-standing height (or the set's median), an id another row has. A gone set or an empty one cannot be
+standing height (or the set's median) when its type loops, an id another row has. A gone set or an empty one cannot be
 ticked.
 
 Markdown, grouped by character, is the hand-off to an artist:

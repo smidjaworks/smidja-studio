@@ -81,9 +81,9 @@ Replacing is the one to be careful with. A set that already has versions, cutout
 - **character size…** (on edit): shows how tall the character is in each frame and saves the set's next version with every frame at one height. See [Edit](app-edit.md).
 - **recolour…** (on edit): opens edit's colours tab, where the set's colours are changed as groups.
 - **edit with a pipeline…**: changes the frames with an image model, described below.
-- **mirrored copy…**: makes a new set with every frame flipped, left to right for a walk that faces the other way, or upside down. The original stays as it is.
+- **mirrored copy…**: makes a new set with every frame flipped, left to right for a walk that faces the other way, or upside down. It takes the frames of the version the set is at, and turns their pivots, boxes and points over with them. The original stays as it is.
 - **make moves…**: starts from the set's first frame and makes a clip for each move you ask for, on a sheet.
-- **duplicate**: copies the set unchanged, as `<set>-copy`.
+- **duplicate**: copies the set as it is now, as `<set>-copy`: the frames of the version it is at, with their pivots, boxes and points. Its earlier versions stay with the original.
 - **rename set…**: renames the set and everything made from it. The dialog lists what moves first.
 - **manage sets…**: opens every set of the game in the assets, with sizes and what uses each. See [Frame sets](app-framesets.md).
 - **belongs to…**: says which character of the [Catalog](app-catalog.md) the set belongs to, or that it belongs to none. A set made from a character's renders, or linked from the character's portrait or animations, belongs to it already, and then the row names it (**belongs to Fox…**), so you can change it. **open a set ▾**, the assets and the character's page group the set under the character you choose.
@@ -97,7 +97,9 @@ Removing the background, resizing and evening out the character's height are ver
 
 ### Sets made the old way
 
-A set an older copy of the app made as a set of its own, such as a *Fox-nobg* made by removing Fox's background, is offered once to become a version. When you open one, a line under the bar asks whether to **fold into Fox as v7**. Folding makes its frames Fox's next version, moves the catalog entries, sheets and animations that used it over to Fox at that version, and removes the old set. **keep it as a set** leaves it as it is, and you are not asked again for that set.
+A set an older copy of the app made as a set of its own, such as a *Fox-nobg* made by removing Fox's background, is offered once to become a version. When you open one, a line under the bar asks whether to **fold into Fox as v7**. Folding makes its frames Fox's next version, moves the catalog entries, sheets and animations that used it over to Fox at that version, and removes the old set. If *Fox-nobg* has versions of its own, they all come along, oldest first, and the button says which they become (**fold into Fox as v7–v9**). Its layers come along too, unless Fox already has layers.
+
+Two things cannot come along: hand work you have not saved in edit, and layers when Fox has its own. When there is any, the app asks first and lists what would be removed. Save the hand work in edit before you fold, and it comes along as a version. **keep it as a set** leaves it as it is, and you are not asked again for that set.
 
 ## Edit with a pipeline
 

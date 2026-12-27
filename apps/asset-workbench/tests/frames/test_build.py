@@ -9,6 +9,8 @@ import pytest
 from conftest import get_json, post_json, put_json, render, save_animation
 from PIL import Image
 
+from sprite_workbench import anchors
+
 
 def test_the_whole_flow_from_renders_to_an_animation(workbench):
     images = render(workbench)
@@ -367,6 +369,83 @@ def test_mirroring_the_open_set_makes_a_flipped_copy_and_opens_it(workbench):
     assert (
         post_json(workbench.base, "/build/frames/mirror", {"name": "x", "source": "nope"})[0] == 404
     )
+
+
+def _anchored_picks(workbench) -> None:
+    """The set ``walk`` at its picks 0 and 2 of three, the second marked: a pivot, a box and a
+    point."""
+    folder = workbench.project.parent / "walk-source"
+    folder.mkdir()
+    for n in range(3):
+        Image.new("RGBA", (16, 12), (40 * n, 90, 200, 255)).save(folder / f"f_{n}.png")
+    status, built = post_json(
+        workbench.base,
+        "/build/frames/import",
+        {"source": "folder", "path": str(folder), "name": "walk"},
+    )
+    assert status == 200, built
+    status, picked = post_json(workbench.base, "/build/pick/save", {"indices": [0, 2]})
+    assert status == 200, picked
+    marks = {"pivot": [5, 11], "hurtbox": [2, 3, 6, 4], "points": {"hand": [12, 7]}}
+    anchors.write(
+        Path(picked["output"]), {"version": 1, "points": ["hand"], "frames": {"frame_002": marks}}
+    )
+
+
+@pytest.mark.parametrize(
+    ("made", "marks"),
+    [
+        (
+            ("duplicate", {}),
+            {"pivot": [5, 11], "hurtbox": [2, 3, 6, 4], "points": {"hand": [12, 7]}},
+        ),
+        (
+            ("mirror", {"flip": "horizontal"}),
+            {"pivot": [11, 11], "hurtbox": [8, 3, 6, 4], "points": {"hand": [4, 7]}},
+        ),
+        (
+            ("mirror", {"flip": "vertical"}),
+            {"pivot": [5, 1], "hurtbox": [2, 5, 6, 4], "points": {"hand": [12, 5]}},
+        ),
+    ],
+)
+def test_a_copy_starts_from_the_version_the_set_is_at_and_carries_its_anchors(
+    workbench, made, marks
+):
+    _anchored_picks(workbench)
+    how, asked = made
+
+    status, copy = post_json(workbench.base, f"/build/frames/{how}", {"name": "other", **asked})
+
+    assert status == 200, copy
+    came_from = {"duplicate": "copied_from", "mirror": "mirrored_from"}[how]
+    assert [f[came_from] for f in copy["frames"]] == ["walk/frame_000.png", "walk/frame_002.png"]
+    # The marks follow the frame, which has another name in the new set.
+    kept = anchors.read(Path(copy["path"]))
+    assert kept["points"] == ["hand"] and kept["frames"] == {"frame_001": marks}
+
+
+def test_a_duplicate_of_the_first_frames_and_one_added_to_keep_their_own_anchors(workbench):
+    _anchored_picks(workbench)
+    base = workbench.base
+    first = {"name": "first", "source": "walk", "current": False}
+    status, whole = post_json(base, "/build/frames/duplicate", first)
+    assert status == 200 and len(whole["frames"]) == 3
+    assert not (Path(whole["path"]) / anchors.FILE).exists()
+
+    own = {"frame_000": {"pivot": [1, 2]}}
+    anchors.write(Path(whole["path"]), {"version": 1, "points": [], "frames": own})
+    added = {"name": "first", "source": "walk", "mode": "add"}
+    # The two picks are there already: the same frames, by the names they were copied under.
+    status, none = post_json(base, "/build/frames/duplicate", added)
+    assert (status, none["code"]) == (400, "frameset.all_present")
+    post_json(base, "/build/frames/mirror", {"name": "left", "source": "walk"})
+    status, joined = post_json(
+        base, "/build/frames/duplicate", {"name": "first", "source": "left", "mode": "add"}
+    )
+    assert status == 200 and len(joined["frames"]) == 5
+    kept = anchors.read(Path(joined["path"]))["frames"]
+    assert kept["frame_000"] == {"pivot": [1, 2]} and kept["frame_004"]["pivot"] == [11, 11]
 
 
 def test_removing_the_background_or_resizing_is_the_open_sets_next_version(workbench):
