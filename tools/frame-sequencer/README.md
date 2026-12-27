@@ -88,7 +88,10 @@ folder, its `source` and its `file`.
 
 A folder that is not empty is refused without `--force`. With it, the frames an earlier run wrote
 there (its manifest names them) go once the new ones are written, so a shorter sequence does not end
-in the old one's frames. Any other file in the folder stays.
+in the old one's frames. Any other file stays, and a
+note counts the pictures no manifest says this command wrote, as a run that was stopped leaves them.
+The summary, and `--dry-run`, say how many files of the last run go. Refused with `--force` too: the
+folder the frames are read from, and a folder whose `manifest.json` is another command's.
 
 ## As a library
 

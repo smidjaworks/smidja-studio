@@ -364,6 +364,16 @@ def test_cli_refuses_to_overwrite_without_force(folder, tmp_path):
     assert run_cli(folder, "-o", output, "--force").returncode == 0
 
 
+def test_cli_never_builds_an_animation_into_itself(folder):
+    output = folder / "out.gif"
+    assert run_cli(folder, "-o", output).returncode == 0
+    before = output.read_bytes()
+    for more in ((), ("--force",)):
+        again = run_cli(folder, "-o", output, *more)
+        assert again.returncode == 2 and "a picture it is built from" in again.stderr
+    assert output.read_bytes() == before
+
+
 def test_cli_dry_run_writes_nothing(folder, tmp_path):
     output = tmp_path / "out.gif"
     result = run_cli(folder, "-o", output, "--dry-run")

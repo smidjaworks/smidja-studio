@@ -9,7 +9,7 @@ image headers.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 
 from PIL import Image
@@ -256,6 +256,15 @@ def _set_animations(
         ]
 
 
+def refuse_a_picture_read(output: Path, read: Iterable[Path]) -> None:
+    """The sheet never replaces a picture it is packed from, whatever was forced: a sheet kept in
+    the folder it was packed from would be packed into itself."""
+    if output.is_file() and any(output.samefile(path) for path in read):
+        raise ValueError(
+            f"the sheet would replace {output}, a picture it is packed from; pick another output"
+        )
+
+
 def write_sheet(
     input_dir: str | Path,
     output: str | Path,
@@ -318,6 +327,7 @@ def write_sheet(
         images = find_images(input_dir, recursive=recursive, sort=sort)
     if not images:
         raise ValueError(f"no images found in {input_dir}")
+    refuse_a_picture_read(output, images)
 
     sources = _load_sources(images, trim and not snapping, on_progress)
     snapped = None

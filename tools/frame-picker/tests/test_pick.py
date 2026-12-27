@@ -308,9 +308,15 @@ def test_force_replaces_the_frames_of_the_pick_before_and_nothing_else(frames, t
     assert run_cli(str(folder), "--every", "2", "-o", str(output), cwd=tmp_path).returncode == 0
     (output / "mine.png").write_bytes(b"mine")
 
+    dry = run_cli(
+        str(folder), "--every", "5", "-o", str(output), "--force", "--dry-run", cwd=tmp_path
+    )
+    assert "of the last run would be taken out of" in dry.stderr
     result = run_cli(str(folder), "--every", "5", "-o", str(output), "--force", cwd=tmp_path)
 
     assert result.returncode == 0, result.stderr
+    assert "of the last run taken out of" in result.stderr
+    assert "1 other picture is in" in result.stderr
     manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
     picked = [entry["file"] for entry in manifest["frames"]]
     assert 0 < len(picked) < RUNS * PER_RUN / 2
@@ -319,16 +325,32 @@ def test_force_replaces_the_frames_of_the_pick_before_and_nothing_else(frames, t
     )
 
 
-def test_replacing_a_pick_never_deletes_the_frames_it_reads(frames, tmp_path):
-    """The output is the input folder, and nothing is sharp enough to be kept."""
+def test_a_pick_into_the_folder_it_reads_is_refused_and_touches_nothing(frames, tmp_path):
     folder, _ = frames
     output = tmp_path / "in-place"
     write_picks(folder, output)
     before = sorted(p.name for p in output.iterdir())
 
-    write_picks(output, output, min_sharpness=1e9, replace=True)
+    # Nothing is sharp enough to be kept, so every frame would go.
+    with pytest.raises(ValueError, match="cannot be written into the folder they are read from"):
+        write_picks(output, output, min_sharpness=1e9, replace=True)
+    for args in ((output, "-o", output), (tmp_path, "--recursive", "-o", output)):
+        for more in ((), ("--force",)):
+            result = run_cli(*map(str, args), *more, cwd=tmp_path)
+            assert result.returncode == 2 and "they are read from" in result.stderr
 
     assert sorted(p.name for p in output.iterdir()) == before
+
+
+def test_another_tools_manifest_is_never_written_over(frames, tmp_path):
+    folder, _ = frames
+    output = tmp_path / "exp"
+    output.mkdir()
+    (output / "manifest.json").write_text('{"images": [{"file": "r.png", "seed": 7}]}')
+    result = run_cli(str(folder), "-o", str(output), "--force", cwd=tmp_path)
+    assert result.returncode == 2 and "is not one this command wrote" in result.stderr
+    assert [p.name for p in output.iterdir()] == ["manifest.json"]
+    assert "seed" in (output / "manifest.json").read_text()
 
 
 def test_replacing_leaves_what_another_tool_s_manifest_lists(frames, tmp_path):

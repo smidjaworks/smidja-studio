@@ -168,21 +168,42 @@ def _refuse_existing(output: Path, *, dry_run: bool, force: bool) -> None:
 cover the phrasings the tools use. The other refusal is
 `_refuse_dirty_dir(output, dry_run=..., force=...)` for the folder tools that
 only refuse a non-empty destination (minus `dry_run` where the tool has no
-such flag). In every tool that writes a folder of frames (extract-frames, pick-frames,
+such flag): "{output} is not empty; pass --force to replace what the last run left there".
+
+### What a folder command replaces, deletes and leaves
+
+One rule for every tool that writes a folder of frames (extract-frames, pick-frames,
 sequence-frames, remove-background, clean-sprites, place-frames, size-frames, warp-frames,
-recolour-sprites) `--force` also takes out what its own last run left, or a shorter run would leave
-the longer one's frames between its own and the next step would take them:
+recolour-sprites):
 
-- **Only** the files its own `manifest.json` there lists and this run did not write. A file no
-  manifest names stays, and so do another tool's, a JSON file, whatever this run read and whatever
-  lies outside the folder: a manifest is a file anyone can edit.
-- **After** the new files are written, so a run that fails has deleted nothing.
-- With `--dry-run`, nothing.
+- **What is read is never replaced or deleted**, `--force` or not. An output that is the folder read,
+  one inside it when its subfolders are read too, and any file that would land on one of those read
+  are refused before `--force` is looked at, with `--dry-run` too: "the frames cannot be written into
+  the folder they are read from". Reading a folder that lies inside the output is no such case: it
+  works, and then nothing of an earlier run is taken out.
+- **`--force` replaces what the tool's own last run left**, or a shorter run would leave the longer
+  one's frames between its own and the next step would take them. It takes out only the files its own
+  `manifest.json` there lists and this run did not write, never a JSON file nor one outside the
+  folder (a manifest is a file anyone can edit), and only after the new files are written, so a run
+  that fails has deleted nothing. The summary says how many went, `--dry-run` how many would: two
+  clips sent to one folder are the mistake it shows.
+- **Another tool's `manifest.json` is never written over.** The command refuses the folder, `--force`
+  or not, as it does one whose manifest cannot be read: it may hold the only prompts and seeds of a
+  batch.
+- **Pictures no manifest names stay, and a note counts them.** A run that was stopped wrote no
+  manifest, so `--force` does not clear what it left; that is deleted by hand.
 
-The code is `earlier.py`, copied into each. In the library it is `replace=True` (background-remover's
-`cut_out` has `force`; `sequence_folder` always does it). batch-comfy deletes no render, since each
-cost time to make: it says how many files of an earlier run are still in the folder.
-remove-background, which wrote no manifest before 2026-12-27, says how many pictures it left alone.
+The code is `earlier.py`, copied into each; the copies differ only in the two keys that tell the
+tool's own manifest. In the library taking out is `replace=True` (background-remover's `cut_out` has
+`force`; `sequence_folder` always does it), and `on_replaced` is told the count. The refusal of what
+is read holds in the library too; that of another tool's manifest is the command's.
+
+A command that writes one picture (pack-sprites, contact-sheet, build-animation, and clean-sprites or
+remove-background given one) refuses an output that is a picture it reads the same way: a sheet
+written into the folder it is made from is one of its frames the next time.
+
+batch-comfy deletes no render, since each cost time to make: it says how many files of an earlier run
+are still in the folder.
 
 A command that writes a second file beside its output refuses that one too, with the same words.
 Checks that appear once — one range, one combination — stay inline in `_validate` as a plain
@@ -254,7 +275,7 @@ signature, the same why-comments — so a reader moving between tools finds
 | `parse_size`/`_cell`                     | `WxH` to a `(width, height)` tuple, 1x1 the floor              |
 | `_require_directory`                     | the `no such {what}: {path}` refusal                           |
 | `_refuse_existing` / `_refuse_dirty_dir` | the two overwrite refusals                                     |
-| `files_of_earlier_run` / `drop_earlier`  | what `--force` takes out, in a module of its own, `earlier.py` |
+| `refuse_source` / `take_out_earlier`     | the folder rule above, in a module of its own, `earlier.py`    |
 
 A fix to one copy is a fix to all of them, applied tool by tool. sprite-packer's `parse_cell` and
 `parse_color` live in its public `parsing.py` (its `cli.py` imports them), since sprite-workbench

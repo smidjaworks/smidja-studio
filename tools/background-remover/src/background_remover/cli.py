@@ -14,9 +14,9 @@ from .cutout import (
     Cutout,
     cut_out,
     default_output,
-    others_in,
     plan,
 )
+from .earlier import others_in, refuse_other_manifest, said_others, said_taken_out
 from .mask import (
     DEFAULT_HALO_TOLERANCE,
     DEFAULT_HALO_WIDTH,
@@ -246,6 +246,7 @@ def main(argv: list[str] | None = None) -> int:
         output = args.output or default_output(args.input)
         pairs = plan(args.input, output, recursive=args.recursive)  # two images, one cutout?
         if batch:
+            refuse_other_manifest(output)
             _refuse_dirty_dir(output, dry_run=args.dry_run, force=args.force)
         else:
             _refuse_existing(pairs[0][1], dry_run=args.dry_run, force=args.force)
@@ -254,6 +255,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     report = None if args.quiet else (lambda cut: _report(cut, batch=batch))
+    gone: list[int] = []
 
     try:
         cutouts = cut_out(
@@ -265,6 +267,7 @@ def main(argv: list[str] | None = None) -> int:
             recursive=args.recursive,
             dry_run=args.dry_run,
             force=args.force,
+            on_replaced=gone.append,
             on_done=report,
             **_key_options(args),
         )
@@ -273,7 +276,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if not args.quiet:
-        _summarize(cutouts, output, batch=batch, dry_run=args.dry_run, args=args)
+        _summarize(cutouts, output, batch=batch, gone=sum(gone), args=args)
     return 0
 
 
@@ -312,7 +315,9 @@ def _refuse_dirty_dir(output: Path, *, dry_run: bool, force: bool) -> None:
     if output.is_file():
         raise UsageError(f"{output} is a file, not a folder")
     if not dry_run and not force and output.is_dir() and any(output.iterdir()):
-        raise UsageError(f"{output} is not empty; pass --force to write into it anyway")
+        raise UsageError(
+            f"{output} is not empty; pass --force to replace what the last run left there"
+        )
 
 
 def _validate(args: argparse.Namespace) -> None:
@@ -388,7 +393,7 @@ def _report(cutout: Cutout, *, batch: bool) -> None:
 
 
 def _summarize(
-    cutouts: list[Cutout], output: Path, *, batch: bool, dry_run: bool, args: argparse.Namespace
+    cutouts: list[Cutout], output: Path, *, batch: bool, gone: int, args: argparse.Namespace
 ) -> None:
     if batch:
         cleared = sum(c.removed + c.softened for c in cutouts)
@@ -398,26 +403,23 @@ def _summarize(
             file=sys.stderr,
         )
 
-    if dry_run:
+    if gone:
+        print(said_taken_out(gone, output, dry_run=args.dry_run), file=sys.stderr)
+    if args.dry_run:
         print("dry run: nothing written", file=sys.stderr)
     else:
         print(f"written to {output if batch else cutouts[0].output}", file=sys.stderr)
         if batch:
-            _note_others(len(others_in(output, cutouts, recursive=args.recursive)), output)
+            _note_others(cutouts, output, recursive=args.recursive)
 
     _advise(cutouts, args)
 
 
-def _note_others(count: int, output: Path) -> None:
-    """Pictures no manifest of this command names are never deleted (an earlier version of it
-    wrote none), so say they are there: the next step would take them for frames."""
-    if count:
-        print(
-            f"\nnote: {count} other picture{'s are' if count != 1 else ' is'} in {output}. No "
-            f"manifest says this\n      command wrote {'them' if count != 1 else 'it'}, so "
-            f"{'they stay' if count != 1 else 'it stays'}; delete by hand what an earlier run left.",
-            file=sys.stderr,
-        )
+def _note_others(cutouts: list[Cutout], output: Path, *, recursive: bool) -> None:
+    known = [path for cut in cutouts for path in (cut.path, cut.output) if path]
+    others = others_in(output, known, recursive=recursive)
+    if others:
+        print(said_others(others, output), file=sys.stderr)
 
 
 def _advise(cutouts: list[Cutout], args: argparse.Namespace) -> None:

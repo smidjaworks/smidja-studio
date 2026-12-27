@@ -9,7 +9,14 @@ import time
 from pathlib import Path
 
 from .cli import UsageError, _require_directory
-from .images import SORTS
+from .earlier import (
+    others_in,
+    refuse_other_manifest,
+    refuse_source,
+    said_others,
+    said_taken_out,
+)
+from .images import SORTS, find_images
 from .recolour import (
     GroupTable,
     Look,
@@ -140,6 +147,8 @@ def main(argv: list[str] | None = None) -> int:
         look, table = _read_look(args.look)
         output = args.output or Path("recoloured") / args.input.resolve().name
         if look is not None:
+            refuse_source(args.input, output, find_images(args.input, recursive=args.recursive))
+            refuse_other_manifest(output)
             _refuse_dirty_dir(output, dry_run=args.dry_run, force=args.force)
     except ValueError as exc:  # UsageError is one
         print(f"error: {exc}", file=sys.stderr)
@@ -174,6 +183,7 @@ def _print_groups(args: argparse.Namespace) -> None:
 def _write_copy(
     args: argparse.Namespace, look: Look, table: GroupTable | None, output: Path
 ) -> None:
+    gone: list[int] = []
     manifest = recolour_folder(
         args.input,
         output,
@@ -181,12 +191,15 @@ def _write_copy(
         table=table,
         dry_run=args.dry_run,
         replace=args.force,
+        on_replaced=gone.append,
         recursive=args.recursive,
         sort=args.sort,
         on_progress=_make_progress(args.quiet),
     )
     if not args.quiet:
-        _summarize(manifest, output, dry_run=args.dry_run)
+        _summarize(manifest, output, dry_run=args.dry_run, gone=sum(gone))
+        if not args.dry_run:
+            _note_others(args, manifest, output)
 
 
 def _read_look(path: Path | None) -> tuple[Look | None, GroupTable | None]:
@@ -206,7 +219,9 @@ def _read_look(path: Path | None) -> tuple[Look | None, GroupTable | None]:
 
 def _refuse_dirty_dir(output: Path, *, dry_run: bool, force: bool) -> None:
     if not dry_run and not force and output.is_dir() and any(output.iterdir()):
-        raise UsageError(f"{output} is not empty; pass --force to write into it anyway")
+        raise UsageError(
+            f"{output} is not empty; pass --force to replace what the last run left there"
+        )
 
 
 def _summarize_groups(table: GroupTable) -> None:
@@ -237,7 +252,7 @@ def _summarize_groups(table: GroupTable) -> None:
         )
 
 
-def _summarize(manifest: RecolourManifest, output: Path, *, dry_run: bool) -> None:
+def _summarize(manifest: RecolourManifest, output: Path, *, dry_run: bool, gone: int) -> None:
     moved = ", ".join(manifest["look"]["groups"]) or "no group"
     touched = sum(1 for file in manifest["files"] if file["changed"])
     pixels = sum(file["changed"] for file in manifest["files"])
@@ -246,10 +261,20 @@ def _summarize(manifest: RecolourManifest, output: Path, *, dry_run: bool) -> No
         f"{pixels} pixels changed in {touched} of them",
         file=sys.stderr,
     )
+    if gone:
+        print(said_taken_out(gone, output, dry_run=dry_run), file=sys.stderr)
     if dry_run:
         print("dry run: nothing written", file=sys.stderr)
     else:
         print(f"written to {output}", file=sys.stderr)
+
+
+def _note_others(args: argparse.Namespace, manifest: RecolourManifest, output: Path) -> None:
+    read = find_images(args.input, recursive=args.recursive)
+    written = [output / file["file"] for file in manifest["files"]]
+    others = others_in(output, [*read, *written], recursive=args.recursive)
+    if others:
+        print(said_others(others, output), file=sys.stderr)
 
 
 if __name__ == "__main__":

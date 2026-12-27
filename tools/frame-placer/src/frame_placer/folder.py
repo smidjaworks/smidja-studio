@@ -14,7 +14,7 @@ from typing import TypedDict
 
 from PIL import Image
 
-from .earlier import drop_earlier, files_of_earlier_run
+from .earlier import refuse_source, take_out_earlier
 from .images import find_images
 from .place import PlaceInfo, PlaceSettings, place_set
 
@@ -65,6 +65,12 @@ def load_frames(
     return paths, images
 
 
+def refuse_own_frames(folder: Path, output: Path) -> None:
+    """Refuse (a ValueError) an ``output`` where the frames read from ``folder`` would be touched."""
+    paths = find_images(folder)
+    refuse_source(folder, output, paths, [output / f"{path.stem}.png" for path in paths])
+
+
 def _refuse_shared_stems(paths: list[Path]) -> None:
     by_stem: dict[str, list[str]] = {}
     for path in paths:
@@ -85,15 +91,18 @@ def place_folder(
     sort: str = "natural",
     dry_run: bool = False,
     replace: bool = False,
+    on_replaced: Callable[[int], None] | None = None,
     on_progress: Callable[[int, int], None] | None = None,
 ) -> Manifest:
     """Place the folder's frames into ``output``, and answer the manifest. A dry run does the
     work and writes nothing.
 
     With ``replace`` the frames an earlier run wrote there (as its manifest lists them) are removed
-    once the new ones are written, and no other file.
+    once the new ones are written, and no other file; ``on_replaced`` is given how many went (in a
+    dry run, would go).
     """
     folder, output = Path(folder), Path(output)
+    refuse_own_frames(folder, output)
     paths, images = load_frames(folder, sort=sort, on_progress=on_progress)
     frames, info = place_set(images, settings)
     manifest: Manifest = {
@@ -111,26 +120,19 @@ def place_folder(
             for path, image, frame, at in zip(paths, images, frames, info["at"])
         ],
     }
+    written = [output / entry["file"] for entry in manifest["files"]]
     if not dry_run:
-        _write(output, manifest, frames, paths, replace=replace)
-    return manifest
-
-
-def _write(
-    output: Path,
-    manifest: Manifest,
-    frames: list[Image.Image],
-    read: list[Path],
-    *,
-    replace: bool,
-) -> None:
-    output.mkdir(parents=True, exist_ok=True)
-    for entry, frame in zip(manifest["files"], frames):
-        frame.save(output / entry["file"])
+        output.mkdir(parents=True, exist_ok=True)
+        for path, frame in zip(written, frames):
+            frame.save(path)
     if replace:
-        written = [output / entry["file"] for entry in manifest["files"]]
-        drop_earlier(files_of_earlier_run(output), [*read, *written])
-    (output / MANIFEST).write_text(json.dumps(manifest, indent=2), encoding="utf-8", newline="\n")
+        gone = take_out_earlier(folder, output, [*paths, *written], dry_run=dry_run)
+        if on_replaced is not None:
+            on_replaced(gone)
+    if not dry_run:
+        text = json.dumps(manifest, indent=2)
+        (output / MANIFEST).write_text(text, encoding="utf-8", newline="\n")
+    return manifest
 
 
 def _seen_from(folder: Path, output: Path) -> str:

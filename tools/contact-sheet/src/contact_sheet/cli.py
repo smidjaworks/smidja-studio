@@ -8,7 +8,7 @@ import sys
 import time
 from pathlib import Path
 
-from .images import SORTS
+from .images import SORTS, find_images
 from .lineup import LAYOUTS, LINE_UP_CAPTIONS, read_stands, write_line_up
 from .sheet import (
     CAPTIONS,
@@ -16,6 +16,7 @@ from .sheet import (
     DEFAULT_TILE,
     MAX_COLUMNS,
     TILE_RANGE,
+    refuse_a_picture_read,
     write_contact_sheet,
 )
 
@@ -158,6 +159,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"{args.heights} says the heights, and the sheet's own json would replace it; "
                 "pick another output"
             )
+        refuse_a_picture_read(output, find_images(args.input, recursive=args.recursive))
         for written in (output, output.with_suffix(".json")):
             _refuse_existing(written, dry_run=args.dry_run, force=args.force)
     except ValueError as exc:

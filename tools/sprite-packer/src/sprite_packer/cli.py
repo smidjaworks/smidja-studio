@@ -10,10 +10,10 @@ from pathlib import Path
 
 from .anchors import FILE as ANCHORS_FILE
 from .engines import DEFAULT_FPS, ENGINES, export_path
-from .images import SORTS
+from .images import SORTS, find_images
 from .layout import DEFAULT_MAX_WIDTH
 from .parsing import parse_cell, parse_color
-from .sheet import write_sheet
+from .sheet import refuse_a_picture_read, write_sheet
 
 PROGRESS_INTERVAL_S = 0.25
 
@@ -268,6 +268,7 @@ def main(argv: list[str] | None = None) -> int:
         background = parse_color(args.background)
         animations = _read_animations(args.animations)
         output = args.output or Path("sheets") / f"{args.input.resolve().name}.png"
+        refuse_a_picture_read(output, find_images(args.input, recursive=args.recursive))
         _refuse_existing(output, dry_run=args.dry_run, force=args.force)
         for engine in args.exports:
             _refuse_existing(export_path(output, engine), dry_run=args.dry_run, force=args.force)

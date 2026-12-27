@@ -212,9 +212,14 @@ def test_force_replaces_the_frames_of_the_run_before_and_nothing_else(video, tmp
     assert run_cli(video, "--max-frames", "6", "-o", out).returncode == 0
     (out / "mine.png").write_bytes(b"mine")
 
-    result = run_cli(video, "--start", "0.4", "--end", "0.6", "-o", out, "--force")
+    asked = (video, "--start", "0.4", "--end", "0.6", "-o", out, "--force")
+    dry = run_cli(*asked, "--dry-run")
+    assert "4 files of the last run would be taken out of" in dry.stderr
+    result = run_cli(*asked)
 
     assert result.returncode == 0, result.stderr
+    assert "4 files of the last run taken out of" in result.stderr
+    assert "1 other picture is in" in result.stderr
     assert sorted(p.name for p in out.iterdir()) == [
         "frame_000004_t0.400s.png",
         "frame_000005_t0.500s.png",
@@ -248,3 +253,13 @@ def test_force_deletes_only_what_its_own_manifest_lists_in_the_folder(video, tmp
     (out / "manifest.json").write_text('{"frames_extracted": 1, "frames": [{"file": "clip.mp4"}]}')
     write_frames(clip, out, max_frames=1, replace=True)
     assert clip.exists()
+
+
+def test_another_tools_manifest_is_never_written_over(video, tmp_path):
+    out = tmp_path / "exp"
+    out.mkdir()
+    (out / "manifest.json").write_text('{"images": [{"file": "r.png", "seed": 7}]}')
+    result = run_cli(video, "-o", out, "--force")
+    assert result.returncode == 2 and "is not one this command wrote" in result.stderr
+    assert [p.name for p in out.iterdir()] == ["manifest.json"]
+    assert "seed" in (out / "manifest.json").read_text()

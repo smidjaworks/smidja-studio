@@ -87,12 +87,36 @@ def test_force_replaces_the_pictures_of_the_run_before_and_nothing_else(drawings
     (out / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     (drawings / "blue.webp").unlink()
 
-    assert run_cli(*args, "--force", "--dry-run").returncode == 0
+    dry = run_cli(*args, "--force", "--dry-run")
+    assert dry.returncode == 0
+    assert "1 file of the last run would be taken out of" in dry.stderr
     assert (out / "blue.png").exists()
-    assert run_cli(*args, "--force").returncode == 0
+    forced = run_cli(*args, "--force")
+    assert forced.returncode == 0
+    assert "1 file of the last run taken out of" in forced.stderr
+    assert "1 other picture is in" in forced.stderr
 
     assert sorted(p.name for p in out.iterdir()) == ["manifest.json", "mine.png", "red.png"]
     assert outside.exists()
+
+
+def test_nothing_forces_the_pictures_read_to_be_replaced(drawings, tmp_path):
+    before = {p.name: p.read_bytes() for p in drawings.iterdir()}
+    for more in ((), ("--force",), ("--force", "--dry-run")):
+        result = run_cli(drawings, "--floor", "1x1", "--tile", "64x32", "-o", drawings, *more)
+        assert result.returncode == 2
+        assert "cannot be written into the folder they are read from" in result.stderr
+    assert {p.name: p.read_bytes() for p in drawings.iterdir()} == before
+
+
+def test_another_tools_manifest_is_never_written_over(drawings, tmp_path):
+    out = tmp_path / "exp"
+    out.mkdir()
+    (out / "manifest.json").write_text('{"images": [{"file": "r.png", "seed": 7}]}')
+    result = run_cli(drawings, "--floor", "1x1", "--tile", "64x32", "-o", out, "--force")
+    assert result.returncode == 2 and "is not one this command wrote" in result.stderr
+    assert [p.name for p in out.iterdir()] == ["manifest.json"]
+    assert "seed" in (out / "manifest.json").read_text()
 
 
 @pytest.mark.parametrize(

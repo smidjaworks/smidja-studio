@@ -8,7 +8,8 @@ import time
 from pathlib import Path
 
 from .crop import DEFAULT_ROOM, CropSettings, crop_settings
-from .folder import ANCHORS_FILE, size_folder, survey_folder
+from .earlier import others_in, refuse_other_manifest, said_others, said_taken_out
+from .folder import ANCHORS_FILE, refuse_own_frames, size_folder, survey_folder
 from .images import SORTS
 from .resize import ResizeSettings, resize_settings
 from .size import DEFAULT_FLAG, NormaliseSettings, normalise_settings
@@ -239,12 +240,15 @@ def main(argv: list[str] | None = None) -> int:
         normalise, resize, crop = _prepare(args)
         output = args.output or Path("sized") / args.input.resolve().name
         if normalise or resize or crop:
+            refuse_own_frames(args.input, output)
+            refuse_other_manifest(output)
             _refuse_dirty_dir(output, dry_run=args.dry_run, force=args.force)
     except ValueError as exc:  # UsageError and the settings' SizeError are both one
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
     progress = _make_progress(args.quiet)
+    gone: list[int] = []
     try:
         if not (normalise or resize or crop):
             found = survey_folder(
@@ -261,6 +265,7 @@ def main(argv: list[str] | None = None) -> int:
             sort=args.sort,
             dry_run=args.dry_run,
             replace=args.force,
+            on_replaced=gone.append,
             on_progress=progress,
         )
     except ValueError as exc:
@@ -271,7 +276,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if not args.quiet:
-        _summarize(manifest, output, dry_run=args.dry_run)
+        _summarize(manifest, output, dry_run=args.dry_run, gone=sum(gone))
     return 0
 
 
@@ -380,7 +385,9 @@ def _require_directory(path: Path, what: str = "directory") -> None:
 
 def _refuse_dirty_dir(output: Path, *, dry_run: bool, force: bool) -> None:
     if not dry_run and not force and output.is_dir() and any(output.iterdir()):
-        raise UsageError(f"{output} is not empty; pass --force to write into it anyway")
+        raise UsageError(
+            f"{output} is not empty; pass --force to replace what the last run left there"
+        )
 
 
 def _print_survey(found: dict, *, quiet: bool) -> None:
@@ -410,7 +417,7 @@ def _print_survey(found: dict, *, quiet: bool) -> None:
         )
 
 
-def _summarize(manifest: dict, output: Path, *, dry_run: bool) -> None:
+def _summarize(manifest: dict, output: Path, *, dry_run: bool, gone: int) -> None:
     count = manifest["source"]["count"]
     if "normalise" in manifest:
         info = manifest["normalise"]
@@ -444,7 +451,13 @@ def _summarize(manifest: dict, output: Path, *, dry_run: bool) -> None:
             f"note: {ANCHORS_FILE} was left behind: the frames moved, so its marks would not fit",
             file=sys.stderr,
         )
+    if gone:
+        print(said_taken_out(gone, output, dry_run=dry_run), file=sys.stderr)
     print("dry run: nothing written" if dry_run else f"written to {output}", file=sys.stderr)
+    if not dry_run:
+        others = others_in(output, [output / file["file"] for file in manifest["files"]])
+        if others:
+            print(said_others(others, output), file=sys.stderr)
 
 
 def _advise_uncut(uncut: list[str]) -> None:

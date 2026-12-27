@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image
 
 from .color import RGB, border_flatness, sample_background, sample_checker, to_hex
-from .earlier import drop_earlier, files_of_earlier_run
+from .earlier import refuse_source, take_out_earlier
 from .grid import Grid, detect_grid, from_cells, grid_of_size, to_cells
 from .images import find_images
 from .mask import (
@@ -316,7 +316,8 @@ def plan(
     ``cutouts/<folder name>`` of them, keeping the subfolder structure when the walk
     was recursive so two ``idle.png`` files in different animations cannot land on
     each other. Two images of one name in one folder (``idle.png``, ``idle.jpg``) are refused
-    with a ValueError: their cutouts would be the same file.
+    with a ValueError: their cutouts would be the same file. So is an ``output`` that would touch
+    what is read.
     """
     source = Path(source)
 
@@ -328,6 +329,11 @@ def plan(
         target = Path(output)
         if target.is_dir() or not target.suffix:
             target = target / f"{source.stem}.png"
+        if target.is_file() and target.samefile(source):
+            raise ValueError(
+                f"the cutout would replace {target}, the picture it is cut from; "
+                "pick another output"
+            )
         return [(source, target)]
 
     out_dir = Path(output) if output else default_output(source)
@@ -336,6 +342,7 @@ def plan(
         rel = path.relative_to(source).parent
         pairs.append((path, out_dir / rel / f"{path.stem}.png"))
     _refuse_shared_targets(pairs, source)
+    refuse_source(source, out_dir, [path for path, _ in pairs], [target for _, target in pairs])
     return pairs
 
 
@@ -355,7 +362,9 @@ def _refuse_shared_targets(pairs: list[tuple[Path, Path]], source: Path) -> None
 def _refuse_existing(output: Path) -> None:
     if output.is_dir():
         if any(output.iterdir()):
-            raise FileExistsError(f"{output} is not empty; pass --force to write into it anyway")
+            raise FileExistsError(
+                f"{output} is not empty; pass --force to replace what the last run left there"
+            )
     elif output.exists():
         raise FileExistsError(f"{output} already exists; pass --force to overwrite it")
 
@@ -402,6 +411,7 @@ def cut_out(
     recursive: bool = False,
     dry_run: bool = False,
     force: bool = False,
+    on_replaced: Callable[[int], None] | None = None,
     on_done: Callable[[Cutout], None] | None = None,
     **options,
 ) -> list[Cutout]:
@@ -415,7 +425,8 @@ def cut_out(
     Without ``force`` a picture already there, or a folder's output folder that is
     not empty, is a FileExistsError and nothing is written. With it, the cutouts an
     earlier run wrote into a folder's output (as its manifest lists them) are removed
-    once the new ones are written, and no other file.
+    once the new ones are written, and no other file; ``on_replaced`` is given how many
+    went (in a dry run, would go).
     """
     source = Path(source)
     if not source.exists():
@@ -436,9 +447,12 @@ def cut_out(
         results.append(cutout)
         if on_done is not None:
             on_done(cutout)
+    if source.is_dir() and force:
+        kept = [path for pair in pairs for path in pair]
+        gone = take_out_earlier(source, into, kept, dry_run=dry_run)
+        if on_replaced is not None:
+            on_replaced(gone)
     if source.is_dir() and not dry_run:
-        if force:
-            drop_earlier(files_of_earlier_run(into), [path for pair in pairs for path in pair])
         settings: dict[str, object] = {
             "color": _named(color),
             "border": border,
@@ -448,16 +462,6 @@ def cut_out(
         text = json.dumps(_manifest(source, into, settings, results), indent=2)
         (into / MANIFEST).write_text(text, encoding="utf-8", newline="\n")
     return results
-
-
-def others_in(
-    output: str | Path, cutouts: Sequence[Cutout], *, recursive: bool = False
-) -> list[Path]:
-    """The images in ``output`` that are none of ``cutouts``, nor what they were cut from."""
-    known = {path.resolve() for cut in cutouts for path in (cut.path, cut.output) if path}
-    return [
-        path for path in find_images(output, recursive=recursive) if path.resolve() not in known
-    ]
 
 
 def _manifest(

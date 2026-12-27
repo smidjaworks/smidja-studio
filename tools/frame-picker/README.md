@@ -223,8 +223,11 @@ picked/capture/
 
 A folder that is not empty is refused without `--force`. With it, the picks an earlier run left
 there (those its `manifest.json` lists) are replaced by the new ones, so tightening a setting
-does not leave the last pick's frames between them. Any other file stays, and so does everything
-in a folder the frames are read from.
+does not leave the last pick's frames between them. Any other file stays, and a
+note counts the pictures no manifest says this command wrote, as a run that was stopped leaves them.
+The summary, and `--dry-run`, say how many files of the last run go. Refused with `--force` too: the
+folder the frames are read from, or one inside it with `--recursive`, and a folder whose
+`manifest.json` is another command's.
 
 Picks keep their source filename, so a frame extracted by `frame-extractor`
 still carries its frame number and timestamp all the way through.

@@ -400,6 +400,16 @@ def _arranged(
     return loaded, spans
 
 
+def refuse_a_picture_read(output: Path, source: Path, *, recursive: bool = False) -> None:
+    """The animation never replaces a picture it is built from, whatever was forced: one kept in
+    the folder of its frames would be a frame of itself."""
+    read = [source] if is_sheet(source) else find_images(source, recursive=recursive)
+    if output.is_file() and any(output.samefile(path) for path in read):
+        raise ValueError(
+            f"the animation would replace {output}, a picture it is built from; pick another output"
+        )
+
+
 def write_animation(
     folder: str | Path,
     output: str | Path,
@@ -441,6 +451,7 @@ def write_animation(
     folder = Path(folder)
     output = Path(output)
     fmt = resolve_format(output, fmt)
+    refuse_a_picture_read(output, folder, recursive=recursive)
 
     named = None
     if is_sheet(folder):

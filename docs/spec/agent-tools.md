@@ -125,7 +125,7 @@ flowchart TB
   (`web/leaving.py`) and the command is killed (`agent.command_left`, in the session); what it had
   written stays. `dry_run` and `force`
   are the commands' own; the tools that write are marked destructive, since `force` writes over, and takes
-  out the frames the tool's last run left in `output` ([cli-conventions](cli-conventions.md#the-shared-shapes-of-a-check)).
+  out the frames the tool's last run left in `output` ([cli-conventions](cli-conventions.md#what-a-folder-command-replaces-deletes-and-leaves)).
   Left out: `batch-comfy` (the render line does it: `generate`) and `forge-prompts` (it calls a model
   with a key; an agent writes its own prompts).
 - **A list of pictures in one call** (2026-12-26, `files_cut_list`, sprite-workbench's `cut-list`):

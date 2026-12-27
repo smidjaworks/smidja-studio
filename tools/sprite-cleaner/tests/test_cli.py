@@ -87,7 +87,8 @@ def test_force_replaces_the_pictures_of_the_run_before_and_nothing_else(run, tmp
     (tmp_path / "set" / "idle" / "a.png").unlink()
     (tmp_path / "set" / "walk" / "b.png").unlink()
 
-    assert run("set", "--recursive", "--force", "--dry-run")[0] == 0
+    code, said = run("set", "--recursive", "--force", "--dry-run")
+    assert code == 0 and "2 files of the last run would be taken out of" in said
     assert names_in(out) == [
         "idle/a.png",
         "manifest.json",
@@ -95,7 +96,9 @@ def test_force_replaces_the_pictures_of_the_run_before_and_nothing_else(run, tmp
         "walk/b.png",
         "walk/mine.png",
     ]
-    assert run("set", "--recursive", "--force")[0] == 0
+    code, said = run("set", "--recursive", "--force")
+    assert code == 0 and "2 files of the last run taken out of" in said
+    assert "1 other picture is in" in said and "it stays" in said
     assert names_in(out) == ["manifest.json", "walk/a.png", "walk/mine.png"]
 
 
@@ -114,6 +117,47 @@ def test_force_never_deletes_what_it_reads_or_what_lies_outside(run, tmp_path):
 
     assert names_in(out) == ["a.png", "manifest.json", "walk/a.png"]
     assert outside.exists() and (tmp_path / "set" / "walk" / "a.png").exists()
+
+
+def test_nothing_forces_the_pictures_read_to_be_replaced(run, tmp_path):
+    source = tmp_path / "set"
+    for name in ("a.png", "walk/b.png"):
+        dirty(source / name)
+    before = {name: (source / name).read_bytes() for name in names_in(source)}
+
+    for asked in (("-o", "set"), ("-o", "set/walk", "--recursive")):
+        for more in ((), ("--force",), ("--force", "--dry-run")):
+            code, said = run("set", *asked, *more)
+            assert code == 2 and "cannot be written into the folder they are read from" in said
+    code, said = run("set/a.png", "-o", "set/a.png", "--force")
+    assert code == 2 and "the picture it is made from" in said
+
+    assert {name: (source / name).read_bytes() for name in names_in(source)} == before
+
+
+def test_a_folder_read_from_inside_the_output_costs_what_lies_beside_it_nothing(run, tmp_path):
+    for name in ("idle/a.png", "walk/b.png"):
+        dirty(tmp_path / "set" / name)
+    assert run("set", "--recursive")[0] == 0
+
+    assert run("cleaned/set/walk", "-o", "cleaned/set", "--force")[0] == 0
+
+    assert names_in(tmp_path / "cleaned" / "set") == [
+        "b.png",
+        "idle/a.png",
+        "manifest.json",
+        "walk/b.png",
+    ]
+
+
+def test_another_tools_manifest_is_never_written_over(run, tmp_path):
+    dirty(tmp_path / "set" / "a.png")
+    told = tmp_path / "exp" / "manifest.json"
+    told.parent.mkdir()
+    told.write_text('{"images": [{"file": "r.png", "seed": 7}]}')
+    code, said = run("set", "-o", "exp", "--force")
+    assert code == 2 and "is not one this command wrote" in said
+    assert "seed" in told.read_text() and names_in(told.parent) == ["manifest.json"]
 
 
 def test_a_forced_run_that_fails_has_deleted_nothing(run, tmp_path):

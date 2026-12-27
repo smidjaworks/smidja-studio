@@ -15,7 +15,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import TypedDict
 
-from .earlier import drop_earlier, files_of_earlier_run
+from .earlier import refuse_source, take_out_earlier
 from .images import find_images
 from .sequence import check_sequence
 
@@ -69,20 +69,19 @@ def sequence_folder(
     *,
     sort: str = "natural",
     dry_run: bool = False,
+    on_replaced: Callable[[int], None] | None = None,
     on_progress: Callable[[int, int], None] | None = None,
 ) -> Manifest:
     """Copy the folder's frames named by ``order`` into ``output``, and answer the manifest.
 
     What an earlier run wrote there (as its manifest lists it) goes once the new frames are
-    written, or it would play among them; any other file stays. A dry run checks the order and
-    writes nothing.
+    written, or it would play among them; any other file stays. ``on_replaced`` is given how many
+    went (in a dry run, would go). A dry run checks the order and writes nothing.
     """
     folder, output = Path(folder), Path(output)
     paths = find_images(folder, sort=sort)
     if not paths:
         raise ValueError(f"no images found in {folder}")
-    if output.resolve() == folder.resolve():
-        raise ValueError("the frames cannot be written into the folder they are read from")
     chosen = check_sequence(order, len(paths))
     manifest: Manifest = {
         "source": {"folder": _seen_from(folder, output), "frames_found": len(paths)},
@@ -94,26 +93,29 @@ def sequence_folder(
             for place, (index, name) in enumerate(zip(chosen, names_of(paths, chosen)))
         ],
     }
+    written = [output / frame["file"] for frame in manifest["frames"]]
+    refuse_source(folder, output, paths, written)
     if not dry_run:
-        _write(output, manifest, paths, on_progress)
+        _copy([paths[index] for index in chosen], written, on_progress)
+    gone = take_out_earlier(folder, output, [*paths, *written], dry_run=dry_run)
+    if on_replaced is not None:
+        on_replaced(gone)
+    if not dry_run:
+        text = json.dumps(manifest, indent=2)
+        (output / MANIFEST).write_text(text, encoding="utf-8", newline="\n")
     return manifest
 
 
-def _write(
-    output: Path,
-    manifest: Manifest,
-    paths: Sequence[Path],
+def _copy(
+    frames: Sequence[Path],
+    targets: Sequence[Path],
     on_progress: Callable[[int, int], None] | None,
 ) -> None:
-    output.mkdir(parents=True, exist_ok=True)
-    frames = manifest["frames"]
-    for done, frame in enumerate(frames, start=1):
-        shutil.copy2(paths[frame["index"]], output / frame["file"])
+    for done, (frame, target) in enumerate(zip(frames, targets, strict=True), start=1):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(frame, target)
         if on_progress is not None:
             on_progress(done, len(frames))
-    written = [output / frame["file"] for frame in frames]
-    drop_earlier(files_of_earlier_run(output), [*paths, *written])
-    (output / MANIFEST).write_text(json.dumps(manifest, indent=2), encoding="utf-8", newline="\n")
 
 
 def _seen_from(folder: Path, output: Path) -> str:

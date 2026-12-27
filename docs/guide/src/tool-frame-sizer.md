@@ -113,7 +113,7 @@ sized/
 
 Every frame is written as a PNG under its own name. `manifest.json` records the folder that was read, what was done, and for each frame its size before and after and how much it was scaled.
 
-To run it again into the same folder, add `--force`. The frames the last run put there are replaced by the new ones, so a shorter run leaves none of the old ones behind, and your own files in the folder are left alone.
+To run it again into the same folder, add `--force`. The frames the last run put there are replaced by the new ones, so a shorter run leaves none of the old ones behind, and your own files in the folder are left alone. The command tells you how many old files it took out, and `--dry-run` tells you how many it would, so you notice when you named the wrong folder. If a run was stopped halfway, the frames it had written stay too, and a note tells you how many other pictures are there so you can clear them out yourself. Two folders are always refused, even with `--force`: the one your frames are read from, and one that holds the `manifest.json` of another tool.
 
 A frame with no see-through pixels has not had its background removed, so the tool cannot tell the character from the background and measures the whole frame. It tells you how many such frames it found; run background-remover on them first.
 

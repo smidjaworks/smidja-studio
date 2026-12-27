@@ -127,7 +127,10 @@ def test_a_folder_that_is_not_empty_is_refused_until_forced(tmp_path, capsys):
     (out / "walk_0.png").write_bytes(b"another clip's")
 
     assert main([str(source), "-o", str(out)]) == 2
-    assert "is not empty; pass --force to write into it anyway" in capsys.readouterr().err
+    assert (
+        "is not empty; pass --force to replace what the last run left there"
+        in capsys.readouterr().err
+    )
     with pytest.raises(FileExistsError, match="is not empty"):
         cut_out(source, out)
     assert [p.name for p in out.iterdir()] == ["walk_0.png"]
@@ -232,11 +235,13 @@ def test_force_replaces_the_cutouts_of_the_run_before_and_nothing_else(tmp_path,
 
     assert main([str(source), "-o", str(out), "--force", "--dry-run"]) == 0
     assert names_in(out) == ["a.png", "b.png", "c.png", "manifest.json", "mine.png"]
-    assert "other picture" not in capsys.readouterr().err
+    said = capsys.readouterr().err
+    assert "2 files of the last run would be taken out of" in said and "other picture" not in said
 
     assert main([str(source), "-o", str(out), "--force"]) == 0
     assert names_in(out) == ["a.png", "manifest.json", "mine.png"]
-    assert "1 other picture is in" in capsys.readouterr().err
+    said = capsys.readouterr().err
+    assert "2 files of the last run taken out of" in said and "1 other picture is in" in said
 
 
 def test_force_over_a_folder_without_a_manifest_deletes_nothing_and_says_so(tmp_path, capsys):
@@ -299,6 +304,34 @@ def test_force_into_the_folder_read_keeps_what_it_read(tmp_path):
     cut_out(out / "walk", out, force=True, color=WHITE)
 
     assert names_in(out) == ["a.png", "manifest.json", "walk/a.png"]
+
+
+def test_nothing_forces_the_pictures_read_to_be_replaced(tmp_path, capsys):
+    source = folder_of(tmp_path / "in", "a.png")
+    folder_of(source / "walk", "b.png")
+    before = {name: (source / name).read_bytes() for name in names_in(source)}
+
+    for asked in (["-o", str(source)], ["-o", str(source / "walk"), "--recursive"]):
+        for more in ([], ["--force"], ["--force", "--dry-run"]):
+            assert main([str(source), "white", *asked, *more]) == 2
+            said = capsys.readouterr().err
+            assert "cannot be written into the folder they are read from" in said
+    assert main([str(source / "a.png"), "white", "-o", str(source), "--force"]) == 2
+    assert "the picture it is cut from" in capsys.readouterr().err
+
+    assert {name: (source / name).read_bytes() for name in names_in(source)} == before
+
+
+def test_another_tools_manifest_is_never_written_over(tmp_path, capsys):
+    source, renders = folder_of(tmp_path / "in", "a.png"), folder_of(tmp_path / "exp", "r.png")
+    told = '{"images": [{"file": "r.png", "prompt": "a fox", "seed": 7}]}'
+    (renders / "manifest.json").write_text(told)
+
+    assert main([str(source), "-o", str(renders), "--force"]) == 2
+
+    assert "is not one this command wrote" in capsys.readouterr().err
+    assert (renders / "manifest.json").read_text() == told
+    assert names_in(renders) == ["manifest.json", "r.png"]
 
 
 def test_dry_run_writes_nothing_but_still_reports(tmp_path):

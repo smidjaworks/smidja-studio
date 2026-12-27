@@ -11,7 +11,7 @@ from pathlib import Path
 from PIL import Image
 
 from .clean import KINDS, Cleaned, CleanSettings, clean, is_cut
-from .earlier import drop_earlier, files_of_earlier_run
+from .earlier import refuse_source, take_out_earlier
 from .images import find_images
 
 DEFAULT_DIR = Path("cleaned")
@@ -39,11 +39,18 @@ def plan(source: Path, output: Path, *, recursive: bool = False) -> list[tuple[P
     """Which picture is written where.
 
     A folder's subfolders are kept. Two pictures of one name in one folder (``idle.png``,
-    ``idle.jpg``) are refused: both would be written as ``idle.png``.
+    ``idle.jpg``) are refused: both would be written as ``idle.png``. So is an ``output`` that
+    would touch what is read (a ValueError).
     """
     if source.is_file():
         into = output.is_dir() or not output.suffix
-        return [(source, output / f"{source.stem}.png" if into else output)]
+        target = output / f"{source.stem}.png" if into else output
+        if target.is_file() and target.samefile(source):
+            raise ValueError(
+                f"the result would replace {target}, the picture it is made from; "
+                "pick another output"
+            )
+        return [(source, target)]
     pairs = []
     seen: dict[str, Path] = {}
     for path in find_images(source, recursive=recursive):
@@ -58,6 +65,7 @@ def plan(source: Path, output: Path, *, recursive: bool = False) -> list[tuple[P
         pairs.append((path, target))
     if not pairs:
         raise ValueError(f"no images found in {source}")
+    refuse_source(source, output, [path for path, _ in pairs], [target for _, target in pairs])
     return pairs
 
 
@@ -69,6 +77,7 @@ def clean_files(
     recursive: bool = False,
     dry_run: bool = False,
     replace: bool = False,
+    on_replaced: Callable[[int], None] | None = None,
     on_done: Callable[[CleanedFile], None] | None = None,
 ) -> list[CleanedFile]:
     """Clean a picture or a folder of them. A folder gets a ``manifest.json`` beside its pictures.
@@ -76,7 +85,8 @@ def clean_files(
     A dry run does the work and writes nothing.
 
     With ``replace`` the pictures an earlier run wrote into a folder's output (as its manifest lists
-    them) are removed once the new ones are written, and no other file.
+    them) are removed once the new ones are written, and no other file; ``on_replaced`` is given
+    how many went (in a dry run, would go).
     """
     source = Path(source)
     output = default_output(source) if output is None else Path(output)
@@ -92,10 +102,12 @@ def clean_files(
         results.append(done)
         if on_done is not None:
             on_done(done)
+    if source.is_dir() and replace:
+        kept = [path for done in results for path in (done.source, done.output)]
+        gone = take_out_earlier(source, output, kept, dry_run=dry_run)
+        if on_replaced is not None:
+            on_replaced(gone)
     if source.is_dir() and not dry_run:
-        if replace:
-            kept = [path for done in results for path in (done.source, done.output)]
-            drop_earlier(files_of_earlier_run(output), kept)
         text = json.dumps(_manifest(source, output, settings, results), indent=2)
         (output / MANIFEST).write_text(text, encoding="utf-8", newline="\n")
     return results

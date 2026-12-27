@@ -204,6 +204,16 @@ def test_cli_lines_figures_up(people, tmp_path):
     assert "no picture called nobody" in run_cli(*asked[:-3], "nobody", "-o", out, "--force").stderr
 
 
+def test_cli_never_lines_a_sheet_up_with_its_own_figures(people):
+    out = people / "line.png"
+    asked = [people, "--layout", "one-scale", "-o", out]
+    assert run_cli(*asked).returncode == 0
+    before = out.read_bytes()
+    again = run_cli(*asked, "--force")
+    assert again.returncode == 2 and "a picture it is made from" in again.stderr
+    assert out.read_bytes() == before
+
+
 def test_cli_never_writes_over_the_heights_it_read(people, tmp_path):
     heights = tmp_path / "line.json"
     heights.write_text('{"emperor": {"tall": 125}}')

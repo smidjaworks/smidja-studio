@@ -11,7 +11,7 @@ from pathlib import Path
 
 import av
 
-from .earlier import drop_earlier, files_of_earlier_run
+from .earlier import take_out_earlier
 
 # How far back to seek before `--start`, so the decoder has a keyframe to
 # resume from and the first frames in range are fully reconstructed.
@@ -127,6 +127,7 @@ def write_frames(
     *,
     dry_run: bool = False,
     replace: bool = False,
+    on_replaced: Callable[[int], None] | None = None,
     **kwargs,
 ) -> dict:
     """Extract frames to ``output_dir`` and return the manifest.
@@ -136,11 +137,11 @@ def write_frames(
     holds no frame is a ``ValueError`` otherwise, and leaves no folder behind.
 
     With ``replace`` the frames an earlier run wrote there (as its manifest lists them)
-    are removed once the new ones are written, and no other file.
+    are removed once the new ones are written, and no other file; ``on_replaced`` is given how
+    many went (in a dry run, would go).
     """
     path = Path(path)
     output_dir = Path(output_dir)
-    earlier = files_of_earlier_run(output_dir) if replace else []
 
     # Wrap the caller's progress hook to learn the decode count, which is the
     # denominator the summary and manifest need.
@@ -174,8 +175,12 @@ def write_frames(
     manifest = _build_manifest(
         path, output_dir, records, decoded=decoded, dry_run=dry_run, **kwargs
     )
+    if replace:
+        kept = [path, *(output_dir / record["file"] for record in records)]
+        gone = take_out_earlier(path, output_dir, kept, dry_run=dry_run)
+        if on_replaced is not None:
+            on_replaced(gone)
     if not dry_run:
-        drop_earlier(earlier, [path, *(output_dir / record["file"] for record in records)])
         (output_dir / "manifest.json").write_text(
             json.dumps(manifest, indent=2), encoding="utf-8", newline="\n"
         )

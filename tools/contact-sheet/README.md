@@ -142,8 +142,9 @@ sheets/
 names the files that would not open. A `file` is its path in the folder laid
 out, so a `--recursive` sheet says `walk/prompt-000_0.png`; `captions_from` is
 then a list when more than one folder had a manifest. A json that would replace
-a manifest the captions are read from is refused, `--force` or not. `source` and `captions_from` are `/`-separated and seen
-from the sheet's own folder (absolute only on another drive), so the json reads the same on any
+a manifest the captions are read from is refused, `--force` or not, and so is a sheet that would
+replace an image it is made from (one written into the folder it shows, made again). `source` and
+`captions_from` are `/`-separated and seen from the sheet's own folder (absolute only on another drive), so the json reads the same on any
 system and after the whole tree moves. The file is written with LF line ends everywhere.
 
 A sheet at `one-scale` says `layout` and `against` in its settings, and of each image the `head` and

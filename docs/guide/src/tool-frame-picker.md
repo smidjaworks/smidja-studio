@@ -38,7 +38,7 @@ uv run pick-frames frames/capture --unique
 
 The kept frames are copied to `picked/capture/`, a folder named after the one you gave. `-o` names another folder. Your original frames are not touched.
 
-To try other settings into the same folder, add `--force`. The frames the last pick put there are then replaced by the new ones, and your own files in the folder are left alone.
+To try other settings into the same folder, add `--force`. The frames the last pick put there are then replaced by the new ones, and your own files in the folder are left alone. The command tells you how many old files it took out, and `--dry-run` tells you how many it would, so you notice when you named the wrong folder. If a run was stopped halfway, the frames it had written stay too, and a note tells you how many other pictures are there so you can clear them out yourself. Two folders are always refused, even with `--force`: the one your frames are read from (or one inside it, with `--recursive`), and one that holds the `manifest.json` of another tool.
 
 ## How frames are grouped
 

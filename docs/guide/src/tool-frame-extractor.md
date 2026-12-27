@@ -34,7 +34,7 @@ Then extract them:
 uv run extract-frames capture.mp4
 ```
 
-The frames go to `frames/capture/`, a folder named after the video. `-o` names another folder. A folder that already has files in it is refused unless you add `--force`. With `--force`, the frames the tool wrote there last time are replaced by the new ones. Your own files in the folder are left alone.
+The frames go to `frames/capture/`, a folder named after the video. `-o` names another folder. A folder that already has files in it is refused unless you add `--force`. With `--force`, the frames the tool wrote there last time are replaced by the new ones. Your own files in the folder are left alone. The command tells you how many old files it took out, and `--dry-run` tells you how many it would, so you notice when you named the wrong folder. If a run was stopped halfway, the frames it had written stay too, and a note tells you how many other pictures are there so you can clear them out yourself. A folder that holds the `manifest.json` of another tool is always refused, even with `--force`.
 
 ## Taking only part of a video
 

@@ -221,6 +221,9 @@ uv run build-animation sheets/fox.png --animation run --format webp
 
 ## Output
 
+An animation that is one of the frames it is built from (written into their folder, then built again)
+is refused, `--force` or not.
+
 ```
 anims/
   run.gif
