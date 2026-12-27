@@ -58,7 +58,7 @@ what they printed.
 ## How it decides
 
 **The character** is what the frame's alpha keeps (alpha over 8 of 255, so a soft edge or a stray
-speck does not count). Run `remove-background` first: a frame with no transparency at all has
+speck does not count). Run `remove-background` first: a frame with nothing see-through (no alpha under 128) has
 nothing to tell the character from the background, so its box is the whole frame, and the command
 says how many such frames it found.
 

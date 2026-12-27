@@ -115,7 +115,7 @@ Every frame is written as a PNG under its own name. `manifest.json` records the 
 
 To run it again into the same folder, add `--force`. The frames the last run put there are replaced by the new ones, so a shorter run leaves none of the old ones behind, and your own files in the folder are left alone.
 
-A frame with no transparent pixels at all has not had its background removed, so the tool cannot tell the character from the background and measures the whole frame. It tells you how many such frames it found; run background-remover on them first.
+A frame with no see-through pixels has not had its background removed, so the tool cannot tell the character from the background and measures the whole frame. It tells you how many such frames it found; run background-remover on them first.
 
 If the folder holds anchors placed in Smidja Studio's [edit](app-edit.md) (an `anchors.json`: where the character stands and where it can be hit), they are not copied, because the frames moved and the marks would no longer fit them. The tool says so; place them again on the new frames.
 

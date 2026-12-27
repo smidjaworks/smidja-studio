@@ -60,6 +60,13 @@ def test_a_frame_with_no_cut_is_the_whole_frame_and_says_so():
     assert measure(uncut()).height == 96
 
 
+def test_a_whole_picture_saved_a_shade_under_opaque_is_not_cut():
+    faint = uncut().convert("RGBA")
+    faint.putalpha(254)
+    faint.putpixel((3, 3), (30, 120, 40, 213))
+    assert not is_cut(faint)
+
+
 def test_a_silhouette_of_the_callers_own_is_what_is_measured():
     def not_green(image: Image.Image) -> Image.Image:
         return Image.eval(image.convert("RGB").getchannel("R"), lambda r: 255 if r > 100 else 0)

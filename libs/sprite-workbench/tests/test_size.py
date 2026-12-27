@@ -38,6 +38,10 @@ def cutout(height: int) -> Image.Image:
 
 def test_a_frame_with_no_cut_is_measured_by_what_a_cut_would_keep():
     assert measure(uncut()).height == pytest.approx(50, abs=2)
+    # An image model saves a whole picture a shade under opaque: it is as uncut.
+    faint = uncut().convert("RGBA")
+    faint.putalpha(254)
+    assert measure(faint).height == measure(uncut()).height
 
 
 def rendered(ground: tuple[int, int, int], *, shade: int, body=BODY[:3]) -> Image.Image:

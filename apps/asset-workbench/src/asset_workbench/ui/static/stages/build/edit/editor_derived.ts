@@ -51,13 +51,17 @@ export function thumbOf(store: EditStore, index: number): string {
   return loaded && loaded.thumb ? loaded.thumb : routes.sourceUrl(index, 128, store.revision);
 }
 
+// Under this a pixel is see-through (frame-sizer's `SEE_THROUGH`): image models save whole pictures
+// a shade under opaque.
+const SEE_THROUGH = 128;
+
 // Whether the frame as it came has no see-through pixel: only then is there a background to key
 // for the method tiles (a cut frame is refused). Worked out once per frame.
 export function opaqueSource(f: Frame): boolean {
   if (f.opaqueSource === undefined) {
     f.opaqueSource = true;
     for (let i = 3; i < f.orig.length; i += 4) {
-      if (f.orig[i] < 255) {
+      if (f.orig[i] < SEE_THROUGH) {
         f.opaqueSource = false;
         break;
       }
