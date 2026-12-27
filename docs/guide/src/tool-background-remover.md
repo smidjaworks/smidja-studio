@@ -150,7 +150,7 @@ dry run: nothing written
 | ------------------ | -------------------- | -------------------------------------------------- |
 | `input`            |                      | a picture, or a folder of pictures                 |
 | `color`            | read from the edge   | the colour to remove: `#rrggbb`, a name or `r,g,b` |
-| `-o, --output`     | `cutouts/<name>.png` | the output file, or a folder (no file ending)      |
+| `-o, --output`     | `cutouts/<name>`     | the output file, or a folder (no file ending)      |
 | `-t, --tolerance`  | 12                   | how far a colour may be from the key and be erased |
 | `-s, --soft`       | 0                    | a further band where pixels fade                   |
 | `--despill`        | off                  | remove the key's tint from faded pixels            |
@@ -171,7 +171,7 @@ dry run: nothing written
 
 ## What it writes
 
-A single picture becomes `cutouts/<name>.png`. A folder's cutouts land in `cutouts/` itself, one PNG per picture under its own name, and with `--recursive` in the same subfolders.
+A single picture becomes `cutouts/<name>.png`. A folder's cutouts land in `cutouts/<folder>/`, one PNG per picture under its own name, and with `--recursive` in the same subfolders. So two clips keep apart: `picked/walk` goes to `cutouts/walk/` and `picked/jump` to `cutouts/jump/`. A folder that already has files in it is refused unless you add `--force`.
 
 Every cutout is a PNG with transparency, the same size as the picture it came from. Nothing is cropped, so the frames of an animation stay lined up with each other. Cropping the empty space is left to [`pack-sprites --trim`](tool-sprite-packer.md), which remembers where each frame sat.
 

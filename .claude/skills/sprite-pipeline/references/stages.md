@@ -67,7 +67,7 @@ This is the stage most worth looking at. The numbers won't show a halo.
   Almost everything matched means the subject went with the background, so lower `-t`.
 - A folder of images is keyed per image unless you name a colour. Keep it that way when
   the lighting drifts over the clip.
-- The folder output lands in `cutouts/`.
+- Output: `cutouts/<folder name>/` for a folder, `cutouts/<name>.png` for one picture.
 
 ## sequence-frames
 

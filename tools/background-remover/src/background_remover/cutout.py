@@ -296,22 +296,29 @@ def sample_key(
     return sample_background(image, border=border, sample_from=sample_from)
 
 
+def default_output(source: Path) -> Path:
+    """``cutouts/<name>.png`` for a picture, ``cutouts/<folder>`` for a folder."""
+    if source.is_file():
+        return DEFAULT_DIR / f"{source.stem}.png"
+    return DEFAULT_DIR / source.resolve().name
+
+
 def plan(
     source: str | Path, output: str | Path | None = None, *, recursive: bool = False
 ) -> list[tuple[Path, Path]]:
     """Pair every input file with where its cutout goes.
 
-    A single image becomes ``cutouts/<name>.png``; a folder becomes a folder of
-    them, keeping the subfolder structure when the walk was recursive so two
-    ``idle.png`` files in different animations cannot land on each other. Two
-    images of one name in one folder (``idle.png``, ``idle.jpg``) are refused
+    A single image becomes ``cutouts/<name>.png``; a folder becomes the folder
+    ``cutouts/<folder name>`` of them, keeping the subfolder structure when the walk
+    was recursive so two ``idle.png`` files in different animations cannot land on
+    each other. Two images of one name in one folder (``idle.png``, ``idle.jpg``) are refused
     with a ValueError: their cutouts would be the same file.
     """
     source = Path(source)
 
     if source.is_file():
         if output is None:
-            return [(source, DEFAULT_DIR / f"{source.stem}.png")]
+            return [(source, default_output(source))]
         # -o may name the file or the folder to put it in; a name with no suffix is a folder,
         # there or not (a Path has already lost the slash it was typed with).
         target = Path(output)
@@ -319,7 +326,7 @@ def plan(
             target = target / f"{source.stem}.png"
         return [(source, target)]
 
-    out_dir = Path(output) if output else DEFAULT_DIR
+    out_dir = Path(output) if output else default_output(source)
     pairs = []
     for path in find_images(source, recursive=recursive):
         rel = path.relative_to(source).parent
@@ -341,10 +348,12 @@ def _refuse_shared_targets(pairs: list[tuple[Path, Path]], source: Path) -> None
             )
 
 
-def _refuse_existing(pairs: list[tuple[Path, Path]]) -> None:
-    for _, target in pairs:
-        if target.exists():
-            raise FileExistsError(f"{target} already exists; pass --force to overwrite it")
+def _refuse_existing(output: Path) -> None:
+    if output.is_dir():
+        if any(output.iterdir()):
+            raise FileExistsError(f"{output} is not empty; pass --force to write into it anyway")
+    elif output.exists():
+        raise FileExistsError(f"{output} already exists; pass --force to overwrite it")
 
 
 def _cut_one(
@@ -397,6 +406,9 @@ def cut_out(
     With ``color`` left as None each image is keyed on its own sampled border
     colour, so a batch of mismatched captures still comes out right. The rest
     of ``options`` go to ``remove_background``, ``method`` among them.
+
+    Without ``force`` a picture already there, or a folder's output folder that is
+    not empty, is a FileExistsError and nothing is written.
     """
     source = Path(source)
     if not source.exists():
@@ -406,8 +418,10 @@ def cut_out(
     if not pairs:
         raise ValueError(f"no images found in {source}")
 
+    # A folder's cutouts share one folder, which is theirs alone; a picture's is one file.
+    into = pairs[0][1] if source.is_file() else Path(output or default_output(source))
     if not (dry_run or force):
-        _refuse_existing(pairs)
+        _refuse_existing(into)
 
     results = []
     for path, target in pairs:

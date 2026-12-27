@@ -2958,7 +2958,8 @@ FilesRemoveBackgroundInput:
       description: An image, or a folder of images, by its whole path.
     output:
       $ref: '#/FilesPath'
-      description: The file (for one image) or folder (for a folder) to write, by its whole path.
+      description: The file (for one image) or folder (for a folder) to write, by its whole path. Give
+        each clip a folder of its own; one that holds files already is refused without `force`.
     method:
       type: string
       enum:

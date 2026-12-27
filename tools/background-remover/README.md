@@ -11,8 +11,8 @@ packs them into a sheet.
 ```powershell
 uv run --project ../frame-extractor extract-frames run.mp4
 uv run --project ../frame-picker pick-frames frames/run --unique
-uv run remove-background picked/run "#00ff00" --soft 40 --despill -o clean/
-uv run --project ../sprite-packer pack-sprites clean --trim --layout packed
+uv run remove-background picked/run "#00ff00" --soft 40 --despill
+uv run --project ../sprite-packer pack-sprites cutouts/run --trim --layout packed
 ```
 
 ## Setup
@@ -201,7 +201,9 @@ note: this looks like upscaled pixel art (8px blocks), which the smooth key
 
 Point it at a directory to do the lot. Each image is keyed on **its own**
 sampled colour unless one is named, so a batch of mismatched captures still
-comes out right.
+comes out right. The cutouts of `picked/walk` go to `cutouts/walk/`, or into
+the folder `-o` names, so two clips never share one. A folder that is not empty
+is refused without `--force`.
 
 ```powershell
 uv run remove-background frames/run --recursive -o clean/
@@ -219,7 +221,7 @@ order, `frame_9` before `frame_10`, as the other tools read it.
 | ------------------ | -------------------- | ------------------------------------------------- |
 | `input`            | —                    | image, or folder of images                        |
 | `color`            | sampled              | colour to remove: `#rrggbb`, a name, or `r,g,b`   |
-| `-o, --output`     | `cutouts/<name>.png` | output file, or a folder (a name with no suffix)  |
+| `-o, --output`     | `cutouts/<name>`     | output file, or a folder (a name with no suffix)  |
 | `-t, --tolerance`  | `12`                 | how far a channel may stray and still be erased   |
 | `-s, --soft`       | `0`                  | fade, rather than erase, over this much further   |
 | `--despill`        | off                  | take the key colour out of faded edge pixels      |

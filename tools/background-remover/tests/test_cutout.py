@@ -87,6 +87,58 @@ def test_a_file_defaults_to_the_cutouts_folder(tmp_path):
     assert plan(source, f"{tmp_path}/out/")[0][1] == tmp_path / "out" / "hero.png"
 
 
+def test_a_folder_defaults_to_a_folder_of_its_own_name(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    for clip in ("walk", "jump"):
+        (tmp_path / "picked" / clip).mkdir(parents=True)
+        sprite_on().save(tmp_path / "picked" / clip / "frame_0.png")
+
+        assert main([f"picked/{clip}", "-q"]) == 0
+
+    assert plan("picked/walk") == [
+        (Path("picked/walk/frame_0.png"), Path("cutouts/walk/frame_0.png"))
+    ]
+    assert sorted(
+        p.relative_to(tmp_path).as_posix() for p in tmp_path.glob("cutouts/**/*.png")
+    ) == [
+        "cutouts/jump/frame_0.png",
+        "cutouts/walk/frame_0.png",
+    ]
+
+
+def test_a_folder_named_is_written_to_as_typed(tmp_path, capsys):
+    source = tmp_path / "walk"
+    source.mkdir()
+    sprite_on().save(source / "a.png")
+
+    assert main([str(source), "-o", str(tmp_path / "out")]) == 0
+
+    assert (tmp_path / "out" / "a.png").is_file()
+    assert f"written to {tmp_path / 'out'}\n" in capsys.readouterr().err
+
+
+def test_a_folder_that_is_not_empty_is_refused_until_forced(tmp_path, capsys):
+    """Another clip's cutouts share no name with these, and are refused all the same."""
+    source, out = tmp_path / "jump", tmp_path / "out"
+    source.mkdir()
+    out.mkdir()
+    sprite_on().save(source / "jump_0.png")
+    (out / "walk_0.png").write_bytes(b"another clip's")
+
+    assert main([str(source), "-o", str(out)]) == 2
+    assert "is not empty; pass --force to write into it anyway" in capsys.readouterr().err
+    with pytest.raises(FileExistsError, match="is not empty"):
+        cut_out(source, out)
+    assert [p.name for p in out.iterdir()] == ["walk_0.png"]
+
+    assert main([str(source), "-o", str(out), "--dry-run"]) == 0
+    assert main([str(source), "-o", str(out), "--force"]) == 0
+    assert (out / "jump_0.png").is_file()
+
+    assert main([str(source), "-o", str(source / "jump_0.png"), "--force"]) == 2
+    assert "is a file, not a folder" in capsys.readouterr().err
+
+
 def test_a_folder_keeps_its_shape(tmp_path):
     (tmp_path / "run").mkdir()
     for name in ("a.png", "run/b.png"):

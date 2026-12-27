@@ -7,7 +7,15 @@ import sys
 from pathlib import Path
 
 from .color import BUSY_SHARE, SAMPLE_FROM, parse_color
-from .cutout import DEFAULT_DEFRINGE, DEFAULT_DIR, DEFAULT_METHOD, METHODS, Cutout, cut_out, plan
+from .cutout import (
+    DEFAULT_DEFRINGE,
+    DEFAULT_METHOD,
+    METHODS,
+    Cutout,
+    cut_out,
+    default_output,
+    plan,
+)
 from .mask import (
     DEFAULT_HALO_TOLERANCE,
     DEFAULT_HALO_WIDTH,
@@ -96,7 +104,7 @@ def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
         "-o",
         "--output",
         type=Path,
-        help="output file or folder (default: cutouts/<name>.png)",
+        help="output file or folder (default: cutouts/<name>.png, or cutouts/<folder name>)",
     )
 
 
@@ -229,19 +237,23 @@ def main(argv: list[str] | None = None) -> int:
     try:
         _validate(args)
         color = parse_color(args.color) if args.color else None
-        pairs = plan(args.input, args.output, recursive=args.recursive)  # two images, one cutout?
-        _refuse_existing(pairs, dry_run=args.dry_run, force=args.force)
+        batch = args.input.is_dir()
+        output = args.output or default_output(args.input)
+        pairs = plan(args.input, output, recursive=args.recursive)  # two images, one cutout?
+        if batch:
+            _refuse_dirty_dir(output, dry_run=args.dry_run, force=args.force)
+        else:
+            _refuse_existing(pairs[0][1], dry_run=args.dry_run, force=args.force)
     except ValueError as exc:  # UsageError is one
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    batch = args.input.is_dir()
     report = None if args.quiet else (lambda cut: _report(cut, batch=batch))
 
     try:
         cutouts = cut_out(
             args.input,
-            args.output,
+            output,
             color=color,
             border=args.border,
             sample_from=args.sample_from,
@@ -256,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if not args.quiet:
-        _summarize(cutouts, batch=batch, dry_run=args.dry_run, args=args)
+        _summarize(cutouts, output, batch=batch, dry_run=args.dry_run, args=args)
     return 0
 
 
@@ -286,13 +298,16 @@ def _key_options(args: argparse.Namespace) -> dict:
     return options
 
 
-def _refuse_existing(pairs: list[tuple[Path, Path]], *, dry_run: bool, force: bool) -> None:
-    """A cutout already there is kept unless --force: refused here, as a usage error."""
-    if dry_run or force:
-        return
-    for _, target in pairs:
-        if target.exists():
-            raise UsageError(f"{target} already exists; pass --force to overwrite it")
+def _refuse_existing(output: Path, *, dry_run: bool, force: bool) -> None:
+    if not dry_run and not force and output.exists():
+        raise UsageError(f"{output} already exists; pass --force to overwrite it")
+
+
+def _refuse_dirty_dir(output: Path, *, dry_run: bool, force: bool) -> None:
+    if output.is_file():
+        raise UsageError(f"{output} is a file, not a folder")
+    if not dry_run and not force and output.is_dir() and any(output.iterdir()):
+        raise UsageError(f"{output} is not empty; pass --force to write into it anyway")
 
 
 def _validate(args: argparse.Namespace) -> None:
@@ -372,7 +387,7 @@ def _report(cutout: Cutout, *, batch: bool) -> None:
 
 
 def _summarize(
-    cutouts: list[Cutout], *, batch: bool, dry_run: bool, args: argparse.Namespace
+    cutouts: list[Cutout], output: Path, *, batch: bool, dry_run: bool, args: argparse.Namespace
 ) -> None:
     if batch:
         cleared = sum(c.removed + c.softened for c in cutouts)
@@ -384,10 +399,8 @@ def _summarize(
 
     if dry_run:
         print("dry run: nothing written", file=sys.stderr)
-    elif batch:
-        print(f"written to {args.output or DEFAULT_DIR}", file=sys.stderr)
     else:
-        print(f"written to {cutouts[0].output}", file=sys.stderr)
+        print(f"written to {output if batch else cutouts[0].output}", file=sys.stderr)
 
     _advise(cutouts, args)
 
