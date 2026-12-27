@@ -74,6 +74,7 @@ export default {
   "chosen by hand, for every render of this pipeline": "vybráno ručně, pro každý render téhle pipeline",
   "found by itself; choose another input when it is the wrong one. Kept for this pipeline.": "našlo se samo; když je to špatný vstup, vyber jiný. Pamatuje se pro tuhle pipeline.",
   "no input for the prompt was found in this workflow. Choose which one takes it, and it can render.": "v tomhle workflow se nenašel vstup pro prompt. Vyber, který ho bere, a půjde renderovat.",
+  "this workflow has no sampler the app knows (KSampler, KSamplerAdvanced, SamplerCustom, SamplerCustomAdvanced) with a seed to set, so it cannot be rendered here.": "tohle workflow nemá sampler, který aplikace zná (KSampler, KSamplerAdvanced, SamplerCustom, SamplerCustomAdvanced), se seedem k nastavení, takže se tu nedá renderovat.",
   "fps from {node}": "fps z {node}",
   "frame rate": "snímková frekvence",
   "from prompt": "z promptu",

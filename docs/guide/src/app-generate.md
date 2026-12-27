@@ -38,7 +38,9 @@ Each row is titled by the model and the task, for example *qwen image 2.1 · ima
 
 Once you have chosen, a card under the pipeline says what becomes of what it makes. For a music pipeline the card also says that it takes a caption and lyrics, how long a track can be and how it decodes the audio.
 
-For a workflow of your own the card also says where your words go: **the prompt goes to** and, for music, **the lyrics go to**. The app finds both by itself. If it picked the wrong one, or says it found none, choose the right input from the list. The choice is kept for that pipeline, and *find it by itself* takes it back.
+For a workflow of your own the card also says where your words go: **the prompt goes to** and, for music, **the lyrics go to**. The app finds both by itself. If it picked the wrong one, or says it found none, choose the right input from the list. If you give one of them the input the other has, the two swap. The choice is kept for that pipeline, and *find it by itself* takes it back.
+
+If the card says the workflow has no sampler the app knows, it cannot be rendered here, and there is nothing to choose. The app needs one of ComfyUI's own sampler nodes, which the message names.
 
 Bringing in a workflow of your own, copying one between this game and all games, and removing one are done on the [game place](app-game.md)'s pipelines tab. **manage pipelines…** in the list takes you there.
 

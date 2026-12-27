@@ -26,14 +26,24 @@ programs, the look, the log) stays in the title bar's settings.
     `<name>-2.json`. Both of ComfyUI's saves are taken: an API export is
     copied as it is, a plain save kept as the API graph it makes (comfy-batch's `convert.py`), with
     the names its author gave in `_meta.shared`. One from an older ComfyUI is read with ComfyUI's
-    node info, and refused while that does not answer (`pipeline.needs_comfy`). What cannot be read
-    (no workflow, or nodes only ComfyUI's page resolves) is `pipeline.not_api_format`, naming
-    *Save (API Format)*.
+    node info, and refused while that does not answer (`pipeline.needs_comfy`), when it lacks a node
+    (`pipeline.nodes_unknown`, naming it) and when a node's values cannot be named for certain, a
+    choice that brings settings of its own for one (`pipeline.node_unreadable`, naming the node):
+    nothing is guessed or dropped unsaid. A node only ComfyUI's page resolves (Set/Get, *Anything
+    Everywhere*) is refused by name the same way; the page's helpers that change nothing in the
+    render are left out. No workflow at all is `pipeline.not_api_format`. Each names *Save (API
+    Format)*.
+  - **A copy brings what was said by hand**: a preset copied into the other scope (a starter too)
+    keeps its kind, the inputs its prompt and lyrics go to and the ComfyUI it runs on
+    (`_say_as_of`). A file imported from elsewhere starts from none of it, whatever preset had its
+    name before.
   - **Can this ComfyUI run it** (`check_graph` in `services/comfy_service.py`): every node class
     against ComfyUI's node info, and every choice input set to a literal (a checkpoint, a LoRA, a
     VAE, a sampler) against the list that info offers, both spellings of a choice read
-    (`combo_options` in `media_knobs.py`). The cell says *all N nodes*, or a `LacksBadge`: the one
-    thing missing, or the counts (*missing 2 nodes · 1 file*), each named in its title. Offline,
+    (`combo_options` in `media_knobs.py`), and every input a node must be given that the graph gives
+    nothing to (`unset`), on the nodes something saved is made from. The cell says *all N nodes*, or
+    a `LacksBadge`: the one thing missing, or the counts (*missing 2 nodes · 1 file · 1 input*),
+    each named in its title. Offline,
     *not checked*, and nothing is claimed missing.
   - **runs on**: while more than one ComfyUI is saved, a column with the ComfyUI each pipeline runs
     on ([generate](generate.md#which-comfyui-a-render-goes-to)). Each is then checked against its

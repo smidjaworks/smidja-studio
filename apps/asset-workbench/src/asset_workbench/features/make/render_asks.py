@@ -84,6 +84,7 @@ class PipelineRow(TypedDict):
     model: NotRequired[str]
     host: NotRequired[str]
     missing: NotRequired[list[str]]
+    unset: NotRequired[list[str]]
 
 
 class PipelineSettings(TypedDict):
@@ -463,6 +464,10 @@ class RenderAsks:
                 row["host"] = names[str(workflow["host"])]
             if compat["missing"].get(ref):
                 row["missing"] = [str(node) for node in compat["missing"][ref]]
+            if compat["unset"].get(ref):
+                row["unset"] = [
+                    f"{one['class_type']}.{one['input']}" for one in compat["unset"][ref]
+                ]
             rows.append(row)
         answer: PipelinesListed = {"live": bool(compat["live"]), "pipelines": rows}
         chosen = self._chosen(listed)
@@ -477,7 +482,9 @@ class RenderAsks:
         found = next((w for w in self._makers() if _is_named(w, asked)), None)
         if found is None:
             raise Missing("pipeline.missing", "no such pipeline: {ref}", ref=asked)
-        return {"ref": str(found["ref"]), "settings": pipeline_settings.listed(*self._graph(found))}
+        graph, info = self._graph(found)
+        settings = pipeline_settings.listed(graph, info, str(found["name"]))
+        return {"ref": str(found["ref"]), "settings": settings}
 
     def _graph(
         self, workflow: Workflow, host: str | None = None

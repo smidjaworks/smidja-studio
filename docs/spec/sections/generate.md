@@ -102,8 +102,16 @@ per setup, shown on every generate step.
   that takes the lyrics, each found by comfy-batch or said by hand. `GET /generate/workflows/takes`
   answers both and every input that holds words; `PUT` says one, null finds it again. It is kept in
   `<preset>.json.takes` beside the preset, as a kind set by hand is, and `pipeline_takes.load_pipeline`
-  puts it in the graph's `_meta`, so every render, sweep and agent follows it. A workflow whose
-  prompt was not found says so there, and renders once an input is chosen.
+  puts it in the graph's `_meta`, so every render, sweep and agent follows it. The two never share
+  an input (`pipeline.input_twice`, also when one of them was found there by itself); on the page,
+  choosing the one the other has swaps them. A workflow whose prompt was not found says so there,
+  and renders once an input is chosen; one with no sampler comfy-batch knows says that instead
+  (`why`), with nothing to choose, since it cannot render.
+- **What cannot be mapped is refused before it is in line** (`pipeline_takes.mapped`): its fields,
+  an agent's `list_pipelines` and `generate`, and every job as it is put in the line answer
+  `pipeline.prompt_unset` (saying where to choose) or `pipeline.no_sampler`. An older plain save put
+  in the workflow folder by hand is `pipeline.unread`: import it, or save it with *Save (API
+  Format)*.
 - **Knobs**: size (`W×H`, typed with × or x), seed and seed strategy (`increment`, ...), seed scope, images per
   prompt (max 64), and the workflow's optional parameters (`/generate/params`, read once their
   fold is first opened and kept while it is folded again; only those changed from the workflow's

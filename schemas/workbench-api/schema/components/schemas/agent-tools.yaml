@@ -1736,6 +1736,13 @@ PipelinesListed:
             items:
               type: string
             description: The nodes this ComfyUI lacks to run it; left out when it lacks none.
+          unset:
+            type: array
+            items:
+              type: string
+            description: >-
+              The inputs its workflow gives nothing to, `<node>.<input>`, so that ComfyUI refuses
+              it; left out when there are none.
         required: [ref, name, makes, needs]
     hosts:
       type: array
@@ -1778,8 +1785,15 @@ PipelinesListed:
             type: string
             enum: [int, float, bool, string, enum, text]
           value:
-            description: The value the workflow was saved with, used when it is not set.
+            description: >-
+              The value the workflow was saved with, used when it is not set. A long text is cut;
+              `length` is there then.
             type: [string, number, boolean]
+          length:
+            type: integer
+            description: >-
+              How many characters the saved text has, when `value` is only its beginning. Setting
+              it replaces the whole text.
           options:
             type: array
             description: What an `enum` can be set to; left out while ComfyUI does not answer.

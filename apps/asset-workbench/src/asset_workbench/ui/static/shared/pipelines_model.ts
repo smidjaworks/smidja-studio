@@ -10,9 +10,15 @@ import type { PipelineKind } from "./pipeline_kind.js";
 export type Workflow = Schema<"Workflow">;
 export type Scope = Workflow["scope"];
 type MissingValue = Schema<"MissingValue">;
-// The ComfyUI check; `values` is left out when it could not be asked. `unchecked` are the pipelines
-// (by ref) whose own ComfyUI could not be asked, left out when nothing could.
-export type Compat = { live: boolean; missing: Record<string, string[]>; values?: Record<string, MissingValue[]>; unchecked?: string[] };
+type UnsetInput = Schema<"UnsetInput">;
+// The ComfyUI check; `values` and `unset` are left out when it could not be asked. `unchecked` are the
+// pipelines (by ref) whose own ComfyUI could not be asked, left out when nothing could.
+export type Compat = {
+  live: boolean; missing: Record<string, string[]>; values?: Record<string, MissingValue[]>;
+  unset?: Record<string, UnsetInput[]>; unchecked?: string[];
+};
+// What keeps one preset from running: nodes and choices its ComfyUI lacks, inputs left empty.
+export type Lacks = { nodes: ReadonlyArray<string>; values: ReadonlyArray<MissingValue>; unset: ReadonlyArray<UnsetInput> };
 export type WorkflowCheck = Schema<"WorkflowCheck">;
 
 // The pipeline `ref` names: by its ref, or by the bare name one was saved under before scopes were.
@@ -27,11 +33,13 @@ export const WHOSE: Record<Scope, { word: string; hint: string }> = {
 };
 const ORDER: Scope[] = ["project", "global", "starter"];
 
-// "this ComfyUI lacks KSamplerX and juggernaut.safetensors (ckpt_name)", or "" when it has all.
-export function lacksLine(nodes: ReadonlyArray<string> = [], values: ReadonlyArray<MissingValue> = []): string {
+// "this ComfyUI lacks KSamplerX and juggernaut.safetensors (ckpt_name); the workflow gives nothing
+// to model (KSampler)", or "" when nothing is in the way.
+export function lacksLine({ nodes, values, unset }: Lacks): string {
   const all = [...nodes, ...values.map((value) => `${value.value} (${value.input})`)];
-  if (!all.length) return "";
-  return t("this ComfyUI lacks {what}", { what: listText(all) });
+  const empty = unset.map((one) => `${one.input} (${one.class_type})`);
+  return [all.length && t("this ComfyUI lacks {what}", { what: listText(all) }),
+    empty.length && t("the workflow gives nothing to {what}", { what: listText(empty) })].filter(Boolean).join("; ");
 }
 
 // "imported wan.json into this game: a video pipeline, since it saves with VHS_VideoCombine",
@@ -43,36 +51,39 @@ export function importedLine(workflow: Workflow, into: string, check: WorkflowCh
     : t("imported {name} everywhere: {kind}, since it {because}", said);
   if (!check) return line;
   if (!check.live) return `${line}. ${t("Not checked: ComfyUI is not reachable.")}`;
-  const lacks = lacksLine(check.missing, check.values);
+  const lacks = lacksLine({ nodes: check.missing, values: check.values, unset: check.unset });
   return lacks ? `${line}; ${lacks}.` : line;
 }
 
-export const lacksOf = (compat: Compat | null | undefined, workflow: Workflow) => ({
+export const lacksOf = (compat: Compat | null | undefined, workflow: Workflow): Lacks => ({
   nodes: (compat && compat.missing[workflow.ref]) || [],
   values: (compat && compat.values?.[workflow.ref]) || [],
+  unset: (compat && compat.unset?.[workflow.ref]) || [],
 });
 
 // Whether the ComfyUI a preset runs on was asked what it has.
 export const isChecked = (compat: Compat, workflow: Workflow): boolean =>
   (compat.unchecked ? !compat.unchecked.includes(workflow.ref) : compat.live);
 
-// Whether that ComfyUI has everything a preset uses (false too while it is unknown).
+export const isLacking = ({ nodes, values, unset }: Lacks): boolean => nodes.length + values.length + unset.length > 0;
+
+// Whether that ComfyUI can run a preset as it is (false too while it is unknown).
 export const runsHere = (compat: Compat | null | undefined, workflow: Workflow): boolean => {
   if (!compat || !isChecked(compat, workflow)) return false;
-  const { nodes, values } = lacksOf(compat, workflow);
-  return !nodes.length && !values.length;
+  return !isLacking(lacksOf(compat, workflow));
 };
 
 // A file is a model, a LoRA or such; anything else a setting this ComfyUI does not offer.
 const isFile = (value: MissingValue) => /\.[a-z0-9]{2,12}$/i.test(value.value);
 
-// What a preset lacks, in a word or two: its missing node or file when it is one, else the
+// What a preset lacks, in a word or two: its missing node, file or input when it is one, else the
 // counts ("2 nodes · 1 file").
-export function lacksWord(nodes: ReadonlyArray<string>, values: ReadonlyArray<MissingValue>): string {
+export function lacksWord({ nodes, values, unset }: Lacks): string {
   const files = values.filter(isFile).length, settings = values.length - files;
-  return nodes.length + values.length === 1
-    ? (nodes[0] || values[0].value)
-    : joined(nodes.length && tn(nodes.length, "{n} node", "{n} nodes"), files && tn(files, "{n} file", "{n} files"), settings && tn(settings, "{n} setting", "{n} settings"));
+  return nodes.length + values.length + unset.length === 1
+    ? (nodes[0] || values[0]?.value || unset[0].input)
+    : joined(nodes.length && tn(nodes.length, "{n} node", "{n} nodes"), files && tn(files, "{n} file", "{n} files"),
+      settings && tn(settings, "{n} setting", "{n} settings"), unset.length && tn(unset.length, "{n} input", "{n} inputs"));
 }
 
 // How many presets of each kind there are, the kinds with none left out.

@@ -80,6 +80,7 @@ def test_offline_the_panels_still_open_without_asking_for_node_info(workbench):
         "live": False,
         "missing": {},
         "values": {},
+        "unset": {},
         "unchecked": [w["ref"] for w in listed],
     }
     assert get_json(workbench.base, "/generate/params?workflow=flux.json")["live"] is False

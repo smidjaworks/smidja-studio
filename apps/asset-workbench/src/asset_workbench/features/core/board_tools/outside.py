@@ -75,6 +75,8 @@ def list_pipelines(args: JsonObject, caller: Caller) -> Answer:
 def _setting_line(setting: Mapping[str, object]) -> str:
     label, node = setting["label"], setting.get("node")
     said = f"{setting['setting']} ({label}{f' of {node}' if node else ''}): {setting['value']!r}"
+    if "length" in setting:
+        said += f" (cut: {setting['length']} characters)"
     options = cast("list[object] | None", setting.get("options"))
     if options is not None:
         said += ", one of " + ", ".join(map(str, options))
@@ -101,6 +103,8 @@ def _pipeline_line(row: Mapping[str, object], chosen: object) -> str:
         said += ", generate's choice"
     if row.get("missing"):
         said += f"; cannot run, missing {', '.join(cast('list[str]', row['missing']))}"
+    if row.get("unset"):
+        said += f"; cannot run, nothing given to {', '.join(cast('list[str]', row['unset']))}"
     return said
 
 

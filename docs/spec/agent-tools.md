@@ -436,7 +436,7 @@ flowchart TB
 - **For an agent from outside only** (2026-12-22; `board_tools/outside.py`, `mcp_only`). In
   `renders`: `list_pipelines` says each pipeline that makes an image, a clip or a track, what it
   `needs` a picture for (a reference may be left out, so it is not said), what this ComfyUI is
-  `missing` to run it, and the one `chosen`; where more than one ComfyUI is saved, the `hosts` and
+  `missing` to run it or its workflow leaves `unset`, and the one `chosen`; where more than one ComfyUI is saved, the `hosts` and
   the `host` a pipeline runs on. `generate` and `retry_render` take a `host` as `queue_render`
   does. Named one (`pipeline`), it lists its `settings` too: every value of the graph a render
   does not set itself, each by `<node>.<input>` (`features/make/pipeline_settings.py`), which

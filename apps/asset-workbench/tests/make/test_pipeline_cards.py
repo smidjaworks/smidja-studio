@@ -119,11 +119,28 @@ def test_a_graph_check_reads_the_newer_combo_spelling_and_passes_what_is_there()
     assert check_graph(WORKFLOW, _info(["x.safetensors"], combo_form=True)) == {
         "missing": [],
         "values": [],
+        "unset": [],
     }
     assert (
         check_graph(WORKFLOW, _info(["y.safetensors"], combo_form=True))["values"][0]["value"]
         == "x.safetensors"
     )
+
+
+def test_a_graph_check_names_an_input_nothing_is_given_to_on_what_runs():
+    graph = json.loads(json.dumps(WORKFLOW))
+    del graph["3"]["inputs"]["model"]
+    graph["20"] = {"class_type": "KSampler", "inputs": {}}  # nothing saved is made from it
+    info = _info(["x.safetensors"])
+    info["KSampler"]["input"]["required"] |= {
+        "model": ["MODEL", {}],
+        "images": ["COMFY_AUTOGROW_V3", {}],
+    }
+    info["SaveImage"] = {"output_node": True}
+
+    assert check_graph(graph, info)["unset"] == [
+        {"node": "3", "class_type": "KSampler", "input": "model"}
+    ]
 
 
 def test_a_graph_check_leaves_links_numbers_and_free_inputs_alone():

@@ -16,7 +16,7 @@ Each row says:
 
 - its name and its **kind**;
 - **whose** it is. **this game** means it lives in the game's own pipelines folder. **everywhere** means it is in the shared workflow folder set in settings › ComfyUI, so every game can use it. **starter** means it came with the app and cannot be changed;
-- whether your ComfyUI can run it. The app checks that ComfyUI has every node the workflow uses and every model file it names. The cell says *all N nodes* when nothing is missing. Otherwise it names the one thing missing, or counts what is (*missing 2 nodes · 1 file*); point at it to see each by name. When ComfyUI does not answer, the cell says *not checked*, and nothing is claimed missing;
+- whether your ComfyUI can run it. The app checks that ComfyUI has every node the workflow uses and every model file it names. The cell says *all N nodes* when nothing is missing. Otherwise it names the one thing missing, or counts what is (*missing 2 nodes · 1 file*); point at it to see each by name. An *input* among them means the workflow itself is unfinished: a node that needs something, such as a model, is given nothing. When ComfyUI does not answer, the cell says *not checked*, and nothing is claimed missing;
 - where it **runs on**, if you have saved more than one ComfyUI: pick the one this pipeline should use, or leave it at *in use* to follow the switch in settings. Each pipeline is then checked against its own ComfyUI ([Where a pipeline runs](app-generate.md#where-a-pipeline-runs));
 - what it is **used for**: generate, when it is the one chosen there, or describe, for one that answers in text.
 
@@ -28,7 +28,9 @@ When you import a pipeline, a message says whether your ComfyUI is missing anyth
 
 A pipeline that is already in the game is not imported a second time, even under another file name: the message names the file that already has it. The same goes for one that is already shared. The game and the shared folder can each hold their own copy, though. A different workflow whose file name is taken still comes in, with a number added to its name.
 
-Save the workflow in ComfyUI either way, with the plain **Save** or with **Save (API Format)**; the app takes both. Two things can stand in the way of a plain save. One written by an older ComfyUI can be read only while your ComfyUI is running, so start it and import again. And a few helper nodes, such as Set and Get, mean something only inside ComfyUI's own page; the app then asks you to save the workflow with **Save (API Format)** instead.
+Save the workflow in ComfyUI either way, with the plain **Save** or with **Save (API Format)**; the app takes both. Two things can stand in the way of a plain save. One written by an older ComfyUI can be read only while your ComfyUI is running, so start it and import again. Even then, some older saves do not say for certain which value belongs where; the app does not guess, and names the node it stopped at. And a few helper nodes, such as Set and Get or Anything Everywhere, mean something only inside ComfyUI's own page. In both cases, save the workflow with **Save (API Format)** instead and import that.
+
+When you copy a pipeline between this game and all games, it brings along what you chose for it: its kind, where the prompt and the lyrics go, and the ComfyUI it runs on.
 
 ## Footage sources
 

@@ -13,6 +13,7 @@ import type { Workflow } from "./pipelines_model.js";
 
 type Takes = Answer<"getWorkflowTakes">;
 type Take = Takes["prompt"];
+type Role = "prompt" | "lyrics";
 
 // A starter maps as it should and a text pipeline takes no prompt: neither is asked about.
 const isAsked = (workflow: Workflow): boolean => workflow.scope !== "starter" && kindOf(workflow.type) !== "text";
@@ -28,9 +29,14 @@ function useTakes(workflow: Workflow) {
     return () => { isCurrent = false; };
   }, [ref]);
   const byHand = (take: Take): string | null => (take?.by_hand ? take.input : null);
-  const say = (change: { prompt?: string | null; lyrics?: string | null }) => {
+  // Choosing the input the other one has swaps the two: on one input the lyrics alone would be sung.
+  const say = (role: Role, input: string | null) => {
     if (!takes) return;
-    api.generate.setTakes(ref, { prompt: byHand(takes.prompt), lyrics: byHand(takes.lyrics), ...change })
+    const other = role === "prompt" ? "lyrics" : "prompt";
+    const next = { prompt: byHand(takes.prompt), lyrics: byHand(takes.lyrics) };
+    next[role] = input;
+    if (input && input === takes[other]?.input) next[other] = takes[role]?.input ?? null;
+    api.generate.setTakes(ref, next)
       .then(setTakes).catch((error) => { showBanner.error(error); });
   };
   return { takes, say };
@@ -49,12 +55,16 @@ function TakeSelect({ label, take, inputs, onSay }: TakeSelectProps): JSX.Elemen
 
 export function PipelineTakes({ workflow }: { workflow: Workflow }): JSX.Element | null {
   const { takes, say } = useTakes(workflow);
+  // Nothing to choose helps then, so nothing is offered.
+  if (takes?.why === "sampler") {
+    return <div class="shape-takes"><p class="hint warn">{t("this workflow has no sampler the app knows (KSampler, KSamplerAdvanced, SamplerCustom, SamplerCustomAdvanced) with a seed to set, so it cannot be rendered here.")}</p></div>;
+  }
   if (!takes || !takes.inputs.length) return null;
   const hasLyrics = kindOf(workflow.type) === "audio" || !!takes.lyrics;
   return <div class="shape-takes">
     <div class="fields">
-      <TakeSelect label={t("the prompt goes to")} take={takes.prompt} inputs={takes.inputs} onSay={(prompt) => say({ prompt })} />
-      {hasLyrics && <TakeSelect label={t("the lyrics go to")} take={takes.lyrics} inputs={takes.inputs} onSay={(lyrics) => say({ lyrics })} />}
+      <TakeSelect label={t("the prompt goes to")} take={takes.prompt} inputs={takes.inputs} onSay={(prompt) => say("prompt", prompt)} />
+      {hasLyrics && <TakeSelect label={t("the lyrics go to")} take={takes.lyrics} inputs={takes.inputs} onSay={(lyrics) => say("lyrics", lyrics)} />}
     </div>
     {takes.prompt
       ? <p class="hint">{takes.prompt.by_hand || takes.lyrics?.by_hand

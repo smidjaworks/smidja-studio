@@ -15,7 +15,6 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Request
 
-from comfy_batch import load_workflow
 from sprite_workbench.web.errors import Conflict, Invalid, Missing, Refusal, error_of
 from workbench_files import Reason, Refused
 
@@ -34,6 +33,7 @@ from ....services.catalog_database import CatalogDatabase
 from ....services.comfy_service import ComfyService
 from ....services.gallery_service import GalleryService
 from ....services.picture_in import one_picture
+from ....services.pipeline_takes import load_pipeline
 from ....services.progress import ProgressBoard
 from ....services.registry import Registry
 from ....services.settings_service import SettingsService
@@ -402,7 +402,7 @@ def _split(
     game = studio.folder if studio else None
     # The run takes minutes: its pictures go to this game's library even if another opens meanwhile.
     gallery = gallery.pinned(game)
-    graph = load_workflow(comfy.resolve_workflow(body.workflow, game))
+    graph = load_pipeline(comfy.resolve_workflow(body.workflow, game))
     data, filename, parent_id, shown = _split_picture(body, studio, gallery)
     comfy.require_reachable(comfy.host_for(body.workflow, game))
 

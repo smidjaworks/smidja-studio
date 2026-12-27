@@ -146,7 +146,7 @@ WorkflowCheck:
   properties:
     live:
       type: boolean
-      description: False when ComfyUI could not be asked; then both lists are empty.
+      description: False when ComfyUI could not be asked; then every list is empty.
     missing:
       type: array
       description: The node classes this ComfyUI does not have.
@@ -157,10 +157,35 @@ WorkflowCheck:
       description: The choices it does not offer, such as a checkpoint or a LoRA not in its folder.
       items:
         $ref: '#/MissingValue'
+    unset:
+      type: array
+      description: The inputs a node must be given and the workflow gives nothing to.
+      items:
+        $ref: '#/UnsetInput'
   required:
     - live
     - missing
     - values
+    - unset
+
+UnsetInput:
+  type: object
+  description: >
+    A required input the graph holds nothing for, on a node something saved is made from:
+    ComfyUI refuses the render.
+  properties:
+    node:
+      type: string
+      description: The node's id in the graph.
+    class_type:
+      type: string
+    input:
+      type: string
+      description: The input's name, such as `model`.
+  required:
+    - node
+    - class_type
+    - input
 
 MissingValue:
   type: object
@@ -245,7 +270,7 @@ Takes:
   description: Which inputs of a preset's graph take the prompt and the lyrics.
   properties:
     prompt:
-      description: Null when none could be found, and the preset cannot render until one is said.
+      description: Null when none could be found; `why` says whether saying one helps.
       oneOf:
         - type: 'null'
         - $ref: '#/Take'
@@ -254,6 +279,13 @@ Takes:
       oneOf:
         - type: 'null'
         - $ref: '#/Take'
+    why:
+      type: [string, 'null']
+      enum: [prompt, sampler, null]
+      description: >
+        What was not found, so that the preset cannot render: `prompt`, until its input is said;
+        `sampler`, no sampler the app knows with a seed to set, which nothing said here changes.
+        Null when it renders.
     inputs:
       type: array
       description: Every input that holds words, for saying another.
@@ -270,7 +302,7 @@ Takes:
             type: string
             description: Its node's title, else its class.
         required: [input, label, node]
-  required: [prompt, lyrics, inputs]
+  required: [prompt, lyrics, why, inputs]
 
 KindChanged:
   allOf:
@@ -329,6 +361,15 @@ Compatibility:
         type: array
         items:
           $ref: '#/MissingValue'
+    unset:
+      type: object
+      description: >
+        The inputs a node of each preset must be given and is not, by preset `ref`. Presets with
+        none are left out.
+      additionalProperties:
+        type: array
+        items:
+          $ref: '#/UnsetInput'
     unchecked:
       type: array
       description: >
@@ -340,6 +381,7 @@ Compatibility:
     - live
     - missing
     - values
+    - unset
     - unchecked
 
 RenderField:

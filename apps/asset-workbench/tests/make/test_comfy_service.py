@@ -10,6 +10,7 @@ from asset_workbench.services.comfy_service import (
     guess_kind,
     read_shape,
 )
+from asset_workbench.services.pipeline_takes import said, takes_file
 from asset_workbench.services.settings_service import SettingsService
 from comfy_batch import Interrupted
 from sprite_workbench.refusals import Conflict
@@ -170,6 +171,22 @@ def test_a_graph_held_in_one_scope_can_still_be_copied_into_the_other(tmp_path):
     assert copied["ref"] == "project:flux.json"
     with pytest.raises(FileExistsError):
         service.import_workflow(Path(held["path"]), "project", project)
+
+
+def test_a_copy_into_the_other_scope_brings_what_was_said_by_hand(tmp_path):
+    workflows = tmp_path / "workflows"
+    workflows.mkdir()
+    project = tmp_path / "proj"
+    project.mkdir()
+    service = _service(tmp_path / "settings.json", workflows)
+    held = Path(service.import_workflow(_write(tmp_path / "flux.json", IMAGE_GRAPH))["path"])
+    service.set_kind("global:flux.json", "video")
+    takes_file(held).write_text('{"prompt": "6.text"}', encoding="utf-8")
+
+    copied = service.import_workflow(held, "project", project)
+
+    assert (copied["type"], copied["set_by_hand"]) == ("video", True)
+    assert said(Path(copied["path"])) == {"prompt": "6.text"}
 
 
 def test_workflows_are_listed_by_scope_with_the_bundled_starter_last(tmp_path):

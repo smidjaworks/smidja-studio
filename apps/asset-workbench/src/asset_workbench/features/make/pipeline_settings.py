@@ -11,11 +11,14 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import NotRequired, TypedDict
 
-from comfy_batch import auto_map, other_params, param_fields
+from comfy_batch import other_params, param_fields
 from comfy_batch.params import Field, Param
 from sprite_workbench.web.errors import Invalid
 
-# A saved text longer than this is cut in the listing: it is there to be recognised.
+from ...services.pipeline_takes import mapped
+
+# A saved text longer than this is cut in the listing, which says so with its ``length``: it is
+# there to be recognised.
 _SAID = 200
 
 
@@ -26,6 +29,7 @@ class Setting(TypedDict):
     label: str
     kind: str
     value: object
+    length: NotRequired[int]
     node: NotRequired[str]
     options: NotRequired[list[str | int | float | bool]]
     min: NotRequired[float]
@@ -36,8 +40,10 @@ class Setting(TypedDict):
 Graph = dict[str, dict[str, object]]
 
 
-def _fields(graph: Graph, object_info: dict[str, object] | None) -> list[Field | Param]:
-    node_map = auto_map(graph)
+def _fields(
+    graph: Graph, object_info: dict[str, object] | None, pipeline: str
+) -> list[Field | Param]:
+    node_map = mapped(graph, pipeline)
     return [
         *param_fields(graph, node_map, object_info),
         *other_params(graph, node_map, object_info),
@@ -48,9 +54,9 @@ def _name(field: Field | Param) -> str:
     return f"{field['node']}.{field['widget']}"
 
 
-def listed(graph: Graph, object_info: dict[str, object] | None) -> list[Setting]:
+def listed(graph: Graph, object_info: dict[str, object] | None, pipeline: str) -> list[Setting]:
     """Every setting, the sampler's first, then what the workflow's author put forward."""
-    return [_setting(field) for field in _fields(graph, object_info)]
+    return [_setting(field) for field in _fields(graph, object_info, pipeline)]
 
 
 def _setting(field: Field | Param) -> Setting:
@@ -61,6 +67,8 @@ def _setting(field: Field | Param) -> Setting:
         "kind": field["kind"],
         "value": value[:_SAID] if isinstance(value, str) else value,
     }
+    if isinstance(value, str) and len(value) > _SAID:
+        said["length"] = len(value)
     if field["options"] is not None:
         said["options"] = field["options"]
     if (title := field.get("title")) is not None:
@@ -86,7 +94,7 @@ def overrides(
     pipeline: str,
 ) -> dict[str, dict[str, object]]:
     """``asked`` as a render's overrides, ``{node: {input: value}}``."""
-    fields = {_name(field): field for field in _fields(graph, object_info)}
+    fields = {_name(field): field for field in _fields(graph, object_info, pipeline)}
     patch: dict[str, dict[str, object]] = {}
     for name, value in asked.items():
         field = fields.get(name)

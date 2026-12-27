@@ -25,7 +25,7 @@ import re
 import shutil
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -40,6 +40,7 @@ from workbench_fs import write_atomic
 from .. import game_ids, saved_connections, settings
 from .. import media as media_kinds
 from ..feature_registry import COMFY_CLOUD
+from ..sources import same_path
 from .feature_service import FeatureService
 from .media_knobs import combo_options
 from .pipeline_takes import Takes, said, say, takes_file, takes_of
@@ -253,7 +254,8 @@ def _class_types(path: Path) -> set[str]:
 def check_graph(graph: dict, object_info: dict) -> dict:
     """What a workflow needs that this ComfyUI does not have: ``missing``, the node classes it
     lacks, and ``values``, each choice input set to something its list does not offer (a
-    checkpoint, a LoRA, a VAE not in its folder), as ``{node, class_type, input, value}``.
+    checkpoint, a LoRA, a VAE not in its folder), as ``{node, class_type, input, value}``; and
+    ``unset``, each input a node must be given and is not, as ``{node, class_type, input}``.
 
     Only literal strings are compared; a link to another node or a number never is, nor an
     input of a class ComfyUI does not know (that is in ``missing`` already).
@@ -274,7 +276,78 @@ def check_graph(graph: dict, object_info: dict) -> dict:
                 values.append(
                     {"node": str(node_id), "class_type": cls, "input": name, "value": value}
                 )
-    return {"missing": sorted(missing), "values": values}
+    return {
+        "missing": sorted(missing),
+        "values": values,
+        "unset": _unset_inputs(graph, object_info),
+    }
+
+
+# Required inputs a graph may hold under other names (``images.image_1``), or not at all: those
+# that grow, and the view a comparing node only draws.
+_NOT_BY_NAME = (
+    "COMFY_AUTOGROW_V3",
+    "COMFY_DYNAMICSLOT_V3",
+    "COMFY_DYNAMICGROUP_V3",
+    "IMAGECOMPARE",
+)
+
+
+class _NodeInfo(TypedDict, total=False):
+    """What is read here of a class's entry in ComfyUI's node info."""
+
+    input: dict[str, dict[str, object]]
+    output_node: bool
+
+
+class UnsetInput(TypedDict):
+    node: str
+    class_type: str
+    input: str
+
+
+def _unset_inputs(
+    graph: Mapping[str, object], object_info: Mapping[str, object]
+) -> list[UnsetInput]:
+    """The required inputs nothing is given to, on the nodes that something saved is made from:
+    ComfyUI refuses those, and never looks at a node left aside."""
+    unset: list[UnsetInput] = []
+    for node_id, class_type, given in _running(graph, object_info):
+        info = cast("_NodeInfo", object_info.get(class_type) or {})
+        required = (info.get("input") or {}).get("required") or {}
+        unset += [
+            UnsetInput(node=node_id, class_type=class_type, input=name)
+            for name, spec in required.items()
+            if name not in given
+            and not (isinstance(spec, list | tuple) and spec and spec[0] in _NOT_BY_NAME)
+        ]
+    return unset
+
+
+def _running(
+    graph: Mapping[str, object], object_info: Mapping[str, object]
+) -> list[tuple[str, str, dict[str, object]]]:
+    """The nodes a run goes through, in the graph's order, each ``(id, class, inputs)``: the ones
+    ComfyUI calls outputs, and every node their wires come from."""
+    from comfy_batch.graph import is_link
+
+    nodes: dict[str, tuple[str, str, dict[str, object]]] = {}
+    for at, node in graph.items():
+        if isinstance(node, dict) and isinstance(node.get("class_type"), str):
+            nodes[str(at)] = (str(at), node["class_type"], node.get("inputs") or {})
+    left = [
+        at
+        for at, (_, class_type, _) in nodes.items()
+        if cast("_NodeInfo", object_info.get(class_type) or {}).get("output_node") is True
+    ]
+    seen: set[str] = set()
+    while left:
+        at = left.pop()
+        if at in seen or at not in nodes:
+            continue
+        seen.add(at)
+        left += [str(value[0]) for value in nodes[at][2].values() if is_link(value)]
+    return [node for at, node in nodes.items() if at in seen]
 
 
 def _source_labels(path: Path) -> list[str]:
@@ -971,7 +1044,8 @@ class ComfyService:
 
     def compatibility(self, project: Path | None = None) -> dict:
         """Which presets their ComfyUI cannot run, by ref: ``missing``, the node classes it
-        lacks, and ``values``, the choices it does not offer (``check_graph``). A preset is
+        lacks, ``values``, the choices it does not offer, and ``unset``, the inputs nothing is
+        given to (``check_graph``). A preset is
         checked against the host it runs on, most against the one in use.
 
         ``live`` is false when the host in use cannot be asked. Nothing is claimed missing from
@@ -979,7 +1053,8 @@ class ComfyService:
         presets that run on it are named in ``unchecked``.
         """
         infos = {None: self.object_info()}
-        missing, values, unchecked = {}, {}, []
+        lacks: dict[str, dict[str, list[object]]] = {"missing": {}, "values": {}, "unset": {}}
+        unchecked: list[str] = []
         for entry in self.workflows(project):
             host = entry["host"]
             if host not in infos:
@@ -990,23 +1065,17 @@ class ComfyService:
                 unchecked.append(entry["ref"])
                 continue
             found = check_graph(read_graph(Path(entry["path"])), info)
-            if found["missing"]:
-                missing[entry["ref"]] = found["missing"]
-            if found["values"]:
-                values[entry["ref"]] = found["values"]
-        return {
-            "live": infos[None] is not None,
-            "missing": missing,
-            "values": values,
-            "unchecked": unchecked,
-        }
+            for what, by_ref in lacks.items():
+                if found[what]:
+                    by_ref[entry["ref"]] = found[what]
+        return {"live": infos[None] is not None, **lacks, "unchecked": unchecked}
 
     def check(self, path: Path) -> dict:
         """One workflow's ``check_graph`` against this ComfyUI, with ``live`` as in
         ``compatibility``."""
         info = self.object_info()
         if info is None:
-            return {"live": False, "missing": [], "values": []}
+            return {"live": False, "missing": [], "values": [], "unset": []}
         return {"live": True, **check_graph(read_graph(path), info)}
 
     def _directory(self, scope: str, project: Path | None) -> Path | None:
@@ -1061,7 +1130,7 @@ class ComfyService:
 
     def _handed_in(self, src: Path) -> dict[str, object]:
         """The API graph of a workflow file being imported, or why it cannot be one."""
-        from comfy_batch import NeedsNodeInfo, load_workflow
+        from comfy_batch import NeedsNodeInfo, Unreadable, load_workflow
 
         try:
             try:
@@ -1077,7 +1146,21 @@ class ComfyService:
                 return load_workflow(src, info)
         except Invalid:
             raise
-        except ValueError as exc:  # a broken file, not a workflow, one only the page can resolve
+        except NeedsNodeInfo as exc:  # ComfyUI answered, and does not know these
+            raise Invalid(
+                "pipeline.nodes_unknown",
+                "an older ComfyUI saved this workflow, and this ComfyUI has no {nodes} to read it "
+                "by; install what is missing, or save it with Save (API Format)",
+                nodes=", ".join(exc.classes),
+            ) from exc
+        except Unreadable as exc:
+            raise Invalid(
+                "pipeline.node_unreadable",
+                "the node {node} cannot be read for certain from this save; in ComfyUI save the "
+                "workflow with Save (API Format)",
+                node=exc.node,
+            ) from exc
+        except ValueError as exc:  # a broken file, or not a workflow
             raise Invalid(
                 "pipeline.not_api_format",
                 "this workflow cannot be read here; in ComfyUI save it with Save (API Format)",
@@ -1095,6 +1178,9 @@ class ComfyService:
         in any key order (`graph_key`), is refused with that file's name: only
         this scope is compared, so copying a preset into the other scope works.
         A different graph whose name is taken comes in as `<stem>-N.json`.
+
+        A preset of this list copied into the other scope brings what was said of
+        it by hand: its kind, where its prompt and lyrics go, the ComfyUI it runs on.
         """
         if scope not in ("global", "project"):
             raise Invalid(
@@ -1130,7 +1216,20 @@ class ComfyService:
             write_atomic(dest, json.dumps(graph, ensure_ascii=False, indent=2) + "\n")
         else:
             shutil.copyfile(src, dest)
-        # What was said by hand of a preset once of this name.
-        _kind_file(dest).unlink(missing_ok=True)
-        takes_file(dest).unlink(missing_ok=True)
+        self._say_as_of(src, dest, scope, project)
         return self._listed(dest, scope, project)
+
+    def _say_as_of(self, src: Path, dest: Path, scope: str, project: Path | None) -> None:
+        """What was said by hand of ``src``, when it is a preset of the list, said of its copy
+        ``dest``; never what was once said of another preset of the copy's name."""
+        folders = {s: self._directory(s, project) for s in SCOPES}
+        origin = next((s for s, d in folders.items() if d and same_path(d, src.parent)), None)
+        for beside in (_kind_file, takes_file):
+            if origin is not None and beside(src).is_file():
+                shutil.copyfile(beside(src), beside(dest))
+            else:
+                beside(dest).unlink(missing_ok=True)
+        host = self.host_for(f"{origin}:{src.name}", project) if origin else None
+        if host != self.host_for(f"{scope}:{dest.name}", project):
+            key = self._pipeline_key(f"{scope}:{dest.name}", project, new=True)
+            self._settings.rewrite(lambda kept: saved_connections.run_pipeline_on(kept, key, host))

@@ -28,7 +28,8 @@ put:
     For a preset whose prompt or lyrics were found in the wrong input, or not at all. Kept beside
     the preset, and followed by every render of it. A null one is found by itself again. Refused
     for a bundled starter (`pipeline.starter_takes`), an input the graph does not have
-    (`pipeline.input_unknown`) and one input for both (`pipeline.input_twice`).
+    (`pipeline.input_unknown`) and one input for both, also when one of the two was found there
+    by itself (`pipeline.input_twice`).
   operationId: setWorkflowTakes
   requestBody:
     required: true
