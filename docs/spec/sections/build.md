@@ -78,7 +78,10 @@ sets opened lately as tabs), removes them, and mounts the step pages on whicheve
     sheet's copy in the library folder, so saving a sheet of it again keeps its animations and renews
     the copy. A sheet that had joined the source already then names it twice, and its next save is
     refused (`pack.set_twice`) until one is taken off. Its scene, with the pictures dropped on it,
-    becomes the source's when that has none. Then its folders go, its row is stamped removed, and the
+    becomes the source's when that has none. All of it is carried out of its place before anything
+    else is done (`set_admin.folding`), so a file of it open in another program (Windows) stops the
+    fold with nothing changed, and a fold that fails later puts it back and forgets the versions it
+    added. Then its folders go, its row is stamped removed, and the
     source opens. What cannot come along goes with the set and is asked about first: the press reads
     `GET /build/frames/sets/{name}/fold` (`{hand_work, scenes, pictures}`: frames with hand work no
     version keeps, the scene and its pictures when the source has a scene) and, when any is not 0,
@@ -341,7 +344,9 @@ sets opened lately as tabs), removes them, and mounts the step pages on whicheve
   engines' files too) with their `anims/<sheet>.*`; the sheets it started drop out of
   `sheets/sheets.json`. A file of another set or sheet whose name starts with the name and a dot
   (`fox.2.walk.gif` beside set `fox`) is not its. The footprint, a rename and the prune rules read
-  the same list; sets made from it keep their own frames.
+  the same list; sets made from it keep their own frames. It goes whole or not at all: the set's
+  folder and all of that are carried aside first (`services/carried.py`, as a rename), so a file open
+  in another program (Windows) refuses the removal with nothing gone, and it can be asked again.
 - Every made set is recorded in the lineage store, so item history can walk back through it.
 - A step's page is imported the first time it opens (`build_host.tsx`, `PAGES`); a session that only
   makes images never pays for it.

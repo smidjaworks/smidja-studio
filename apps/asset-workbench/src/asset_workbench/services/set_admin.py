@@ -9,9 +9,12 @@ from __future__ import annotations
 import json
 import os
 import shutil
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from contextlib import contextmanager
+from itertools import chain
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
+from uuid import uuid4
 
 from sprite_workbench import versions
 from sprite_workbench import work as kept_work
@@ -187,22 +190,49 @@ def breakdown(folder: Path, output_root: Path, name: str) -> dict[str, int]:
     }
 
 
+@contextmanager
+def _put_away(
+    folder: Path,
+    output_root: Path,
+    name: str,
+    goes: Iterable[Path],
+    moves: Iterable[tuple[Path, Path]] = (),
+) -> Iterator[Path]:
+    """The set ``name`` and what ``goes`` with it (paths under the output root) out of the way for
+    as long as what runs inside succeeds, then deleted. Refused, for a file open in another
+    program, or failed inside: all of it is back where it was. ``moves`` are carried with it and
+    stay where they went. Answers the folder it all waits in, laid out as a game's (``frames/``,
+    ``out/``), so the set can be read there."""
+    root = Path(output_root)
+    aside = root / f".removing-{uuid4().hex[:8]}"
+    carry = [
+        *((path, aside / "out" / path.relative_to(root)) for path in dict.fromkeys(goes)),
+        *moves,
+        (frameset.set_path(folder, name), frameset.set_path(aside, name)),
+    ]
+    try:
+        with frameset.put_away(folder, name, carry):
+            yield aside
+    except BaseException:
+        # Something that could not be put back is still here: never deleted then.
+        if not any(f.is_file() for f in aside.rglob("*")):
+            shutil.rmtree(aside, ignore_errors=True)
+        raise
+    shutil.rmtree(aside, ignore_errors=True)
+
+
 def remove(folder: Path, output_root: Path, name: str) -> dict:
     """Delete a set and what the stages built from it; the answer is what went. ``frameset.missing``
-    if none."""
+    if none. One a file refuses to move for (open in another program) stays whole."""
     gone = footprint(folder, output_root, name)
-    found = outputs(output_root, name, set_names(folder), SetRows(folder).id_of(name))
-    frameset.remove_set(folder, name)
-    for paths in found.values():
-        for path in paths:
-            shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(
-                missing_ok=True
-            )
     rows = SetRows(folder)
-    # The sheets started from it went with it: a new set of its name inherits none.
-    sheets.drop_owner(output_root, name, rows.id_of(name))
-    # Its row stays, stamped: its links say "removed", and a new set of its name is another row.
-    rows.removed(name)
+    set_id = rows.id_of(name)
+    found = outputs(output_root, name, set_names(folder), set_id)
+    with _put_away(folder, output_root, name, chain.from_iterable(found.values())):
+        # The sheets started from it go with it: a new set of its name inherits none.
+        sheets.drop_owner(output_root, name, set_id)
+        # Its row stays, stamped: its links say "removed", a new set of its name is another row.
+        rows.removed(name)
     return gone
 
 
@@ -241,25 +271,36 @@ def folded_moves(
     ]
 
 
-def remove_folded(
+@contextmanager
+def folding(folder: Path, output_root: Path, name: str, into: str) -> Iterator[tuple[Path, Path]]:
+    """The set ``name`` out of the way while it is folded into the set ``into`` (A1), before
+    anything else changes, so a file of it open in another program stops the fold with nothing
+    done: its frames, versions and cutouts, and its scene, which is ``into``'s when that has none.
+    Answers its frames' folder and the output root they are read from meanwhile; all of it is
+    deleted once what runs inside is done, and back when that fails."""
+    root = Path(output_root)
+    keyed = _keyed_paths(root, name)
+    scene = scene_moves(root, name, into) or []
+    moving = {old for old, _ in scene}
+    goes = [*keyed["versions"], *keyed["cutouts"], *keyed["scenes"]]
+    goes = [path for path in goes if path.exists() and path not in moving]
+    with _put_away(folder, root, name, goes, scene) as aside:
+        yield frameset.set_path(aside, name), aside / "out"
+
+
+def hand_over_folded(
     folder: Path, output_root: Path, name: str, into: SetRow, moves: list[tuple[Path, Path]]
 ) -> list[str]:
-    """Remove the set ``name`` once its versions were folded into the set ``into`` (A1), whose
+    """What the set ``name`` had is the set ``into``'s once it was folded into it (``folding``);
     ``moves`` say where its frames are now (``folded_moves``): its sheets (its own and the ones
-    started from it) become that set's, kept with their animations and added pictures; what names
-    it on disk (atlases, animation records, scenes) names ``into``, as a rename does; its scene
-    moves when ``into`` has none. Its frames, versions, cutouts and a scene that could not move
-    go, and its row is stamped removed. Answers the sheets that moved."""
+    started from it) become that set's, kept with their animations and added pictures, and what
+    names it on disk (atlases, animation records, scenes) names ``into``, as a rename does. Its
+    row is stamped removed. Answers the sheets that moved."""
     rows, root = SetRows(folder), Path(output_root)
     moved = sheets.of_set(root, name, rows.id_of(name))
     for sheet in moved:
         sheets.record_owner(root, sheet, into["id"])
-    with carried(scene_moves(root, name, into["name"]) or []):
-        renamed_outputs(root, {name: into["name"]}, moves)
-    found = _keyed_paths(root, name)
-    frameset.remove_set(folder, name)
-    for path in [*found["versions"], *found["cutouts"], *found["scenes"]]:
-        shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
+    renamed_outputs(root, {name: into["name"]}, moves)
     rows.removed(name)
     return moved
 

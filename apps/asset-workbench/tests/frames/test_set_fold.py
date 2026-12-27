@@ -6,6 +6,7 @@ offered again."""
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -310,3 +311,44 @@ def test_what_a_fold_leaves_is_asked_over_http_and_refused_for_a_set_with_no_off
     assert found == {"hand_work": 0, "scenes": 0, "pictures": 0}
     status, refused = get_answer(workbench.base, "/build/frames/sets/walk/fold")
     assert (status, refused["code"]) == (400, "frameset.fold_not_offered")
+
+
+@pytest.mark.parametrize("stopped", ["a frame open elsewhere", "the catalog"])
+def test_a_fold_that_is_stopped_changes_nothing_and_asked_again_adds_its_versions_once(
+    game, monkeypatch, stopped
+):
+    flow, studio = game
+    picked(flow, studio, "walk-nobg", [0, 1])
+    write(studio.output_root / "compose" / "walk-nobg.json", {"layers": [{"set": "torch"}]})
+    frames, rename = studio.folder / "frames" / "walk-nobg", os.rename
+
+    def refused(source, target):
+        if Path(source) == frames:
+            raise PermissionError(13, "open in another program", str(source))
+        return rename(source, target)
+
+    def broken(*_args):
+        raise PermissionError(13, "the catalog is locked")
+
+    with monkeypatch.context() as held:
+        if stopped == "the catalog":
+            held.setattr(set_fold, "_named_in_catalog", broken)
+        else:
+            held.setattr(os, "rename", refused)
+        for _ in range(2):
+            with pytest.raises(PermissionError):
+                set_fold.fold_in(studio, "walk-nobg")
+
+    assert [v.n for v in studio.bench("walk").versions.all()] == [1]
+    assert studio.bench("walk").versions.current == 1
+    assert studio.bench("walk-nobg").versions.current == 2 and len(list(frames.glob("*.png"))) == 4
+    assert (studio.output_root / "compose" / "walk-nobg.json").is_file()
+    assert not list(studio.output_root.glob(".removing*"))
+
+    set_fold.fold_in(studio, "walk-nobg")
+    assert [v.detail for v in studio.bench("walk").versions.all()] == [
+        "was walk-nobg v2",
+        "was walk-nobg",
+        None,
+    ]
+    assert not frames.exists() and (studio.output_root / "compose" / "walk.json").is_file()

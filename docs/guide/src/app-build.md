@@ -89,7 +89,7 @@ Replacing is the one to be careful with. A set that already has versions, cutout
 - **belongs to…**: says which character of the [Catalog](app-catalog.md) the set belongs to, or that it belongs to none. A set made from a character's renders, or linked from the character's portrait or animations, belongs to it already, and then the row names it (**belongs to Fox…**), so you can change it. **open a set ▾**, the assets and the character's page group the set under the character you choose.
 - **assign to catalog…** (on the sheet): gives the set's saved sheet to a character in the [Catalog](app-catalog.md) as one of its animations. Save the sheet first.
 - **remove older versions…**: lists the set's versions with their sizes, so you can free room (see *Removing versions* above).
-- **remove set…**: removes the set. It asks first and says what goes with it.
+- **remove set…**: removes the set. It asks first and says what goes with it. On Windows it is refused while one of the set's files is open in another program; nothing is removed then, so close the file and press it again.
 
 A folder of your own that the app reads as it is (a footage folder, for example) can be mirrored, but not duplicated, renamed or removed here. It is your folder, and it keeps its name.
 

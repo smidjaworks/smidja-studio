@@ -4,8 +4,10 @@ name starts with its name and a dot."""
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
 from asset_workbench import frameset
@@ -115,3 +117,31 @@ def test_a_set_with_only_a_started_sheet_counts_as_built_for_a_prune(tmp_path):
     (found,) = prune.scan(target)["built-versions"]
 
     assert found.set == "walk"
+
+
+@pytest.mark.parametrize("held", ["out/sheets/forest.png", "frames/fox"])
+def test_a_set_with_a_file_open_elsewhere_is_removed_whole_or_not_at_all(
+    tmp_path, monkeypatch, held
+):
+    folder = tmp_path / "game"
+    out = _game(folder)
+    before = {f.relative_to(folder) for f in folder.rglob("*")}
+    rename = os.rename
+
+    def refused(source, target):
+        if Path(source) == folder / held:
+            raise PermissionError(13, "open in another program", str(source))
+        return rename(source, target)
+
+    with monkeypatch.context() as open_elsewhere:
+        open_elsewhere.setattr(os, "rename", refused)
+        with pytest.raises(PermissionError):
+            set_admin.remove(folder, out, "fox")
+
+    assert {f.relative_to(folder) for f in folder.rglob("*")} == before
+    assert sheets.owners(out) == {"forest": "fox"}
+
+    set_admin.remove(folder, out, "fox")
+    assert set_admin.set_names(folder) == {"fox.2"}
+    assert _names(list((out / "sheets").glob("*.png"))) == ["fox.2.png"]
+    assert not list(out.glob(".removing*"))

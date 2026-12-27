@@ -19,7 +19,8 @@ import json
 import re
 import shutil
 import threading
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import ExitStack, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import NotRequired, TypedDict
@@ -30,6 +31,8 @@ from frame_sequencer import own_name
 from sprite_workbench import anchors, operations
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 from workbench_fs import current, name_problem, read_json, read_text_shared, same_name, write_atomic
+
+from .services.carried import carried
 
 FRAMES_DIR = "frames"
 MANIFEST = "frameset.json"
@@ -461,26 +464,26 @@ def duplicate_set(
     )
 
 
-def remove_set(project: Path, name: str) -> None:
-    """Delete the set `name`, with any staging or retired folder beside it.
+@contextmanager
+def put_away(project: Path, name: str, moves: list[tuple[Path, Path]]) -> Iterator[None]:
+    """The set `name` out of its place for as long as what runs inside succeeds: ``moves`` say
+    where its folder goes, and what the stages built from it, which only the caller knows. All of
+    it goes or, when one is refused (a file open in another program), none (``carried``); what was
+    carried away is the caller's to delete. A staging or retired folder beside the set goes too.
 
-    KeyError when there is no such set. Only the frames go; whatever the stages
-    built from them is the caller's to clear, since those folders live elsewhere.
+    KeyError when there is no such set.
     """
     name = clean_name(name)
-    with _lock_for(project):
-        recover_sets(project)
-        folder = set_path(project, name)
-        if not (folder / MANIFEST).is_file():
-            raise Missing("frameset.missing", "no frame set {name}", name=name)
-        # Moved aside first, so a crash mid-delete never leaves a set with missing frames.
-        gone = folder.with_name(folder.name + ".removing")
-        if gone.exists():
-            shutil.rmtree(gone)
-        current().move_folder(folder, gone)
-        shutil.rmtree(gone, ignore_errors=True)
-        for leftover in (".building", ".replaced"):
-            shutil.rmtree(folder.with_name(folder.name + leftover), ignore_errors=True)
+    folder = set_path(project, name)
+    with ExitStack() as held:
+        with _lock_for(project):
+            recover_sets(project)
+            if not (folder / MANIFEST).is_file():
+                raise Missing("frameset.missing", "no frame set {name}", name=name)
+            held.enter_context(carried(moves))
+        yield
+    for leftover in (".building", ".replaced", ".removing"):
+        shutil.rmtree(folder.with_name(folder.name + leftover), ignore_errors=True)
 
 
 def rename_set(project: Path, name: str, to: str) -> str:
@@ -488,7 +491,7 @@ def rename_set(project: Path, name: str, to: str) -> str:
 
     Missing when there is no such set, Exists when ``to`` is taken (a set, or a staging folder of
     one); a change of case only is allowed. Answers the new name, cleaned. Only the frames move;
-    what the stages built for it is the caller's, as for `remove_set`.
+    what the stages built for it is the caller's, as for `put_away`.
     """
     name, to = clean_name(name), clean_name(to)
     if to == name:

@@ -920,12 +920,12 @@ class Studio:
         return {**gone, "active": self.active_set}
 
     def fold_away(self, name: str, into: SetRow, moves: list[tuple[Path, Path]]) -> list[str]:
-        """The set ``name`` is gone once folded into ``into``, its frames where ``moves`` say
-        (``set_admin.remove_folded``): its stages are dropped and, when it was open, ``into``
+        """The set ``name`` is gone, folded into ``into``, its frames where ``moves`` say
+        (``set_admin.hand_over_folded``): its stages are dropped and, when it was open, ``into``
         opens. Answers the sheets that are ``into``'s now."""
         with self._bench_lock:
             self._benches.pop(name, None)
-        moved = set_admin.remove_folded(self.folder, self.output_root, name, into, moves)
+        moved = set_admin.hand_over_folded(self.folder, self.output_root, name, into, moves)
         if self.active_set == name:
             self.active_set = into["name"]
             self.active_sheet = None

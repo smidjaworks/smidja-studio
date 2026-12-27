@@ -16,6 +16,8 @@ offered again.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict, cast
 
@@ -108,30 +110,58 @@ def _what(studio: Studio, name: str, row: SetRow) -> str:
     return " · ".join([done, *details])
 
 
+@contextmanager
+def _forgotten_if_failed(bench: Workbench) -> Iterator[Workbench]:
+    """``bench`` for a fold to add versions to: when it fails they are forgotten and the one before
+    is the current again, so asked again it does not add them twice."""
+    before, had = bench.versions.current, {v.n for v in bench.versions.all()}
+    try:
+        yield bench
+    except BaseException:
+        added = [v.n for v in bench.versions.all() if v.n not in had]
+        if added:
+            with suppress(OSError):  # a cutout of its own open elsewhere: the switch is made
+                bench.make_current(before)
+            bench.versions.forget_all(added)
+        raise
+
+
+def _named_in_catalog(
+    studio: Studio, row: SetRow, into: SetRow, version: int, numbers: dict[int, int]
+) -> tuple[int, list[str]]:
+    """The catalog's links and the library's entries of the set ``row`` name ``into``, at the
+    number their version has there: how many links, and the entries' files."""
+    db = for_project(studio.folder)
+    if not db.exists():
+        return 0, []
+    with db.writing() as session:
+        links = FrameSetRepository(session).moved_links(row["id"], into["id"], version, numbers)
+        kept = LibraryRepository(session).moved_set(
+            row["id"], into["id"], into["name"], version, numbers
+        )
+    return links, kept
+
+
 def fold_in(studio: Studio, name: str) -> Folded:
     """Fold the set ``name`` into the set it was made from as its next versions (module doc)."""
     row, target = _offered(studio, name)
-    into, into_id, root = target["name"], target["id"], Path(studio.output_root)
-    version, numbers = cast("Workbench", studio.bench(into)).note_folded(
-        versions_of(frameset.set_path(studio.folder, name), root),
-        what=_what(studio, name, row),
-        mark=_mark(row, name, into),
-    )
+    into, root = target["name"], Path(studio.output_root)
+    what, mark = _what(studio, name, row), _mark(row, name, into)
+    versions_of(frameset.set_path(studio.folder, name), root)  # one from before versions, read in
+    # Out of its place first: a file of it open in another program refuses that, and then nothing
+    # has changed.
+    with (
+        set_admin.folding(studio.folder, root, name, into) as (frames, out),
+        _forgotten_if_failed(cast("Workbench", studio.bench(into))) as bench,
+    ):
+        version, numbers = bench.note_folded(versions_of(frames, out), what=what, mark=mark)
+        links, kept = _named_in_catalog(studio, row, target, version.n, numbers)
     moves = set_admin.folded_moves(studio.folder, root, name, into, numbers)
-    links = 0
-    kept: list[str] = []
-    db = for_project(studio.folder)
-    if db.exists():
-        with db.writing() as session:
-            links = FrameSetRepository(session).moved_links(row["id"], into_id, version.n, numbers)
-            kept = LibraryRepository(session).moved_set(
-                row["id"], into_id, into, version.n, numbers
-            )
+    moved = studio.fold_away(name, target, moves)
     # A sheet's copy in the library folder says which frames it is of by their folder: without
     # this the next save would take it for another project's and leave it as it is.
     for file in kept:
         set_admin.rewrite_json(Path(file).with_suffix(".json"), {name: into}, moves)
-    moved = studio.fold_away(name, target, moves)
     studio.events.record(Built(set=into, count=version.count, mode="version", source="fold"))
     return {
         "set": into,

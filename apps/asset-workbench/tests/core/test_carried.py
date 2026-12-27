@@ -4,6 +4,7 @@ another with the originals deleted last, and put back when a step or the caller'
 from __future__ import annotations
 
 import errno
+import os
 from pathlib import Path
 
 import pytest
@@ -29,10 +30,10 @@ ALL = {"frames/walk/a.txt", "out/walk/a.txt", "notes.txt"}
 
 
 def _another_drive(monkeypatch) -> None:
-    def refused(self, target):
-        raise OSError(errno.EXDEV, "not on this drive", str(self))
+    def refused(source, target):
+        raise OSError(errno.EXDEV, "not on this drive", str(source))
 
-    monkeypatch.setattr(Path, "rename", refused)
+    monkeypatch.setattr(os, "rename", refused)
 
 
 @pytest.mark.parametrize("other_drive", [False, True])
@@ -60,14 +61,14 @@ def test_everything_is_back_when_the_work_fails(tmp_path, monkeypatch, moves, ot
 
 
 def test_a_refused_rename_is_never_copied_and_the_rest_goes_back(tmp_path, monkeypatch, moves):
-    rename = Path.rename
+    rename = os.rename
 
-    def one_refused(self, target):
-        if self.name == "out":
-            raise PermissionError(errno.EACCES, "open in another program", str(self))
-        return rename(self, target)
+    def one_refused(source, target):
+        if Path(source).name == "out":
+            raise PermissionError(errno.EACCES, "open in another program", str(source))
+        return rename(source, target)
 
-    monkeypatch.setattr(Path, "rename", one_refused)
+    monkeypatch.setattr(os, "rename", one_refused)
 
     with pytest.raises(PermissionError), carried(moves):
         pytest.fail("nothing runs inside a move that was refused")
