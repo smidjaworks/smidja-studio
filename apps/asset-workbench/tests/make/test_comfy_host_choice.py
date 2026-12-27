@@ -299,6 +299,29 @@ def test_a_host_is_named_by_its_id_or_its_name():
     refused("settings.host_unknown", saved.host_called, kept, "cloud nine")
 
 
+def test_a_name_two_hosts_have_is_refused_with_their_ids():
+    kept = {
+        "comfy_hosts": [
+            {"id": "x1", "name": "Cloud", "url": CLOUD},
+            {"id": "x2", "name": "cloud", "url": LOCAL},
+        ]
+    }
+
+    no = refused("settings.host_ambiguous", saved.host_called, kept, "cloud")
+    assert no.params == {"name": "cloud", "ids": "x1, x2"}
+    assert saved.host_called(kept, "x2")["url"] == LOCAL
+
+
+def test_a_pipeline_copied_into_the_game_runs_where_the_one_copied_does(workbench, cloud):
+    path = _runs_on(workbench, cloud)["workflow"]["path"]
+
+    status, copied = post_json(
+        workbench.base, "/generate/import", {"path": path, "scope": "project"}
+    )
+
+    assert (status, copied["imported"]["host"]) == (200, cloud)
+
+
 # ---- the agents ---------------------------------------------------------------------------------
 
 

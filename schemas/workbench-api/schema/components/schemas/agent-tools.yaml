@@ -1754,7 +1754,8 @@ PipelinesListed:
             type: string
           name:
             type: string
-            description: What the person calls it; `host` takes it.
+            description: >-
+              What the person calls it; `host` takes it, or the `id` when several have the name.
           in_use:
             type: boolean
             description: Whether it is the one used when nothing says another.

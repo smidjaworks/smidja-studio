@@ -1009,6 +1009,7 @@ ErrorCode:
     - settings.key_provider_unknown
     - settings.name_empty
     - settings.host_unknown
+    - settings.host_ambiguous
     - settings.host_exists
     - settings.host_in_use
     - settings.connection_unknown

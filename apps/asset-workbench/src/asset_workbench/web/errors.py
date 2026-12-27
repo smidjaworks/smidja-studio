@@ -720,6 +720,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "settings.key_provider_unknown": ("allowed",),
     "settings.name_empty": (),
     "settings.host_unknown": ("id",),
+    "settings.host_ambiguous": ("name", "ids"),
     "settings.host_exists": ("url",),
     "settings.host_in_use": ("name",),
     "settings.connection_unknown": ("id",),

@@ -926,6 +926,7 @@ export default {
   "settings.key_provider_unknown": "provider musí být jedno z: {allowed}",
   "settings.name_empty": "uložený hostitel nebo připojení potřebuje název",
   "settings.host_unknown": "uložený hostitel {id} neexistuje",
+  "settings.host_ambiguous": "{name} se jmenuje víc uložených hostitelů; urči jednoho jeho id: {ids}",
   "settings.host_exists": "hostitel na adrese {url} už je uložený",
   "settings.host_in_use": "{name} se právě používá; než ho odebereš, použij jiného hostitele",
   "settings.connection_unknown": "uložené připojení {id} neexistuje",
