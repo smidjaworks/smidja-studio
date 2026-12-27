@@ -281,20 +281,28 @@ class SaveFlow:
         tags, and how it was made.
 
         One this library already shows is skipped and nothing of it changes. That is asked of the
-        files' bytes, not their paths: a copy is under another name than what it was copied from,
-        and one made before copying brought the file still shows the other game's own. One dropped
-        here is not shown: it comes back."""
+        files' bytes, not their paths: a copy is under another name than what it was copied from.
+        One dropped here is not shown: it comes back. A copy made before copying brought the file
+        still shows the other game's own: it gets a file of this game's and stays as it is
+        otherwise, counted as copied."""
         library = self._library(studio)
-        here = _KeptFiles(library.annotated_entries())
+        kept = library.annotated_entries()
+        here = _KeptFiles(kept)
+        shared = {
+            (norm_file(e["file"]), str(e["kind"])): e
+            for e in kept
+            if not self._is_own(studio, Path(e["file"]))
+        }
         taken = set(library.files())
         landed = self._landing(studio)
         files: list[tuple[Path, str]] = []
         carried: dict[Path, Entry] = {}
-        already = gone = 0
+        already = gone = mended = 0
         for entry in entries:
             source, kind = Path(entry["file"]), str(entry.get("kind") or "still")
+            theirs = shared.pop((norm_file(source), kind), None)
             try:
-                if here.holds(source, kind):
+                if theirs is None and here.holds(source, kind):
                     already += 1
                     continue
                 data = source.read_bytes()
@@ -306,6 +314,10 @@ class SaveFlow:
             file = _land(source, named, free=lambda file: landed(file) not in taken)
             here.add(file, kind)
             taken.add(landed(file))
+            if theirs is not None:
+                self._point_at_copy(studio, theirs, file)
+                mended += 1
+                continue
             files.append((file, str(entry.get("label") or "")))
             carried[file] = {
                 "project_path": str(made_in.resolve()),
@@ -314,7 +326,33 @@ class SaveFlow:
             }
         if files:
             self._kept_files(studio, files, "image", carried=carried)
-        return {"copied": len(files), "already": already, "gone": gone}
+        return {"copied": len(files) + mended, "already": already, "gone": gone}
+
+    def _is_own(self, studio: Studio, file: Path) -> bool:
+        """Whether ``file`` is this game's: in its folder or its output, or in the library folder
+        under its name."""
+        here = file.resolve()
+        if any(here.is_relative_to(Path(r).resolve()) for r in (studio.folder, studio.output_root)):
+            return True
+        root = self._settings.library_root()
+        return (
+            root is not None
+            and here.is_relative_to(root.resolve())
+            and here.name.startswith(self._landing_stem(studio))
+        )
+
+    def _point_at_copy(self, studio: Studio, entry: Entry, stored: Path) -> None:
+        """``entry``, which shows another game's file, shows this game's copy of it, ``stored``
+        (its copy in the library folder when there is one), with its manifest beside it."""
+        library, root = self._library(studio), self._settings.library_root()
+        if root is not None:
+            stored = _land(
+                stored,
+                root / f"{self._landing_stem(studio)}{stored.name}",
+                free=lambda file: library.shown_by(file.resolve()) is None,
+            )
+        manifest = _manifest_beside(entry, stored) if entry.get("manifest_file") else None
+        library.point_at_copy(entry["id"], stored.resolve(), manifest)
 
     def holds_files(self, studio: Studio, uploads: list[DiskFile]) -> list[bool]:
         """Whether the library already holds each file ``imported_files`` would be handed, in
@@ -538,11 +576,16 @@ def _with_carried(entry: Entry, carried: Entry) -> Entry:
     with that one's manifest copied beside its own file."""
     copy = {**entry, **carried, **{k: entry[k] for k in _FILE_FACTS if k in entry}}
     if carried.get("manifest_file"):
-        manifest, beside = Path(carried["manifest_file"]), Path(entry["file"]).with_suffix(".json")
-        if manifest.is_file():
-            write_whole(manifest, beside)
-        copy["manifest_file"] = str(beside)
+        copy["manifest_file"] = str(_manifest_beside(carried, Path(entry["file"])))
     return copy
+
+
+def _manifest_beside(entry: Entry, copy: Path) -> Path:
+    """The manifest of ``entry`` copied beside ``copy``, a copy of its file; where it goes."""
+    manifest, beside = Path(entry["manifest_file"]), copy.with_suffix(".json")
+    if manifest.is_file():
+        write_whole(manifest, beside)
+    return beside
 
 
 # What an entry that keeps a replaced picture does not take from the entry it was: its id and

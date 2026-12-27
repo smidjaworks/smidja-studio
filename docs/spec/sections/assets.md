@@ -1074,7 +1074,9 @@ sheet's or an animation's manifest goes beside it. So an edit, a pack or a remov
 reaches the other. A picture this game keeps already is skipped and nothing of it changes: it is
 known by its bytes (and its kind), since the copy's path is another than what it was copied from; one
 edited in place in either game since is another picture and comes as a new one, and one dropped here
-comes back. One whose file is gone is left out. The toast says how many were copied and how many were
+comes back. One copied before copying brought the file still shows the other game's own: copied
+again, that entry gets a file of this game's (`_point_at_copy`) and is counted as copied, all else
+of it as it was. One whose file is gone is left out. The toast says how many were copied and how many were
 already here, a warning how many had lost their file. It is
 a picker in two panes (the one set's D16, approved 2026-12-19; `TwoPane`, 880 for prompts, 1120 for pictures): the game it copies from on its own line (*1 of 2 other games*), then the search, how many there are and *tick all* (S M L for pictures), then a ticked list of prompts or the pickers' grid; the right column shows the one pointed at in full and what is chosen so far (a picture clicked there is left out). With no other game the button is off and says *no other game yet* (`CopyFromGameButton`).
 Removing asks with the shared `RemoveDialog`: a render held here is deleted with its file, a kept

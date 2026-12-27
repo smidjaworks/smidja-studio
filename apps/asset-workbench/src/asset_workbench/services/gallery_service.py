@@ -312,6 +312,13 @@ class GalleryService:
             repo.add([before])
             return repo.entry(entry_id) or {}
 
+    def point_at_copy(self, entry_id: str, file: Path, manifest: Path | None) -> None:
+        """The entry shows ``file``, a copy of the file it showed, with its ``manifest``: nothing
+        else of it changes."""
+        facts = {"manifest_file": str(manifest)} if manifest else {}
+        with self._db.writing() as session:
+            LibraryRepository(session).replace_file(entry_id, str(file), facts)
+
     def mark(
         self,
         entry_ids: list[str],

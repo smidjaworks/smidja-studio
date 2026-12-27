@@ -809,7 +809,7 @@ class LibraryRepository:
         if row is None:
             raise Missing("library.missing", "no library entry {id}", id=entry_id)
         row.file = _kept(file, self.root)
-        row.extra = {**row.extra, **facts}
+        row.extra = {**row.extra, **_with_manifest(facts, lambda f: _kept(f, self.root))}
         self.session.add(row)
         self.session.flush()
 

@@ -1,6 +1,6 @@
 """Copying another game's pictures brings each file too: what is here already is skipped, and
 nothing done to a picture in one game reaches the other. Copies made before that listed the other
-game's own file, which that game then leaves on the disk."""
+game's own file, which that game then leaves on the disk; copied again they get one of their own."""
 
 from __future__ import annotations
 
@@ -119,12 +119,29 @@ def test_copied_again_a_picture_is_skipped_and_keeps_what_was_said_of_it_here(ga
     assert entry["id"] == mine["id"] and entry["tags"] == ["mine"] and entry["starred"] is True
 
 
-def test_a_copy_from_before_files_were_copied_counts_as_here(games):
-    file = kept(games, "d0")
-    games.fox.append([{"id": "d0", "file": str(file), "prompt": "a deer", "label": "mine"}])
+@pytest.mark.parametrize("folder", [None, "library"])
+def test_a_copy_from_before_files_were_copied_gets_a_file_of_its_own_when_copied_again(
+    games, folder
+):
+    if folder:
+        games.settings.update({"library_path": str(games.root / folder)})
+    file = kept(games, "s0", atlas={"animations": []}, kind="sheet")
+    old = {k: v for k, v in games.deer.require("s0").items() if k != "label"}
+    games.fox.append([{**old, "label": "mine", "tags": ["here"]}])
 
-    assert games.copy("d0") == {"copied": 0, "already": 1, "gone": 0}
-    assert [e["label"] for e in games.fox.entries()] == ["mine"]
+    assert games.copy("s0", "s0") == {"copied": 1, "already": 1, "gone": 0}
+
+    (entry,) = games.fox.entries()
+    assert (entry["id"], entry["label"], entry["tags"]) == ("s0", "mine", ["here"])
+    own = Path(entry["file"])
+    assert own.is_relative_to((games.root / (folder or "fox")).resolve())
+    assert own.read_bytes() == file.read_bytes()
+    assert (
+        Path(entry["manifest_file"]) == own.with_suffix(".json")
+        and own.with_suffix(".json").is_file()
+    )
+    # It has its own now: nothing to mend.
+    assert games.copy("s0") == {"copied": 0, "already": 1, "gone": 0}
 
 
 def test_a_picture_edited_in_place_since_comes_as_a_new_one_and_stops_nothing(games):

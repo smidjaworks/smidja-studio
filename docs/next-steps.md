@@ -309,10 +309,10 @@ The twelve serious findings are fixed; the rest are on the
 while fixing:
 
 - Files two games shared before copies got files of their own still change for both when one game repacks,
-  folds or moves the asset. A copy made again is a file of its own.
+  folds or moves the asset, and go when it removes the sheet's frame set, until the picture is copied from
+  that game again: its entry then gets a file of its own.
 - The connection dialog sends a key typed for one provider after switching to another that has a stored key.
 - A recipe's `extract` step cuts at 48 frames without saying so; `make_frame_set` says it.
-- Renaming a set may not repoint a copy of it kept in the library.
 
 ### Linux
 

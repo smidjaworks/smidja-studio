@@ -170,7 +170,7 @@ Settings › assets › **import** chooses what import takes (pictures, sounds).
 
 **copy from another game…** shows what another game keeps, to tick and copy here. Choose the game at the top, search if there are many, and tick the pictures you want, or **tick all** to take every one shown. The column on the right shows the picture you point at with its prompt, and the ones you have ticked so far; click one there to leave it out. Each copy is a file of this game's own, with its name, prompt, star and tags, so what you later edit or remove in one game leaves the other as it was. A sheet brings its animations along.
 
-A picture this game already keeps is not copied again, and nothing you changed about it here is touched. The message at the end says how many were copied and how many were already here. If the picture was edited in the other game since, it is a different picture now and comes in beside the first.
+A picture this game already keeps is not copied again, and nothing you changed about it here is touched. The one exception is a picture copied by an early version of the app, which still uses the other game's file: copy it again and it gets a file of its own, with everything else about it kept. The message at the end says how many were copied and how many were already here. If the picture was edited in the other game since, it is a different picture now and comes in beside the first.
 
 While this is your only game, the button is off and says **no other game yet**.
 
