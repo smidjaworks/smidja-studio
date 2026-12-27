@@ -131,6 +131,11 @@ def _add_run_arguments(parser: argparse.ArgumentParser) -> None:
         help="begin no further piece after this long, and name the ones left",
     )
     parser.add_argument(
+        "--this-computer",
+        action="store_true",
+        help="refuse a list that names a folder or a picture on another computer (//host/share)",
+    )
+    parser.add_argument(
         "--json", action="store_true", help="print what became of every piece as JSON"
     )
 
@@ -153,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         _validate(args)
-        listed = read_list(args.input, output=args.output)
+        listed = read_list(args.input, output=args.output, this_computer=args.this_computer)
         count = len(listed.only(args.only))
         if not args.quiet:
             _say(f"{_counted(count)}, {min(args.at_once, count)} at a time")

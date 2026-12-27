@@ -169,8 +169,10 @@ def files_colour_groups(args: JsonObject, caller: Caller) -> Answer:
 
 def files_cut_list(args: JsonObject, caller: Caller) -> Answer:
     """A list with a piece that failed is answered, not refused: the others are cut."""
-    budget = ["--json", f"--minutes={LIST_MINUTES}"]
-    line, printed, beside = _run("files_cut_list", args, caller, budget, part_done=True)
+    # What the list names is held to what the tool's own arguments are (FilesPath): a list can come
+    # from anyone, and a path on another computer would send this one's sign-in there.
+    flags = ["--json", f"--minutes={LIST_MINUTES}", "--this-computer"]
+    line, printed, beside = _run("files_cut_list", args, caller, flags, part_done=True)
     made = cast("JsonObject", json.loads(printed))
     said = shortened(beside)
     done: JsonObject = {

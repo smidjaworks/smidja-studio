@@ -139,6 +139,8 @@ Anything you can say of a piece you can say at the top instead, for all of them,
 
 Background is taken wherever its colour is, in the middle of the piece too. When a patch of that colour belongs to the piece, a green gem on green for one, say both `"cut": {"everywhere": false}` and `"inside": false`. Either of them alone still takes the gem.
 
+The pictures and the folder for the pieces have to be on your own computer, a network drive with a letter included. A list that names another computer, `//server/art`, is refused before anything is cut, since a list somebody gave you should not make your computer sign in elsewhere.
+
 As it works it says a line for each piece when that one is done, with its size and the colour it took out. One that cannot be made does not stop the others: its line says why, it is named again at the end, and the command ends with the exit code 1.
 
 A cut can also go wrong and still make a picture. When something speaks for that, the line says what: hardly anything was cut, hardly anything is left, much of the edge is there still, or a good part of the piece went as loose bits. Those pieces are named at the end as *worth a look*, so begin with them when you check.

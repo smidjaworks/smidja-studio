@@ -136,7 +136,10 @@ flowchart TB
   those not begun after `LIST_MINUTES` (`left`), which the caller asks for next with `only`. It is
   refused whole, nothing cut, when the list cannot be read, a setting is wrong or would do nothing,
   `only` names a piece the list has not, or a piece is there already and neither the list nor
-  `force` lets it be written over.
+  `force` lets it be written over. So is a list that names a folder or a picture on another computer
+  (`//host/share`), as the tool's own arguments are held to: a list may come from anyone, and opening
+  such a path sends this computer's sign-in there (`cut-list --this-computer`; without the flag a
+  person's own list may name one).
 - **Figures at one scale** (2026-12-26): `files_contact_sheet` takes `layout`, `against` and
   `heights`, an object handed to the command as a JSON file.
 - **The app's own calls** (2026-12-22, `board_tools/routed.py`, `mcp_only`): `read_catalog` (areas,

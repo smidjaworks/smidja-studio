@@ -413,6 +413,8 @@ top and in a piece.
 
 - The file is checked whole before anything is cut (exit 2): names that are no file names, two pieces
   of one file, a piece that would be written over a picture of the list.
+- With `--this-computer` a list that names a folder or a picture on another computer (`//host/share`)
+  is refused too; the workbench's `files_cut_list` asks for it, since a list can come from anyone.
 - A piece that fails does not stop the others: they are written, it is named, and the exit code is 1.
   That holds for a picture too large for the memory too, which ends the process it is cut in.
 - A cut can go wrong and still make a picture, so one that looks it has a `note` and is named at the
