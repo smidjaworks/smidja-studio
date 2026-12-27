@@ -13,6 +13,7 @@ import { t, tn } from "../../lib/i18n.js";
 import { workingWhile } from "../../ui/banner.js";
 import { replacedText, trimVersions, trimmedText } from "./version_keep.js";
 import { openSetOf } from "./build_state.js";
+import { framesOf } from "./set_tabs.js";
 
 // What a derive made, said in the banner: its new size, or its height and how many were rescaled.
 // (The answer's resize and normalise are open objects in the schema; these are their fields.)
@@ -101,7 +102,7 @@ function editSet({ state, reread }: BuildBase): void {
   const open = state!; // "this set" acts only on an open set
   const active = openSetOf(open);
   if (!active) return;
-  openFrameEdit({ set: active.name, count: active.count, taken: open.sets.map((set) => set.name) }, { onMade: reread });
+  openFrameEdit({ set: active.name, count: framesOf(open, active), taken: open.sets.map((set) => set.name) }, { onMade: reread });
 }
 
 // An unchanged copy of the open set (shared/set_make.tsx).

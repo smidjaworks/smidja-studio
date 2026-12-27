@@ -126,6 +126,38 @@ def test_a_frame_of_a_set_is_kept_in_the_library_once(workbench, tmp_path):
         assert got.status == 200 and got.headers["content-type"].startswith("image/")
 
 
+def _kept_colour(workbench, frame) -> tuple[int, ...]:
+    """The colour of the frame ``frame`` names, as it is kept in the library."""
+    status, kept = post_json(workbench.base, "/library/keep", {"frames": [frame]})
+    assert status == 200, kept
+    entries = get_json(workbench.base, "/library.json")["entries"]
+    entry = next(e for e in entries if e["id"] == kept["ids"][0])
+    with urllib.request.urlopen(f"{workbench.base}/library/image/{entry['id']}") as got:
+        return Image.open(io.BytesIO(got.read())).convert("RGB").getpixel((4, 4))
+
+
+def test_a_frame_kept_is_the_current_version_s_or_the_version_s_named(workbench, tmp_path):
+    folder = tmp_path / "walk"
+    folder.mkdir()
+    for n in range(3):
+        Image.new("RGB", (8, 8), (40 * n, 90, 200)).save(folder / f"walk_{n}.png")
+    post_json(
+        workbench.base,
+        "/build/frames/import",
+        {"source": "folder", "path": str(folder), "name": "walk"},
+    )
+    assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 2]})[0] == 200
+
+    assert _kept_colour(workbench, {"set": "walk", "index": 1}) == (80, 90, 200)
+    assert _kept_colour(workbench, {"set": "walk", "index": 1, "version": 1}) == (40, 90, 200)
+    for frame, code in (
+        ({"set": "walk", "index": 2}, (400, "render.no_such_frame")),
+        ({"set": "walk", "index": 0, "version": 9}, (404, "versions.no_version")),
+    ):
+        status, refused = post_json(workbench.base, "/library/keep", {"frames": [frame]})
+        assert (status, refused["code"]) == code
+
+
 def test_a_deleted_render_takes_its_waiting_asset_with_it(workbench):
     images = render(workbench, count=2)
     assets(workbench)

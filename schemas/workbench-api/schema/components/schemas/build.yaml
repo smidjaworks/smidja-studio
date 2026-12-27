@@ -937,12 +937,17 @@ StageFolders:
     count:
       type: integer
       minimum: 0
+    version:
+      type: integer
+      minimum: 1
+      description: The number of the version it reads, which its frames' numbers count in.
     revision:
       $ref: '#/StageRevision'
   required:
     - input
     - output
     - count
+    - version
     - revision
 
 StageRevision:

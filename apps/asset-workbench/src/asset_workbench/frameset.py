@@ -26,7 +26,8 @@ from typing import NotRequired, TypedDict
 
 from PIL import Image
 
-from sprite_workbench import operations
+from frame_sequencer import own_name
+from sprite_workbench import anchors, operations
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 from workbench_fs import current, name_problem, read_json, read_text_shared, same_name, write_atomic
 
@@ -334,6 +335,30 @@ def import_set(
 # a manifest written before frames derived their tags kept them (a frame's tags are its render's,
 # read when it is packed: ``gallery.frame_tags``).
 _NOT_COPIED = ("file", "size", "tags")
+
+
+def frame_records(frames: Iterable[Frame]) -> Callable[[str], Frame]:
+    """What the manifest rows ``frames`` of a set record, asked by the file name of a frame of any
+    of its versions: a version keeps its frames' names, but may hold them as PNGs, or (put in
+    order) with their place before the name (``003_frame_007.png``). Empty for a frame the
+    manifest does not know."""
+    rows: dict[str, Frame] = {}
+    for frame in frames:
+        file = str(frame["file"])
+        rows[Path(file).stem] = rows[file] = frame
+
+    def recorded(name: str) -> Frame:
+        key: str | None = name if name in rows else Path(name).stem
+        while key is not None and key not in rows:
+            key = own_name(key)
+        return {} if key is None else rows[key]
+
+    return recorded
+
+
+def _copied(recorded: Frame) -> Frame:
+    """What a frame copied into another set takes of what its source's ``recorded``."""
+    return {k: v for k, v in recorded.items() if k not in _NOT_COPIED}
 
 
 def mirror_set(

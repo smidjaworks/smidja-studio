@@ -130,7 +130,7 @@ sets opened lately as tabs), removes them, and mounts the step pages on whicheve
 - **Frames redrawn in place** (the set's next version, not a new set) are edit's *with AI*: see
   [edit](edit.md#what-the-person-sees); the derive op is `redraw`.
 - **Edit with a pipeline…** (`frame_edit.tsx`, `FrameEditSheet`; *edit with Qwen…* until canvas G2):
-  frames of the open set through an edit pipeline, with an instruction (a text area). The sheet shows the frame that goes in and a strip to choose
+  frames of the open set's current version through an edit pipeline, with an instruction (a text area). The sheet shows the frame that goes in and a strip to choose
   another; a pipeline select of the image pipelines that take a picture (the last one used is kept,
   pref `frame_edit.workflow`); the workflow's Load Image slots, each `← the frame`; the
   instruction with preset chips (`EDIT_PRESETS` in `shared/edit_render.tsx`, shared with the gallery's edit: seen
@@ -455,7 +455,9 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
 - 2026-11-15, gaps canvas (https://claude.ai/artifact/NSo3cvjqZ7989fa8nuoXXo), 8: a set and a
   frame are on the make list. A frame in pick has it on right-click (`pick_menu.tsx`; *make from
   this picture*, on `<set> · frame N`): a make that starts from it keeps the frame in assets
-  first (`POST /library/keep` with `frames`, once per frame). A set's edit with a pipeline is a
+  first (`POST /library/keep` with `frames`, once per frame). Pick shows what the current pick was
+  made from, so its menu names that version (`stages.pick.version` in `state.json`), and a frame
+  named without one is the current version's. A set's edit with a pipeline is a
   session dialog (`FRAME_EDIT`): launched it closes, the jobs page opens it on its results (*make the
   set…*), *let it go* leaves the results in assets and makes no set, and any place opens it on
   any set of the game (`openFrameEdit`; its frames are read by the set's name,

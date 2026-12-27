@@ -353,7 +353,7 @@ class Studio:
     def _current_version(self, name: str) -> int | None:
         """The number of the version a set is at; None when it cannot be read."""
         try:
-            versions = Versions(self._folder_of(name), self.output_root_of(name))
+            versions = self._versions_of(name)
             return versions.current if versions.exists() else 1
         except (Missing, OSError, ValueError):
             return None
@@ -601,10 +601,20 @@ class Studio:
         clip = self.generate.clip(render_id, "build sprites copies pictures as they are")
         return self.import_video(clip["file"], name, render_id=render_id, **decode)
 
-    def frame_files(self, name: str) -> list[Path]:
-        """The files of a set's frames, in order (a folder opened as a set too).
-        ``frameset.missing`` when there is no such set."""
-        folder = self._folder_of(name)
+    def _versions_of(self, name: str) -> Versions:
+        """A set's versions, read as kept. ``frameset.missing`` when there is no such set."""
+        return Versions(self._folder_of(name), self.output_root_of(name))
+
+    def frame_files(self, name: str, version: int | None = None) -> list[Path]:
+        """The files of a set's frames, in order (a folder opened as a set too): its current
+        version's, the frames every place shows, or those of the ``version`` named (1: the set's
+        own). ``frameset.missing`` when there is no such set, ``versions.no_version`` when it has
+        no such version."""
+        versions = self._versions_of(name)
+        number = versions.current if version is None else versions.known(version).n
+        if number != 1:
+            return images_in(versions.folder_of(number))
+        folder = versions.folder
         try:
             frames = frameset.read_set(self.folder, name)["frames"]
         except Missing:

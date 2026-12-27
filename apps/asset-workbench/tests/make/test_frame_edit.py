@@ -3,6 +3,7 @@ workflow takes is the frame, the instruction is the prompt, each frame is render
 seeds, and what comes back is held under no prompt, as edited from the set."""
 
 import json
+from io import BytesIO
 from pathlib import Path
 
 import pytest
@@ -331,6 +332,29 @@ def test_an_edit_keeps_the_tags_of_its_picture_and_adds_its_own_words(workbench,
         *[w.lower() for w in words if w.lower() != "snow fox noble"],
     ]
     assert _images(workbench)[view]["tags"] == ["snow fox noble", "winter"]
+
+
+def test_an_edited_frame_is_the_one_the_set_is_at_with_its_own_render_s_tags(workbench, tmp_path):
+    built = _set(workbench)
+    _tag(workbench, built["frames"][1]["render_id"], ["second"])
+    _tag(workbench, built["frames"][2]["render_id"], ["third"])
+    status, picked = post_json(workbench.base, "/build/pick/save", {"indices": [0, 2]})
+    assert status == 200, picked
+    shown = Image.new("RGB", (8, 8), (200, 40, 40))
+    shown.save(Path(picked["output"]) / "frame_002.png")
+    ref = _img2img(workbench, tmp_path)
+    clients = capture_comfy(workbench)
+
+    (made,) = _made(
+        workbench, _edit(workbench, workflow=ref, set="deer-walk", frames=[1], instruction="x")
+    )
+
+    assert "third" in made["tags"] and "second" not in made["tags"]
+    ((_, sent),) = clients[-1].uploads
+    assert Image.open(BytesIO(sent)).convert("RGB").getpixel((4, 4)) == (200, 40, 40)
+    outside = {"workflow": ref, "set": "deer-walk", "frames": [2], "instruction": "x"}
+    status, refused = post_json(workbench.base, "/renders", {"kind": "edit", "body": outside})
+    assert (status, refused["code"]) == (400, "render.no_such_frame")
 
 
 def test_an_edit_of_an_edit_keeps_what_was_typed_and_not_the_first_edits_words(workbench, tmp_path):
