@@ -6,14 +6,15 @@
 // *jobs →* names one): it is lit and scrolled to.
 
 import type { JSX } from "preact";
-import { useEffect, useRef } from "../../vendor/hooks.module.js";
+import { useScrolledTo } from "../../lib/hooks.js";
 import { timeText } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import { DataTable } from "../../ui/data_table.js";
 import type { Column, TableGroup } from "../../ui/data_table.js";
 import { HowFarCell, JobCell, RowMenu, StateCell, TimeCell } from "./cells.js";
-import { KIND_WORD, LINES, beganOf, fromOf, hostOf, picturesOf, tookOf } from "./facts.js";
+import { LINES, beganOf, entryOf, fromOf, hostOf, kindOf, picturesOf, tookOf } from "./facts.js";
 import type { LineId, PageRow } from "./facts.js";
+import { isVoiceWork } from "../../state/progress_model.js";
 import { LineHead } from "./line_head.js";
 import { stateOf } from "./states.js";
 import { useSavedServices } from "../../state/saved_services.js";
@@ -25,8 +26,8 @@ const hostColumn = (saved: SavedServices): Column<PageRow> =>
 // Its columns, worded when drawn.
 const columnsOf = (saved: SavedServices): Column<PageRow>[] => [
   { id: "state", label: t("state"), width: "104px", cell: ({ row }) => <StateCell row={row} /> },
-  { id: "job", label: t("job"), cell: (page) => <JobCell row={page.row} picture={picturesOf(page)[0] ?? null} again={page.again} /> },
-  { id: "kind", label: t("kind"), width: "86px", cell: ({ row }) => <span class="hint">{KIND_WORD[row.kind]()}</span> },
+  { id: "job", label: t("job"), cell: (page) => <JobCell row={page.row} picture={picturesOf(page)[0] ?? null} again={page.again} isVoice={isVoiceWork(entryOf(page))} /> },
+  { id: "kind", label: t("kind"), width: "86px", cell: (page) => <span class="hint">{kindOf(page)}</span> },
   { id: "from", label: t("from"), width: "150px", cell: (page) => <span class="hint">{fromOf(page)}</span> },
   ...(saved.hosts.length > 1 ? [hostColumn(saved)] : []),
   { id: "far", label: t("how far"), width: "170px", cell: ({ row }) => <HowFarCell row={row} /> },
@@ -47,19 +48,10 @@ export function groupsOf(rows: PageRow[], ended: PageRow[]): TableGroup<PageRow>
     }));
 }
 
-// The picked row, brought into view once it is drawn.
-function useScrolledTo(picked: string | null) {
-  const box = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (picked) box.current?.querySelector(".jstrip.picked")?.scrollIntoView({ block: "nearest" });
-  }, [picked]);
-  return box;
-}
-
 type JobsTableProps = { groups: TableGroup<PageRow>[]; picked: string | null; onPick: (key: string) => void };
 
 export function JobsTable({ groups, picked, onPick }: JobsTableProps): JSX.Element {
-  const box = useScrolledTo(picked);
+  const box = useScrolledTo(".jstrip.picked", picked);
   const saved = useSavedServices();
   const order = groups.flatMap((group) => group.rows.map(({ row }) => row.key));
   return (

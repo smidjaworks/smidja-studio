@@ -235,7 +235,6 @@ export default {
   "runs the copy in the folder below, until the workbench quits": "spustí kopii ve složce níže, dokud se workbench neukončí",
   "smidja-voice is a program of its own: it makes voices from a description on your graphics card, and nothing you write leaves this computer. Set it up once, then give its folder here.": "smidja-voice je samostatný program: dělá hlasy podle popisu na tvé grafické kartě a nic, co napíšeš, neopustí tenhle počítač. Jednou ho připrav a pak sem zadej jeho složku.",
   "voices": "hlasy",
-  "characters speak their lines, in voices made on this computer; the voice server is set up in settings › voice server": "postavy říkají své repliky hlasy vyrobenými na tomhle počítači; hlasový server se nastavuje v nastavení › hlasový server",
   "the board chat's web line searches through this": "webový řádek chatu nástěnky hledá přes tohle",
   "where kept pictures land, for every game": "kam padají ponechané obrázky, pro každou hru",
   "the image editors “open a copy in…” offers": "editory obrázků, které nabízí „otevřít kopii v…“",

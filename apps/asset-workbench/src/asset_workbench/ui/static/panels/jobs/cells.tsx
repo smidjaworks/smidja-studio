@@ -9,7 +9,7 @@ import * as api from "../../lib/api.js";
 import { t } from "../../lib/i18n.js";
 import { clock, stripDetail } from "../../state/progress_model.js";
 import { Thumb } from "../../shared/thumb.js";
-import { IconMore } from "../../ui/icons.js";
+import { IconMic, IconMore } from "../../ui/icons.js";
 import { MenuButton } from "../../ui/menus.js";
 import { ProgressBar } from "../../ui/progress_bar.js";
 import { STATE_WORDS, stateOf } from "./states.js";
@@ -52,12 +52,13 @@ function AgainWhat({ again }: { again: AgainLine }): JSX.Element {
   );
 }
 
-// What it is, with its first picture (none yet: an empty square), and under it where it is at
+// What it is, with its first picture (none yet: an empty square; voices: a mic), and under it where it is at
 // (the line, the step, the place in line); a render asked again, what it renders.
-export function JobCell({ row, picture, again = null }: { row: JobRow; picture: string | null; again?: AgainLine | null }): JSX.Element {
+export function JobCell({ row, picture, again = null, isVoice = false }: { row: JobRow; picture: string | null; again?: AgainLine | null; isVoice?: boolean }): JSX.Element {
   return (
     <div class="jstrip-what">
-      <Thumb src={picture ? api.generate.thumbUrl(picture, 64) : ""} className="jobs-thumb" />
+      {isVoice ? <span class="jobs-thumb mark" aria-hidden="true"><IconMic size="md" /></span>
+        : <Thumb src={picture ? api.generate.thumbUrl(picture, 64) : ""} className="jobs-thumb" />}
       <div class="jstrip-words">
         <span class="jstrip-title">{row.title}</span>
         {row.line && <span class="jstrip-line">{row.line}</span>}

@@ -1,0 +1,101 @@
+# Voices (the place)
+
+## Purpose
+Who speaks in the open game, and every line they say: characters given a voice, their lines
+written and directed (an emotion, an intent), recorded in that voice, heard and picked. The voices
+are made by smidja-voice on this computer ([ADR 0014](../../adr/0014-voices-from-smidja-voice.md)). Option A of the
+voices canvas of 2026-12-27 (https://claude.ai/artifact/MkYVotGQZ1cpN9eQn4PGns): a place of its own.
+
+The words: a **voice** is a character's, made from a description or one of the model's built-in
+**speakers**; its **sample** is the take every line is spoken from, one per language. A **line** is
+something a character says: a row of a dialog's script ([story](story.md)), or a **named line**, said
+outside one, which the game calls by its name. How it is said is its **direction**: the emotion and
+the intent, in English whatever the line's language, since that is what the model reads best. A
+**take** is one recording; one that is **in use** is the game's.
+
+## What the person sees
+- A place on the rail (*voices*, `#/voices`, under story), off until settings › features turns it on
+  and only with the catalog. Its head (`PageHead`): how many lines and characters, a search, whose
+  lines (`?who=`), *by character* / *by dialog* (remembered), *+ line* for somebody, and *record n
+  lines*: every line shown that is to record or stale, two takes of each. That button is filled while
+  nothing waits to be picked, else tonal.
+- **Tiles** (`StatTiles`) count the lines by state and narrow the list to one.
+- **The table** (`LineTable`, a `DataTable`): a line's state, its words over where they are said, its
+  direction, the take in use to be heard; its mic records it, a tick selects it. By character each group
+  has a *CastHead* (the voice in words and to hear, what its lines need, *+ line*, ⋯); by dialog a
+  *DialogHead* with *play*, which hears its lines in order in the *ListenBar*, passing over a line with
+  no take in use. A new named line is typed in place as the script writes one, `hurt (in pain, wants it
+  to stop): Not the ribs again.`; *many lines at once…* takes a paste of them.
+- **The pane** at the right has one of: a line (`?line=`), a character's voice (`?voice=`), or, with
+  several lines ticked, one direction for all. A line's: its words (a script line's are changed in the
+  story only), the direction, why it is stale or cannot be said, its takes. A take says how it was
+  recorded where that differs from the line now, and what the voice server found in it: *checked*,
+  the words it heard instead, or *sounds like somebody else*.
+- **Casting** (`CastDialog`): describe a voice and hear a few; or a built-in speaker, who says one of
+  the character's own lines the first time it is played; or, for a voice that has a sample, the same
+  voice in *another language*. The foot says what using the one picked comes to (how many recorded
+  lines go stale). Nothing changes until it is used; the toast's *take it back* and the voice pane's *back to the voice
+  before* give the one before again.
+- **While it records**: a card with the takes made and a *stop*; the rows say *recording* and *in line*.
+  The job waits its turn on the render line and is on the jobs page as *voices*, with its lines.
+- **The voice server not answering**: a `ServiceNotice` with *start it*, *check again* and *voice
+  settings…*; writing, directing and picking go on.
+- The catalog's character details have a *voice* row that leads here.
+
+## A line's state
+Read each time, never kept (`features/catalog/voice_lines.py`):
+
+| state       | when                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| `none`      | nobody can say it: no voice, no sample in its language, or too long to be said at once       |
+| `to_record` | no take that is kept                                                                         |
+| `to_pick`   | takes that fit it, none in use                                                               |
+| `stale`     | takes, none of which fits: its words, its direction or the voice changed since               |
+| `ready`     | a take in use that fits                                                                      |
+
+Using a take that fits lets go of those in use that no longer do. A named line may use several takes
+(the game plays one at random), a script line one.
+
+## State
+- The catalog: `voices` (a character's voice and the one before), `voice_samples` (a voice's take per
+  language), `voice_lines` (the named lines), `voice_takes`; a script line's intent is on `dialog_lines`.
+- The wavs: `<game>/voices/<character>-<take id>.wav`, stored relative to the game's folder. A take
+  becomes a track among the assets only once it is used; one that is not stays here. A line, a dialog or a
+  character taken out leaves its files, which game › disk offers to clear (*recordings of lines taken
+  out*, [disk](disk.md)).
+- A variation with no voice of its own speaks with its base's; giving it one stops that, taking it
+  back starts it again.
+
+## Recording
+A job of the render line (`cast` or `record`, `features/catalog/voice_jobs.py`), since both need the
+graphics card: ComfyUI on this computer is asked to unload its models first. Every take is kept as it
+is made, so a job stopped or cut off by a restart goes on with what is left. A pause has the voice server
+stop after the lines it is on (it gives the card back) and asks for the rest afterwards. Each line is
+spoken from the voice's sample, never from another line, so a voice does not drift.
+
+## Routes
+`features/catalog/routes/voices.py`: `GET /voices.json`, `POST /voices/cast`, `/voices/choose`,
+`/voices/take-back`, `/voices/lines`, `/voices/record`, `/voices/mark`, `GET /voices/takes/{id}.wav`.
+`POST /voice-server/start` is settings' ([shell](shell.md)). Refusals are `voice.*` ([errors](../errors.md)).
+The agents' tools do the same through these routes ([agent-tools](../agent-tools.md)).
+
+## Code map
+- `static/panels/voices/page.tsx` (the place), `page_state.ts` (what is shown and open), `use_voices.ts` (reads
+  and changes), `live.ts` (what the render line is doing for it), `model.ts` (states, groups, checks; pure);
+  `table.tsx`, `heads.tsx`, `groups.tsx`; `line_pane.tsx`, `direction.tsx`, `takes.tsx`, `voice_pane.tsx`;
+  `cast_dialog.tsx`, `cast_side.tsx`, `cast_voices.tsx`, `cast_model.ts`; `many_lines.tsx`, `listen_bar.tsx`,
+  `recording_card.tsx`. `static/shared/voice_words.ts` is what the catalog says of a voice too.
+- `features/catalog/voice_service.py` (what a person does), `voice_jobs.py` (the jobs), `voice_speakers.py`,
+  `voice_files.py`, `catalog/repository/voices.py`, `services/voice_server.py`; `libs/workbench-voice` (the client).
+- Tests: `tests/catalog/test_voices.py`, `test_voice_tools.py`, `tests/e2e/catalog/test_voices_place.py`, with
+  `tests/stand_in_voice.py` in the server's place.
+
+## Decisions and open
+- Not shown: cloning a voice from a recording. A voice of somebody else is not ours to take, so voices are described
+  or built in; the sample a voice speaks from is the workbench's own.
+- English first, then Japanese and Chinese; a line's language is read off its letters.
+- Hearing a whole dialog is here, by dialog; in the story's own script (canvas, row 6) it is not built, nor is the
+  line's pane there.
+- Unbuilt: the export of lines and their files with the game; a *steadier voice* trained from the picked takes
+  (canvas, *Steps*); a character's sounds that are voice lines (`character_sounds.voice`) moved in here
+  ([next steps](../../next-steps.md)).

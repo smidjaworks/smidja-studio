@@ -71,7 +71,7 @@ def test_the_levels_head_badge_opens_what_experimental_means(workbench, page):
     menu.get_by_role("menuitem", name="settings › features →").click()
     dialog = page.locator(".dialog.settings.page")
     expect(dialog.get_by_role("tab", name="features")).to_have_attribute("aria-selected", "true")
-    expect(dialog.get_by_role("group", name="places").locator(".badge.warn svg")).to_have_count(3)
+    expect(dialog.get_by_role("group", name="places").locator(".badge.warn svg")).to_have_count(4)
 
 
 def test_the_palette_row_of_levels_ends_in_the_badge(workbench, page):

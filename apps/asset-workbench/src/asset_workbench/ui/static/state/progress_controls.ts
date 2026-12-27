@@ -54,6 +54,7 @@ export function useRenderControls(store: JobStore, lineStore: LineStore, applyLi
     }, []),
     // The whole line: the running render (now, or after its image) and everything waiting.
     stopAll: useCallback((now = true) => api.renders.stop({ now, clear: true }).then(adopt), []),
+    look: useCallback(() => lineStore.wakeLine.current(), []),
     // What a restart left in the line, thrown away.
     clear: useCallback(() => api.renders.stop({ now: false, clear: true }).then(adopt), []),
     prompt: useCallback((id: string, promptIndex: number, action: string) =>

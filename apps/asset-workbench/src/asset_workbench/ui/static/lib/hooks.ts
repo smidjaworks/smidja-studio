@@ -414,6 +414,16 @@ export function useScrollAlong(row: ElementRef<HTMLElement>, selector: string, a
   }, [at]);
 }
 
+// A list's picked row brought into view when the pick changes, and when the list opens on one (a
+// link with ?job= or ?line=): the element the answered ref is put on is searched for `selector`.
+export function useScrolledTo(selector: string, picked: string | null): { current: HTMLDivElement | null } {
+  const box = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (picked) box.current?.querySelector(selector)?.scrollIntoView({ block: "nearest" });
+  }, [picked]);
+  return box;
+}
+
 // How many of a long list are drawn at a time.
 export const PROGRESSIVE_STEP = 96;
 type Progressive = { limit: number; more: () => void; sentinelRef: { current: HTMLElement | null }; held: number };

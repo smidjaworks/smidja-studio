@@ -70,6 +70,14 @@ FEATURES = Registry(
             experimental=True,
         ),
         _place("story", "acts, quests and their steps", requires=("catalog",), experimental=True),
+        _place(
+            VOICES,
+            "who speaks in the game and every line they say, in voices made on this computer; the "
+            "voice server is set up in settings › voice server",
+            requires=("catalog",),
+            experimental=True,
+            default=False,
+        ),
         _place("game", "the open game: its disk, pipelines and footage", locked=True),
         _place("guide", "the docs and the guide's runs, beside the app", locked=True),
         Feature(
@@ -105,20 +113,6 @@ FEATURES = Registry(
                 "settings › ComfyUI"
             ),
             parent="generate",
-            experimental=True,
-            default=False,
-        ),
-        Feature(
-            VOICES,
-            "part",
-            "voices",
-            FIRST,
-            hint=(
-                "characters speak their lines, in voices made on this computer; the voice server "
-                "is set up in settings › voice server"
-            ),
-            parent="catalog",
-            requires=("catalog",),
             experimental=True,
             default=False,
         ),

@@ -12,6 +12,7 @@ import { FormRow, FormRows } from "../../ui/form_rows.js";
 import { ROLE_OPTIONS } from "../../shared/catalog_status.js";
 import { countsFor } from "../../shared/game_view.js";
 import { t, tc } from "../../lib/i18n.js";
+import { isPlace } from "../../lib/route.js";
 import { LinkField } from "./link_field.js";
 import { TagsField } from "./fields.js";
 import { NO_TEMPLATE } from "./character_model.js";
@@ -21,6 +22,7 @@ import { Requirements, SpriteSize, templateOptions } from "./character_requires.
 import { FromBoard, References } from "./character_links.js";
 import { ItemsSection } from "./items_section.js";
 import { CharacterSets } from "./character_sets.js";
+import { CharacterVoice } from "./character_voice.js";
 import { VariationDetails } from "./variation_details.js";
 import type { Act, CatalogData, Character, OpenBoard, OpenSet } from "./state.js";
 
@@ -65,6 +67,7 @@ export function CharacterDetails(props: CharacterDetailsProps): JSX.Element {
           <References character={live} act={act} onGallery={onGallery} />
           <ItemsSection data={data} character={live} act={act} />
           <CharacterSets data={data} character={live} onOpenSet={onOpenSet} />
+          {isPlace("voices") && <CharacterVoice character={live} />}
           <FromBoard character={live} act={act} onOpenBoard={onOpenBoard} /></>}
     </div>
   );

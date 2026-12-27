@@ -14,6 +14,7 @@ import pytest
 
 from asset_workbench.agent_tools import described as agent_tools
 from asset_workbench.feature_registry import FEATURES
+from asset_workbench.features.catalog.voice_speakers import SPEAKERS
 from asset_workbench.features.core.routes.guide import guide_root
 from asset_workbench.features.core.routes.static import STATIC
 from asset_workbench.settings_registry import SETTINGS, described
@@ -112,6 +113,9 @@ def sentences() -> tuple[dict[str, set[str]], list[str]]:
     # words are read as written).
     for forge in builtin_forges():
         asked.setdefault(forge.description, names(forge.description))
+    # What a built-in speaker sounds like (panels/voices/cast_voices.tsx draws it with tw).
+    for speaker in SPEAKERS:
+        asked.setdefault(speaker["sounds"], names(speaker["sounds"]))
     # What a "?" says (ui/help_tip.tsx, drawn with tw): the guide's help lines.
     for line in help_lines().values():
         asked.setdefault(line, names(line))

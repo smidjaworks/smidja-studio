@@ -51,6 +51,7 @@ def test_headings_name_runs_in_the_rails_order():
         "catalog",
         "levels",
         "story",
+        "voices",
         "game",
         "guide",
     ]

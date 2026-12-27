@@ -46,6 +46,7 @@ export const SCOPES: ReadonlyArray<KeyScope> = [
   scope("story.step", w("story: a step"), "story"),
   scope("story.map", w("story: the map"), "story"),
   scope("story.flow", w("story: a dialog's flow"), "story"),
+  scope("voices", w("voices"), "voices"),
   scope("pick", w("pick")),
   scope("edit", w("edit")),
   scope("edit.tools", w("edit tools")),

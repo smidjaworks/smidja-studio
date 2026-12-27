@@ -36,6 +36,8 @@ export type RenderControls = {
   abort: (id: string) => Promise<void>;
   stopAll: (now?: boolean) => Promise<void>;
   clear: () => Promise<void>;
+  // Reads the line now, after something was put on it by a route of its own (a recording).
+  look: () => void;
   prompt: (id: string, promptIndex: number, action: string) => Promise<void>;
 };
 
@@ -64,6 +66,6 @@ export const JobContext = createContext<JobState>({
   jobs: [], line: null, cancel() {}, show: () => () => {}, dismiss() {}, setViewer() {}, isLive: () => false,
   shown: null, view: null,
   renders: {
-    pause: resolved, resume: resolved, abort: resolved, stopAll: resolved, prompt: resolved, clear: resolved, setProject() {},
+    pause: resolved, resume: resolved, abort: resolved, stopAll: resolved, prompt: resolved, clear: resolved, look() {}, setProject() {},
   },
 });

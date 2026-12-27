@@ -48,6 +48,7 @@ from atlas.acts import (
     wait,
     writes,
 )
+from atlas.voices import records, server_down
 
 
 def section(name: str) -> Act:
@@ -84,6 +85,8 @@ SETTINGS = [
 def _places() -> list[State]:
     states = []
     for place, route in PLACES:
+        if place == "voices":  # it has a scene of its own (VOICES)
+            continue
         for scene in ("empty", "filled"):
             states.append(State(f"{place}-{scene}", place, f"{place} · {scene}", route, scene))
         for theme in ("light", "dark"):
@@ -557,6 +560,47 @@ STORY = [
     s("story-dialog", "story", "a dialog", "#/story?quest={quest}", chain(STEP_ROW, button(re.compile("^write one")))),
 ]  # fmt: skip
 
+
+def v(
+    id: str, title: str, route: str = "#/voices", act: Act | None = None, page: str = "voices"
+) -> State:
+    return s(id, page, title, route, act, scene="voices")
+
+
+CAST_TINKER = click(".cast-head .btn:has-text('cast…')")
+TICKS = chain(*(click(".line-table .dt-row .dt-check input", nth) for nth in (0, 1, 4)))
+VOICES = [
+    s("voices-empty", "voices", "nobody speaks yet", "#/voices", scene="voices-empty"),
+    v("voices-filled", "a line, its takes to pick", "#/voices?line={pick}"),
+    State("voices-light", "themes", "voices · light", "#/voices?line={pick}", "voices", "light"),
+    State("voices-dark", "themes", "voices · dark", "#/voices?line={pick}", "voices", "dark"),
+    v("voices-named-line", "a named line, two takes in use", "#/voices?line={named}"),
+    v("voices-voice", "a character's voice", "#/voices?voice={ember}&who={ember}"),
+    v("voices-head-menu", "a character's ⋯", act=button("more for Ember")),
+    v("voices-new-line", "a line typed in place", "#/voices?who={ember}", chain(
+        button("line", within=".cast-head", exact=True),
+        lambda page: page.get_by_label("a new line").fill("hurt_02 (in pain, more angry than hurt): That one is going to cost you."))),
+    v("voices-several", "lines ticked: the bar, one direction", act=TICKS),
+    v("voices-remove", "remove lines", act=chain(TICKS, click(".bulk .btn.danger"))),
+    v("voices-many", "many lines at once", act=chain(button("more for Ember"), item("many lines at once…"),
+        lambda page: page.get_by_role("textbox", name="lines", exact=True).fill(
+            "hurt_02 (in pain, more angry than hurt): That one is going to cost you.\n"
+            "level_up (delighted): Oh, I felt that one.\nfound_it: There.\nThat is not mine to carry."))),
+    v("voices-cast", "cast: describe a voice", act=chain(CAST_TINKER, lambda page: page.get_by_label("what the voice is like").fill(
+        "Male, around 70, thin and quick, a sly tenor, a pedlar who is always smiling."), button("make 3 voices"),
+        lambda page: page.locator(".voice-tile .btn").nth(2).wait_for(), button("pick this"))),
+    v("voices-cast-speaker", "cast: a built-in speaker", act=chain(CAST_TINKER, segment("where the voice comes from", "built-in"),
+        button("hear uncle fu"), lambda page: page.locator("[role=dialog] .track-line").first.wait_for(), button("pick uncle fu"))),
+    v("voices-cast-change", "cast: change a voice", "#/voices?voice={bram}", chain(button("change the voice…"), button("pick this"))),
+    v("voices-dialogs", "by dialog, heard in order", act=chain(segment("group the lines", "by dialog"), button("play", within=".cast-head"),
+        lambda page: page.locator(".listen-bar").wait_for())),
+    v("voices-recording", "while it records", act=chain(segment("group the lines", "by character"), records)),
+    v("voices-jobs", "voices on the jobs page", "#/jobs", click(".jobs-table .dt-row"), page="jobs"),
+    v("voices-down", "the voice server is not reachable", act=server_down),
+    v("catalog-character-voice", "a character's voice", CHAR, chain(click('.cat-item:has-text("Ember")'),
+        lambda page: page.get_by_role("button", name="in voices →").scroll_into_view_if_needed()), page="catalog"),
+]  # fmt: skip
+
 # After the other places: the last of these renders four edits. The details view is remembered from
 # its own state, so the tiles are chosen again.
 _WRITE = chain(
@@ -658,6 +702,7 @@ STATES: list[State] = [
     *CATALOG,
     *LEVELS,
     *STORY,
+    *VOICES,
     *GAME,
     *GODOT,
     *GUIDE,

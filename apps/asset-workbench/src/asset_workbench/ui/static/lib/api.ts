@@ -613,6 +613,19 @@ export const checks = {
     sendJson("PUT", `/checks/${encodeURIComponent(id)}`, { every }),
 };
 
+// The voices place: who speaks with which voice, every line there is to say and its takes. Making
+// voices (`cast`) and recording go on the render line.
+export const voices = {
+  place: (): Promise<Answer<"getVoices">> => getJson("/voices.json"),
+  cast: (body: BodyOf<"castVoices">): Promise<Answer<"castVoices">> => postJson("/voices/cast", body),
+  choose: (body: BodyOf<"chooseVoice">): Promise<Answer<"chooseVoice">> => postJson("/voices/choose", body),
+  takeBack: (body: BodyOf<"takeVoiceBack">): Promise<Answer<"takeVoiceBack">> => postJson("/voices/take-back", body),
+  write: (body: BodyOf<"writeVoiceLines">): Promise<Answer<"writeVoiceLines">> => postJson("/voices/lines", body),
+  record: (body: BodyOf<"recordVoiceLines">): Promise<Answer<"recordVoiceLines">> => postJson("/voices/record", body),
+  mark: (body: BodyOf<"markVoiceTakes">): Promise<Answer<"markVoiceTakes">> => postJson("/voices/mark", body),
+  takeUrl: (id: string): string => addressOf(`/voices/takes/${encodeURIComponent(id)}.wav`),
+};
+
 // The voice server on this computer (settings › voice server); whether it answers is its check's.
 export const voiceServer = {
   start: (): Promise<Answer<"startVoiceServer">> => postJson("/voice-server/start", {}),

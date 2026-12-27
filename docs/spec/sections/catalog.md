@@ -101,6 +101,8 @@ Tabs:
   story *<base>'s · its own lines later*), shown and not offered, with its standing height under
   them (its own once typed; empty stands as tall as the base). A variation has no *requires*:
   what it needs is said per type in its sheets.
+  While the voices place is on, every character's details, a variation's too, have a **voice** row
+  (`character_voice.tsx`): it to hear, in words, *n lines →* and *in voices →* ([voices](voices.md)).
   Every character's details hold its **items** (`items_section.tsx`): a `SlotRow` per one of the
   game's slots (an `ItemChip` or *pick an item…*, attached / drawn in, front / behind), each
   change written at once (`POST /catalog/characters/items/save`).

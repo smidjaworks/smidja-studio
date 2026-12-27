@@ -1681,6 +1681,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .jobs-table.with-host .dtable { min-width: 954px; }
 .jobs-table .jstrip-what { align-items: center; }
 .jobs-table .jobs-time { text-align: right; }
+.jobs-thumb.mark { display: inline-flex; align-items: center; justify-content: center; color: var(--text-secondary); }
 .jobs-thumb { flex: none; width: 28px; height: 28px; border-radius: 4px; object-fit: cover; background: var(--bg-panel-raised); }
 /* A render asked again: the asset it is one more of, its pipeline and its words, on one line. */
 .jobs-again { display: flex; align-items: center; gap: 8px; margin-top: 4px; min-width: 0; max-width: 620px; }
@@ -5998,6 +5999,7 @@ button.owed-chip:hover { border-color: var(--text-primary); }
 .script-row:hover .script-x, .script-x:focus-visible { opacity: 1; }
 .script-speaker { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-primary); }
 .script-speaker b { font-weight: 600; }
+.script-intent { letter-spacing: normal; text-transform: none; color: var(--text-secondary); }
 .script .chip { font-family: inherit; font-size: 11px; letter-spacing: 0; text-transform: none; }
 /* A spoken line's intent after its expression, and its take (or why it has none) at the row's end. */
 .script-intent, .script-take { letter-spacing: 0; text-transform: none; color: var(--text-tertiary); }
@@ -6138,24 +6140,34 @@ button.tree-pick { cursor: pointer; }
 .fs-tree { margin-bottom: 12px; }
 
 /* ---- Lines and voices (voices canvas 2026-12-27, option A) ----
-   Being built: nothing draws these yet. A line of dialogue in the one table (DataTable): its state,
+   The voices place (panels/voices/). A line somebody says in the one table (DataTable): its state,
    its words over where they are said, its direction, its take; the head of a voice's lines; a take;
    a voice to pick; the bar that hears lines in order. */
-.line-table .dt-row { cursor: pointer; }
+.voices-body { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
+.voices-search { width: 200px; margin: 0; }
+.voices-job { margin: 0; padding: 12px 16px; gap: 10px; }
+.line-table .dt-row { cursor: pointer; scroll-margin: 60px 0; }
 .line-table td { padding-top: 8px; padding-bottom: 8px; }
 .line-table .dt-acts { width: 84px; }
-.line-table.tight .dt-acts { width: 40px; }
 .line-table .track-line-wave { width: 84px; }
 .line-said, .line-how { min-width: 0; }
 .line-said .dt-text { color: var(--text-primary); }
 .line-said .hint, .line-how .hint { max-width: 100%; font-size: 11px; color: var(--text-tertiary); }
 .line-how { align-items: flex-start; }
+.line-who, .line-take { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.line-words { color: var(--text-primary); font-size: 14px; line-height: 1.5; }
+.line-glyph { background: var(--bg-panel-raised); color: var(--text-secondary); }
+.new-line .script-input { width: 100%; box-sizing: border-box; }
 .line-how .chip, .take-row .chip { font-family: inherit; font-size: 11px; }
 /* The head of a group of lines: the gaps' head with controls in it, so only its chevron folds. */
 .cat-group-head.cast-head { padding: 4px 0; cursor: default; }
 .cast-head .who { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .cat-group-head.cast-head:hover .who b { color: inherit; }
 .cast-head .sum { white-space: nowrap; }
+.cast-name { all: unset; cursor: pointer; color: var(--text-primary); white-space: nowrap; }
+.cast-name:hover { text-decoration: underline; }
+.cast-name:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+.dt-group.picked .cast-head .who b { color: var(--accent-info); }
 /* The pane of one line: a DetailsPane as wide as the jobs page's. */
 .line-pane .dpane-title { display: flex; align-items: center; gap: 8px; }
 .take-row { padding: 8px 0; border-top: 1px solid var(--border-subtle); }

@@ -138,6 +138,17 @@
     }
   },
   {
+    "id": "voices",
+    "feature": "voices",
+    "label": "voices",
+    "icon": "mic",
+    "path": "#/voices",
+    "title": "who speaks in this game, and every line they say",
+    "guide": {
+      "page": "app-voices"
+    }
+  },
+  {
     "id": "game",
     "feature": "game",
     "label": "game",

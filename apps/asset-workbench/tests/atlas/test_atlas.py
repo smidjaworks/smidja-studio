@@ -16,14 +16,16 @@ import traceback
 from pathlib import Path
 
 import pytest
-from conftest import get_bytes, post_json
+from conftest import features_on, get_bytes, make_character, post_json
 from e2e.conftest import settle
 from export.test_godot_sync import _approved_idle, _godot, _open
 from playwright.sync_api import Page
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
+from stand_in_voice import speaking
 
 from atlas.seed import fill, fill_cut_outs
 from atlas.states import STATES, State
+from atlas.voices import Speaks, fill_voices, forget_characters
 
 FREEZE = (Path(__file__).parent / "freeze.js").read_text(encoding="utf-8")
 STYLES = {"style.css": "/style.css", "build-ui.css": "/build-ui/style.css"}
@@ -72,6 +74,19 @@ def test_empty(workbench, page):
 def test_filled(workbench, page):
     states = wanted("filled")
     ids = fill(workbench, page) if states else {}
+    capture_all(workbench, page, states, ids)
+
+
+@pytest.mark.allow_problems
+def test_voices(workbench, page, monkeypatch):
+    empty, states = wanted("voices-empty"), wanted("voices")
+    features_on(workbench.base, "voices")
+    monkeypatch.setattr("atlas.voices.SERVER", speaking(monkeypatch, Speaks()))
+    if empty:
+        make_character(workbench.base, "Ember")
+        capture_all(workbench, page, empty)
+        forget_characters(workbench.base)
+    ids = fill_voices(workbench.base) if states else {}
     capture_all(workbench, page, states, ids)
 
 

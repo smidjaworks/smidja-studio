@@ -744,19 +744,18 @@ and a place's own selector (`.x .y`) still wins over them.
 | `.one-line` | one line, cut with … where it does not fit |
 | `.fit-contain` | the picture inside a box, as large as fits, whole |
 
-## Voices (being built)
+## Voices
 
-Drawn for the voices place (option A) and in the stylesheet; no component draws them yet. The class is
-the contract, the name the one its component will take.
+The voices place (`panels/voices/`): the class is the contract, the name in italics what draws it.
 
 | classes | what it is |
 | --- | --- |
-| `.line-table` (`.tight`), `.line-said`, `.line-how` | *LineRow*, a line of dialogue as a `DataTable` row: its `.st`, its words over where they are said, its emotion as a chip over its intent, its take as a `TrackLine`; `.tight` while a pane is open beside it |
-| `.cast-head` on `.cat-group-head` | *CastHead*, a group's head: the avatar, the name, the voice in words, the voice to hear, what is owed, ⋯; only its chevron folds. Grouped by dialog it is the dialog's name and place |
-| `.line-pane` on `.dpane` | *LinePane*, a line's one pane on every screen: who and its state, the words, emotion and intent, then the takes with *record again* |
-| `.take-row` (`.dropped`), `.take-top`, `.take-under` | *TakeRow*, a take: hear it, *use this* or *in use*, ⋯; under it the direction it was recorded with and what the check found |
-| `.voice-tile` (`.picked`), `.voice-tile-top` | *VoiceTile*, one of the voices to pick from: its name and *pick this* over a `TrackLine` with a tall waveform |
-| `.listen-bar` on `.bulk-row` | *ListenBar*, lines heard in order, docked where the selection bar docks: back, pause, on, which line it is, how far |
+| `.line-table`, `.line-said`, `.line-how` | *LineRow*, a line of dialogue as a `DataTable` row: its `.st`, its words over where they are said, its emotion as a chip over its intent, its take as a `TrackLine` (`table.tsx`) |
+| `.cast-head` on `.cat-group-head` | *CastHead*, a group's head: the avatar, the name, the voice in words, the voice to hear, what is owed, ⋯; only its chevron folds. Grouped by dialog it is the dialog's name with *play* (`heads.tsx`) |
+| `.line-pane` on `.dpane` | *LinePane*, a line's one pane on every screen: who and its state, the words, emotion and intent, then the takes with *record again* (`line_pane.tsx`); a voice's pane is `voice_pane.tsx` |
+| `.take-row` (`.dropped`), `.take-top`, `.take-under` | *TakeRow*, a take: hear it, *use this* or *in use*, ⋯; under it the direction it was recorded with and what the check found (`takes.tsx`) |
+| `.voice-tile` (`.picked`), `.voice-tile-top` | *VoiceTile*, one of the voices to pick from: its name and *pick this* over a `TrackLine` with a tall waveform (`cast_voices.tsx`) |
+| `.listen-bar` on `.bulk-row` | *ListenBar*, lines heard in order, docked where the selection bar docks: back, pause, on, which line it is, how far (`listen_bar.tsx`) |
 | `.track-line.grow` | a `TrackLine` that fills its row, its waveform taking the width left |
 
 A line's state is an `.st`: *no voice* `.missing`, *to record* `.planned`, *recording* `.wip`, *to pick* `.review`,
@@ -770,7 +769,7 @@ is the section's spec.
 
 | prefix | belongs to |
 | --- | --- |
-| `line-`, `cast-`, `take-`, `voice-`, `listen-` | the voices place and a line wherever it is read (being built) |
+| `line-`, `cast-`, `take-`, `voice-`, `listen-` | the voices place and a line wherever it is read |
 | `landing-`, `hero-`, `proj-` | the landing page and its project cards (`stages/landing.tsx`) |
 | `activity-`, `ak-`, `rl-`, `rail-` | the history rail and its event kinds (`panels/activity/activity.tsx`, `ui/activity.tsx`) |
 | `log-` | the log dock (`panels/log/log.tsx`) |

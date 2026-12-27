@@ -12,9 +12,10 @@ import { useContext, useState } from "../../vendor/hooks.module.js";
 import { t, tn, w } from "../../lib/i18n.js";
 import { joined } from "../../lib/format.js";
 import { defineKeys, firstKeyOf, withKey } from "../../lib/keymap.js";
-import { setHashParams, useHashParam } from "../../lib/route.js";
+import { isPlace, placeHref, setHashParams, useHashParam } from "../../lib/route.js";
 import { JobContext } from "../../state/progress_context.js";
 import type { PillCounts } from "../../state/jobs_pill.js";
+import { isVoiceWork } from "../../state/progress_model.js";
 import type { RenderEntry, RenderLine } from "../../state/progress_model.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconRing } from "../../ui/icons.js";
@@ -27,7 +28,7 @@ import type { JobsShown } from "./ended_rows.js";
 import { entryOf, tabOf } from "./facts.js";
 import type { AgainLine, PageRow } from "./facts.js";
 import { JobPane } from "./pane.js";
-import type { JobRow } from "./rows.js";
+import type { JobRow, RowButton } from "./rows.js";
 import { stateOf, stateTiles } from "./states.js";
 import type { JobsState } from "./states.js";
 import { JobsTable, groupsOf } from "./table.js";
@@ -67,6 +68,13 @@ function againLineOf(page: PageRow, ways: RowWays): AgainLine | null {
   return again ? { pipeline: again.pipeline ? ways.pipelineOf(again.pipeline) : "", words: again.words, library: again.library } : null;
 }
 
+// Where a voice job's work is heard and picked: its first line, or the character the voices are for.
+function voicesWay(entry: RenderEntry | null): RowButton {
+  const { lines, character_id: who } = (entry?.body ?? {}) as { lines?: string[]; character_id?: string };
+  const isCast = entry?.kind === "cast";
+  return { label: isCast ? t("in voices →") : t("its lines in voices →"), onClick: () => { location.hash = placeHref("voices", isCast ? { voice: who } : { line: lines?.[0] }); } };
+}
+
 // A row with what the page adds: its line entry, and its way back: a render asked again leads to
 // its picture in assets (TODO canvas 2026-12-19, 4), any other render to its tab in generate.
 function pageRowOf(row: JobRow, entry: RenderEntry | null, ways: RowWays): PageRow {
@@ -74,6 +82,7 @@ function pageRowOf(row: JobRow, entry: RenderEntry | null, ways: RowWays): PageR
   const again = againLineOf(bare, ways);
   const library = again?.library;
   if (again) return { ...bare, again, more: library ? [{ label: t("its picture in assets →"), onClick: () => ways.onOpenAsset(library) }] : [] };
+  if (isVoiceWork(entryOf(bare))) return { ...bare, more: isPlace("voices") ? [voicesWay(entryOf(bare))] : [] };
   const tab = tabOf(bare);
   return { ...bare, more: tab ? [{ label: t("open in generate →"), onClick: () => ways.onOpenGenerate(tab) }] : [] };
 }

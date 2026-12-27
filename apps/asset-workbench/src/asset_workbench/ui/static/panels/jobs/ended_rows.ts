@@ -1,6 +1,6 @@
 // What the jobs page (page.tsx) lists under *ended*: the renders the open game's line still holds
 // after they ended (the server keeps the last few, RenderLine's `entries`), newest first, as rows
-// the strip draws: done, failed or stopped, when it ended and how many images it made. What ended
+// the strip draws: done, failed or stopped, when it ended and how much it made. What ended
 // before those is history's.
 
 import { joined, whenText } from "../../lib/format.js";
@@ -24,11 +24,16 @@ const isToday = (at: string | null | undefined): boolean => !!at && new Date(at)
 
 const madeOf = (entry: RenderEntry): number => (entry.items || []).filter((item) => item.status === "done").length;
 
-function endedRow(entry: RenderEntry): JobRow {
+function madeText(entry: RenderEntry): string {
   const made = madeOf(entry);
+  if (entry.kind === "cast") return tn(made, "{n} voice", "{n} voices");
+  return entry.kind === "record" ? tn(made, "{n} take", "{n} takes") : tn(made, "{n} image", "{n} images");
+}
+
+function endedRow(entry: RenderEntry): JobRow {
   return rowOf({
     key: "ended:" + entry.id, group: "you", kind: "render", tone: TONE[entry.state] ?? "waiting", title: entry.label || t("render line"),
-    line: joined(t("render line"), STATE_WORD[entry.state]?.() ?? "", whenText(entry.ended_at), tn(made, "{n} image", "{n} images")),
+    line: joined(t("render line"), STATE_WORD[entry.state]?.() ?? "", whenText(entry.ended_at), madeText(entry)),
     isCounted: false,
   });
 }

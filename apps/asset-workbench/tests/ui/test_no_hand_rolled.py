@@ -160,7 +160,13 @@ PATTERNS = {
             "app:shared/clip_hover.tsx",  # how far a clip has played, on its card
         },
     ),
-    "a selection bar (SelectionBar)": (r'class="bulk"', {"app:shared/selection_bar.tsx"}),
+    "a selection bar (SelectionBar)": (
+        r'class="bulk"',
+        {
+            "app:shared/selection_bar.tsx",
+            "app:panels/voices/listen_bar.tsx",  # ListenBar: nothing is selected, it docks there
+        },
+    ),
     "a viewer scrim (ViewerShell)": (
         r'class="lbx-scrim',
         {

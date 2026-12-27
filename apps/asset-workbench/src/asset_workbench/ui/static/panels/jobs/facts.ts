@@ -4,7 +4,7 @@
 // line entry it stands for (a tracked render's own, or an ended one's). Pure.
 
 import { t } from "../../lib/i18n.js";
-import { entryTab, isInLine } from "../../state/progress_model.js";
+import { entryTab, isInLine, isVoiceWork } from "../../state/progress_model.js";
 import type { RenderEntry } from "../../state/progress_model.js";
 import type { SavedServices } from "../../state/saved_services.js";
 import type { JobRow, RowButton, RowKind } from "./rows.js";
@@ -30,11 +30,13 @@ export const LINE_WORDS: Record<LineId, () => string> = {
 };
 
 // One job's kind, as its *kind* column says it.
-export const KIND_WORD: Record<RowKind, () => string> = {
+const KIND_WORD: Record<RowKind, () => string> = {
   render: () => t("render"),
   recipe: () => t("recipe"),
   task: () => t("other work"),
 };
+
+export const kindOf = (page: PageRow): string => (isVoiceWork(entryOf(page)) ? t("voices") : KIND_WORD[page.row.kind]());
 
 // The line entry a row stands for: its own (an ended render's), or its tracked job's.
 export const entryOf = ({ row, entry }: PageRow): RenderEntry | null => entry ?? row.job?.entry ?? null;
@@ -45,9 +47,10 @@ export const stampOf = (iso: string | null | undefined): number | null => (iso ?
 export const picturesOf = (page: PageRow): string[] => entryOf(page)?.pictures ?? [];
 
 // The tab a render is filed in ("1" for one from before tabs), or null for no render and for one
-// asked again of an asset under no prompt.
+// asked again of an asset under no prompt or for the characters' voices.
 export function tabOf(page: PageRow): string | null {
   const entry = entryOf(page);
+  if (isVoiceWork(entry)) return null;
   if (page.entry || page.row.job?.render) return entry ? entryTab(entry) : "1";
   return null;
 }
@@ -58,6 +61,7 @@ export function fromOf(page: PageRow): string {
   const tab = tabOf(page);
   if (tab) return t("generate › tab {n}", { n: tab });
   if (entryOf(page)?.again) return t("assets");
+  if (isVoiceWork(entryOf(page))) return t("voices");
   return page.row.kind === "recipe" ? t("recipes") : "";
 }
 
@@ -66,6 +70,7 @@ export function fromOf(page: PageRow): string {
 // null for what is no job of the line's, and while only one host is saved.
 export function hostOf(page: PageRow, { hosts, hostId }: SavedServices): { name: string; url: string } | null {
   const entry = entryOf(page);
+  if (isVoiceWork(entry)) return { name: t("voice server"), url: t("this computer") };
   if (!entry || hosts.length < 2) return null;
   if (entry.host) return hosts.find((host) => host.id === entry.host) ?? { name: t("not saved any more"), url: "" };
   const inUse = hosts.find((host) => host.id === hostId);

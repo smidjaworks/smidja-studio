@@ -108,9 +108,12 @@ export const isInLine = (entry: Pick<RenderEntry, "state">): boolean =>
   entry.state === "waiting" || entry.state === "running" || entry.state === "interrupted";
 // Cut off by a restart: it has no place in the line until the line is resumed.
 export const isCutOff = (job: Pick<TrackedJob, "entry">): boolean => job.entry?.state === "interrupted";
-// ComfyUI work that is no render but waits its turn on the line all the same (a describe, a split):
-// its caller waits for it, and it stops at once, with no image to finish first.
-export const isCalled = (entry: Pick<RenderEntry, "kind"> | undefined): boolean => entry?.kind === "describe" || entry?.kind === "split";
+// Work that is no render but waits its turn on the line all the same (a describe, a split, the voice
+// server's): it shows on no stage of its own, and stops at once, with no image to finish first.
+const CALLED: ReadonlyArray<string> = ["describe", "split", "cast", "record"];
+// The voice server's: voices made for a character, or its lines recorded.
+export const isVoiceWork = (entry: Pick<RenderEntry, "kind"> | null | undefined): boolean => entry?.kind === "cast" || entry?.kind === "record";
+export const isCalled = (entry: Pick<RenderEntry, "kind"> | undefined): boolean => CALLED.includes(entry?.kind ?? "");
 
 // A place in a line, as renders and the jobs page say it; one a restart cut off has no place until the line goes on.
 export const placeText = (place: number | undefined, isHeld: boolean): string =>
@@ -124,7 +127,7 @@ export const stepText = (job: TrackedJob | null): string | null =>
 // or before a reload).
 function adoptedJob(entry: RenderEntry, key: string | null, place: number): TrackedJob {
   return {
-    // A describe or a split shows on no stage of its own: the jobs page is where it is followed.
+    // Work that is no render shows on no stage of its own: the jobs page is where it is followed.
     ...freshJob(entry.id, entry.label, isCalled(entry) ? null : "generate"), queued: entry.state !== "running",
     render: true, project: key, adopted: true, entry, place, held: [], stopped_prompts: [], paused: false,
   };

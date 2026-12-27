@@ -20,7 +20,7 @@ SWITCHABLE = {
     "voices",
 }
 # What starts off: the board chat's web search sends queries to Tavily, so it waits to be asked;
-# Comfy Cloud was never tried against the real cloud; voices are being built.
+# Comfy Cloud was never tried against the real cloud; the voices need a voice server of their own.
 STARTS_OFF = {"web-search", "recipes", "comfy-cloud", "voices"}
 
 
@@ -49,7 +49,6 @@ def test_every_feature_but_four_starts_on_and_only_eight_can_be_turned(bare_work
         "comfy-cloud",
         "voices",
     }
-    assert found["voices"]["kind"] == "part" and found["voices"]["parent"] == "catalog"
     assert found["board-chat"]["kind"] == "part" and found["board-chat"]["parent"] == "board"
     assert found["web-search"]["kind"] == "part" and found["web-search"]["parent"] == "board"
     assert found["comfy-cloud"]["kind"] == "part" and found["comfy-cloud"]["parent"] == "generate"

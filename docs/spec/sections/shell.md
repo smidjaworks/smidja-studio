@@ -625,6 +625,9 @@ another branch.
   at its end; the pane has them as *pipeline* and *prompt*. Its way back is *its picture in assets →*
   (`#/assets?state=all&item=<id>`), never *open in generate →*: the tab open when it was asked is
   not where it belongs.
+  Voices made or lines recorded ([voices](voices.md)) are jobs of the render line too: a mic where the
+  first picture would be, their *kind* and *from* *voices*, their lines and where each stands in the pane
+  (`PaneLines`), *runs on* the voice server, and *its lines in voices →*.
   The pane (`DetailsPane`, *job*, 340 px, folds as any; `pane.tsx`): the picked job's dot and title,
   the pictures it has made so far (a line entry's `pictures`, the first seven, and *3/8* while it
   runs with a known count), its bar and count, its facts (*kind*, *from*, *runs on* with the host's address, *line*, *began*, *where it

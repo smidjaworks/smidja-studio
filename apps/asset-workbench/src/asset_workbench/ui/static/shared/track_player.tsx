@@ -207,23 +207,23 @@ export function TrackStage({ item, src, song = true }: TrackStageProps): JSX.Ele
   );
 }
 
-type TrackLineProps = { id: string; src: string; label: string };
+type TrackLineProps = { id: string; src: string; label: string; grow?: boolean; bars?: number };
 
 // A track at row size (a character's sounds): play, its waveform with the part heard lit, its
-// length. The same parts as a tile, in a line.
-export function TrackLine({ id, src, label }: TrackLineProps): JSX.Element {
+// length. The same parts as a tile, in a line; `grow` takes the width there is.
+export function TrackLine({ id, src, label, grow = false, bars = 24 }: TrackLineProps): JSX.Element {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audio = useAudio(audioRef);
-  const found = usePeaks(src, 24);
+  const found = usePeaks(src, bars);
   const { state } = audio;
   const isHeard = state.at > 0 || state.isPlaying;
   const length = state.length > 0 ? state.length : found && found.seconds;
   useTrackToggle(id, audio.toggle);
   return (
-    <span class={"track-line" + (state.isPlaying ? " on" : "")}>
+    <span class={classes("track-line", grow && "grow", state.isPlaying && "on")}>
       <audio ref={audioRef} src={src} preload="none"></audio>
       <PlayButton small name={label} isPlaying={state.isPlaying} onToggle={audio.toggle} />
-      <span class="track-line-wave"><Bars peaks={found && found.peaks} bars={24} done={isHeard && state.length > 0 ? state.at / state.length : 0} isLit={isHeard} /></span>
+      <span class="track-line-wave"><Bars peaks={found && found.peaks} bars={bars} done={isHeard && state.length > 0 ? state.at / state.length : 0} isLit={isHeard} /></span>
       <span class="track-line-len">{playText(length)}</span>
     </span>
   );

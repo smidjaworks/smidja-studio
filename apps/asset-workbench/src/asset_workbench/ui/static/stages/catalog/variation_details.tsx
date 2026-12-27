@@ -10,12 +10,14 @@ import { TextField } from "../../ui/fields.js";
 import { Facts } from "../../ui/facts.js";
 import type { Fact } from "../../ui/facts.js";
 import { t, tn, tw } from "../../lib/i18n.js";
+import { isPlace } from "../../lib/route.js";
 import { LinkField } from "./link_field.js";
 import { NotesField, TagsField } from "./fields.js";
 import { SpriteSize } from "./character_requires.js";
 import { FromBoard, References } from "./character_links.js";
 import { ItemsSection } from "./items_section.js";
 import { CharacterSets } from "./character_sets.js";
+import { CharacterVoice } from "./character_voice.js";
 import { tiesOf } from "./relation_model.js";
 import { familyOf } from "./variation_model.js";
 import { FollowsMark } from "./variation_parts.js";
@@ -44,6 +46,7 @@ export function VariationDetails({ data, draft, set, live, owed, act, onOpenSet,
         <ItemsSection data={data} character={live} act={act} />
         <NotesField rows={2} value={draft.notes} onChange={(notes) => set({ notes })} />
         <CharacterSets data={data} character={live} onOpenSet={onOpenSet} />
+        {isPlace("voices") && <CharacterVoice character={live} />}
         <FromBoard character={live} act={act} onOpenBoard={onOpenBoard} />
       </div>
       <div class="var-follows">

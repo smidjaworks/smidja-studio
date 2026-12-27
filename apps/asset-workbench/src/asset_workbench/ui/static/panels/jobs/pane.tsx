@@ -1,20 +1,22 @@
 // The jobs page's pane (TODO canvas 2026-12-19, JG): the picked job beside the table, a
 // `DetailsPane`. Its state's dot and its title; the pictures it has made so far (the line entry's
-// `pictures`, the first seven, and how many of how many while it runs); its bar and count; what
+// `pictures`, the first seven, and how many of how many while it runs), or a voice job's lines; its bar and count; what
 // kind it is, where it was asked, its line, when it began, which ComfyUI it runs on and where it is
 // at (a render asked again, its pipeline and prompt too); its buttons in words.
 
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
 import { joined, timeText } from "../../lib/format.js";
-import { t } from "../../lib/i18n.js";
+import { t, tn } from "../../lib/i18n.js";
 import { Thumb } from "../../shared/thumb.js";
 import { DetailsPane, useDetailsPane } from "../../ui/details_pane.js";
 import type { Fact } from "../../ui/facts.js";
 import { HowFarCell, RowButtons } from "./cells.js";
-import { KIND_WORD, LINE_WORDS, beganOf, fromOf, hostOf, picturesOf } from "./facts.js";
+import { LINE_WORDS, beganOf, entryOf, fromOf, hostOf, kindOf, picturesOf } from "./facts.js";
 import type { PageRow } from "./facts.js";
 import { stateOf } from "./states.js";
+import { isVoiceWork } from "../../state/progress_model.js";
+import type { RenderEntry } from "../../state/progress_model.js";
 import { useSavedServices } from "../../state/saved_services.js";
 import type { SavedServices } from "../../state/saved_services.js";
 
@@ -34,13 +36,37 @@ function PanePictures({ page }: { page: PageRow }): JSX.Element | null {
   );
 }
 
+type Item = NonNullable<RenderEntry["items"]>[number];
+
+// How many of a line's takes are made, as a state: all, some while it is recorded, none.
+function lineMark(items: Item[]): JSX.Element {
+  const made = items.filter((item) => item.take).length;
+  if (made === items.length) return <span class="st done">{t("recorded")}</span>;
+  if (made > 0) return <span class="st wip">{t("{n} of {count}", { n: made, count: items.length })}</span>;
+  return <span class="st planned">{items.every((item) => item.status === "skipped") ? t("left out") : t("waiting")}</span>;
+}
+
+// The lines a recording is of, or the words voices to choose say, each with how it stands.
+function PaneLines({ page }: { page: PageRow }): JSX.Element | null {
+  const items = page.row.job?.items.length ? page.row.job.items as Item[] : entryOf(page)?.items ?? [];
+  const ids = [...new Set(items.map((item) => item.line))];
+  const lines = ids.map((id) => items.filter((item) => item.line === id));
+  if (!lines.length) return null;
+  return (
+    <div class="stack gap-4">
+      {lines.slice(0, SHOWN).map((own) => <div key={own[0].line ?? "voice"} class="row gap-8 jobs-pane-line">{lineMark(own)}<span class="hint one-line" title={own[0].words ?? undefined}>{own[0].words}</span></div>)}
+      {lines.length > SHOWN && <span class="hint">{tn(lines.length - SHOWN, "and {n} more line", "and {n} more lines")}</span>}
+    </div>
+  );
+}
+
 // What it is, as facts; one with nothing to say is left out.
 function factsOf(page: PageRow, isEnded: boolean, saved: SavedServices): (Fact | false)[] {
   const host = hostOf(page, saved);
   const from = fromOf(page);
   const began = timeText(beganOf(page));
   return [
-    [t("kind"), KIND_WORD[page.row.kind]()],
+    [t("kind"), kindOf(page)],
     !!from && [t("from"), from],
     [t("line"), LINE_WORDS[isEnded ? "ended" : page.row.kind]()],
     !!began && [t("began"), began],
@@ -61,7 +87,7 @@ export function JobPane({ page, isEnded }: JobPaneProps): JSX.Element {
   return (
     <DetailsPane label={t("job")} open={isOpen} onFold={toggle} className="jobs-pane" title={title}
       more={page && <>
-        <PanePictures page={page} />
+        {isVoiceWork(entryOf(page)) ? <PaneLines page={page} /> : <PanePictures page={page} />}
         {page.row.bar !== null && <HowFarCell row={page.row} />}
       </>}
       facts={page ? factsOf(page, isEnded, saved) : []}
