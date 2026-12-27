@@ -46,7 +46,7 @@ from .recipes.runs import RecipeLine
 from .services import picture_file, set_admin, sheets
 from .services.references import ref_id, store_reference
 from .services.version_holds import holds as held_versions
-from .set_rows import SetRows, fold_offer
+from .set_rows import FoldOffer, SetRows, fold_offer
 from .stored_paths import to_stored
 
 if TYPE_CHECKING:
@@ -290,15 +290,24 @@ class Studio:
         rows = self.set_rows.by_name()
         every = self.set_rows.every() if rows else {}
         return [
-            _with_row(held, rows.get(str(held["name"])), every, self.next_version)
-            for held in listed
+            _with_row(held, rows.get(str(held["name"])), every, self.fold_offer) for held in listed
         ]
+
+    def fold_offer(self, row: SetRow, every: Mapping[str, SetRow]) -> FoldOffer | None:
+        """The offer to fold the set ``row`` into the set it was made from
+        (``set_rows.fold_offer``); ``every`` is every row by id."""
+        return fold_offer(row, every, self.next_version, self.version_count)
 
     def next_version(self, name: str) -> int:
         """The number the set ``name``'s next version takes, read as kept (a set with only its
         own frames: 2)."""
         held = stored_versions(self.output_root_of(name), name)
         return int(held.get("next") or 2) if held is not None else 2
+
+    def version_count(self, name: str) -> int:
+        """How many versions the set ``name`` has, read as kept (one with only its own frames)."""
+        held = stored_versions(self.output_root_of(name), name)
+        return len(held["versions"]) if held is not None else 1
 
     def _listed(self) -> list[dict[str, object]]:
         ids = {name: row["id"] for name, row in self.set_rows.by_name().items()}
@@ -880,15 +889,15 @@ class Studio:
         self.events.record(Removed(set=name, frames=gone["frames"]))
         return {**gone, "active": self.active_set}
 
-    def fold_away(self, name: str, into: str, into_id: str) -> list[str]:
-        """The set ``name`` is gone once folded into ``into`` (``set_admin.remove_folded``): its
-        stages are dropped and, when it was open, ``into`` opens. Answers the sheets that are
-        ``into``'s now."""
+    def fold_away(self, name: str, into: SetRow, moves: list[tuple[Path, Path]]) -> list[str]:
+        """The set ``name`` is gone once folded into ``into``, its frames where ``moves`` say
+        (``set_admin.remove_folded``): its stages are dropped and, when it was open, ``into``
+        opens. Answers the sheets that are ``into``'s now."""
         with self._bench_lock:
             self._benches.pop(name, None)
-        moved = set_admin.remove_folded(self.folder, self.output_root, name, into_id)
+        moved = set_admin.remove_folded(self.folder, self.output_root, name, into, moves)
         if self.active_set == name:
-            self.active_set = into
+            self.active_set = into["name"]
             self.active_sheet = None
         return moved
 
@@ -1112,10 +1121,10 @@ def _with_row(
     listed: Mapping[str, object],
     row: SetRow | None,
     every: dict[str, SetRow],
-    next_of: Callable[[str], int],
+    offer: Callable[[SetRow, Mapping[str, SetRow]], FoldOffer | None],
 ) -> dict[str, object]:
     """A listed set with what its row says; one with no row (no catalog yet) as it was.
-    ``next_of(name)`` is the number a set's next version takes, for the fold offer."""
+    ``offer`` is the studio's ``fold_offer``."""
     if row is None:
         return {**listed, "id": None, "fold": None}
     source = every.get(row["made_from_set"] or "")
@@ -1128,5 +1137,5 @@ def _with_row(
         "source_render_id": row["source_render_id"],
         "source_clip_id": row["source_clip_id"],
         "from": source["name"] if source is not None else listed.get("from"),
-        "fold": None if listed.get("external") else fold_offer(row, every, next_of),
+        "fold": None if listed.get("external") else offer(row, every),
     }

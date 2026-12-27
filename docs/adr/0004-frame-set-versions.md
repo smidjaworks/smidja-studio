@@ -99,11 +99,18 @@ record where they came from (`made_from_set` and `made_from_version`, ADR 0007).
 
 A set made the old way (`made_how` a remove-background, resize or normalise, from a set that is
 still there) is offered once, on its own row in the set list (`fold`), to fold into its source: its
-current frames are copied in as the source's next version (`by: fold`, its mark the suffix of its
-name, *was Fox-nobg* in the detail); the catalog's links, the library's provenance and the sheets
-naming it move to the source and that version; then it is removed (`removed_at`), its sheets and
-animations kept under the source. *Keep it as a set* is remembered in the row (`fold_kept_at`) and
-the offer is not made again.
+versions are copied in as the source's next ones, oldest first and its current last, so that one is
+the newest and the current (`Versions.folded`). Its own frames are `by: fold`, the mark the suffix
+of its name, *was Fox-nobg* in the detail; each version after them stays the pick or the edit save
+it was, its base renumbered and its kept hand work with it (*was Fox-nobg v3*). The catalog's links,
+the library's provenance and the sheets naming it move to the source, each to the number the version
+it named has there; every atlas, animation record and scene naming the set names the source, as
+after a rename (`set_admin.renamed_outputs`); its scene moves when the source has none; then it is
+removed (`removed_at`), its sheets and animations kept under the source. What cannot come along (hand
+work no version keeps, a scene when the source has its own) is asked about first and goes with the
+set. *Keep it as a set* is remembered in the row (`fold_kept_at`) and the offer is not made again.
+(Until 2026-12-27 a fold copied the current version alone, dropped the rest without a word and left
+the old name in the atlases, so a sheet of the set could lose its animations at its next save.)
 
 Why: a set's takes grew into a family of sets (`Fox`, `Fox-nobg`, `Fox-nobg-32`, `Fox-nobg-32-h64`)
 that the set bar listed side by side, each with its own links and sheets, while versions already

@@ -34,7 +34,7 @@ from .edit import EditStage
 from .outputs import images_in
 from .pack import PackStage, packed_from
 from .pick import PickStage
-from .versions import Holds, MadeCurrent, Replaced, Version, Versions, VersionSpace, space
+from .versions import Folded, Holds, MadeCurrent, Replaced, Version, Versions, VersionSpace, space
 
 Progress = Callable[[int, int], None]
 
@@ -294,14 +294,12 @@ class Workbench:
         self._aim(edit=True)
         return version
 
-    def note_folded(self, folder: Path, *, what: str, mark: str, detail: str | None) -> Version:
-        """Another set's frames (``folder``, its current version) copied in as the next version:
-        a set once made from this one folded back into it. Every stage reads it."""
-        version = self.versions.derived(
-            folder, what=what, mark=mark, detail=detail, by="fold", move=False
-        )
+    def note_folded(self, other: Versions, *, what: str, mark: str) -> Folded:
+        """Every version of another set copied in after this one's, its current the newest: a set
+        once made from this one folded back into it (``Versions.folded``). Every stage reads it."""
+        folded = self.versions.folded(other, what=what, mark=mark)
         self._aim(edit=True)
-        return version
+        return folded
 
     def make_current(self, n: int) -> MadeCurrent:
         """``Versions.make_current`` on this set (a switch, no version made), the stages aimed

@@ -772,6 +772,7 @@ export default {
   "sides": "strany",
   "pause {name}": "pozastavit {name}",
   "play {name}": "přehrát {name}",
+  "frames with hand work": "snímky s ruční prací",
   "composed scene": "složená scéna",
   "added pictures": "přidané obrázky",
   "The catalog links here. These lose their set, and the game export holds them back until they are given another:": "Katalog sem odkazuje. Tyto záznamy přijdou o svou sadu a export hry je zadrží, dokud nedostanou jinou:",

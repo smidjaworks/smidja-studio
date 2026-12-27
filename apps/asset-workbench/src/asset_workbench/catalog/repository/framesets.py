@@ -261,21 +261,25 @@ class FrameSetRepository:
         self.session.flush()
         return row
 
-    def moved_links(self, from_id: str, to_id: str, version: int) -> int:
+    def moved_links(
+        self, from_id: str, to_id: str, version: int, numbers: Mapping[int, int]
+    ) -> int:
         """Every catalog link that names the set ``from_id`` (a slot's, a scene's, a background's,
-        an asset's source, a portrait, a gallery picture) names ``to_id`` at ``version`` instead:
-        the set was folded into it as that version. Answers how many moved."""
+        an asset's source, a portrait, a gallery picture) names ``to_id`` instead, which it was
+        folded into: at the number its version has there (``numbers``), at ``version`` (its
+        current's) when it named none, or one that is gone. Answers how many moved."""
         moved = 0
         for model, prefix in _LINKED:
             for held in self.session.exec(
                 select(model).where(getattr(model, f"{prefix}_set") == from_id)
             ).all():
+                was = getattr(held, f"{prefix}_version")
                 setattr(held, f"{prefix}_set", to_id)
-                setattr(held, f"{prefix}_version", version)
+                setattr(held, f"{prefix}_version", numbers.get(was or 0, version))
                 self.session.add(held)
                 moved += 1
         for ref in self.session.exec(select(CharacterRef).where(CharacterRef.set_id == from_id)):
-            ref.set_id, ref.version = to_id, version
+            ref.set_id, ref.version = to_id, numbers.get(ref.version or 0, version)
             self.session.add(ref)
             moved += 1
         self.session.flush()

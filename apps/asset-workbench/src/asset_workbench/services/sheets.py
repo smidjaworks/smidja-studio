@@ -103,19 +103,21 @@ def joined_into(output_root: Path, set_name: str) -> list[str]:
     return found
 
 
-def packed_version(sheets_folder: Path, atlas: Mapping[str, object]) -> int | None:
-    """The version of its set a sheet was packed from. Pack reads the set's current version
-    (versions.py): ``versions/<set>/<n>/``, or the set's own ``frames/<set>/`` for v1, and the
-    atlas names that folder from the sheets' folder (sprite-packer's ``source.dir``). None when
-    it names none, or a folder that is neither."""
+def packed_version(sheets_folder: Path, atlas: Mapping[str, object], owner: str) -> int | None:
+    """The version of its set ``owner`` a sheet was packed from. Pack reads the set's current
+    version (versions.py): ``versions/<set>/<n>/``, or the set's own ``frames/<set>/`` for v1, and
+    the atlas names that folder from the sheets' folder (sprite-packer's ``source.dir``). None when
+    it names none, or a folder that is neither: another set's (one folded into ``owner`` before a
+    fold moved the name) says nothing of ``owner``'s versions."""
     source = atlas.get("source")
     held = cast("Mapping[str, object]", source).get("dir") if isinstance(source, dict) else None
     if not isinstance(held, str) or not held:
         return None
     parts = Path(os.path.normpath(Path(sheets_folder) / held)).parts
     if len(parts) >= 3 and parts[-3] == "versions" and parts[-1].isdigit():
-        return int(parts[-1])
-    return 1 if len(parts) >= 2 and parts[-2] == "frames" else None
+        return int(parts[-1]) if same_name(parts[-2], owner) else None
+    own = len(parts) >= 2 and parts[-2] == "frames" and same_name(parts[-1], owner)
+    return 1 if own else None
 
 
 def _animation_names(atlas: Mapping[str, object]) -> list[str]:
@@ -136,7 +138,7 @@ def _row(name: str, owner: str, atlas: dict, packed: bool, folder: Path) -> Shee
         "animations": len(atlas.get("animations") or []),
         "packed": packed,
         "animation_names": _animation_names(atlas),
-        "version": packed_version(folder, atlas) if packed else None,
+        "version": packed_version(folder, atlas, owner) if packed else None,
     }
 
 

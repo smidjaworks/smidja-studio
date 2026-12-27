@@ -96,9 +96,17 @@ def test_the_open_set_moves_with_everything_built_from_it_and_what_names_it(work
                 {"set": "run", "own": True},
                 {"set": "walk", "folder": str(out / "cutouts" / "walk")},
             ],
-            "settings": {"knobs": {"frame_order": {"walk": ["frame_000.png"]}}},
+            "settings": {
+                "knobs": {
+                    "frame_order": {"walk": ["frame_000.png"]},
+                    "left_out": {"walk": ["frame_001.png"]},
+                }
+            },
         },
     )
+    # run's scene plays walk's frames, and one of walk's sheet animations.
+    played = [{"set": "walk"}, {"set": "anim:walk:strut"}, {"set": "anim:walk"}]
+    write(out / "compose" / "run.json", {"layers": played})
     run = frameset.set_path(folder, "run") / frameset.MANIFEST
     write(run, {**read(run), "source": {"kind": "mirror", "set": "walk"}})
     seed_the_game(folder, "walk")
@@ -138,7 +146,16 @@ def test_the_open_set_moves_with_everything_built_from_it_and_what_names_it(work
     assert read(out / "compose" / "hero-walk.json")["layers"][0]["set"] == "hero-walk"
     joined = read(out / "sheets" / "run.json")
     assert joined["sets"][1]["set"] == "hero-walk"
-    assert joined["settings"]["knobs"]["frame_order"] == {"hero-walk": ["frame_000.png"]}
+    assert joined["settings"]["knobs"] == {
+        "frame_order": {"hero-walk": ["frame_000.png"]},
+        "left_out": {"hero-walk": ["frame_001.png"]},
+    }
+    # anim:walk is an animation of the open sheet called walk, not the set.
+    assert [layer["set"] for layer in read(out / "compose" / "run.json")["layers"]] == [
+        "hero-walk",
+        "anim:hero-walk:strut",
+        "anim:walk",
+    ]
     assert read(run)["source"]["set"] == "hero-walk"
     assert get_json(workbench.base, "/build/frames/footprint?name=hero-walk")["used_by"] == [
         "character Fox (portrait)"

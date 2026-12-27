@@ -362,10 +362,17 @@ def shown(body: ShownBody, studio: Studio = Depends(get_studio)) -> dict[str, ob
     return studio.shown_frames(body.indices, body.revision)
 
 
+@router.get("/frames/sets/{name}/fold", response_model=None)
+def left_by_fold(name: str, studio: Studio = Depends(get_studio)) -> set_fold.LeftBehind:
+    """What folding the set would remove with it because it cannot come along: hand work not
+    saved, a scene when the set it folds into has one. All 0: nothing is lost."""
+    return set_fold.left_behind(studio, name)
+
+
 @router.post("/frames/sets/{name}/fold")
 def fold_set(name: str, body: FoldBody, studio: Studio = Depends(get_studio)) -> dict[str, object]:
     """A set made the old way (a background removed, a resize, a normalise as a set of its own)
-    folded into the set it was made from as its next version, or kept as it is and not offered
+    folded into the set it was made from as its next versions, or kept as it is and not offered
     again (A1). The answer is what the fold did (null when kept), the sets and the open one."""
     done = set_fold.answered(studio, name, body.answer)
     return {"folded": done, "sets": studio.sets(), "active": studio.active_set}

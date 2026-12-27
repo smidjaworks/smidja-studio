@@ -13,6 +13,7 @@ from conftest import scene
 from PIL import Image
 
 from sprite_workbench import SaveFlow
+from sprite_workbench import work as kept_work
 from sprite_workbench.chain import Workbench
 from sprite_workbench.refusals import Missing
 from sprite_workbench.versions import Versions
@@ -325,14 +326,15 @@ def test_a_derive_is_the_next_version_edit_works_on_with_its_mark(frames, tmp_pa
     assert [(v["n"], v["mark"]) for v in rows] == [(3, "16"), (2, "pick"), (1, "import")]
 
 
-def test_a_fold_copies_another_folder_in_as_the_next_version(frames, make_frames, tmp_path):
+def test_a_fold_copies_another_set_in_as_the_next_version(frames, make_frames, tmp_path):
     workbench = Workbench(frames, output_root=tmp_path / "out")
     other = make_frames([4, 5], name="capture-nobg")
 
-    version = workbench.note_folded(
-        other, what="background removed · smooth", mark="nobg", detail="was capture-nobg"
+    version, numbers = workbench.note_folded(
+        Versions(other, tmp_path / "out"), what="background removed · smooth", mark="nobg"
     )
 
+    assert numbers == {1: 2}
     assert (version.n, version.by, version.mark, version.detail) == (
         2,
         "fold",
@@ -341,6 +343,50 @@ def test_a_fold_copies_another_folder_in_as_the_next_version(frames, make_frames
     )
     assert workbench.pack.count == 6
     assert len(list(other.glob("*.png"))) == 6  # copied, not moved
+
+
+def test_a_fold_brings_every_version_its_current_last_each_edited_as_before(
+    frames, make_frames, tmp_path
+):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    mine = {0: {"key": {"method": "smooth"}}}
+    kept_work.keep(workbench.cutouts_folder(), workbench.edit.paths, mine)
+    other = Workbench(make_frames([4, 5], name="capture-nobg"), output_root=tmp_path / "out")
+    other.note_saved_edit(other.edit.save({1: KEY}))
+    other.pick.save([0, 2])
+    other.note_saved_picks()
+    other.make_current(2)
+
+    version, numbers = workbench.note_folded(other.versions, what="resized · 16x16", mark="16")
+
+    # The current one is the newest here, whatever was made after it there.
+    assert numbers == {1: 2, 3: 3, 2: 4}
+    rows = {v.n: (v.by, v.base, v.mark, v.detail) for v in workbench.versions.all()}
+    assert rows == {
+        4: ("edit", 2, None, "was capture-nobg v2"),
+        3: ("pick", 4, None, "was capture-nobg v3"),
+        2: ("fold", 1, "16", "was capture-nobg"),
+        1: ("import", None, None, None),
+    }
+    assert version.at == other.versions.get(2).at
+    # Edit has the hand work the current was saved with, on what it was made on; the set's own
+    # that no version keeps is set aside.
+    assert (workbench.versions.current, workbench.versions.edit_base) == (4, 2)
+    assert list(workbench.edit.work()["frames"]) == [1]
+    assert workbench.versions.unsaved_work() == 0
+    assert len(list((workbench.cutouts_folder() / ".unsaved").iterdir())) == 1
+
+
+def test_a_fold_that_fails_leaves_the_set_as_it_was(frames, make_frames, tmp_path, monkeypatch):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    other = four_versions(make_frames([4, 5], name="capture-nobg"), tmp_path / "out")
+    shutil.rmtree(other.folder)
+
+    with pytest.raises(FileNotFoundError):
+        workbench.note_folded(other, what="resized · 16x16", mark="16")
+
+    assert [v.n for v in workbench.versions.all()] == [1]
+    assert not [f for f in workbench.versions.root.glob("*") if f.name.isdigit()]
 
 
 def test_an_edit_save_that_removed_the_background_is_marked_nobg(frames, tmp_path):

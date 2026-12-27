@@ -847,11 +847,14 @@ class LibraryRepository:
         self.session.flush()
         return changed
 
-    def moved_set(self, from_id: str, to_id: str, to_name: str, version: int) -> int:
+    def moved_set(
+        self, from_id: str, to_id: str, to_name: str, version: int, numbers: Mapping[int, int]
+    ) -> list[str]:
         """The sheets and animations kept from the set ``from_id`` say they were made from the
-        set ``to_id`` (called ``to_name``) at ``version``: the set was folded into it as that
-        version (A1). Their files and labels stay. Answers how many changed."""
-        changed = 0
+        set ``to_id`` (called ``to_name``), which it was folded into (A1): at the number the
+        version they were made from has there (``numbers``), else at ``version``. Their files and
+        labels stay. Answers the files of the ones changed."""
+        changed: list[str] = []
         rows = self.session.exec(
             select(LibraryEntry).where(col(LibraryEntry.kind).in_(("sheet", "animation")))
         ).all()
@@ -859,10 +862,11 @@ class LibraryRepository:
             provenance = dict(row.extra.get("provenance") or {})
             if provenance.get("set_id") != from_id:
                 continue
-            provenance.update({"set_id": to_id, "set": to_name, "version": version})
+            at = numbers.get(provenance.get("version") or 0, version)
+            provenance.update({"set_id": to_id, "set": to_name, "version": at})
             row.extra = {**row.extra, "provenance": provenance}
             self.session.add(row)
-            changed += 1
+            changed.append(_read(row.file, self.root))
         self.session.flush()
         return changed
 
