@@ -362,8 +362,6 @@ def create_app(
         # Each connection asked now, then on its own interval (checks/), on this loop, till the end.
         async with app.state.checks:
             yield
-        # One started here ends here, and gives the graphics card back.
-        app.state.voice_server.stop()
         # A quit soon after the start finds it still finding the keyring's backend (imports,
         # native libraries, a forked ldconfig). Left running, the interpreter's exit kills it
         # mid-call, and on Linux that unwinding through native code aborts the process.
@@ -374,6 +372,9 @@ def create_app(
             backfill.stop()
         # Windows will not delete a folder whose SQLite file is still open.
         registry.close_all()
+        # One started here ends here, and gives the graphics card back. After the lines are closed:
+        # a recording it is taken from is then left cut off, to go on next time, not failed.
+        app.state.voice_server.stop()
         catalog_db.close()
         logging.getLogger().removeHandler(log_lines)
         uninstall(audit_log)

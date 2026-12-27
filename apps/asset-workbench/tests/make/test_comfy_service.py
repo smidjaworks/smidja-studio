@@ -76,7 +76,7 @@ def test_only_the_comfyui_on_this_computer_is_asked_to_free_its_memory(tmp_path,
     freed: list[str] = []
 
     class Client:
-        def free_memory(self):
+        def free_memory(self, timeout):
             freed.append(host)
             raise ComfyError("could not reach ComfyUI")  # it goes on without
 
@@ -84,6 +84,31 @@ def test_only_the_comfyui_on_this_computer_is_asked_to_free_its_memory(tmp_path,
     path.write_text(json.dumps({"comfy_host": host}), encoding="utf-8")
     ComfyService(SettingsService(path), factory=lambda told: Client()).let_go_of_memory()
     assert len(freed) == asked
+
+
+def test_every_comfyui_on_this_computer_is_waited_for_until_it_let_go(tmp_path, monkeypatch):
+    monkeypatch.setattr("asset_workbench.services.comfy_service.FREE_LOOK_S", 0)
+    here, other, away = "http://127.0.0.1:8188", "http://127.0.0.1:8189", "http://studio-pc:8188"
+    room = {here: [2, 9, 12, 12, 12], other: [12, 12, 12]}
+    freed: list[str] = []
+
+    class Client:
+        def __init__(self, host):
+            self.host = host
+
+        def free_memory(self, timeout):
+            freed.append(self.host)
+
+        def system_stats(self, timeout):
+            return {"devices": [{"vram_free": room[self.host].pop(0) * 2**30}]}
+
+    path = tmp_path / "settings.json"
+    hosts = [{"id": str(at), "name": url, "url": url} for at, url in enumerate((here, other, away))]
+    path.write_text(json.dumps({"comfy_host": away, "comfy_hosts": hosts}), encoding="utf-8")
+    service = ComfyService(SettingsService(path), factory=lambda told: Client(told["comfy_host"]))
+    service.let_go_of_memory()
+    assert freed == [here, other]
+    assert room == {here: [12], other: [12]}
 
 
 def test_workflows_carry_their_pipeline_type(tmp_path):

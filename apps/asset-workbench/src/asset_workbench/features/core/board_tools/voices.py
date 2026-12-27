@@ -37,7 +37,9 @@ def _rows(held: Mapping[str, object], name: str) -> list[Row]:
 
 
 def _says(row: Row, fields: Sequence[str]) -> JsonObject:
-    return {name: row[name] for name in fields if row.get(name) not in (None, "", [], False)}
+    """Those of ``fields`` that say something; a 0 does (no word was wrong)."""
+    held = {name: row.get(name) for name in fields}
+    return {n: v for n, v in held.items() if v is not None and v is not False and v not in ("", [])}
 
 
 def _id_of(caller: Caller, said: object) -> str:
@@ -172,7 +174,7 @@ def pick_takes(args: JsonObject, caller: Caller) -> Answer:
     takes: list[JsonObject] = [
         {
             "id": take["id"],
-            "line": take["line_id"] or take["script_id"],
+            **_says({"line": take["line_id"] or take["script_id"]}, ("line",)),
             "picked": take["picked"],
             "dropped": take["dropped"],
         }

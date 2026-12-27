@@ -101,6 +101,7 @@ def test_a_tool_that_only_reads_says_so():
         "read_catalog",
         "list_saved",
         "read_colour_groups",
+        "list_lines",
     }
 
 
@@ -155,6 +156,7 @@ def test_mcp_hints_say_what_may_be_undone_and_what_reaches_the_web():
         "edit_picture",
         "tidy_tags",
         "unassign_animation",
+        "write_lines",
     }
     assert {n for n, a in tools.items() if a["openWorldHint"]} == {
         "web_search",

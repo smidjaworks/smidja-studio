@@ -28,11 +28,13 @@ from .voice_lines import (
     LineState,
     State,
     Why,
+    changed,
     han_reads_as,
     speaks,
     spoken_by,
     state_of,
 )
+from .voice_speakers import known_speaker
 
 Counts = dict[State, int]
 
@@ -223,29 +225,42 @@ class VoiceService:
         repo = self._writer()
         if (take_id is None) == (speaker is None):
             raise Invalid("voice.choose_one", "choose a voice made for it or a built-in speaker")
-        if take_id is None:
-            return self._changed(
-                character_id, lambda: repo.use_voice(character_id, description="", speaker=speaker)
-            )
-        take = repo.take(take_id)
-        if take["character_id"] != character_id or take["line_id"] or take["script_id"]:
+        if speaker is not None:
+            named = known_speaker(speaker)
+            return self._changed(character_id, lambda: self._speak_like(repo, character_id, named))
+        take = repo.take(str(take_id))
+        if take["line_id"] or take["script_id"]:
             raise Invalid("voice.not_a_voice", "that take is a line, not a voice to choose")
         return self._changed(character_id, lambda: self._speak_as(repo, character_id, take))
 
-    def _speak_as(self, repo: CatalogRepository, character_id: str, take: TakeRow) -> None:
-        said_by = take["spoken_by"]
-        if said_by.startswith(SPEAKER):
-            repo.use_voice(character_id, description="", speaker=said_by.removeprefix(SPEAKER))
-            return
+    def _speak_like(self, repo: CatalogRepository, character_id: str, speaker: str) -> None:
         held = (repo.voices().get(character_id) or {"now": None})["now"]
-        if not said_by:
-            voice_id = repo.use_voice(character_id, description=take["description"], speaker=None)
-        elif held is not None and said_by.removeprefix(SAMPLE) in held["samples"].values():
-            voice_id = held["id"]
-        else:
+        # Chosen again it stays, and with it the voice before, which a new one would push out.
+        if held is None or held["speaker"] != speaker:
+            repo.use_voice(character_id, description="", speaker=speaker)
+
+    def _speak_as(self, repo: CatalogRepository, character_id: str, take: TakeRow) -> None:
+        speaking = _Read(repo).voice_of(character_id)
+        if speaking is not None and take["id"] in speaking["samples"].values():
+            return
+        if take["voice_id"] is not None or take["spoken_by"].startswith(SAMPLE):
+            # Heard in another language: that voice's own sample there, its base's for a variation.
+            if speaking is None or take["voice_id"] != speaking["id"]:
+                raise Invalid(
+                    "voice.of_another", "that take is in a voice this character no longer has"
+                )
+            _refuse_length(take)
+            repo.set_sample(speaking["id"], take["language"], take["id"])
+            return
+        if take["character_id"] != character_id:
             raise Invalid(
                 "voice.of_another", "that take is in a voice this character no longer has"
             )
+        if take["spoken_by"].startswith(SPEAKER):
+            self._speak_like(repo, character_id, take["spoken_by"].removeprefix(SPEAKER))
+            return
+        _refuse_length(take)
+        voice_id = repo.use_voice(character_id, description=take["description"], speaker=None)
         repo.set_sample(voice_id, take["language"], take["id"])
 
     def take_back(self, character_id: str) -> Chosen:
@@ -372,13 +387,14 @@ class VoiceService:
             raise Missing("catalog.missing", "no such {what}", what="character")
         return read.full_name(character_id)
 
-    def heard_as(self, character_id: str, language: str) -> str:
+    def heard_as(self, character_id: str, language: str) -> tuple[str, str | None]:
         """Who says something in ``language`` for a character: its voice's sample there, or the
-        first it has, for a first try in a new language."""
-        says = spoken_in(_Read(self._writer()).voice_of(character_id), language)
-        if not says:
+        first it has, for a first try in a new language; and which voice that is."""
+        voice = _Read(self._writer()).voice_of(character_id)
+        says = spoken_in(voice, language)
+        if voice is None or not says:
             raise Invalid("voice.none", "nobody can say these lines yet: give them a voice first")
-        return says
+        return says, None if voice["speaker"] else voice["id"]
 
     # ---- takes -----------------------------------------------------------------------
 
@@ -392,7 +408,8 @@ class VoiceService:
     ) -> list[TakeRow]:
         """Use some takes, put some aside, or take either back; the takes as they are now. A
         script line has one picked take, so picking lets its last one go; a named line may have
-        several, and the game varies between them."""
+        several, and the game varies between them, so there picking lets go those that no longer
+        fit the line, once one that does is picked."""
         repo = self._writer()
         for take_id in unpick:
             repo.mark_take(take_id, picked=False)
@@ -418,11 +435,24 @@ class VoiceService:
         """Note the track a take is among the assets."""
         self._writer().mark_take(take_id, library_id=library_id)
 
+    def check_takes(self, ids: Iterable[str]) -> None:
+        """Refuse an id no take has, before anything is done for the others."""
+        for take_id in ids:
+            self.take(take_id)
+
     def _pick(self, repo: CatalogRepository, take: TakeRow) -> None:
-        if take["script_id"]:
-            for other in repo.takes():
-                if other["script_id"] == take["script_id"] and other["picked"]:
-                    repo.mark_take(other["id"], picked=False)
+        read = _Read(repo)
+        line_id = take["line_id"] or take["script_id"]
+        line = next((each for each in read.lines if each["id"] == line_id), None)
+        says = "" if line is None else read.stands(line)["spoken_by"]
+
+        def fits(each: TakeRow) -> bool:
+            return line is not None and not changed(line, says, each)
+
+        for other in read.takes.get(str(line_id), []):
+            is_past = take["script_id"] is not None or (fits(take) and not fits(other))
+            if other["picked"] and other["id"] != take["id"] and is_past:
+                repo.mark_take(other["id"], picked=False)
         repo.mark_take(take["id"], picked=True, dropped=False)
 
     def label_of(self, take: TakeRow) -> str:
@@ -434,6 +464,22 @@ class VoiceService:
         said = (line or {"name": ""})["name"] or " ".join(take["words"].split()[:6])
         # It becomes a file's name, so it holds nothing a path would be cut at.
         return re.sub(r"[\\/]+", " ", f"{read.full_name(take['character_id'])} · {said}")
+
+
+# How long the clip is that a voice speaks from, as the voice server takes one.
+SHORTEST_S, LONGEST_S = 1.0, 60.0
+
+
+def _refuse_length(take: TakeRow) -> None:
+    if not SHORTEST_S <= take["seconds"] <= LONGEST_S:
+        raise Invalid(
+            "voice.sample_length",
+            "a voice speaks from a clip of {least} to {most} seconds, and this one has {seconds}:"
+            " have it say a line or two",
+            least=int(SHORTEST_S),
+            most=int(LONGEST_S),
+            seconds=round(take["seconds"], 1),
+        )
 
 
 def _in_family_order(read: _Read) -> list[Character]:

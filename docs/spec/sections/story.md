@@ -89,13 +89,14 @@ one with no picture, a jump to a dialog that is not there.
   *flow beside* `Chip` on the script view, ⋯ with *rename…* and *remove…* (`RemoveDialog`: the
   lines go, the step stays); the owed strip along the foot.
 - The **script**: one row per line, drawn by its kind: a character's words under the speaker's
-  name in small capitals with the expression and the cue as chips and the speaker's `Avatar`; a
+  name in small capitals with the expression and the cue as chips, the intent in words between them, and the speaker's `Avatar`; a
   state change on an info rule (▣ background · ♪ music · 🔊 sound, the value); an option of a
   choice in the choice colour with → where it goes and *if …* its condition; a label as a rule
   across the column (`== name`); a jump (→ the dialog, *open* when it is there); the end (*ends ·
   gives …*). What a row owes rides on it as a warn chip (*no such character*, *no portrait*, *no
   picture*, *no such area*, *no such dialog*). A click on a row (or Enter / Space on it, a tab stop) turns it into its text, the one
-  **grammar** (`features/catalog/dialog_script.py`): `Name (expression) [cue]: words`; `♪ tense theme`,
+  **grammar** (`features/catalog/dialog_script.py`): `Name (expression, intent) [cue]: words`, where the intent is all after the
+  first comma, so an expression holds none; `♪ tense theme`,
   `▣ mill yard`, `🔊 door creak` (or `music:`, `background:` / `bg:`, `sound:` / `sfx:`); `‣ "I'll
   clear them." → clear if imps cleared` (`>` and `-` start an option too; no → falls through to
   the next block); `== clear`; `→ the water runs if imps cleared`; `ends · gives miller's favour,

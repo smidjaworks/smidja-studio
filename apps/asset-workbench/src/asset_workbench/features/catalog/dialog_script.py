@@ -60,7 +60,9 @@ _JUMP = re.compile(r"^(?:→|->)\s*(.+)$")
 _CHOICE = re.compile(r"^(?:‣|>|-)\s*(.+)$")
 _END = re.compile(r"^ends?\b(.*)$", re.IGNORECASE)
 _GIVES = re.compile(r"gives?\s+(.+)$", re.IGNORECASE)
-_SAY = re.compile(r"^([^:]+?)\s*:\s*(.*)$")
+# Who says it up to the colon: one inside its brackets is the direction's own.
+_SAY = re.compile(r"^((?:[^:(\[]|\([^)]*\)|\[[^\]]*\])+?)\s*:\s*(.*)$")
+_SAY_LOOSE = re.compile(r"^([^:]+?)\s*:\s*(.*)$")
 _HEAD = re.compile(r"^(.*?)\s*(?:\(([^)]*)\))?\s*(?:\[([^\]]*)\])?$")
 _IF = re.compile(r"^(.*?)\s+if\s+(.+)$", re.IGNORECASE)
 _ARROW = re.compile(r"^(.*?)\s*(?:→|->)\s*(.+)$")
@@ -173,7 +175,7 @@ def _state(text: str) -> dict | None:
 
 
 def _say(text: str) -> dict | None:
-    if not (found := _SAY.match(text)):
+    if not (found := _SAY.match(text) or _SAY_LOOSE.match(text)):
         return None
     head = _HEAD.match(found.group(1).strip())
     if head is None or not (speaker := head.group(1).strip()):

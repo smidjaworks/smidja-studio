@@ -1,13 +1,13 @@
 """Qwen3-TTS's built-in speakers, as its makers describe them, for whoever chooses one.
 
-The voice server says which it has (``Health.speakers``); one it has that is not told of here is
-offered by its name alone.
+Every size of the model has the same nine.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 from typing import TypedDict
+
+from sprite_workbench.web.errors import Invalid
 
 
 class Speaker(TypedDict):
@@ -71,15 +71,14 @@ SPEAKERS: tuple[Speaker, ...] = (
 )
 
 
-def speakers_of(has: Iterable[str]) -> list[Speaker]:
-    """The speakers the server ``has``, those told of here first."""
-    names = set(has)
-    known = [speaker for speaker in SPEAKERS if speaker["id"] in names]
-    others = sorted(names - {speaker["id"] for speaker in known})
-    return [
-        *known,
-        *(
-            Speaker(id=name, name=name.replace("_", " ").title(), sounds="", language="")
-            for name in others
-        ),
-    ]
+def known_speaker(said: str) -> str:
+    """The id of the built-in speaker ``said``, however it is written (``Uncle Fu``)."""
+    speaker = "_".join(said.casefold().split())
+    if all(speaker != each["id"] for each in SPEAKERS):
+        raise Invalid(
+            "voice.speaker_unknown",
+            "there is no built-in speaker {speaker}; they are {known}",
+            speaker=said,
+            known=", ".join(each["id"] for each in SPEAKERS),
+        )
+    return speaker

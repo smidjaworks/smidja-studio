@@ -25,6 +25,10 @@ class StandInVoice:
         # Clips after which it makes no more until ``go_on`` is set.
         self.holds_after: int | None = None
         self.go_on = threading.Event()
+        # The jobs it was told to stop.
+        self.stopped: list[str] = []
+        # What its clips are measured as.
+        self.new = NEW
         self._jobs: dict[str, tuple[Job, list[Clip]]] = {}
 
     def check(self) -> Health:
@@ -44,7 +48,7 @@ class StandInVoice:
         self.asked.append(request)
         name = f"job-{len(self.asked)}"
         todo = [
-            Clip(f"/v1/jobs/{name}/clips/{at}.wav", line, take, words, NEW)
+            Clip(f"/v1/jobs/{name}/clips/{at}.wav", line, take, words, self.new)
             for at, (line, take, words) in enumerate(clips)
         ]
         job = Job(
@@ -71,12 +75,17 @@ class StandInVoice:
         elif made < len(todo):
             job = replace(job, clips=(*job.clips, todo[made]))
         else:
-            heard = tuple(replace(clip, checks=HEARD) for clip in job.clips)
+            heard = tuple(
+                replace(clip, checks=replace(HEARD, seconds=self.new.seconds)) for clip in job.clips
+            )
             job = replace(job, state="done", over=True, clips=heard)
         self._jobs[job_id] = (job, todo)
         return job
 
     def stop(self, job_id: str) -> Job:
+        self.stopped.append(job_id)
+        if job_id not in self._jobs:
+            raise VoiceFailed("job.missing", "there is no such job")
         job, todo = self._jobs[job_id]
         job = replace(job, state="stopped", over=True)
         self._jobs[job_id] = (job, todo)
@@ -86,9 +95,9 @@ class StandInVoice:
         return wav_bytes()
 
 
-def speaking(monkeypatch) -> StandInVoice:
-    """The app's voice server is a stand-in from now on."""
-    voice = StandInVoice()
+def speaking(monkeypatch, voice: StandInVoice | None = None) -> StandInVoice:
+    """The app's voice server is a stand-in (``voice``, or a new one) from now on."""
+    voice = voice or StandInVoice()
     monkeypatch.setattr(VoiceServer, "service", lambda self: voice)
     monkeypatch.setattr("asset_workbench.features.catalog.voice_jobs.LOOK_S", 0.01)
     return voice

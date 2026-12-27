@@ -7,7 +7,7 @@
 // (▣ ♪ 🔊); a choice's option in the choice colour with where it goes; a label as a rule across
 // the column; a jump; the end with what it gives. What a row owes rides on it as a warn chip (a
 // speaker the catalog has no character for, no portrait, a background with no picture, an area or
-// a dialog the catalog lacks). A click on a row turns it into its text (`Name (expression) [cue]:
+// a dialog the catalog lacks). A click on a row turns it into its text (`Name (expression, intent) [cue]:
 // words` and the rest of the grammar; features/catalog/dialog_script.py reads it): Enter keeps it and
 // opens a new row under it, Escape leaves it, leaving the field keeps a change, and a line that is
 // refused stays in its field. The row at the foot

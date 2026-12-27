@@ -15,7 +15,7 @@ import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import cast, get_args
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from .service import (
     Checks,
@@ -32,6 +32,7 @@ from .service import (
 
 ADDRESS = "http://127.0.0.1:8645"
 TIMEOUT = 30.0
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
 # The API this client speaks; a health that names another is reported, not refused.
 API = "v1"
 
@@ -43,9 +44,12 @@ Send = Callable[[str, str, bytes | None, dict[str, str], float], bytes]
 def send_request(
     method: str, url: str, body: bytes | None, headers: dict[str, str], timeout: float
 ) -> bytes:
-    """A request through urllib, answering the body's bytes."""
+    """A request through urllib, answering the body's bytes. One to this computer goes straight
+    there, whatever proxy the system names: what is said never leaves it."""
     request = urllib.request.Request(url, data=body, headers=headers, method=method)
-    with urllib.request.urlopen(request, timeout=timeout) as answer:
+    is_here = urlsplit(url).hostname in LOCAL_HOSTS
+    proxies = urllib.request.ProxyHandler({} if is_here else None)
+    with urllib.request.build_opener(proxies).open(request, timeout=timeout) as answer:
         return answer.read()
 
 

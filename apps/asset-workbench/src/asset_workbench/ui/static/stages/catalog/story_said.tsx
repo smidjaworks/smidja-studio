@@ -65,7 +65,7 @@ function SaidGroup({ group, who, isUnfolded, onUnfold }: SaidGroupProps): JSX.El
       <ScriptRow n="" kind="label"><span class="script-label"><b>{group.name}</b><span class="hint">{group.tail}</span></span></ScriptRow>
       {shown.map(({ line, dialogId }) => <ScriptRow key={line.id} n={line.position + 1} kind="say" className="read"
         label={t("line {n}", { n: line.position + 1 })} title={t("open in its dialog")} onClick={() => goToStory({ dialog: dialogId })}>
-        <SaidLine who={who} speaker={line.speaker} expression={line.expression} cue={line.cue} text={line.text} owed={owedMarks(line.owed)} />
+        <SaidLine who={who} speaker={line.speaker} expression={line.expression} intent={line.intent} cue={line.cue} text={line.text} owed={owedMarks(line.owed)} />
       </ScriptRow>)}
       {(more > 0 || group.dialogId) && <div class="cat-row cat-story-more">
         {more > 0 && <button type="button" class="btn text small" onClick={onUnfold}>{tn(more, "{n} more line", "{n} more lines")}</button>}

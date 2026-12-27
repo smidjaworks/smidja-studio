@@ -29,6 +29,9 @@ from .db import (
     QuestStep,
     QuestStepWho,
     Scene,
+    Voice,
+    VoiceLine,
+    VoiceTake,
 )
 
 KINDS = ("character", "area")
@@ -71,13 +74,27 @@ def _ties(session: Session, character_id: str) -> int:
     )
 
 
+def _borrowed(session: Session, character_id: str) -> int:
+    """Its variations that speak with its voice, having none of their own."""
+    speaks = select(Voice.character_id).where(col(Voice.in_use))
+    if character_id not in session.exec(speaks).all():
+        return 0
+    return _rows(
+        session,
+        Character,
+        col(Character.variant_of) == character_id,
+        col(Character.id).not_in(speaks),
+    )
+
+
 def _counts(pairs: list[tuple[str, int]]) -> list[Count]:
     return [{"what": what, "count": count} for what, count in pairs]
 
 
 def _character(session: Session, character: Character) -> Removal:
-    """Its slots, scenes, items, sounds and ties go (cascades); its variations (kept unlinked),
-    story steps, dialog lines and the sprites placed in levels stay, without it."""
+    """Its slots, scenes, items, sounds, ties, spoken lines and recordings go (cascades); its
+    variations (kept unlinked, and without its voice), story steps, dialog lines and the sprites
+    placed in levels stay, without it."""
     owned = col(Animation.character_id) == character.id
     slots = set(session.exec(select(Animation.id).where(owned)).all())
     placed = sum(
@@ -105,6 +122,14 @@ def _character(session: Session, character: Character) -> Removal:
                     ),
                 ),
                 ("relations", _ties(session, character.id)),
+                (
+                    "voice_lines",
+                    _rows(session, VoiceLine, col(VoiceLine.character_id) == character.id),
+                ),
+                (
+                    "recordings",
+                    _rows(session, VoiceTake, col(VoiceTake.character_id) == character.id),
+                ),
             ]
         ),
         "loses": _counts(
@@ -121,6 +146,7 @@ def _character(session: Session, character: Character) -> Removal:
                     "dialog_lines",
                     _rows(session, DialogLine, col(DialogLine.speaker_id) == character.id),
                 ),
+                ("borrowed_voices", _borrowed(session, character.id)),
                 ("level_sprites", placed),
             ]
         ),

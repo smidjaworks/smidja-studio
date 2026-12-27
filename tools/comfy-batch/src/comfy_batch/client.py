@@ -210,7 +210,7 @@ class ComfyClient:
             raise ComfyError(f"ComfyUI reported node errors: {payload['node_errors']}")
         return payload["prompt_id"]
 
-    def _post_json(self, path: str, payload: dict | None) -> None:
+    def _post_json(self, path: str, payload: dict | None, timeout: float | None = None) -> None:
         """POST ``payload`` as JSON; None posts nothing at all."""
         request = (
             self._request(path, data=b"")
@@ -220,7 +220,7 @@ class ComfyClient:
             )
         )
         try:
-            with self._open(request) as response:
+            with self._open(request, timeout) as response:
                 response.read()
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")
@@ -228,12 +228,13 @@ class ComfyClient:
         except urllib.error.URLError as exc:
             raise Unreachable(f"could not reach ComfyUI at {self.host}: {_why(exc)}") from None
 
-    def free_memory(self) -> None:
+    def free_memory(self, timeout: float | None = None) -> None:
         """Have ComfyUI unload its models from the graphics card and forget what it cached. It
-        does once it is idle, and loads them again with the next prompt. Comfy Cloud has no such
-        call and is not asked."""
+        does once it is idle, a moment after it answers, and loads them again with the next
+        prompt. ``timeout`` overrides the client's, made for a whole generation. Comfy Cloud has
+        no such call and is not asked."""
         if not self.cloud:
-            self._post_json("/free", {"unload_models": True, "free_memory": True})
+            self._post_json("/free", {"unload_models": True, "free_memory": True}, timeout)
 
     def interrupt(self, prompt_id: str) -> str:
         """Stop ``prompt_id`` wherever it is, and say where that was.

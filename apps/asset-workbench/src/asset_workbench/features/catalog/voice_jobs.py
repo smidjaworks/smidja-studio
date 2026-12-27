@@ -4,15 +4,20 @@ A job reads the catalog as its turn comes, asks the voice server, and keeps each
 is made: the wav in the game's ``voices/``, the row in the catalog. So one that is stopped, or cut
 off by a restart, loses nothing, and goes on with what is left. The server listens to the takes
 once they are all made; what it found is written onto them then.
+
+The server knows nothing of a pause: a paused job has it stop after the lines it is on, which
+gives the graphics card back, and asks for the rest once it goes on. A job that ends any other way
+than done stops the server's too, so it never records for nobody.
 """
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Protocol, TypedDict, cast
+from typing import Literal, Protocol, TypedDict, cast
 
 from pydantic import BaseModel, Field, ValidationError
 from workbench_voice import (
@@ -34,12 +39,13 @@ from ... import model_prompts
 from ...catalog.db.base import new_id
 from ...catalog.repository import CatalogRepository
 from ...catalog.repository.voices import MAX_DESCRIPTION, MAX_SPOKEN, SpokenRow
-from ...jobs.voice_turn import CAST, RECORD
+from ...jobs.voice_turn import CAST, LEFT_JOB, RECORD
 from ...services.catalog_database import GameDatabase
 from ...services.comfy_service import ComfyService
 from ...services.progress import Job, ProgressBoard
 from ...services.voice_server import VoiceServer
 from ...stored_paths import from_stored, to_stored
+from .voice_files import FOLDER
 from .voice_lines import (
     CHINESE,
     ENGLISH,
@@ -50,11 +56,13 @@ from .voice_lines import (
     direction_of,
 )
 from .voice_service import VoiceService, checked_description
+from .voice_speakers import known_speaker
 
+log = logging.getLogger(__name__)
 # How often a job of the server's is looked at.
 LOOK_S = 0.4
-# The game's folder of recordings.
-FOLDER = "voices"
+# How long a job told to stop is waited for: it ends after the lines it is on.
+STOP_S = 120.0
 MOST_VOICES = 6
 MOST_TAKES = 4
 MOST_LINES = 400
@@ -86,16 +94,31 @@ class CastBody(BaseModel):
     language: str = ENGLISH
     count: int = Field(3, ge=1, le=MOST_VOICES)
     seed: int | None = Field(None, ge=0, lt=SEED_LIMIT)
+
+
+class Begun(BaseModel):
+    """What the line writes into a job's body once it was cut off (``jobs/voice_turn.py``); never
+    asked for in a request."""
+
     made_takes: list[Made] = Field(default_factory=list)
+    # The server's own job, when a restart cut this one off: it may be recording still.
+    left_job: str | None = None
 
 
-class RecordBody(BaseModel):
+class CastJob(CastBody, Begun):
+    """Voices to make, and those made already."""
+
+
+class RecordJob(Begun):
     """Lines to record, each so many times."""
 
     lines: list[str] = Field(min_length=1, max_length=MOST_LINES)
     takes: int = Field(2, ge=1, le=MOST_TAKES)
     seed: int | None = Field(None, ge=0, lt=SEED_LIMIT)
-    made_takes: list[Made] = Field(default_factory=list)
+
+
+# How a job, or the part of it the server was asked for, ended.
+Ended = Literal["done", "stopped", "held"]
 
 
 class _App(Protocol):
@@ -131,6 +154,8 @@ class _Said:
     words: str
     line: SpokenRow | None = None
     description: str = ""
+    # The voice it is heard in, for one to choose in a voice the character has.
+    voice_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -215,22 +240,45 @@ class VoiceJobs:
         label = "making voices" if kind == CAST else "recording lines"
         with self._app.progress.job(entry_id, label, total=len(items)) as watch:
             watch.set_items([dict(item) for item in items])
-            told = _Told(watch, cast("Callable[..., None]", keep))
+            told = _Told(watch, cast("Callable[..., None]", keep), asked.made_takes)
             told.keep()
-            if groups:
-                self._app.comfy.let_go_of_memory()
-            has_all = all(self._did(group, asked.seed, told) for group in groups)
-        made = [one.take for one in asked.made_takes] + told.made
-        return {"takes": made, "stopped": not has_all}
+            if asked.left_job is not None:
+                _stop_quietly(self._app.voice_server.service(), asked.left_job)
+            ended: Ended = "held"
+            while ended == "held" and told.may_go_on():
+                ended = self._did_all(groups, asked.seed, told)
+                if ended == "held":
+                    # What is left of it, as the catalog stands once it goes on.
+                    left = asked.model_copy(update={"made_takes": told.made})
+                    if told.may_go_on():
+                        groups = self._groups(left)
+            told.leave_the_rest()
+        return {"takes": [one.take for one in told.made], "stopped": ended != "done"}
 
-    def _did(self, group: _Group, seed: int | None, told: _Told) -> bool:
-        """Have the server say ``group`` and keep its takes; False when the job was stopped."""
-        if not told.may_go_on():
-            return False
+    def _did_all(self, groups: Sequence[_Group], seed: int | None, told: _Told) -> Ended:
+        if groups:
+            self._app.comfy.let_go_of_memory()
+        for group in groups:
+            # A seed gives the same take again, so what is made after another gets the next one.
+            own = None if seed is None else (seed + len(told.made)) % SEED_LIMIT
+            ended = self._did(group, own, told)
+            if ended != "done":
+                return ended
+        return "done"
+
+    def _did(self, group: _Group, seed: int | None, told: _Told) -> Ended:
+        """Have the server say ``group`` and keep its takes."""
+        if (asked_to := told.asked_to_end()) is not None:
+            return asked_to
         service = self._app.voice_server.service()
         try:
             job = self._ask(service, group, seed)
-            return self._follow(service, job, group, told)
+            told.server_job(job.id)
+            try:
+                return self._follow(service, job, group, told)
+            except Exception:
+                _stop_quietly(service, job.id)
+                raise
         except VoiceFailed as failed:
             raise refused(failed) from None
 
@@ -273,9 +321,10 @@ class VoiceJobs:
                 "voice.sample_gone", "the recording this voice speaks from is gone from the disk"
             ) from None
 
-    def _follow(self, service: SmidjaVoice, job: VoiceJob, group: _Group, told: _Told) -> bool:
-        kept: dict[str, str] = {}
-        has_stopped = False
+    def _follow(self, service: SmidjaVoice, job: VoiceJob, group: _Group, told: _Told) -> Ended:
+        kept: dict[str, str | None] = {}
+        ended: Ended | None = None
+        until = 0.0
         while True:
             for clip in job.clips:
                 if clip.url not in kept:
@@ -284,19 +333,23 @@ class VoiceJobs:
             if job.over:
                 break
             told.phase(job.state)
-            if not has_stopped and told.is_stopped():
-                has_stopped = True
+            if ended is None and (ended := told.asked_to_end()) is not None:
+                until = time.monotonic() + STOP_S
                 job = service.stop(job.id)
                 continue
+            if ended is not None and time.monotonic() > until:
+                log.warning("the voice server is still at %s, which was stopped", job.id)
+                break
             time.sleep(LOOK_S)
             job = service.job(job.id)
         self._measure(job.clips, kept)
         if job.failed is not None:
             raise job.failed
-        return not has_stopped and job.state != "stopped"
+        return ended or ("stopped" if job.state == "stopped" else "done")
 
-    def _keep(self, service: SmidjaVoice, clip: Clip, group: _Group, seed: int) -> str:
-        """One clip as a take of the game's: its file, then its row."""
+    def _keep(self, service: SmidjaVoice, clip: Clip, group: _Group, seed: int) -> str | None:
+        """One clip as a take of the game's: its file, then its row. None, with neither, when
+        its line was taken out meanwhile."""
         said = _said_in(clip, group)
         take_id = new_id()
         file = self._folder / FOLDER / f"{said.character_id}-{take_id}.wav"
@@ -304,39 +357,46 @@ class VoiceJobs:
         file.parent.mkdir(parents=True, exist_ok=True)
         write_atomic_bytes(file, sound)
         line = said.line
-        with self._app.catalog_db.for_folder(self._folder).writing() as session:
-            CatalogRepository(session).add_take(
-                {
-                    "id": take_id,
-                    "character_id": said.character_id,
-                    "line_id": line["id"] if line and line["dialog_id"] is None else None,
-                    "script_id": line["id"] if line and line["dialog_id"] is not None else None,
-                    "language": group.language,
-                    "file": to_stored(file, self._folder),
-                    "words": said.words,
-                    "emotion": line["emotion"] if line else "",
-                    "intent": line["intent"] if line else "",
-                    "description": said.description,
-                    "spoken_by": group.spoken_by,
-                    "seed": seed,
-                    "seconds": clip.checks.seconds,
-                    "checks": _measured(clip),
-                }
-            )
-        return take_id
+        is_kept = False
+        try:
+            with self._app.catalog_db.for_folder(self._folder).writing() as session:
+                is_kept = CatalogRepository(session).add_take(
+                    {
+                        "id": take_id,
+                        "character_id": said.character_id,
+                        "line_id": line["id"] if line and line["dialog_id"] is None else None,
+                        "script_id": line["id"] if line and line["dialog_id"] is not None else None,
+                        "language": group.language,
+                        "file": to_stored(file, self._folder),
+                        "words": said.words,
+                        "emotion": line["emotion"] if line else "",
+                        "intent": line["intent"] if line else "",
+                        "description": said.description,
+                        "spoken_by": group.spoken_by,
+                        "voice_id": said.voice_id,
+                        "seed": seed,
+                        "seconds": clip.checks.seconds,
+                        "checks": _measured(clip),
+                    }
+                )
+        finally:
+            if not is_kept:
+                file.unlink(missing_ok=True)
+        return take_id if is_kept else None
 
-    def _measure(self, clips: Iterable[Clip], kept: dict[str, str]) -> None:
+    def _measure(self, clips: Iterable[Clip], kept: dict[str, str | None]) -> None:
         with self._app.catalog_db.for_folder(self._folder).writing() as session:
             repo = CatalogRepository(session)
             for clip in clips:
-                repo.measured(kept[clip.url], _measured(clip))
+                if (take_id := kept.get(clip.url)) is not None:
+                    repo.measured(take_id, _measured(clip))
 
     # ---- what is asked for ----------------------------------------------------------------
 
-    def _groups(self, asked: CastBody | RecordBody) -> list[_Group]:
+    def _groups(self, asked: CastJob | RecordJob) -> list[_Group]:
         with self._app.catalog_db.for_folder(self._folder).reading() as session:
             service = VoiceService(None if session is None else CatalogRepository(session))
-            if isinstance(asked, CastBody):
+            if isinstance(asked, CastJob):
                 return _voices_asked(service, asked)
             return _lines_asked(service, asked)
 
@@ -344,10 +404,12 @@ class VoiceJobs:
 class _Told:
     """What a job tells its board and the line's file as it goes."""
 
-    def __init__(self, watch: Job, keep: Callable[..., None]) -> None:
+    def __init__(self, watch: Job, keep: Callable[..., None], made: Sequence[Made]) -> None:
         self._watch = watch
         self._keep = keep
-        self.made: list[str] = []
+        # Every take of the job, those from before it was cut off first.
+        self.made: list[Made] = list(made)
+        self._before = len(made)
 
     def keep(self) -> None:
         self._keep(items=self._watch.items())
@@ -355,8 +417,13 @@ class _Told:
     def phase(self, state: str) -> None:
         self._watch.phase(state)
 
-    def is_stopped(self) -> bool:
-        return self._watch.should_stop()
+    def server_job(self, job_id: str) -> None:
+        """Set down which job of the server's this is now, for a resume to find."""
+        self._keep(plan={LEFT_JOB: job_id})
+
+    def asked_to_end(self) -> Ended | None:
+        word = self._watch.gate(-1)
+        return "stopped" if word == "stop" else "held" if word == "hold" else None
 
     def may_go_on(self) -> bool:
         """Wait while the line is paused; False once the job is stopped."""
@@ -364,21 +431,30 @@ class _Told:
             time.sleep(LOOK_S)
         return word == "go"
 
-    def made_one(self, take_id: str, line: str | None) -> None:
-        """Set a take down as the next one of its line."""
+    def made_one(self, take_id: str | None, line: str | None) -> None:
+        """Set a take down as the next one of its line; None for a line that is gone."""
         items = self._watch.items()
         at = next(
-            (n for n, item in enumerate(items) if item["line"] == line and not item["take"]), None
+            (n for n, i in enumerate(items) if i["line"] == line and i["status"] == "queued"), None
         )
         if at is not None:
-            self._watch.update_item(at, status="done", take=take_id)
-        self.made.append(take_id)
-        self._watch.counts(len(self.made), len(items) or None)
+            status = "skipped" if take_id is None else "done"
+            self._watch.update_item(at, status=status, take=take_id)
+        if take_id is not None:
+            self.made.append(Made(line=line, take=take_id))
+        self._watch.counts(len(self.made) - self._before, len(items) or None)
+        self.keep()
+
+    def leave_the_rest(self) -> None:
+        """What was not made is not waited for any more."""
+        for at, item in enumerate(self._watch.items()):
+            if item["status"] == "queued":
+                self._watch.update_item(at, status="skipped")
         self.keep()
 
 
-def _parsed(kind: str, body: dict[str, object]) -> CastBody | RecordBody:
-    model = CastBody if kind == CAST else RecordBody
+def _parsed(kind: str, body: dict[str, object]) -> CastJob | RecordJob:
+    model = CastJob if kind == CAST else RecordJob
     assert kind in (CAST, RECORD), kind
     try:
         return model.model_validate(body)
@@ -388,6 +464,14 @@ def _parsed(kind: str, body: dict[str, object]) -> CastBody | RecordBody:
         raise Invalid(
             "render.field_invalid", "{field}: {reason}", field=field, reason=first["msg"]
         ) from None
+
+
+def _stop_quietly(service: SmidjaVoice, job_id: str) -> None:
+    """Stop a job of the server's nobody waits for; one it no longer has is stopped already."""
+    try:
+        service.stop(job_id)
+    except VoiceFailed as failed:
+        log.info("the voice server's job %s was not stopped: %s", job_id, failed)
 
 
 def _said_in(clip: Clip, group: _Group) -> _Said:
@@ -410,7 +494,7 @@ def _measured(clip: Clip) -> dict[str, object]:
     return {name: value for name, value in asdict(clip.checks).items() if value is not None}
 
 
-def _voices_asked(service: VoiceService, asked: CastBody) -> list[_Group]:
+def _voices_asked(service: VoiceService, asked: CastJob) -> list[_Group]:
     if asked.language not in LANGUAGES:
         raise Invalid(
             "voice.language",
@@ -422,21 +506,20 @@ def _voices_asked(service: VoiceService, asked: CastBody) -> list[_Group]:
     if description and asked.speaker:
         raise Invalid("voice.choose_one", "choose a voice made for it or a built-in speaker")
     who = service.who_is(asked.character_id)
-    if description:
-        spoken_by = ""
-    elif asked.speaker:
-        spoken_by = SPEAKER + asked.speaker
-    else:
-        spoken_by = service.heard_as(asked.character_id, asked.language)
+    spoken_by, voice_id = "", None
+    if asked.speaker:
+        spoken_by = SPEAKER + known_speaker(asked.speaker)
+    elif not description:
+        spoken_by, voice_id = service.heard_as(asked.character_id, asked.language)
     left = asked.count - len(asked.made_takes)
     if left < 1:
         return []
     words = " ".join(asked.words.split()) or model_prompts.render(SAMPLE_WORDS[asked.language])
-    said = _Said(asked.character_id, who, words, description=description)
+    said = _Said(asked.character_id, who, words, description=description, voice_id=voice_id)
     return [_Group(spoken_by, asked.language, left, (said,))]
 
 
-def _lines_asked(service: VoiceService, asked: RecordBody) -> list[_Group]:
+def _lines_asked(service: VoiceService, asked: RecordJob) -> list[_Group]:
     made = [one.line for one in asked.made_takes]
     groups: dict[tuple[str, str, int], list[_Said]] = {}
     for ready in service.to_say(asked.lines):

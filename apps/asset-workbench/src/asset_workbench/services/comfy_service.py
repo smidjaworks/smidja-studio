@@ -213,12 +213,40 @@ def _health_error(exc: BaseException, host: str) -> Failure:
     )
 
 
-class _Holds(Protocol):
-    def free_memory(self) -> None: ...
+# How long a ComfyUI is waited for to unload its models, looked at this often; it is done once two
+# looks find the same room on the card, give or take.
+FREE_S = 8.0
+FREE_LOOK_S = 0.5
+SAME_ROOM = 64 * 2**20
 
 
 class _Stats(Protocol):
     def system_stats(self, timeout: float) -> object: ...
+
+
+class _Holds(_Stats, Protocol):
+    def free_memory(self, timeout: float) -> None: ...
+
+
+def _room_on_card(client: _Stats) -> int | None:
+    """The bytes free on the first card a ComfyUI sees; None when it says nothing of one."""
+    stats = client.system_stats(timeout=FREE_S)
+    devices = stats.get("devices") if isinstance(stats, dict) else None
+    first = devices[0] if isinstance(devices, list) and devices else None
+    free = first.get("vram_free") if isinstance(first, dict) else None
+    return free if isinstance(free, int) else None
+
+
+def _wait_until_freed(client: _Stats) -> None:
+    """ComfyUI answers a ``/free`` at once and does it a moment later."""
+    room = _room_on_card(client)
+    until = time.monotonic() + FREE_S
+    while room is not None and time.monotonic() < until:
+        time.sleep(FREE_LOOK_S)
+        now = _room_on_card(client)
+        if now is None or abs(now - room) < SAME_ROOM:
+            return
+        room = now
 
 
 def _asked(client: object, host: str) -> dict[str, object]:
@@ -817,21 +845,28 @@ class ComfyService:
         """A client for the host in force (:meth:`on`), with the key stored for it (only while Comfy Cloud
         is on: off, a ``_Keyless`` one). What it sends ComfyUI is audited; its reads (the health
         check, the node list) are not."""
-        told = self._told()
+        return self._client_of(self._told())
+
+    def _client_of(self, told: dict[str, object]):
         client = audited_calls(self._factory(told), "comfy", COMFY_AUDITED)
         return client if told[CLOUD_TOLD] else _keyless(client)
 
     def let_go_of_memory(self) -> None:
-        """Have the ComfyUI on this computer unload its models, so another program's fits on the
-        card; it loads them again with its next render. One elsewhere, or not answering, is left."""
+        """Have every saved ComfyUI on this computer unload its models, so another program's fits
+        on the card, and wait until it has; it loads them again with its next render. One
+        elsewhere, or not answering, is left."""
         import comfy_batch
 
-        if not saved_connections.is_here(str(self._told()["comfy_host"])):
-            return
-        try:
-            cast("_Holds", self.client()).free_memory()
-        except (comfy_batch.ComfyError, OSError) as error:
-            log.info("ComfyUI kept its memory: %s", error)
+        saved = [str(host["url"]) for host in saved_connections.hosts(self._settings.get())]
+        for host in dict.fromkeys([str(self._told()["comfy_host"]), *saved]):
+            if not saved_connections.is_here(host):
+                continue
+            client = cast("_Holds", self._client_of(self._told(host)))
+            try:
+                client.free_memory(timeout=FREE_S)
+                _wait_until_freed(client)
+            except (comfy_batch.ComfyError, OSError) as error:
+                log.info("the ComfyUI at %s kept its memory: %s", host, error)
 
     @staticmethod
     def media_of(path: Path) -> str:

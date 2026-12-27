@@ -30,7 +30,7 @@ ART_DEFAULT = "art"
 # The work's big folders, kept out of git when the person ticks it on open.
 GIT_IGNORED = (f"{WORK_DIR}/renders/", f"{WORK_DIR}/frames/", f"{WORK_DIR}/out/")
 # What moves into smidja/ when a game made before goes into a Godot project, in this order.
-MOVED = ("renders", "frames", "out", "pipelines", ".asset-workbench")
+MOVED = ("renders", "frames", "out", "pipelines", "references", "voices", ".asset-workbench")
 
 _NAME = re.compile(r'^\s*config/name\s*=\s*"((?:[^"\\]|\\.)*)"', re.MULTILINE)
 _FEATURES = re.compile(r"^\s*config/features\s*=\s*PackedStringArray\(([^)]*)\)", re.MULTILINE)

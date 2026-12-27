@@ -91,6 +91,22 @@ def test_a_call_that_says_too_little_or_too_much_is_refused(workbench, voice):
     assert _refused(workbench, "list_lines", {"character": "Nobody"}) == "agent.character.missing"
 
 
+def test_the_voice_is_changed_only_once_the_rest_was_taken(workbench, voice):
+    for name in ("ryan", "serena"):
+        _call(workbench, "edit_character", {"character": "Ember", "voice": {"speaker": name}})
+    _call(workbench, "create_character", {"name": "Bram", "role": "npc"})
+    both = {"character": "Ember", "name": "Bram", "voice": {"back": True}}
+    assert _refused(workbench, "edit_character", both) == "catalog.name_taken"
+    (cast,) = _call(workbench, "list_lines", {"character": "Ember"})["cast"]
+    assert cast["voice"]["speaker"] == "serena"
+
+
+def test_no_voice_is_changed_while_the_feature_is_off(workbench):
+    make_character(workbench.base, "Ember")
+    asked = {"character": "Ember", "voice": {"speaker": "ryan"}}
+    assert _refused(workbench, "edit_character", asked) == "agent.no_part"
+
+
 def test_the_voice_it_had_is_given_back(workbench, voice):
     speaker = {"character": "Ember", "voice": {"speaker": "ryan"}}
     _call(workbench, "edit_character", speaker)

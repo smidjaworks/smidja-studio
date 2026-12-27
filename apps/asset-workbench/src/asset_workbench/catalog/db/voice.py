@@ -120,6 +120,12 @@ class VoiceTake(SQLModel, table=True):
     spoken_by: str = Field(
         default="", sa_column=Column(VARCHAR(48), nullable=False, server_default=text("''"))
     )
+    # The voice it is said in, for a voice to choose made in one the character has already (heard
+    # in another language); choosing it gives that voice its sample there.
+    voice_id: str | None = Field(
+        default=None,
+        sa_column=Column(VARCHAR(8), ForeignKey("voices.id", ondelete="SET NULL"), nullable=True),
+    )
     seed: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
     seconds: float = Field(default=0.0, sa_column=Column(Float, nullable=False))
     # What the voice server measured in it (``workbench_voice.Checks``).

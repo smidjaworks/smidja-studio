@@ -213,7 +213,9 @@ def _scripted_queue(monkeypatch, client, running=(), pending=()):
         "queue_pending": [[1, pid, {}] for pid in pending],
     }
     monkeypatch.setattr(client, "_get", lambda path, query=None: json.dumps(queue).encode())
-    monkeypatch.setattr(client, "_post_json", lambda path, payload: posted.append((path, payload)))
+    monkeypatch.setattr(
+        client, "_post_json", lambda path, payload, timeout=None: posted.append((path, payload))
+    )
     return posted
 
 

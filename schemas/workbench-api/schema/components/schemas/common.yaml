@@ -404,6 +404,9 @@ ErrorCode:
     - voice.lines_refused
     - voice.words_are_the_storys
     - voice.nothing_named
+    - voice.direction_marks
+    - voice.speaker_unknown
+    - voice.sample_length
     - web.search_down
     - web.read_failed
     - web.read_unknown_address

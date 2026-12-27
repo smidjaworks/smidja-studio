@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import base64
+import threading
 import urllib.error
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import get_args
 
 import pytest
@@ -24,6 +26,7 @@ from workbench_voice import (
     Voice,
     VoiceFailed,
 )
+from workbench_voice.smidja import send_request
 
 BRIDGE = Line("l7", "The bridge is out.", "Furious. She wants him to stop arguing.")
 EMBER = Voice(sample=b"RIFF....")
@@ -192,3 +195,23 @@ def test_the_fixed_words_and_limits_are_the_contracts():
     assert speak["takes"]["maximum"] == MOST_TAKES
     assert design["count"]["maximum"] == MOST_CANDIDATES
     assert design["words"]["maxLength"] == MOST_WORDS
+
+
+def test_what_is_said_here_never_goes_through_a_proxy(monkeypatch):
+    class Hears(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"here")
+
+        def log_message(self, *_):
+            pass
+
+    for name in ("HTTP_PROXY", "http_proxy"):
+        monkeypatch.setenv(name, "http://127.0.0.1:9")
+    for name in ("NO_PROXY", "no_proxy"):
+        monkeypatch.delenv(name, raising=False)
+    with HTTPServer(("127.0.0.1", 0), Hears) as server:
+        threading.Thread(target=server.handle_request, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_port}/v1/health"
+        assert send_request("GET", url, None, {}, 5) == b"here"

@@ -117,16 +117,18 @@ const OWED_WORDS: Record<string, () => string> = {
 export const owedMarks = (owed: Owed[]): JSX.Element[] =>
   owed.map((item) => <span key={item.kind + item.id} class="chip warn" title={item.name}>{OWED_WORDS[item.kind] ? OWED_WORDS[item.kind]() : item.kind}</span>);
 
-type SaidLineProps = { who: Named | null; speaker: string; expression: string; cue: string; text: string; owed: JSX.Element[] };
+type SaidLineProps = { who: Named | null; speaker: string; expression: string; intent?: string; cue: string; text: string; owed: JSX.Element[] };
 
-// A character's words: the speaker in small capitals with the expression and the cue, then the words.
-export function SaidLine({ who, speaker, expression, cue, text, owed }: SaidLineProps): JSX.Element {
+// A character's words: the speaker in small capitals with the expression, the intent and the cue,
+// then the words.
+export function SaidLine({ who, speaker, expression, intent = "", cue, text, owed }: SaidLineProps): JSX.Element {
   return (
     <>
       <span class="script-speaker">
         {who ? <Avatar name={who.name} size="s" src={portraitUrl(who)} /> : null}
         <b>{speaker}</b>
         {expression && <span class="chip">{expression}</span>}
+        {intent && <span class="script-intent">{intent}</span>}
         {cue && <span class="chip">🔊 {cue}</span>}
         {owed}
       </span>

@@ -73,6 +73,8 @@ def test_a_character_takes_its_slots_and_scenes_and_leaves_the_story_without_it(
         "items": 1,
         "sounds": 0,
         "relations": 0,
+        "voice_lines": 0,
+        "recordings": 0,
     }
     assert _counts(found["loses"]) == {
         "variations": 1,

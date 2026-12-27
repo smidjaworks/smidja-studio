@@ -5405,7 +5405,7 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 40,
-                "description": "A built-in speaker."
+                "description": "A built-in speaker: ryan, aiden, ono_anna, vivian, serena, uncle_fu, dylan, eric, sohee."
               },
               "back": {
                 "type": "boolean",
@@ -6137,12 +6137,12 @@
                 "emotion": {
                   "type": "string",
                   "maxLength": 60,
-                  "description": "How it is said, in English (`furious, holding it back`); empty for none."
+                  "description": "How it is said, in English (`furious`), with no comma or bracket; empty for none."
                 },
                 "intent": {
                   "type": "string",
                   "maxLength": 160,
-                  "description": "What the speaker wants from whoever listens, in English (`wants him gone`); empty for none."
+                  "description": "What the speaker wants from whoever listens, in English (`wants him gone, holding it back`), with no bracket; empty for none."
                 }
               }
             }
@@ -6383,7 +6383,8 @@
                   "type": "string"
                 },
                 "line": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "Left out for a voice to choose."
                 },
                 "picked": {
                   "type": "boolean"
@@ -6394,7 +6395,6 @@
               },
               "required": [
                 "id",
-                "line",
                 "picked",
                 "dropped"
               ]

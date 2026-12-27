@@ -81,7 +81,7 @@ In a step's unfolded form, **write one…** makes the step's dialog and opens it
 
 The page is a **script**: one row per line, read from top to bottom. Click the row at the foot and type a line. **Enter** keeps it and opens the next. What you type decides what kind of line it is:
 
-- `Old Tinker (gruff) [door creak]: Keys are for people who pay their way.` is a character's words: a name, a colon, the words. The expression in round brackets and the sound in square brackets are optional.
+- `Old Tinker (gruff, wants to be left alone) [door creak]: Keys are for people who pay their way.` is a character's words: a name, a colon, the words. In round brackets goes the expression and, after a comma, the intent: what they want from whoever listens. The sound goes in square brackets. Both brackets are optional.
 - `♪ tense theme`, `▣ mill yard` and `🔊 coin` change the music, change the background, or play a sound. You can also write `music:`, `background:` and `sound:`.
 - `‣ I'll clear them. → clear if imps cleared` is one option of a choice. After → comes the label it goes to, and after *if* its condition. `>` or `-` starts an option too. Options that follow each other are one choice. An option with no → carries on to the lines below.
 - `== clear` is a label: a block of lines starts here, and choices go to it by this name.

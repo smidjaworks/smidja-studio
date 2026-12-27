@@ -189,12 +189,21 @@ def read_catalog(args: JsonObject, caller: Caller) -> Answer:
     )
 
 
+def _check_voice(caller: Caller, asked: Row) -> None:
+    if VOICES not in caller.parts:
+        raise Invalid(
+            "agent.no_part",
+            "{tool} needs {part}, which this caller cannot reach",
+            tool="edit_character",
+            part=VOICES,
+        )
+    if len(asked) != 1 or asked.get("back") is False:
+        raise _bad("edit_character", "voice takes one of take, speaker and back")
+
+
 def _change_voice(caller: Caller, character_id: str, asked: Row) -> Mapping[str, object]:
     """``edit_character``'s ``voice``: one of the voices made for it (``take``), a built-in
     ``speaker``, or the one it had before (``back``)."""
-    caller.part(VOICES)  # refuses while the feature is off
-    if len(asked) != 1 or asked.get("back") is False:
-        raise _bad("edit_character", "voice takes one of take, speaker and back")
     if "back" in asked:
         return _routes(caller).ask("POST", "/voices/take-back", {"character_id": character_id})
     return _routes(caller).ask("POST", "/voices/choose", {"character_id": character_id, **asked})
@@ -212,8 +221,8 @@ def edit_character(args: JsonObject, caller: Caller) -> Answer:
         raise _bad("edit_character", "portrait is the place in pictures, from 0")
     for picture in pictures:
         _check_picture(caller, picture)
-    # First, since it can still be refused; the rest was checked.
-    chosen = None if voice is None else _change_voice(caller, held["id"], voice)
+    if voice is not None:
+        _check_voice(caller, voice)
     if fields:
         routes.ask("POST", "/catalog/characters/save", {"id": held["id"], **fields})
     changed = list(fields)
@@ -222,6 +231,9 @@ def edit_character(args: JsonObject, caller: Caller) -> Answer:
         sent = {"id": held["id"], "pictures": links, "portrait": args.get("portrait")}
         routes.ask("POST", "/catalog/characters/add-references", sent)
         changed += ["pictures"] + (["portrait"] if "portrait" in args else [])
+    # Last: said again after a refusal, the rest comes to the same, and a voice given back would
+    # not.
+    chosen = None if voice is None else _change_voice(caller, held["id"], voice)
     name = str(args.get("name") or held["name"])
     text = ""
     done: JsonObject = {"character_id": held["id"], "character": name, "changed": changed}

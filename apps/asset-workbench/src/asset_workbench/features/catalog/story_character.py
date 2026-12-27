@@ -65,6 +65,7 @@ class LineSaid(TypedDict):
     position: int
     speaker: str
     expression: str
+    intent: str
     cue: str
     text: str
     owed: list[OwedThing]
@@ -157,6 +158,7 @@ def _dialogs_in(snapshot: dict, character_id: str) -> list[DialogIn]:
                         "position": ln["position"],
                         "speaker": ln["speaker"],
                         "expression": ln["expression"],
+                        "intent": ln["intent"],
                         "cue": ln["cue"],
                         "text": ln["text"],
                         "owed": [

@@ -70,6 +70,7 @@ class TakeRow(TypedDict):
     intent: str
     description: str
     spoken_by: str
+    voice_id: str | None
     seed: int | None
     seconds: float
     checks: dict[str, object]
@@ -114,6 +115,7 @@ class NewTake(TypedDict):
     intent: str
     description: str
     spoken_by: str
+    voice_id: str | None
     seed: int | None
     seconds: float
     checks: dict[str, object]
@@ -135,6 +137,26 @@ def _take_row(take: VoiceTake) -> TakeRow:
 
 def _one_line(value: object, most: int, what: str) -> str:
     return within(" ".join(str(value or "").split()), most, what)
+
+
+def _emotion(value: object) -> str:
+    return _bracketed(_one_line(value, MAX_EXPRESSION, "an emotion"), ",()")
+
+
+def _intent(value: object) -> str:
+    return _bracketed(_one_line(value, MAX_INTENT, "an intent"), "()")
+
+
+def _bracketed(said: str, marks: str) -> str:
+    """``said``, when it reads back as it is from the bracket the script writes it in: ``Ember
+    (sly, wants her gone): Hello.``"""
+    if any(mark in said for mark in marks):
+        raise Invalid(
+            "voice.direction_marks",
+            "an emotion holds no comma or bracket and an intent no bracket: the script writes"
+            " them as (emotion, intent)",
+        )
+    return said
 
 
 class VoiceRepository(RepositoryPart):
@@ -194,17 +216,19 @@ class VoiceRepository(RepositoryPart):
         self._s.flush()
 
     def swap_voice(self, character_id: str) -> None:
-        """Put the voice before in use again; the one in use becomes the one before."""
+        """Put the voice before in use again; the one in use becomes the one before. Before its
+        first voice a character had none, and speaks as its base again when it has one."""
         held, before = self._voices_of(character_id)
-        if before is None:
+        if held is None and before is None:
             raise Invalid("voice.none_before", "there is no voice before this one to go back to")
         if held is not None:
             held.in_use = False
             self._s.add(held)
             self._s.flush()
-        before.in_use = True
-        self._s.add(before)
-        self._s.flush()
+        if before is not None:
+            before.in_use = True
+            self._s.add(before)
+            self._s.flush()
 
     # ---- lines -----------------------------------------------------------------------
 
@@ -274,17 +298,16 @@ class VoiceRepository(RepositoryPart):
                 )
             position = max((each.position for each in held), default=-1) + 1
             line = VoiceLine(character_id=character_id, position=position, name="", words="")
-        if "name" in sent or not line.name:
-            line.name = _one_line(sent.get("name"), MAX_LINE_NAME, "a line's name")
-        if "words" in sent or not line.words:
-            line.words = _one_line(sent.get("words"), MAX_SPOKEN, "a line")
-        if not line.name or not line.words:
+        name, words = sent.get("name", line.name), sent.get("words", line.words)
+        name = _one_line(name, MAX_LINE_NAME, "a line's name")
+        words = _one_line(words, MAX_SPOKEN, "a line")
+        if not name or not words:
             raise Invalid("voice.line_incomplete", "a line needs a name and the words it says")
-        if "emotion" in sent:
-            line.emotion = _one_line(sent["emotion"], MAX_EXPRESSION, "an emotion")
-        if "intent" in sent:
-            line.intent = _one_line(sent["intent"], MAX_INTENT, "an intent")
-        self._refuse_line_name(line)
+        emotion = _emotion(sent.get("emotion", line.emotion))
+        intent = _intent(sent.get("intent", line.intent))
+        self._refuse_line_name(line, name)
+        # Only once nothing of it is refused: a row left changed would be written with the next.
+        line.name, line.words, line.emotion, line.intent = name, words, emotion, intent
         line.updated = now()
         self._s.add(line)
         self._s.flush()
@@ -293,18 +316,15 @@ class VoiceRepository(RepositoryPart):
     def _named_of(self, character_id: str) -> Sequence[VoiceLine]:
         return self._s.exec(select(VoiceLine).where(VoiceLine.character_id == character_id)).all()
 
-    def _refuse_line_name(self, line: VoiceLine) -> None:
-        with self._s.no_autoflush:
-            taken = {
-                each.name.casefold()
-                for each in self._named_of(line.character_id)
-                if each.id != line.id
-            }
-        if line.name.casefold() in taken:
+    def _refuse_line_name(self, line: VoiceLine, name: str) -> None:
+        taken = {
+            each.name.casefold() for each in self._named_of(line.character_id) if each.id != line.id
+        }
+        if name.casefold() in taken:
             raise Exists(
                 "voice.line_exists",
                 "this character already has a line named {name}",
-                name=line.name,
+                name=name,
             )
 
     def remove_named_line(self, line_id: str) -> None:
@@ -315,10 +335,9 @@ class VoiceRepository(RepositoryPart):
     def direct_script_line(self, line_id: str, emotion: str | None, intent: str | None) -> None:
         """How a script row is said; its words are the story's to change."""
         line = self._get(DialogLine, line_id, "line")
-        if emotion is not None:
-            line.expression = _one_line(emotion, MAX_EXPRESSION, "an emotion")
-        if intent is not None:
-            line.intent = _one_line(intent, MAX_INTENT, "an intent")
+        said = _emotion(line.expression if emotion is None else emotion)
+        line.intent = _intent(line.intent if intent is None else intent)
+        line.expression = said
         line.updated = now()
         self._s.add(line)
         self._s.flush()
@@ -336,15 +355,27 @@ class VoiceRepository(RepositoryPart):
     def take(self, take_id: str) -> TakeRow:
         return _take_row(self._get(VoiceTake, take_id, "take"))
 
-    def add_take(self, new: NewTake) -> str:
-        take = VoiceTake(**new)
-        self._s.add(take)
+    def add_take(self, new: NewTake) -> bool:
+        """Set a take down; False when its character or its line was taken out meanwhile."""
+        belongs = (
+            (Character, new["character_id"]),
+            (VoiceLine, new["line_id"]),
+            (DialogLine, new["script_id"]),
+        )
+        if any(each is not None and self._s.get(table, each) is None for table, each in belongs):
+            return False
+        if new["voice_id"] is not None and self._s.get(Voice, new["voice_id"]) is None:
+            new = {**new, "voice_id": None}
+        self._s.add(VoiceTake(**new))
         self._s.flush()
-        return take.id
+        return True
 
     def measured(self, take_id: str, checks: Mapping[str, object]) -> None:
-        """What the voice server found in a take once it had listened to it."""
-        take = self._get(VoiceTake, take_id, "take")
+        """What the voice server found in a take once it had listened to it; one taken out
+        meanwhile is passed over."""
+        take = self._s.get(VoiceTake, take_id)
+        if take is None:
+            return
         take.checks = dict(checks)
         self._s.add(take)
         self._s.flush()

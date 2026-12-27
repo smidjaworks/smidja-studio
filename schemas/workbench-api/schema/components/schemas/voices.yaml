@@ -81,11 +81,12 @@ VoiceTake:
     intent: {type: string}
     description: {type: string, description: 'For a voice to choose, what it was made from.'}
     spoken_by: {type: string, description: '`take:<id>` (the sample spoken from), `speaker:<name>`, or empty for a voice made from a description.'}
+    voice_id: {type: [string, 'null'], description: 'For a voice to choose, the voice it is heard in when the character has it already, in another language.'}
     seed: {type: [integer, 'null']}
     seconds: {type: number}
     checks: {$ref: '#/TakeChecks'}
     created: {type: string, format: date-time}
-  required: [id, character_id, line_id, script_id, language, file, library_id, picked, dropped, words, emotion, intent, description, spoken_by, seed, seconds, checks, created]
+  required: [id, character_id, line_id, script_id, language, file, library_id, picked, dropped, words, emotion, intent, description, spoken_by, voice_id, seed, seconds, checks, created]
 
 TakeChecks:
   type: object

@@ -53,6 +53,8 @@ class Target:
     # set name -> the versions of it a sheet, a catalog link or the library names
     # (services/version_holds.py): never cleared.
     holds: Callable[[str], Mapping[int, set_versions.Kept]] = lambda _name: {}
+    # The game's recordings of spoken lines that no take names (catalog/voice_files.py).
+    recordings: Callable[[], list[Path]] = list
 
     def knob(self, rule_id: str) -> int:
         """The value of the knob of the rule ``rule_id``: as sent, else its default."""
@@ -311,6 +313,16 @@ def board_vectors(target: Target) -> list[Candidate]:
         Candidate(p.name, None, (p,), p.stat().st_size)
         for p in Boards(target.folder).unused_vectors()
     ]
+
+
+@rule(
+    "voice-recordings",
+    "recordings of lines taken out",
+    "Takes of a line, a dialog or a character that is gone: nothing names them any more.",
+    "way-back",
+)
+def voice_recordings(target: Target) -> list[Candidate]:
+    return [Candidate(p.name, None, (p,), p.stat().st_size) for p in target.recordings()]
 
 
 def scan(target: Target) -> dict[str, list[Candidate]]:

@@ -275,7 +275,8 @@ class Line:
 
     def close(self) -> None:
         """The project is closing: the worker takes nothing more. A job running goes on to its
-        end (the server stopping leaves it interrupted, to resume next time)."""
+        end (the server stopping, or failing it meanwhile, leaves it interrupted, to resume next
+        time)."""
         with self._lock:
             self._closing = True
             self._changed.notify_all()
@@ -658,7 +659,10 @@ class Line:
         with self._lock:
             entry = self._find(entry_id)
             kept_for = self.keeps_job(entry, error)
-            if kept_for is not None:
+            if self._closing and entry["kind"] not in self.CALLED:
+                # What it needed closes with the workbench: cut off, as by a restart.
+                entry.update(state="interrupted", error=str(error))
+            elif kept_for is not None:
                 # Held, not ended: whoever waits for it goes on waiting, as for a restart's.
                 entry.update(state="interrupted", error=str(error))
                 self.paused, self.reason = True, kept_for

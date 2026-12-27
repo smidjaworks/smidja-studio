@@ -735,12 +735,13 @@ CharacterDialog:
           position: {type: integer}
           speaker: {type: string}
           expression: {type: string}
+          intent: {type: string}
           cue: {type: string}
           text: {type: string}
           owed:
             type: array
             items: {$ref: '#/Owed'}
-        required: [id, position, speaker, expression, cue, text, owed]
+        required: [id, position, speaker, expression, intent, cue, text, owed]
   required: [id, name, quest, step, said, lines]
 
 DialogBody:

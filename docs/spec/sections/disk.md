@@ -53,6 +53,7 @@ keeps `last`). `Target.holds(name)` says which of a set's versions something nam
 | `source-sets`    | way-back | a set others were made from that no catalog entry uses, nothing was built from and that is not open; removed through the host's own remove |
 | `board-pictures` | way-back | pictures dropped or pasted on a board and since taken off it, held by no board, removed or not ([board](board.md))                         |
 | `board-vectors`  | way-back | drawings' vector files (`vectors/`) no board, removed or not, names: rubbed out, changed or removed ([board](board.md))                    |
+| `voice-recordings` | way-back | wavs in the game's `voices/` that no take names: their line, dialog or character was taken out (`features/catalog/voice_files.py`)          |
 
 Renders, the kept assets (the library) and sets used by a catalog entry are never candidates. What uses a set is
 read from the catalog of each game that reads its folder (its own, or as footage), whichever game

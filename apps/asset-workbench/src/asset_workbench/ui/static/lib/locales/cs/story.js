@@ -181,7 +181,7 @@ export default {
   "Write the first line below: a name, a colon, the words. ♪ ▣ 🔊 change the music, the background or play a sound; ‣ is a choice, == a label, → a jump, ends the end.": "Napiš první řádek dole: jméno, dvojtečka, slova. ♪ ▣ 🔊 mění hudbu, pozadí nebo přehrají zvuk; ‣ je volba, == návěští, → skok, ends konec.",
   "a new line after line {n}": "nový řádek za řádkem {n}",
   "Name: words · ♪ ▣ 🔊 · ‣ · == · → · ends": "Jméno: slova · ♪ ▣ 🔊 · ‣ · == · → · ends",
-  "a name and a colon adds a line · (expression) [cue] after the name · ♪ ▣ 🔊 a state change · ‣ a choice, → where it goes, if … its condition · == a label · → a jump · ends · gives …": "jméno a dvojtečka přidá řádek · (výraz) [zvuk] za jménem · ♪ ▣ 🔊 změna stavu · ‣ volba, → kam vede, if … její podmínka · == návěští · → skok · ends · gives …",
+  "a name and a colon adds a line · (expression, intent) [cue] after the name · ♪ ▣ 🔊 a state change · ‣ a choice, → where it goes, if … its condition · == a label · → a jump · ends · gives …": "jméno a dvojtečka přidá řádek · (výraz, záměr) [zvuk] za jménem · ♪ ▣ 🔊 změna stavu · ‣ volba, → kam vede, if … její podmínka · == návěští · → skok · ends · gives …",
   "line {n}": "řádek {n}",
   "(no words yet)": "(zatím beze slov)",
   "remove the line…": "odstranit řádek…",

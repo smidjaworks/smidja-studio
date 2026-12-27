@@ -4,6 +4,7 @@ and what goes stale when a line or a voice changes. The voice server is a stand-
 from __future__ import annotations
 
 import threading
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -11,6 +12,9 @@ from conftest import get_bytes, get_json, make_character, post_json, until
 from stand_in_voice import StandInVoice, speaking
 from workbench_voice import Health, VoiceFailed
 
+from asset_workbench.catalog.repository.library_uses import catalog_links
+from asset_workbench.features.catalog.dialog_script import format_line, parse
+from asset_workbench.features.catalog.voice_files import unnamed_recordings
 from asset_workbench.features.catalog.voice_jobs import VoiceJobs
 from asset_workbench.features.make.render_queue import RenderQueue
 from asset_workbench.jobs.voice_turn import take_left
@@ -259,6 +263,122 @@ def test_a_new_voice_makes_the_lines_stale_until_it_is_taken_back(workbench, voi
 # ---- recording --------------------------------------------------------------------
 
 
+def test_the_voice_it_has_chosen_again_changes_nothing(workbench, voice):
+    ember = _voiced(workbench)
+    first = _place(workbench)["cast"][0]["voice"]
+    second = _cast(workbench, ember)[0]
+    for _ in range(2):
+        chosen = _ok(workbench, "/voices/choose", {"character_id": ember, "take": second})
+    row = _place(workbench)["cast"][0]
+    assert (row["voice"]["id"], row["before"]) == (chosen["voice"]["id"], first)
+    for _ in range(2):
+        _ok(workbench, "/voices/choose", {"character_id": ember, "speaker": "Uncle Fu"})
+    row = _place(workbench)["cast"][0]
+    assert row["voice"]["speaker"] == "uncle_fu"
+    assert row["before"]["id"] == chosen["voice"]["id"]
+
+
+def test_every_voice_made_in_another_language_can_be_chosen(workbench, voice):
+    ember = _voiced(workbench)
+    asked = {"description": "", "language": "japanese"}
+    _ok(
+        workbench,
+        "/voices/choose",
+        {"character_id": ember, "take": _cast(workbench, ember, **asked)[0]},
+    )
+    first, second, _ = _cast(workbench, ember, **asked)
+    for take in (first, second):
+        chosen = _ok(workbench, "/voices/choose", {"character_id": ember, "take": take})
+        assert chosen["voice"]["samples"]["japanese"] == take
+
+
+def test_a_variation_is_heard_in_its_bases_voice_and_goes_back_to_it(workbench, voice):
+    ember = _voiced(workbench)
+    burnt = make_character(workbench.base, "burnt", variant_of=ember)["id"]
+    take = _cast(workbench, burnt, description="", language="japanese")[0]
+    chosen = _ok(workbench, "/voices/choose", {"character_id": burnt, "take": take})
+    assert chosen["voice"]["samples"]["japanese"] == take
+    rows = {row["character_id"]: row for row in _place(workbench)["cast"]}
+    assert rows[burnt]["follows"] == ember and rows[ember]["voice"] == rows[burnt]["voice"]
+
+    _ok(workbench, "/voices/choose", {"character_id": burnt, "speaker": "ryan"})
+    _ok(workbench, "/voices/take-back", {"character_id": burnt})
+    rows = {row["character_id"]: row for row in _place(workbench)["cast"]}
+    assert rows[burnt]["follows"] == ember and rows[burnt]["before"]["speaker"] == "ryan"
+
+
+def test_a_voice_is_chosen_only_from_what_the_server_can_speak_from(workbench, voice):
+    ember = make_character(workbench.base, "Ember")["id"]
+    refused = _refused(workbench, "/voices/choose", {"character_id": ember, "speaker": "Morgan"})
+    assert refused["code"] == "voice.speaker_unknown"
+    voice.new = replace(voice.new, seconds=0.6)
+    take = _cast(workbench, ember)[0]
+    refused = _refused(workbench, "/voices/choose", {"character_id": ember, "take": take})
+    assert refused["code"] == "voice.sample_length" and refused["params"]["seconds"] == 0.6
+
+
+def test_a_take_that_fits_lets_go_of_those_that_no_longer_do(workbench, voice):
+    line = _line(workbench, _voiced(workbench))
+    old = _record(workbench, lines=[line], takes=1)["result"]["takes"]
+    _ok(workbench, "/voices/mark", {"pick": old})
+    _ok(workbench, "/voices/lines", {"lines": [{"id": line, "words": "Not the ribs again."}]})
+    new = _record(workbench, lines=[line], takes=2)["result"]["takes"]
+    _ok(workbench, "/voices/mark", {"pick": new})
+    assert _state(workbench, line) == ("ready", [])
+    assert [take["picked"] for take in _takes(workbench, line)] == [False, True, True]
+
+
+def test_a_direction_reads_back_from_the_script_as_it_was_given(workbench, voice):
+    _voiced(workbench)
+    _script(workbench, ": Get out.", "Ember")
+    line = _place(workbench)["lines"][0]
+    for emotion, intent in (("furious, cold", ""), ("sad (quiet)", ""), ("", "wants (him) gone")):
+        sent = {"id": line["id"], "emotion": emotion, "intent": intent}
+        refused = _refused(workbench, "/voices/lines", {"lines": [sent]})
+        assert refused["errors"][0]["code"] == "voice.direction_marks"
+    sent = {"id": line["id"], "emotion": "furious", "intent": "wants: him gone, now"}
+    _ok(workbench, "/voices/lines", {"lines": [sent]})
+    text = "Ember (furious, wants: him gone, now): Get out."
+    assert format_line(parse(text)) == text
+    assert parse(text)["intent"] == "wants: him gone, now"
+
+
+def test_a_renamed_line_that_is_refused_says_which_beside_others(workbench, voice):
+    ember = _voiced(workbench)
+    _line(workbench, ember, "hurt")
+    greet = _line(workbench, ember, "greet", "Hello.")
+    lines = [{"id": greet, "name": "hurt"}, {"character_id": ember, "name": "bye", "words": "Bye."}]
+    refused = _refused(workbench, "/voices/lines", {"lines": lines, "remove": []})
+    assert [(e["field"], e["code"]) for e in refused["errors"]] == [
+        ("lines.0", "voice.line_exists")
+    ]
+
+
+def test_a_picked_take_counts_as_used_and_comes_back_when_its_track_was_removed(workbench, voice):
+    line = _line(workbench, _voiced(workbench))
+    take = _record(workbench, lines=[line], takes=1)["result"]["takes"][0]
+    refused = _refused(workbench, "/voices/mark", {"pick": [take], "drop": ["nothing"]})
+    assert refused["code"] == "catalog.missing"
+    assert _takes(workbench, line)[0]["library_id"] is None
+    _ok(workbench, "/voices/mark", {"pick": [take]})
+    track = _takes(workbench, line)[0]["library_id"]
+    with for_project(workbench.project).reading() as session:
+        assert track in catalog_links(session)
+
+
+def test_removing_a_character_counts_its_lines_and_recordings(workbench, voice):
+    ember = _voiced(workbench)
+    make_character(workbench.base, "burnt", variant_of=ember)
+    _record(workbench, lines=[_line(workbench, ember)], takes=2)
+    found = get_json(workbench.base, f"/catalog/removal?kind=character&id={ember}")
+    goes = {row["what"]: row["count"] for row in found["goes"]}
+    assert (goes["voice_lines"], goes["recordings"]) == (1, 5)
+    assert {row["what"]: row["count"] for row in found["loses"]}["borrowed_voices"] == 1
+    assert unnamed_recordings(workbench.project) == []
+    _ok(workbench, "/catalog/characters/remove", {"id": ember})
+    assert len(unnamed_recordings(workbench.project)) == 5
+
+
 def test_a_line_nobody_can_say_is_left_out_with_why(workbench, voice):
     ember, bram = _voiced(workbench), make_character(workbench.base, "Bram")["id"]
     said, unsaid = _line(workbench, ember), _line(workbench, bram)
@@ -315,6 +435,67 @@ def test_a_stopped_job_keeps_what_it_made(workbench, voice):
     assert ended["state"] == "stopped" and len(ended["result"]["takes"]) == 1
 
 
+def test_a_job_that_fails_here_stops_the_servers_too(workbench, voice, monkeypatch):
+    line = _line(workbench, _voiced(workbench))
+
+    def full(*_):
+        raise OSError("no space left on the disk")
+
+    monkeypatch.setattr("asset_workbench.features.catalog.voice_jobs.write_atomic_bytes", full)
+    assert _record(workbench, lines=[line], takes=3)["state"] == "failed"
+    assert voice.stopped == [f"job-{len(voice.asked)}"]
+
+
+def test_a_line_taken_out_while_it_is_recorded_is_passed_over(workbench, voice):
+    ember = _voiced(workbench)
+    first, second = _line(workbench, ember), _line(workbench, ember, "greet", "Hello there.")
+    before = set((workbench.project / "voices").iterdir())
+    voice.holds_after = 1
+    job = _ok(workbench, "/voices/record", {"lines": [first, second], "takes": 1})["render"]["id"]
+    until(lambda: _takes(workbench, first))
+    _ok(workbench, "/voices/lines", {"remove": [second]})
+    voice.go_on.set()
+    ended = _ended(workbench, job)
+    assert (ended["state"], len(ended["result"]["takes"])) == ("done", 1)
+    assert [item["status"] for item in ended["items"]] == ["done", "skipped"]
+    assert len(set((workbench.project / "voices").iterdir()) - before) == 1
+
+
+def test_a_paused_recording_gives_the_card_back_and_goes_on_with_the_rest(workbench, voice):
+    line = _line(workbench, _voiced(workbench))
+    voice.holds_after = 1
+    job = _ok(workbench, "/voices/record", {"lines": [line], "takes": 3})["render"]["id"]
+    until(lambda: len(_takes(workbench, line)) == 1)
+    _ok(workbench, "/renders/pause", {})
+    until(lambda: voice.stopped)
+    voice.go_on.set()
+    _ok(workbench, "/renders/resume", {})
+    ended = _ended(workbench, job)
+    assert (ended["state"], len(ended["result"]["takes"])) == ("done", 3)
+    assert voice.asked[-1].takes == 2
+
+
+def test_a_job_that_loses_its_server_as_the_workbench_closes_is_cut_off(tmp_path):
+    leaves = threading.Event()
+
+    class Recorder:
+        def validate(self, kind, body):
+            pass
+
+        def run(self, entry_id, kind, body, keep):
+            leaves.wait(5)
+            raise OSError("the voice server is gone")
+
+    line = RenderQueue(tmp_path)
+    line.bind(Recorder(), ProgressBoard())
+    job = line.submit("record", {"lines": ["a"], "takes": 1})["id"]
+    until(lambda: line.get(job)["state"] == "running")
+    line.close()
+    leaves.set()
+    until(lambda: line.get(job)["state"] != "running")
+    assert RenderQueue(tmp_path).get(job)["state"] == "interrupted"
+
+
 def test_a_job_cut_off_by_a_restart_goes_on_with_the_takes_it_had_not_made(workbench, voice):
     ember = _voiced(workbench)
     first, second = _line(workbench, ember), _line(workbench, ember, "greet", "Hello there.")
@@ -323,6 +504,7 @@ def test_a_job_cut_off_by_a_restart_goes_on_with_the_takes_it_had_not_made(workb
     entry: dict[str, object] = {
         "kind": "record",
         "body": body,
+        "plan": {"left_job": "job-of-before"},
         "items": [
             {"line": first, "take": made[0]},
             {"line": first, "take": made[1]},
@@ -340,6 +522,7 @@ def test_a_job_cut_off_by_a_restart_goes_on_with_the_takes_it_had_not_made(workb
     )
     jobs = VoiceJobs(app, SimpleNamespace(folder=workbench.project))
     answer = jobs.run("cut-off", "record", entry["body"], lambda **_: None)
+    assert voice.stopped == ["job-of-before"]
     assert [line.words for line in voice.asked[-1].lines] == ["Hello there."]
     assert len(answer["takes"]) == 4 and answer["takes"][:2] == made
 

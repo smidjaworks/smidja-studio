@@ -26,6 +26,7 @@ _LINKS = (
     "SELECT source_ref FROM scenes WHERE source_kind = 'library'",
     "SELECT track_ref FROM scene_cues WHERE track_ref IS NOT NULL",
     "SELECT track_ref FROM character_sounds",
+    "SELECT library_id FROM voice_takes WHERE picked AND library_id IS NOT NULL",
 )
 
 # A character as ``character_pictures`` reads it: id, name, standing height, variant of.
@@ -34,7 +35,8 @@ CharacterRow = tuple[str, str, int | None, str | None]
 
 def catalog_links(session: Session) -> set[str]:
     """The library entries a catalog entry links to (a portrait, a reference, a slot's source,
-    sheet or animation, an asset's, background's or scene's source, a cue's or sound's track)."""
+    sheet or animation, an asset's, background's or scene's source, a cue's or sound's track, a
+    spoken line's take in use)."""
     found: set[str] = set()
     for query in _LINKS:
         found |= {r[0] for r in session.execute(text(query)) if r[0]}

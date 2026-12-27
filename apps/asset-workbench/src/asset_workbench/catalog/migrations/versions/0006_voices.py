@@ -94,6 +94,7 @@ def upgrade() -> None:
         sa.Column("intent", sa.VARCHAR(length=160), nullable=False),
         sa.Column("description", sa.Text(), nullable=False),
         sa.Column("spoken_by", sa.VARCHAR(length=48), nullable=False, server_default=""),
+        sa.Column("voice_id", sa.VARCHAR(length=8), nullable=True),
         sa.Column("seed", sa.Integer(), nullable=True),
         sa.Column("seconds", sa.Float(), nullable=False),
         sa.Column("checks", sa.JSON(), nullable=False),
@@ -113,6 +114,12 @@ def upgrade() -> None:
             ["dialog_lines.id"],
             name=op.f("fk_voice_takes_script_id_dialog_lines"),
             ondelete="CASCADE",
+        ),
+        sa.ForeignKeyConstraint(
+            ["voice_id"],
+            ["voices.id"],
+            name=op.f("fk_voice_takes_voice_id_voices"),
+            ondelete="SET NULL",
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_voice_takes")),
     )

@@ -22,12 +22,14 @@ from ....catalog.repository import CatalogRepository
 from ....catalog.repository.voices import MAX_LINE_NAME, MAX_SPOKEN, TakeRow
 from ....jobs.voice_turn import CAST, RECORD
 from ....services.catalog_database import CatalogDatabase
+from ....services.gallery_service import GalleryService
 from ....services.saves import SaveFlow
 from ....services.voice_server import VoiceServer
 from ....stored_paths import from_stored
 from ....studio import Studio
 from ....web.deps import (
     get_catalog_db,
+    get_gallery,
     get_read_session,
     get_save_flow,
     get_studio,
@@ -152,7 +154,7 @@ def cast_voices(
     with db.reading() as session:
         who = _voices(session).who_is(body.character_id)
     _check_answers(server)
-    asked = body.model_dump(exclude={"id", "made_takes"}, exclude_none=True)
+    asked = body.model_dump(exclude={"id"}, exclude_none=True)
     return {"render": studio.renders.submit(CAST, asked, label_of_cast(who), entry_id=body.id)}
 
 
@@ -226,12 +228,19 @@ def mark_takes(
     studio: Studio = Depends(get_studio),
     db: CatalogDatabase = Depends(get_catalog_db),
     save_flow: SaveFlow = Depends(get_save_flow),
+    gallery: GalleryService = Depends(get_gallery),
 ) -> dict[str, list[TakeRow]]:
     """Use some takes, put some aside, or take either back. A take picked for the first time is
     kept among the assets, as a track, so the game's export finds it there."""
     with db.reading() as session:
         service = _voices(session)
-        new = [take for take in service.lines_takes(body.pick) if take["library_id"] is None]
+        # Before a track is written for any of them.
+        service.check_takes([*body.unpick, *body.drop, *body.undrop])
+        new = [
+            take
+            for take in service.lines_takes(body.pick)
+            if take["library_id"] is None or gallery.entry(take["library_id"]) is None
+        ]
         named = [(service.label_of(take), from_stored(take["file"], studio.folder)) for take in new]
     sounds: list[tuple[str, bytes]] = []
     for label, file in named:

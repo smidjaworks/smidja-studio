@@ -2466,6 +2466,9 @@ RemovalCount:
         - props
         - markers
         - tile_layers
+        - voice_lines
+        - recordings
+        - borrowed_voices
       description: What is counted; the page has the words for each.
     count:
       type: integer

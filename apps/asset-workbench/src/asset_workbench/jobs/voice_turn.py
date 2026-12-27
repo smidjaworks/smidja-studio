@@ -16,6 +16,8 @@ RECORD = "record"
 VOICE_KINDS = (CAST, RECORD)
 # What a voice job's item is, and the take it became.
 TAKE_KEYS = ("line", "who", "words", "take")
+# In a voice job's plan and then its body: the job of the server's it was cut off in.
+LEFT_JOB = "left_job"
 
 
 class MadeTake(TypedDict):
@@ -71,6 +73,8 @@ def take_left(entry: dict[str, object]) -> dict[str, object] | None:
     made = takes_of(entry)
     if items and all(item.get("take") for item in items):
         return {"takes": [one["take"] for one in made]}
-    entry["body"] = {**cast("dict[str, object]", entry["body"]), "made_takes": made}
+    plan = cast("Mapping[str, object]", entry.get("plan") or {})
+    body = cast("dict[str, object]", entry["body"])
+    entry["body"] = {**body, "made_takes": made, LEFT_JOB: plan.get(LEFT_JOB)}
     entry["items"] = []
     return None

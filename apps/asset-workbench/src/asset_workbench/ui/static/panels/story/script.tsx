@@ -66,7 +66,7 @@ function JumpBody({ line, owed, dialogs, onOpenDialog }: LineBodyProps): JSX.Ele
 // A row's body, drawn by its kind.
 function LineBody(props: LineBodyProps): JSX.Element {
   const { line, owed } = props;
-  if (line.kind === "say") return <SaidLine who={line.who} speaker={line.speaker} expression={line.expression} cue={line.cue} text={line.text} owed={owed} />;
+  if (line.kind === "say") return <SaidLine who={line.who} speaker={line.speaker} expression={line.expression} intent={line.intent} cue={line.cue} text={line.text} owed={owed} />;
   if (line.kind === "state") {
     return <span class="script-state"><span class="mono">{GLYPH[line.what]}</span><span class="micro">{WHAT[line.what] ? WHAT[line.what]() : line.what}</span><b>{line.text}</b>{owed}</span>;
   }
@@ -143,7 +143,7 @@ export function Script({ data, blocks, picked, editing, adding, onEdit, onKeep, 
           onKeep={(text, goesOn) => onAdd(text, line.id, goesOn)} onLeave={onStopAdding} />}
       </div>)}
       {!adding && <NewRow autoFocus={data.lines.length === 0} label={t("a new line")} onKeep={(text, goesOn) => onAdd(text, null, goesOn)} onLeave={() => {}} />}
-      <span class="hint script-hint">{t("a name and a colon adds a line · (expression) [cue] after the name · ♪ ▣ 🔊 a state change · ‣ a choice, → where it goes, if … its condition · == a label · → a jump · ends · gives …")}</span>
+      <span class="hint script-hint">{t("a name and a colon adds a line · (expression, intent) [cue] after the name · ♪ ▣ 🔊 a state change · ‣ a choice, → where it goes, if … its condition · == a label · → a jump · ends · gives …")}</span>
     </div>
   );
 }
