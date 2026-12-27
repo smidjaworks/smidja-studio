@@ -148,7 +148,8 @@ def magenta_set(page: Page) -> None:
 
 def old_way_set(page: Page) -> None:
     """A set of its own made from the open one by a background removal, as they were made before
-    versions, open and offered a fold; hand work on it no version keeps, so the fold asks."""
+    versions, open on the sheet place and offered a fold; hand work on it no version keeps, so the
+    fold asks."""
     base = page.url.split("/#")[0]
     source = get_json(base, "/build/state.json")["active"]
     knobs = {"method": "smooth", "color": "#fe33e5"}
@@ -159,6 +160,7 @@ def old_way_set(page: Page) -> None:
     ):
         status, answer = post_json(base, path, body)
         assert status == 200, answer
+    page.goto(f"{base}/#/projects/sheet/pack")
     page.reload()
     page.locator(".fold-band").wait_for()
 

@@ -354,7 +354,8 @@ EDITOR = [
 
 PROMPTS = [
     s("prompts-styles", "prompts", "styles", "#/prompts", segment("what to show", re.compile("^styles"))),
-    s("prompts-copy", "prompts", "copy from another game", "#/prompts", button(re.compile("^copy from another game"))),
+    s("prompts-copy", "prompts", "copy from another game", "#/prompts",
+      chain(listed("meadow"), button(re.compile("^copy from another game")))),
 ]  # fmt: skip
 
 THIS_SET = button("this set")
@@ -656,8 +657,8 @@ STATES: list[State] = [
     s("edit-magenta-offer", "edit", "panel › background, a frame on magenta", EDIT,
       chain(magenta_set, section("background"),
             wait('.edit-panel button:has-text("use settings for this background")'))),
-    # Of the set the state above left open; on the sheet place, where no hand work is kept or dropped.
-    s("sheet-fold-offer", "sheet", "a set made the old way, offered to fold into its source", SHEET, old_way_set),
+    # The sheet place, where an open edit page neither keeps nor drops the hand work meanwhile.
+    s("sheet-fold-offer", "sheet", "a set made the old way, offered to fold into its source", EDIT, chain(frame_set("deer-walk"), old_way_set)),
     s("sheet-fold-asks", "sheet", "folding it asks what would be lost", SHEET,
       button(re.compile("^fold into"), within=".fold-band")),
     # What was typed and not saved stays for as long as the page does, and a removed prompt is gone from the run.
