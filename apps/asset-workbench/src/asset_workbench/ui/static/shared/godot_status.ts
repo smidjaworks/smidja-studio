@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
+import { joined } from "../lib/format.js";
 import { errorText, t, tn } from "../lib/i18n.js";
 import { useRecheckOnVisible } from "../lib/hooks.js";
 import { registerStatusFeed } from "../state/status_sources.js";
@@ -54,7 +55,7 @@ function godotLine({ plan, error }: PlanRead): string {
   const out = leftOut(plan);
   // With something left out the game is not "in sync", whatever its files say.
   const head = n ? tn(n, "{n} file to sync", "{n} files to sync") : out ? "" : t("in sync");
-  return [head, out, syncedLine(plan.synced)].filter(Boolean).join(" · ");
+  return joined(head, out, syncedLine(plan.synced));
 }
 
 function godotTone({ plan, error }: PlanRead): StatusSource["tone"] {

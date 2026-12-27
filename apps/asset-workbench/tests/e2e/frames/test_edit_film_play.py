@@ -18,18 +18,19 @@ def _shown(page):
 
 
 def test_play_advances_the_frame_shown_and_a_click_stops_it(workbench, page, tmp_path):
-    import_set(workbench, tmp_path, painted_art, count=3)
+    # Not 3: at 24 a second those repeat in step with how often `expect` looks, which then misses one.
+    import_set(workbench, tmp_path, painted_art, count=5)
     open_stage(page, workbench, "edit")
     bar = page.get_by_role("group", name="play the frames")
-    expect(bar.get_by_text("1 / 3")).to_be_visible()
+    expect(bar.get_by_text("1 / 5")).to_be_visible()
     play = bar.get_by_role("button", name="play")
     expect(play).to_have_attribute("title", "play")
     bar.get_by_role("group", name="frames per second").get_by_role("button", name="24").click()
 
     play.click()
     expect(bar.get_by_role("button", name="pause")).to_be_visible()
-    expect(bar.get_by_text("2 / 3")).to_be_visible()
-    expect(bar.get_by_text("3 / 3")).to_be_visible()
+    expect(bar.get_by_text("2 / 5")).to_be_visible()
+    expect(bar.get_by_text("3 / 5")).to_be_visible()
 
     page.locator(".edit-viewport").click(position={"x": 10, "y": 10})
     expect(bar.get_by_role("button", name="play")).to_be_visible()

@@ -108,7 +108,8 @@ function changesOf(typed: Partial<CellForm>, forms: CellForm[]): Partial<CellFor
   const { form, mixed } = sharedForm(forms, {});
   const now = { ...form, ...typed };
   const changed = (Object.keys(typed) as Array<keyof CellForm>).filter((key) => mixed.has(key) || said(now, key) !== said(form, key));
-  return Object.fromEntries(changed.map((key) => [key, now[key]])) as Partial<CellForm>; // each key with its own field's value
+  const values: Partial<CellForm> = Object.fromEntries(changed.map((key) => [key, now[key]]));
+  return values;
 }
 
 type SavedFields = Omit<BodyOf<"saveCatalogAnimation">, "directions" | "anim_type_id">;

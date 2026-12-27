@@ -403,7 +403,7 @@ def test_a_clip_cut_off_by_max_frames_says_how_many_there_were(workbench):
     assert (cut["result"]["frames"], cut["result"]["clip_frames"]) == (2, 3)
     assert "the first 2 of the clip's 3, cut off there by max_frames" in cut["text"]
 
-    span = _ok(workbench, "make_frame_set", {**clip, "start": 0.125, "max_frames": 1})
-    assert span["result"]["clip_frames"] == 2 and "the part asked for's 2" in span["text"]
+    span = _ok(workbench, "make_frame_set", {**clip, "start": 0.0, "end": 0.3, "max_frames": 2})
+    assert span["result"]["clip_frames"] == 3 and "the part asked for's 3" in span["text"]
     for whole in ({"max_frames": 3}, {"max_frames": 9}, {}):
         assert "clip_frames" not in _ok(workbench, "make_frame_set", {**clip, **whole})["result"]
