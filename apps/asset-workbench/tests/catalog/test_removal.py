@@ -82,6 +82,7 @@ def test_a_character_takes_its_slots_and_scenes_and_leaves_the_story_without_it(
         "dialog_lines": 2,
         "level_sprites": 1,
         "board_cards": 1,
+        "borrowed_voices": 0,
     }
     # Asking removed nothing.
     assert len(get_json(workbench.base, "/catalog.json")["characters"]) == 2

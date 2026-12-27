@@ -25,19 +25,32 @@ the intent, in English whatever the line's language, since that is what the mode
   has a *CastHead* (the voice in words and to hear, what its lines need, *+ line*, ⋯); by dialog a
   *DialogHead* with *play*, which hears its lines in order in the *ListenBar*, passing over a line with
   no take in use. A new named line is typed in place as the script writes one, `hurt (in pain, wants it
-  to stop): Not the ribs again.`; *many lines at once…* takes a paste of them.
-- **The pane** at the right has one of: a line (`?line=`), a character's voice (`?voice=`), or, with
-  several lines ticked, one direction for all. A line's: its words (a script line's are changed in the
+  to stop): Not the ribs again.`; while it is, the list is by character. *many lines at once…* takes a
+  paste of them; a row that cannot be added (no name, a name taken, too long, a bracket in the
+  direction) says so and stays written once the others are added.
+- Every character is listed while nothing narrows the list, those with neither a voice nor a line
+  last; a variation that speaks as its base only with lines of its own. Ticks are let go of when the
+  filter hides their line. What is typed in the pane is written in turn, before a recording asked for
+  right after it.
+- **The pane** at the right has one of: a line (`?line=`), a character's voice (`?voice=`), or, from
+  two lines ticked, one direction for all. A line's: its words (a script line's are changed in the
   story only), the direction, why it is stale or cannot be said, its takes. A take says how it was
   recorded where that differs from the line now, and what the voice server found in it: *checked*,
   the words it heard instead, or *sounds like somebody else*.
 - **Casting** (`CastDialog`): describe a voice and hear a few; or a built-in speaker, who says one of
-  the character's own lines the first time it is played; or, for a voice that has a sample, the same
-  voice in *another language*. The foot says what using the one picked comes to (how many recorded
-  lines go stale). Nothing changes until it is used; the toast's *take it back* and the voice pane's *back to the voice
-  before* give the one before again.
+  the character's own lines in the language asked for, the first time it is played; or, for a voice that has a sample, the same
+  voice in *another language*. The dialog opens on the language most of the lines are in. The
+  foot says what using the one picked comes to: how many recorded lines go stale, how many can be
+  recorded then, and how many wait until the voice is heard in their language. Nothing changes until it
+  is used; the toast's *take it back* (for another voice, not for one more language) and the voice
+  pane's *back to the voice before* give the one before again.
 - **While it records**: a card with the takes made and a *stop*; the rows say *recording* and *in line*.
+  With the line paused, or the job cut off by a restart, the card says so and has *resume*. Voices being made
+  have the same in the casting dialog.
   The job waits its turn on the render line and is on the jobs page as *voices*, with its lines.
+- **A job that failed** says why over the lines (`FailedNotice`) until it is dismissed or something is
+  asked for again, and in the casting dialog when it was that character's; elsewhere in the app it stays
+  among the jobs, whose *view* leads here.
 - **The voice server not answering**: a `ServiceNotice` with *start it*, *check again* and *voice
   settings…*; writing, directing and picking go on.
 - The catalog's character details have a *voice* row that leads here.
@@ -49,7 +62,7 @@ Read each time, never kept (`features/catalog/voice_lines.py`):
 | ----------- | ------------------------------------------------------------------------------------------- |
 | `none`      | nobody can say it: no voice, no sample in its language, or too long to be said at once       |
 | `to_record` | no take that is kept                                                                         |
-| `to_pick`   | takes that fit it, none in use                                                               |
+| `to_pick`   | takes that fit it, none of them in use (an older one that no longer fits may be)             |
 | `stale`     | takes, none of which fits: its words, its direction or the voice changed since               |
 | `ready`     | a take in use that fits                                                                      |
 
@@ -82,12 +95,12 @@ The agents' tools do the same through these routes ([agent-tools](../agent-tools
 ## Code map
 - `static/panels/voices/page.tsx` (the place), `page_state.ts` (what is shown and open), `use_voices.ts` (reads
   and changes), `live.ts` (what the render line is doing for it), `model.ts` (states, groups, checks; pure);
-  `table.tsx`, `heads.tsx`, `groups.tsx`; `line_pane.tsx`, `direction.tsx`, `takes.tsx`, `voice_pane.tsx`;
+  `table.tsx`, `heads.tsx`, `groups.tsx`; `line_pane.tsx`, `direction.tsx`, `typed.ts` (a field while it is typed), `takes.tsx`, `voice_pane.tsx`;
   `cast_dialog.tsx`, `cast_side.tsx`, `cast_voices.tsx`, `cast_model.ts`; `many_lines.tsx`, `listen_bar.tsx`,
   `recording_card.tsx`. `static/shared/voice_words.ts` is what the catalog says of a voice too.
 - `features/catalog/voice_service.py` (what a person does), `voice_jobs.py` (the jobs), `voice_speakers.py`,
   `voice_files.py`, `catalog/repository/voices.py`, `services/voice_server.py`; `libs/workbench-voice` (the client).
-- Tests: `tests/catalog/test_voices.py`, `test_voice_tools.py`, `tests/e2e/catalog/test_voices_place.py`, with
+- Tests: `tests/catalog/test_voices.py`, `test_voice_tools.py`, `tests/e2e/catalog/test_voices_place.py`, `tests/ui/unit/voices_model.test.ts`, with
   `tests/stand_in_voice.py` in the server's place.
 
 ## Decisions and open

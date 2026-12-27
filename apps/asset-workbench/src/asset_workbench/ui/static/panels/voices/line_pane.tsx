@@ -3,8 +3,8 @@
 // *record again*. With several lines selected it directs them all at once.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../../vendor/hooks.module.js";
-import { t, tn } from "../../lib/i18n.js";
+import { useState } from "../../vendor/hooks.module.js";
+import { t, tc, tn } from "../../lib/i18n.js";
 import { Avatar } from "../../shared/catalog_status.js";
 import { DetailsPane, useDetailsPane } from "../../ui/details_pane.js";
 import { Captioned, TextArea, TextField } from "../../ui/fields.js";
@@ -12,30 +12,27 @@ import { IconMic } from "../../ui/icons.js";
 import { SelectBox } from "../../ui/select.js";
 import { ServiceNotice } from "../../ui/service_notice.js";
 import { Direction } from "./direction.js";
-import { isNamed, languageWord, whyOf } from "./model.js";
+import { MOST_NAME, MOST_WORDS, isNamed, languageWord, linesText, whyOf } from "./model.js";
 import type { Line } from "./model.js";
 import { LineStateCell } from "./table.js";
 import { Takes } from "./takes.js";
+import { useTyped } from "./typed.js";
 import type { Voices } from "./use_voices.js";
 
-const MOST_WORDS = 1000;
-const MOST_NAME = 48;
 export const MOST_TAKES = 4;
 
-type NamedFieldsProps = { line: Line; onKeep: (change: { name?: string; words?: string }) => void };
+type LineChange = { name?: string; words?: string; emotion?: string; intent?: string };
+type NamedFieldsProps = { line: Line; onKeep: (change: LineChange) => Promise<boolean> };
 
 // What the game calls it and its words, kept as the field is left.
 function NamedFields({ line, onKeep }: NamedFieldsProps): JSX.Element {
-  const [name, setName] = useState(line.name);
-  const [words, setWords] = useState(line.words);
-  useEffect(() => { setName(line.name); setWords(line.words); }, [line.id, line.name, line.words]);
-  const keepName = (): void => { if (name.trim() && name.trim() !== line.name) onKeep({ name: name.trim() }); else setName(line.name); };
-  const keepWords = (): void => { if (words.trim() && words.trim() !== line.words) onKeep({ words: words.trim() }); else setWords(line.words); };
+  const name = useTyped(line.name, (text) => onKeep({ name: text }), { isRequired: true });
+  const words = useTyped(line.words, (text) => onKeep({ words: text }), { isRequired: true });
   return (
     <>
-      <Captioned label={t("called")}><TextField bare label={t("called")} value={name} maxLength={MOST_NAME} onInput={(event) => setName(event.currentTarget.value)} onEnter={keepName} onBlur={keepName} /></Captioned>
-      <Captioned label={t("words")}><TextArea bare className="notes-box" rows={2} label={t("words")} value={words} maxLength={MOST_WORDS}
-        onInput={(event) => setWords(event.currentTarget.value)} onSubmit={keepWords} onBlur={keepWords} /></Captioned>
+      <Captioned label={t("called")}><TextField bare label={t("called")} value={name.text} maxLength={MOST_NAME} onInput={(event) => name.type(event.currentTarget.value)} onEnter={() => name.leave()} onBlur={() => name.leave()} /></Captioned>
+      <Captioned label={t("words")}><TextArea bare className="notes-box" rows={2} label={t("words")} value={words.text} maxLength={MOST_WORDS}
+        onInput={(event) => words.type(event.currentTarget.value)} onSubmit={() => words.leave()} onBlur={() => words.leave()} /></Captioned>
     </>
   );
 }
@@ -53,9 +50,9 @@ function StoryWords({ line, onScript }: { line: Line; onScript: ((dialogId: stri
 function TakesHead({ line, voices }: { line: Line; voices: Voices }): JSX.Element {
   const [count, setCount] = useState(2);
   const has = line.takes.some((take) => !take.dropped);
-  const isHeld = line.state === "none" || voices.down !== null || voices.busy || voices.work.lines.has(line.id);
+  const isHeld = line.state === "none" || voices.down !== null || voices.isAsking || voices.work.lines.has(line.id);
   return (
-    <div class="row gap-8 takes-head"><span class="dpane-label grow">{has ? t("takes · {n}", { n: line.takes.length }) : t("takes")}</span>
+    <div class="row gap-8 takes-head"><span class="dpane-label grow">{has ? t("takes · {n}", { n: line.takes.length }) : tc("voices", "takes")}</span>
       <SelectBox label={t("how many takes")} value={count} options={Array.from({ length: MOST_TAKES }, (_, at) => ({ value: at + 1, label: tn(at + 1, "{n} take", "{n} takes") }))}
         onChange={(event) => setCount(Number(event.currentTarget.value))} />
       <button type="button" class={"btn small " + (line.state === "stale" ? "filled" : "tonal")} disabled={isHeld} title={whyOf(line) || undefined}
@@ -73,7 +70,7 @@ type LinePaneProps = {
 };
 
 function LineBody({ line, voices, onScript, onLanguage }: LinePaneProps): JSX.Element {
-  const write = (change: { name?: string; words?: string; emotion?: string; intent?: string }): void => { void voices.write([{ id: line.id, ...change }]); };
+  const write = (change: LineChange): Promise<boolean> => voices.write([{ id: line.id, ...change }]);
   const used = line.takes.filter((take) => take.picked && !take.dropped).length;
   return (
     <>
@@ -92,7 +89,7 @@ export function LinePane(props: LinePaneProps): JSX.Element {
   const { line, name, voices } = props;
   const [isOpen, toggle] = useDetailsPane("voices.pane");
   return (
-    <DetailsPane label={t("line")} open={isOpen} onFold={toggle} className="line-pane"
+    <DetailsPane label={tc("voices", "line")} open={isOpen} onFold={toggle} className="line-pane"
       title={<><Avatar name={name} size="s" /><span class="grow">{name}</span><LineStateCell line={line} work={voices.work.lines.get(line.id)} /></>}
       more={<LineBody key={line.id} {...props} />} />
   );
@@ -101,14 +98,14 @@ export function LinePane(props: LinePaneProps): JSX.Element {
 // Several lines: one direction for all of them.
 export function LinesPane({ lines, voices }: { lines: Line[]; voices: Voices }): JSX.Element {
   const [isOpen, toggle] = useDetailsPane("voices.pane");
-  const give = (change: { emotion?: string; intent?: string }): void => { void voices.write(lines.map((line) => ({ id: line.id, ...change }))); };
+  const give = (change: LineChange): Promise<boolean> => voices.write(lines.map((line) => ({ id: line.id, ...change })));
   return (
-    <DetailsPane label={tn(lines.length, "{n} line", "{n} lines")} open={isOpen} onFold={toggle} className="line-pane"
-      title={t("one direction for all")} hint={t("what you write here is given to all {n}", { n: lines.length })} more={<Direction lines={lines} onKeep={give} />} />
+    <DetailsPane label={linesText(lines.length)} open={isOpen} onFold={toggle} className="line-pane"
+      title={t("one direction for all")} hint={t("what you write here is given to all {n}", { n: lines.length })} more={<Direction key={lines.map((line) => line.id).join()} lines={lines} onKeep={give} />} />
   );
 }
 
 export function NoLinePane(): JSX.Element {
   const [isOpen, toggle] = useDetailsPane("voices.pane");
-  return <DetailsPane label={t("line")} open={isOpen} onFold={toggle} className="line-pane" empty={<p class="hint">{t("pick a line to see it here")}</p>} />;
+  return <DetailsPane label={tc("voices", "line")} open={isOpen} onFold={toggle} className="line-pane" empty={<p class="hint">{t("pick a line to see it here")}</p>} />;
 }

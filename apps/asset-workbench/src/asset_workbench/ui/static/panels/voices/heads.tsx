@@ -4,12 +4,13 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import * as api from "../../lib/api.js";
-import { t } from "../../lib/i18n.js";
+import { t, tc } from "../../lib/i18n.js";
 import { Avatar } from "../../shared/catalog_status.js";
 import { TrackLine } from "../../shared/track_player.js";
 import { IconButton } from "../../ui/icon_button.js";
 import { IconChevronDown, IconChevronRight, IconMic, IconMore, IconPlay, IconPlus, IconQuote } from "../../ui/icons.js";
 import { MenuButton } from "../../ui/menus.js";
+import type { CastWork } from "./live.js";
 import { owedText, voiceWords } from "./model.js";
 import type { CastGroup, DialogGroup, Line } from "./model.js";
 
@@ -32,11 +33,11 @@ export type CastWays = {
   onCatalog: ((characterId: string) => void) | null;
 };
 
-type CastHeadProps = { group: CastGroup; sample: string | null; isOpen: boolean; isCasting: boolean; onFold: () => void; ways: CastWays };
+type CastHeadProps = { group: CastGroup; sample: string | null; isOpen: boolean; casting: CastWork | undefined; onFold: () => void; ways: CastWays };
 
-export function CastHead({ group, sample, isOpen, isCasting, onFold, ways }: CastHeadProps): JSX.Element {
+export function CastHead({ group, sample, isOpen, casting, onFold, ways }: CastHeadProps): JSX.Element {
   const { character_id: id, name, voice } = group.cast;
-  const said = isCasting ? <span class="hint">{t("its voices are being made…")}</span>
+  const said = casting ? <span class="hint">{casting.isWaiting ? t("its voices wait their turn") : t("its voices are being made…")}</span>
     : voice ? <span class="hint dt-text" title={voiceWords(voice)}>{voiceWords(voice)}</span> : <span class="st missing">{t("no voice")}</span>;
   const more: MenuItem[] = [
     { id: "voice", label: t("its voice") }, { id: "cast", label: voice ? t("change the voice…") : t("cast…") }, { id: "many", label: t("many lines at once…") },
@@ -48,7 +49,7 @@ export function CastHead({ group, sample, isOpen, isCasting, onFold, ways }: Cas
     <Head name={name} isOpen={isOpen} onFold={onFold} summary={owedText(group.lines)} mark={<Avatar name={name} size="s" />}
       who={<><button type="button" class="cast-name" title={t("its voice")} onClick={() => ways.onVoice(id)}><b>{name}</b></button>{said}</>}>
       {sample && <TrackLine id={"voice:" + id} src={api.voices.takeUrl(sample)} label={name} />}
-      <button type="button" class="btn text small" title={t("a line it says outside a dialog")} onClick={() => ways.onWrite(id)}><IconPlus size="sm" /> {t("line")}</button>
+      <button type="button" class="btn text small" title={t("a line it says outside a dialog")} onClick={() => ways.onWrite(id)}><IconPlus size="sm" /> {tc("voices", "line")}</button>
       {!voice && <button type="button" class="btn tonal small" onClick={() => ways.onCast(id)}><IconMic size="sm" /> {t("cast…")}</button>}
       <MenuButton label={t("more for {name}", { name })} icon={<IconMore size="md" />} items={more} onPick={pick} />
     </Head>

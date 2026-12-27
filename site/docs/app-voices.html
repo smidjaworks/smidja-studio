@@ -102,9 +102,9 @@
 <p><img src="../assets/docs/place-voices.png" alt="the voices place: tiles counting the lines by state, two characters with their voices and lines in a table, and at the right one line with its emotion, its intent and three takes to choose from"></p>
 <h2 id="giving-a-character-a-voice">Giving a character a voice</h2>
 <p>Press <strong>cast…</strong> on a character. For one that has a voice already, open its <strong>⋯</strong> and choose <strong>change the voice…</strong>.</p>
-<p><strong>describe it</strong> makes a voice from your words. Write what matters when you listen: age, pitch, texture, pace and accent, in English. <em>Male, around 60, deep and gravelly, slow and weary</em> works better than <em>a wise old smith</em>. Under <strong>what it says</strong> you can give a sentence of their own to be heard in; left empty, they say one made for the purpose. Press <strong>make 3 voices</strong> and wait for them to come in. Play each and press <strong>pick this</strong> on the one you like. If none is right, change the words and make more. Those you have stay on the list.</p>
+<p><strong>describe it</strong> makes a voice from your words. Write what matters when you listen: age, pitch, texture, pace and accent, in English. <em>Male, around 60, deep and gravelly, slow and weary</em> works better than <em>a wise old smith</em>. Under <strong>what it says</strong> you can give a sentence of their own to be heard in; left empty, they say one made for the purpose. Press <strong>make 3 voices</strong> and wait for them to come in. Play each and press <strong>pick this</strong> on the one you like. If they take too long, <strong>stop</strong> keeps those already made. If none is right, change the words and make more. Those you have stay on the list.</p>
 <p><strong>built-in</strong> has nine speakers that are ready at once. Press <strong>hear it</strong> and the speaker says one of your character's own lines. They take direction well, but they are not yours alone: another game may use the same one.</p>
-<p>The foot of the dialog says what your choice comes to, for example <em>3 recorded lines go stale</em>. Nothing changes until you press <strong>use</strong>. If you regret it afterwards, click the character's name and press <strong>back to the voice before</strong>.</p>
+<p>The foot of the dialog says what your choice comes to, for example <em>3 recorded lines go stale</em>, or that some lines wait until the voice is heard in their language. Nothing changes until you press <strong>use</strong>. If you regret it afterwards, click the character's name and press <strong>back to the voice before</strong>.</p>
 <p>You cannot give a character the voice of a real person from a recording. That voice belongs to somebody, so describe one of your own instead.</p>
 <p>A <a href="app-catalog.html">variation</a> of a character speaks with the voice of the character it varies, until you give it one of its own.</p>
 <h2 id="writing-the-lines">Writing the lines</h2>
@@ -112,19 +112,19 @@
 <p>For a line outside a dialog, press <strong>+ line</strong> on the character and type it the way the story writes one:</p>
 <p><code>hurt_01 (in pain, wants it to stop): Agh, not the ribs again.</code></p>
 <p>First comes the name your game calls it by, then the emotion and the intent in brackets, a colon and the words. The brackets may be left out. <strong>Enter</strong> keeps the line and lets you type the next.</p>
-<p>To add a whole list, open the character's <strong>⋯</strong> and choose <strong>many lines at once…</strong>. Paste one line to a row, and the right side shows how each is read. A name that is taken, or a row with no name, is marked and left out.</p>
+<p>To add a whole list, open the character's <strong>⋯</strong> and choose <strong>many lines at once…</strong>. Paste one line to a row, and the right side shows how each is read. A row that cannot be added, such as one whose name is taken, says why. It stays on the left after you add the others, so you can mend it.</p>
 <p>Click a line to open it at the right, where you change its name, its words, its emotion and its intent. Write the direction in English even when the line is in Japanese or Chinese, since that is what the voice model understands best. The language of a line is read from its letters.</p>
 <p>Tick several lines to give them all one direction, to record them together or to remove the named ones.</p>
 <h2 id="recording">Recording</h2>
 <p><strong>record</strong> in the head records every line shown that still needs it, two takes of each. A line's microphone records only that one, and so does <strong>record</strong> in its pane, where you choose how many takes.</p>
-<p>Recording needs the graphics card, just as pictures do, so it waits its turn on the same line as your renders. While it runs, a card shows how far it is and has a <strong>stop</strong>. You can go on working, and the jobs page lists it too. The takes made before you stop are kept.</p>
+<p>Recording needs the graphics card, just as pictures do, so it waits its turn on the same line as your renders. While it runs, a card shows how far it is and has a <strong>stop</strong>. You can go on working, and the jobs page lists it too. The takes made before you stop are kept. If a recording fails, a yellow bar over the lines says why, and you can record the rest again.</p>
 <p>If the voice server does not answer, a yellow bar says so and offers <strong>start it</strong>. You can still write, direct and pick.</p>
 <h2 id="picking-the-takes">Picking the takes</h2>
 <p>A line says where it stands, and the tiles above the table count the lines in each state. Click a tile to see only those.</p>
 <ul>
 <li><strong>no voice</strong>: the character has no voice yet, or has not been heard in the language of the line. Its pane says which.</li>
 <li><strong>to record</strong>: nothing is recorded yet.</li>
-<li><strong>to pick</strong>: there are takes, and none is in use.</li>
+<li><strong>to pick</strong>: there are new takes that match the line, and none of them is in use.</li>
 <li><strong>stale</strong>: the words, the direction or the voice changed after the takes were made. They still play, but they no longer match.</li>
 <li><strong>ready</strong>: a take is in use.</li>
 </ul>

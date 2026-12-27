@@ -5,7 +5,7 @@
 // line; a take is made there and picked here.
 
 import type { JSX } from "preact";
-import { t, tn, w } from "../../lib/i18n.js";
+import { t, w } from "../../lib/i18n.js";
 import { defineKeys, useKeymap } from "../../lib/keymap.js";
 import { usePlaceStatus } from "../../lib/place_status.js";
 import { isPlace, placeHref } from "../../lib/route.js";
@@ -18,9 +18,9 @@ import type { CastWays } from "./heads.js";
 import { LinePane, LinesPane, NoLinePane } from "./line_pane.js";
 import { ListenBar, heardIn } from "./listen_bar.js";
 import { ManyLinesDialog } from "./many_lines.js";
-import { isNamed, isOwed, ofWho, shownOf, tilesOf, typedLine } from "./model.js";
-import type { Line, Place } from "./model.js";
-import { NobodySpeaks, ServerNotice } from "./notices.js";
+import { isNamed, isOwed, linesText, ofWho, shownOf, tilesOf, typedLine } from "./model.js";
+import type { Grouping, Line, Place } from "./model.js";
+import { FailedNotice, NobodySpeaks, ServerNotice } from "./notices.js";
 import { VoicesHead } from "./page_head.js";
 import { useOpened, useShown, useTicked } from "./page_state.js";
 import type { Opened } from "./page_state.js";
@@ -41,32 +41,39 @@ type BodyProps = { place: Place; voices: Voices; opened: Opened; list: ReturnTyp
 
 const nameIn = (place: Place) => (id: string): string => place.cast.find((cast) => cast.character_id === id)?.name ?? "";
 
-// What the pane at the right has: the ticked lines, a voice, or the line picked.
+// What the pane at the right has: the ticked lines from two up, a voice, or the line picked (the one
+// ticked while nothing else is).
 function Pane({ place, voices, opened, ways, ticked }: BodyProps & { ticked: Line[] }): JSX.Element {
-  const line = place.lines.find((each) => each.id === (ticked.length === 1 ? ticked[0].id : opened.line));
+  const line = place.lines.find((each) => each.id === (opened.line ?? ticked[0]?.id));
   const cast = place.cast.find((each) => each.character_id === opened.voice);
   if (ticked.length > 1) return <LinesPane lines={ticked} voices={voices} />;
-  if (cast && !ticked.length) return <VoicePane cast={cast} place={place} voices={voices} ways={ways} />;
+  if (cast) return <VoicePane cast={cast} place={place} voices={voices} ways={ways} />;
   if (!line) return <NoLinePane />;
   return <LinePane line={line} name={nameIn(place)(line.character_id)} voices={voices} onScript={toScript()} onLanguage={() => opened.setCasting({ who: line.character_id, inLanguage: true })} />;
+}
+
+function Notices({ voices }: { voices: Voices }): JSX.Element | null {
+  const { down, work } = voices;
+  return down ? <ServerNotice check={down} /> : work.failed && <FailedNotice entry={work.failed} />;
 }
 
 function Lines(props: BodyProps): JSX.Element {
   const { place, voices, opened, list, ways } = props;
   const { shown, by, change } = list;
   const lines = shownOf(place.lines, shown);
-  const ticked = useTicked(place.lines);
-  usePlaceStatus([tn(place.lines.length, "{n} line", "{n} lines"), ticked.lines.length > 0 && t("{n} selected", { n: ticked.lines.length })]);
+  const ticked = useTicked(lines);
+  usePlaceStatus([linesText(place.lines.length), ticked.lines.length > 0 && t("{n} selected", { n: ticked.lines.length })]);
   useKeymap("voices", { clear: () => { if (!ticked.lines.length) return false; ticked.clear(); return true; } });
   const write = (who: string, text: string): Promise<boolean> => { const typed = typedLine(text); return typed ? voices.add(who, [typed]) : Promise.resolve(false); };
-  const groups = useGroups({ place, lines, shown, by, work: voices.work, ways, voiceOf: opened.voice, writingFor: opened.writing, onPlay: opened.setHeard, onScript: toScript() });
-  const heard = heardIn(opened.heard ?? []);
-  const dock = heard.length ? <ListenBar heard={heard} nameOf={nameIn(place)} onClose={() => opened.setHeard(null)} onLine={opened.showLine} />
+  const groups = useGroups({ place, lines, shown, by, work: voices.work, ways, voiceOf: opened.voice, writingFor: opened.writing, onPlay: opened.hear, onScript: toScript() });
+  const { hearing } = opened;
+  const heard = heardIn(hearing?.lines ?? []);
+  const dock = heard.length ? <ListenBar key={hearing?.press} heard={heard} nameOf={nameIn(place)} onClose={opened.stopHearing} onLine={opened.showLine} />
     : ticked.lines.length > 0 && <LinesBar lines={ticked.lines} voices={voices} onClear={ticked.clear} onRemove={opened.setRemoving} />;
   return (
     <>
       <StatTiles label={t("show the lines that are")} tiles={tilesOf(ofWho(place.lines, shown.who))} value={shown.state} onChange={(state) => change({ state })} />
-      {voices.down && <ServerNotice check={voices.down} />}
+      <Notices voices={voices} />
       {voices.work.recording && <RecordingCard entry={voices.work.recording} />}
       <div class="jobs-split">
         {groups.length
@@ -93,7 +100,9 @@ function Dialogs({ place, voices, opened }: Pick<BodyProps, "place" | "voices" |
   );
 }
 
-const isQuiet = (place: Place, opened: Opened): boolean => !place.lines.length && opened.writing === null && !place.cast.some((cast) => cast.voice);
+// Nobody speaks and nothing was started: no voice, no line, and none being made, picked from or written.
+const isQuiet = (place: Place, opened: Opened, { work }: Voices): boolean => !place.lines.length && !place.voices.length && opened.writing === null
+  && opened.voice === null && !work.casting.size && !place.cast.some((cast) => cast.voice);
 
 export function VoicesPlace({ version, onChanged, onOpenCharacter }: VoicesPlaceProps): JSX.Element {
   const voices = useVoices(version, onChanged);
@@ -101,6 +110,9 @@ export function VoicesPlace({ version, onChanged, onOpenCharacter }: VoicesPlace
   const list = useShown();
   const opened = useOpened();
   const cast = (who: string): void => opened.setCasting({ who, inLanguage: false });
+  // A line is written under who says it, so the list is by character meanwhile.
+  const by = opened.writing === null ? list.by : "character";
+  const setBy = (next: Grouping): void => { opened.setWriting(null); list.setBy(next); };
   const ways: CastWays = { onVoice: opened.showVoice, onCast: cast, onWrite: opened.setWriting, onMany: opened.setMany, onCatalog: onOpenCharacter };
   const lines = place ? shownOf(place.lines, list.shown) : [];
   // To record or stale, and not in line already.
@@ -108,14 +120,14 @@ export function VoicesPlace({ version, onChanged, onOpenCharacter }: VoicesPlace
   const held = voices.down ? t("the voice server is not reachable") : null;
   return (
     <div class="stage voices-page">
-      <VoicesHead place={place} shown={list.shown} owed={owed} by={list.by} held={held} isNext={!lines.some((line) => line.state === "to_pick")} onShown={list.change} onBy={list.setBy} onWrite={opened.setWriting}
+      <VoicesHead place={place} shown={list.shown} owed={owed} by={by} held={held} isNext={!lines.some((line) => line.state === "to_pick")} onShown={list.change} onBy={setBy} onWrite={opened.setWriting}
         onRecord={() => { void voices.record({ lines: owed.map((line) => line.id), takes: 2 }); }} />
       <div class="stage-body voices-body">
         {place === null
           ? voices.asked.error ? <CouldNotLoad title={t("the voices could not be read")} error={voices.asked.error} onRetry={reload} /> : <Loading />
-          : isQuiet(place, opened)
-            ? <NobodySpeaks cast={place.cast} onCast={cast} onStory={isPlace("story") ? () => go("story") : null} onCatalog={isPlace("catalog") ? () => go("catalog") : null} />
-            : <Lines place={place} voices={voices} opened={opened} list={list} ways={ways} />}
+          : isQuiet(place, opened, voices)
+            ? <><Notices voices={voices} /><NobodySpeaks cast={place.cast} onCast={cast} onStory={isPlace("story") ? () => go("story") : null} onCatalog={isPlace("catalog") ? () => go("catalog") : null} /></>
+            : <Lines place={place} voices={voices} opened={opened} list={{ ...list, by }} ways={ways} />}
       </div>
       {place && <Dialogs place={place} voices={voices} opened={opened} />}
     </div>

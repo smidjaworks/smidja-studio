@@ -6,7 +6,7 @@
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
 import { useScrolledTo } from "../../lib/hooks.js";
-import { t, tn, tx } from "../../lib/i18n.js";
+import { t, tc, tn, tx } from "../../lib/i18n.js";
 import { TrackLine } from "../../shared/track_player.js";
 import { Avatar } from "../../shared/catalog_status.js";
 import { DataTable } from "../../ui/data_table.js";
@@ -72,9 +72,9 @@ function columnsOf({ nameOf, work }: LineTableProps): Column<Row>[] {
   const cell = (draw: (line: Line) => JSX.Element) => ({ line }: Row) => line && draw(line);
   return [
     { id: "state", label: t("state"), width: "98px", cell: cell((line) => <LineStateCell line={line} work={work.get(line.id)} />) },
-    { id: "line", label: t("line"), cell: cell((line) => <SaidCell line={line} name={nameOf ? nameOf(line.character_id) : null} />) },
-    { id: "how", label: t("direction"), width: "204px", cell: cell((line) => <HowCell line={line} />) },
-    { id: "take", label: t("take"), width: "186px", cell: cell((line) => <TakeCell line={line} work={work.get(line.id)} />) },
+    { id: "line", label: tc("voices", "line"), cell: cell((line) => <SaidCell line={line} name={nameOf ? nameOf(line.character_id) : null} />) },
+    { id: "how", label: tc("voices", "direction"), width: "204px", cell: cell((line) => <HowCell line={line} />) },
+    { id: "take", label: tc("voices", "take"), width: "186px", cell: cell((line) => <TakeCell line={line} work={work.get(line.id)} />) },
   ];
 }
 
@@ -85,7 +85,7 @@ export function LineTable(props: LineTableProps): JSX.Element {
   const record = (line: Line): JSX.Element =>
     <IconButton icon={IconMic} label={t("record")} disabled={!onRecord || line.state === "none" || props.work.has(line.id)} onClick={() => onRecord?.(line.id)} />;
   return (
-    <DataTable<Row> label={t("lines")} className="line-table" columns={columnsOf(props)} groups={groups} boxRef={box}
+    <DataTable<Row> label={tc("voices", "lines")} className="line-table" columns={columnsOf(props)} groups={groups} boxRef={box}
       keyOf={(row) => row.id} atOf={(row) => order.indexOf(row.id)} cursor={picked ? order.indexOf(picked) : null}
       isSelected={(row) => selected.has(row.id)} onRowClick={(_event, row) => onPick(row.id)} rowClass={(row) => (row.id === picked ? "picked" : "")}
       check={{ label: (row) => t("select “{words}”", { words: row.line?.words ?? "" }), onCheck: (row) => onSelect(row.id) }}

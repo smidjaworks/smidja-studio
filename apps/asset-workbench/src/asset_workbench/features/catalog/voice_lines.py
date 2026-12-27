@@ -1,7 +1,7 @@
 """What stands of the voices: who speaks for whom, and where each line is.
 
 Worked out from the rows every time, never stored. A line is ``none`` (nobody to say it: no
-voice, or none in its language yet), ``to_record``, ``to_pick`` (takes that fit it, none picked),
+voice, or none in its language yet), ``to_record``, ``to_pick`` (takes that fit it, none of them picked),
 ``ready`` or ``stale``: its words, its direction or the voice changed after what it has was
 recorded.
 """
@@ -128,7 +128,9 @@ def state_of(
         return stands("to_record")
     differs = {take["id"]: changed(line, says, take) for take in live}
     picked = [take["id"] for take in live if take["picked"]]
-    if not picked and any(not differs[take["id"]] for take in live):
+    fitting = {take_id for take_id, why in differs.items() if not why}
+    # What fits waits to be heard also while an older take, which no longer does, is in use.
+    if fitting and not fitting.intersection(picked):
         return stands("to_pick")
     why: list[Why] = [w for take_id in picked or differs for w in differs[take_id]]
     return stands("stale", *dict.fromkeys(why)) if why else stands("ready")

@@ -54,13 +54,15 @@ type ComboBoxProps = {
   value: string;
   options: ReadonlyArray<Choice>;
   onInput: InputHandler;
+  // A suggestion was taken, after `onInput` had it: for a field kept as it is picked.
+  onPick?: (value: string) => void;
   placeholder?: string;
   label?: string;
 };
 
 // A text field with a list of suggestions. What is typed is the value, so a name
 // that isn't on the list is accepted as it stands and tagged "custom".
-export function ComboBox({ value, options, onInput, placeholder, label }: ComboBoxProps): JSX.Element {
+export function ComboBox({ value, options, onInput, onPick, placeholder, label }: ComboBoxProps): JSX.Element {
   const rows = normalize(options);
   const text = String(value ?? "");
   const list = useSuggestions();
@@ -73,7 +75,7 @@ export function ComboBox({ value, options, onInput, placeholder, label }: ComboB
   const needle = list.isAll ? "" : text.trim().toLowerCase();
   const shown = needle ? rows.filter((row) => labelText(row).includes(needle)) : rows;
   const isKnown = rows.some((row) => row.value === text);
-  const pick = (row: OptionRow) => { onInput(changed(row.value)); list.close(); };
+  const pick = (row: OptionRow) => { onInput(changed(row.value)); onPick?.(row.value); list.close(); };
   const handleInput = (event: TargetedEvent<HTMLInputElement>) => {
     onInput(changed(event.currentTarget.value));
     list.setAll(false);

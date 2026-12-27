@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { loadPrefs } from "../lib/prefs.js";
 import { loadKeymap } from "../lib/keymaps.js";
+import { placeHref } from "../lib/route.js";
 import { useViewer } from "../state/progress.js";
 import { useRefineLoops } from "../state/refine.js";
 import { resumeStage } from "./steps.js";
@@ -41,7 +42,7 @@ type FollowersOptions = { activeId: string | null; prefsKey: string | null; open
 export function useProjectFollowers({ activeId, prefsKey, openStep, openPrompts }: FollowersOptions) {
   // The status strip's "view" takes you back to the stage that owns the job.
   // A refine loop's job belongs to the prompts step, where its row shows it.
-  useViewer((name) => openStep(name === "refine" ? "prompts" : name));
+  useViewer((name) => { if (name === "voices") location.hash = placeHref("voices"); else openStep(name === "refine" ? "prompts" : name); });
   const loops = useRefineLoops();
   loops.setOpener(openPrompts);
   useEffect(() => loops.reset(!!activeId), [activeId]);

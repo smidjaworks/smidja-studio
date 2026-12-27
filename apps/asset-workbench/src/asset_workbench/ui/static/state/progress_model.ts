@@ -3,7 +3,7 @@
 // turns into the jobs the page follows. Pure, so the strip's words can be checked without a job.
 
 import { joined, pad, percentOf } from "../lib/format.js";
-import { locale, t } from "../lib/i18n.js";
+import { errorText, locale, t } from "../lib/i18n.js";
 
 export type JobItem = Schema<"JobItem">;
 export type RenderEntry = Schema<"RenderEntry">;
@@ -113,6 +113,9 @@ export const isCutOff = (job: Pick<TrackedJob, "entry">): boolean => job.entry?.
 const CALLED: ReadonlyArray<string> = ["describe", "split", "cast", "record"];
 // The voice server's: voices made for a character, or its lines recorded.
 export const isVoiceWork = (entry: Pick<RenderEntry, "kind"> | null | undefined): boolean => entry?.kind === "cast" || entry?.kind === "record";
+// Why an entry failed, in the page's words when the server could say it (`failure`).
+export const whyFailed = (entry: Pick<RenderEntry, "failure" | "error">): string =>
+  (entry.failure ? errorText(entry.failure) : entry.error) || t("unknown error");
 export const isCalled = (entry: Pick<RenderEntry, "kind"> | undefined): boolean => CALLED.includes(entry?.kind ?? "");
 
 // A place in a line, as renders and the jobs page say it; one a restart cut off has no place until the line goes on.
@@ -127,8 +130,9 @@ export const stepText = (job: TrackedJob | null): string | null =>
 // or before a reload).
 function adoptedJob(entry: RenderEntry, key: string | null, place: number): TrackedJob {
   return {
-    // Work that is no render shows on no stage of its own: the jobs page is where it is followed.
-    ...freshJob(entry.id, entry.label, isCalled(entry) ? null : "generate"), queued: entry.state !== "running",
+    // The voice server's work is the voices place's; other work that is no render shows on no stage
+    // of its own: the jobs page is where it is followed.
+    ...freshJob(entry.id, entry.label, isVoiceWork(entry) ? "voices" : isCalled(entry) ? null : "generate"), queued: entry.state !== "running",
     render: true, project: key, adopted: true, entry, place, held: [], stopped_prompts: [], paused: false,
   };
 }

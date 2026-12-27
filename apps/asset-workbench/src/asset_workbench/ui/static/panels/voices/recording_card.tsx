@@ -9,14 +9,14 @@ import { Segments } from "../../shared/job_parts.js";
 import { JobContext } from "../../state/progress_context.js";
 import type { RenderEntry } from "../../state/progress_model.js";
 import { IconRing, IconStop } from "../../ui/icons.js";
-import { itemsOf } from "./live.js";
+import { isToCome, itemsOf, linesIn } from "./live.js";
 
 type Item = NonNullable<RenderEntry["items"]>[number];
 
-const segmentOf = (item: Item, isNext: boolean): string => (item.take ? "ok" : item.status === "failed" ? "fail" : isNext ? "run" : "");
+const segmentOf = (item: Item, isNext: boolean): string => (item.take ? "ok" : item.status === "failed" ? "fail" : item.status === "skipped" ? "skip" : isNext ? "run" : "");
 
 function titleOf(entry: RenderEntry, items: ReadonlyArray<Item>): string {
-  const lines = new Set(items.map((item) => item.line)).size;
+  const lines = linesIn(entry, items);
   if (entry.state !== "running") return tn(lines, "{n} line waits its turn", "{n} lines wait their turn");
   const takes = lines ? Math.round(items.length / lines) : 1;
   return tn(lines, "Recording {n} line, {takes} each", "Recording {n} lines, {takes} each", { takes: tn(takes, "{n} take", "{n} takes") });
@@ -26,10 +26,15 @@ export function RecordingCard({ entry }: { entry: RenderEntry }): JSX.Element {
   const { line, renders } = useContext(JobContext);
   const items = itemsOf(entry, line);
   const made = items.filter((item) => item.take).length;
-  const next = entry.state === "running" ? items.findIndex((item) => !item.take) : -1;
+  const isCut = entry.state === "interrupted";
+  const isHeld = isCut || !!line?.paused;
+  const isGoing = entry.state === "running" && !isHeld;
+  const next = isGoing ? items.findIndex(isToCome) : -1;
   return (
-    <div class="job voices-job"><div class="job-head"><IconRing spin={entry.state === "running"} size="md" /><span class="job-title">{titleOf(entry, items)}</span>
-      {items.length > 0 && <span class="hint mono">{t("{n} of {count}", { n: made, count: items.length })}</span>}<span class="grow"></span>
+    <div class="job voices-job"><div class="job-head"><IconRing spin={isGoing} size="md" /><span class="job-title">{titleOf(entry, items)}</span>
+      {items.length > 0 && <span class="hint mono">{t("{n} of {count}", { n: made, count: items.length })}</span>}
+      {isHeld && <span class="hint">{isCut ? t("cut off by a restart") : t("paused")}</span>}<span class="grow"></span>
+      {isHeld && <button type="button" class="btn tonal small" onClick={() => { void renders.resume(); }}>{t("resume")}</button>}
       <button type="button" class="btn tonal small stopper" title={t("the takes made so far stay")} onClick={() => { void renders.abort(entry.id); }}><IconStop size="sm" /> {t("stop")}</button>
       <button type="button" class="btn text small" onClick={() => { location.hash = placeHref("jobs", { job: entry.id }); }}>{t("jobs →")}</button></div>
       {items.length > 0 && <Segments states={items.map((item, at) => segmentOf(item, at === next))} label={t("takes recorded")} now={made} max={items.length} />}

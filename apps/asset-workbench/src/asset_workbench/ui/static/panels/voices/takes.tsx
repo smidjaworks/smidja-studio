@@ -50,7 +50,7 @@ export function TakeRow({ line, take, voices }: TakeRowProps): JSX.Element {
     ? <button type="button" class="btn text small" onClick={() => { void voices.mark({ undrop: [take.id] }); }}>{t("take it back")}</button>
     : take.picked ? <span class="chip ok">{t("in use")}</span>
     : <button type="button" class="btn tonal small" title={isNamed(line) ? t("the game plays one of the takes in use at random") : undefined}
-        disabled={voices.busy} onClick={() => { void voices.mark({ pick: [take.id] }); }}>{t("use this")}</button>;
+        onClick={() => { void voices.mark({ pick: [take.id] }); }}>{t("use this")}</button>;
   return (
     <div class={classes("take-row stack gap-4", take.dropped && "dropped")}>
       <div class="take-top"><TrackLine id={"take:" + take.id} src={api.voices.takeUrl(take.id)} label={t("this take")} grow />{act}

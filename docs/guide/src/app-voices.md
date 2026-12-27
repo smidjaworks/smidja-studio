@@ -19,11 +19,11 @@ The place is experimental and off until you turn **voices** on in settings › *
 
 Press **cast…** on a character. For one that has a voice already, open its **⋯** and choose **change the voice…**.
 
-**describe it** makes a voice from your words. Write what matters when you listen: age, pitch, texture, pace and accent, in English. *Male, around 60, deep and gravelly, slow and weary* works better than *a wise old smith*. Under **what it says** you can give a sentence of their own to be heard in; left empty, they say one made for the purpose. Press **make 3 voices** and wait for them to come in. Play each and press **pick this** on the one you like. If none is right, change the words and make more. Those you have stay on the list.
+**describe it** makes a voice from your words. Write what matters when you listen: age, pitch, texture, pace and accent, in English. *Male, around 60, deep and gravelly, slow and weary* works better than *a wise old smith*. Under **what it says** you can give a sentence of their own to be heard in; left empty, they say one made for the purpose. Press **make 3 voices** and wait for them to come in. Play each and press **pick this** on the one you like. If they take too long, **stop** keeps those already made. If none is right, change the words and make more. Those you have stay on the list.
 
 **built-in** has nine speakers that are ready at once. Press **hear it** and the speaker says one of your character's own lines. They take direction well, but they are not yours alone: another game may use the same one.
 
-The foot of the dialog says what your choice comes to, for example *3 recorded lines go stale*. Nothing changes until you press **use**. If you regret it afterwards, click the character's name and press **back to the voice before**.
+The foot of the dialog says what your choice comes to, for example *3 recorded lines go stale*, or that some lines wait until the voice is heard in their language. Nothing changes until you press **use**. If you regret it afterwards, click the character's name and press **back to the voice before**.
 
 You cannot give a character the voice of a real person from a recording. That voice belongs to somebody, so describe one of your own instead.
 
@@ -39,7 +39,7 @@ For a line outside a dialog, press **+ line** on the character and type it the w
 
 First comes the name your game calls it by, then the emotion and the intent in brackets, a colon and the words. The brackets may be left out. **Enter** keeps the line and lets you type the next.
 
-To add a whole list, open the character's **⋯** and choose **many lines at once…**. Paste one line to a row, and the right side shows how each is read. A name that is taken, or a row with no name, is marked and left out.
+To add a whole list, open the character's **⋯** and choose **many lines at once…**. Paste one line to a row, and the right side shows how each is read. A row that cannot be added, such as one whose name is taken, says why. It stays on the left after you add the others, so you can mend it.
 
 Click a line to open it at the right, where you change its name, its words, its emotion and its intent. Write the direction in English even when the line is in Japanese or Chinese, since that is what the voice model understands best. The language of a line is read from its letters.
 
@@ -49,7 +49,7 @@ Tick several lines to give them all one direction, to record them together or to
 
 **record** in the head records every line shown that still needs it, two takes of each. A line's microphone records only that one, and so does **record** in its pane, where you choose how many takes.
 
-Recording needs the graphics card, just as pictures do, so it waits its turn on the same line as your renders. While it runs, a card shows how far it is and has a **stop**. You can go on working, and the jobs page lists it too. The takes made before you stop are kept.
+Recording needs the graphics card, just as pictures do, so it waits its turn on the same line as your renders. While it runs, a card shows how far it is and has a **stop**. You can go on working, and the jobs page lists it too. The takes made before you stop are kept. If a recording fails, a yellow bar over the lines says why, and you can record the rest again.
 
 If the voice server does not answer, a yellow bar says so and offers **start it**. You can still write, direct and pick.
 
@@ -59,7 +59,7 @@ A line says where it stands, and the tiles above the table count the lines in ea
 
 - **no voice**: the character has no voice yet, or has not been heard in the language of the line. Its pane says which.
 - **to record**: nothing is recorded yet.
-- **to pick**: there are takes, and none is in use.
+- **to pick**: there are new takes that match the line, and none of them is in use.
 - **stale**: the words, the direction or the voice changed after the takes were made. They still play, but they no longer match.
 - **ready**: a take is in use.
 

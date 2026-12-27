@@ -4,7 +4,7 @@
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
 import { dayText } from "../../lib/format.js";
-import { t } from "../../lib/i18n.js";
+import { t, tc } from "../../lib/i18n.js";
 import { Avatar } from "../../shared/catalog_status.js";
 import { TrackLine } from "../../shared/track_player.js";
 import { DetailsPane, useDetailsPane } from "../../ui/details_pane.js";
@@ -21,7 +21,7 @@ function factsOf(cast: CastRow, place: Place): (Fact | false)[] {
   const others = place.cast.filter((each) => each.follows === cast.character_id).map((each) => each.name);
   const base = place.cast.find((each) => each.character_id === follows);
   return [
-    [t("made"), voice.speaker ? t("a built-in speaker") : t("from a description")],
+    [tc("voices", "made"), voice.speaker ? t("a built-in speaker") : t("from a description")],
     [t("since"), dayText(voice.since)],
     !voice.speaker && [t("speaks"), Object.keys(voice.samples).map(languageWord).join(", "), { wide: true }],
     !!base && [t("the voice of"), base.name, { wide: true }],
@@ -37,7 +37,7 @@ export function VoicePane({ cast, place, voices, ways }: VoicePaneProps): JSX.El
   const sample = sampleOf(place, cast);
   return (
     <DetailsPane label={t("voice")} open={isOpen} onFold={toggle} className="line-pane"
-      title={<><Avatar name={name} size="s" /><span class="grow">{name}</span><span class={"st " + (voice ? "done" : "missing")}>{voice ? t("cast") : t("no voice")}</span></>}
+      title={<><Avatar name={name} size="s" /><span class="grow">{name}</span><span class={"st " + (voice ? "done" : "missing")}>{voice ? tc("voices", "cast") : t("no voice")}</span></>}
       more={<>{sample && <TrackLine key={sample} id={"pane:" + id} src={api.voices.takeUrl(sample)} label={name} grow />}
         <p class="hint voice-words">{voice ? voiceWords(voice) : t("Describe a voice, hear a few and pick one, or take a built-in speaker. Its lines can be recorded then.")}</p></>}
       facts={factsOf(cast, place)}

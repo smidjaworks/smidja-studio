@@ -588,10 +588,10 @@ VOICES = [
             "level_up (delighted): Oh, I felt that one.\nfound_it: There.\nThat is not mine to carry."))),
     v("voices-cast", "cast: describe a voice", act=chain(CAST_TINKER, lambda page: page.get_by_label("what the voice is like").fill(
         "Male, around 70, thin and quick, a sly tenor, a pedlar who is always smiling."), button("make 3 voices"),
-        lambda page: page.locator(".voice-tile .btn").nth(2).wait_for(), button("pick this"))),
+        lambda page: page.get_by_role("button", name="pick voice 3").wait_for(), button("pick voice 2"))),
     v("voices-cast-speaker", "cast: a built-in speaker", act=chain(CAST_TINKER, segment("where the voice comes from", "built-in"),
         button("hear uncle fu"), lambda page: page.locator("[role=dialog] .track-line").first.wait_for(), button("pick uncle fu"))),
-    v("voices-cast-change", "cast: change a voice", "#/voices?voice={bram}", chain(button("change the voice…"), button("pick this"))),
+    v("voices-cast-change", "cast: change a voice", "#/voices?voice={bram}", chain(button("change the voice…"), click(".voice-tile .btn.tonal"))),
     v("voices-dialogs", "by dialog, heard in order", act=chain(segment("group the lines", "by dialog"), button("play", within=".cast-head"),
         lambda page: page.locator(".listen-bar").wait_for())),
     v("voices-recording", "while it records", act=chain(segment("group the lines", "by character"), records)),

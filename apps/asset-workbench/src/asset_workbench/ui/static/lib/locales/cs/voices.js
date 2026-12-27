@@ -3,7 +3,8 @@
 
 // The voices place in Czech: its head and tiles, the table and its pane, casting a character, many
 // lines at once, what a recording is doing, and a voice where the catalog and the jobs page say it.
-// A line somebody says is a „replika“, a take a „pokus“. One entry per line.
+// A line somebody says is a „replika“, a take a „pokus“; elsewhere the same English words are a row of
+// text and a shot, so here they have entries of their own ("voices|line"). One entry per line.
 
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {
@@ -26,6 +27,17 @@ export default {
   "{n} to pick": "{n} k výběru",
   "{n} stale": { one: "{n} zastaralá", few: "{n} zastaralé", other: "{n} zastaralých" },
   "{n} lines wait": { one: "{n} replika čeká", few: "{n} repliky čekají", other: "{n} replik čeká" },
+  "voices|{n} line": "{n} replika",
+  "voices|{n} lines": { few: "{n} repliky", other: "{n} replik" },
+  "voices|line": "replika",
+  "voices|lines": "repliky",
+  "voices|direction": "režie",
+  "voices|take": "pokus",
+  "voices|takes": "pokusy",
+  "voices|checked": "zkontrolováno",
+  "voices|made": "vznikl",
+  "voices|cast": "obsazeno",
+  "voices|new": "nová",
   // ---- empty, unreachable, unread -----------------------------------------------------
   "nobody speaks yet": "zatím nikdo nemluví",
   "Give a character a voice, then its lines: those of the story's dialogs are here as soon as they are written, and what it says outside one (a cry, a greeting) is added here.": "Dej postavě hlas a potom repliky: ty z dialogů příběhu jsou tu, jakmile je napíšeš, a co říká mimo ně (výkřik, pozdrav), přidáš tady.",
@@ -42,9 +54,14 @@ export default {
   "The voice server is not reachable, so no voice can be made.": "Hlasový server není dostupný, takže hlas teď vyrobit nejde.",
   "voice settings…": "nastavení hlasů…",
   "starting the voice server…": "spouštím hlasový server…",
+  "Making voices failed.": "Výroba hlasů selhala.",
+  "Making voices failed: {why}": "Výroba hlasů selhala: {why}",
+  "Recording failed.": "Nahrávání selhalo.",
+  "Recording failed: {why}": "Nahrávání selhalo: {why}",
   // ---- the groups ---------------------------------------------------------------------
   "its voice": "její hlas",
   "its voices are being made…": "její hlasy se vyrábějí…",
+  "its voices wait their turn": "její hlasy čekají, až přijdou na řadu",
   "cast…": "obsadit…",
   "change the voice…": "změnit hlas…",
   "many lines at once…": "víc replik najednou…",
@@ -79,13 +96,13 @@ export default {
   "emotion": "emoce",
   "intent": "záměr",
   "what they want from whoever listens": "co chce od toho, kdo poslouchá",
-  "what you write here is given to all {n}": "co sem napíšeš, dostane všech {n}",
+  "what you write here is given to all {n}": { few: "co sem napíšeš, dostanou všechny {n}", other: "co sem napíšeš, dostane všech {n}" },
   "its words are changed in the story": "slova se mění v příběhu",
   "hear it in {language}…": "poslechnout v jazyce {language}…",
   "takes · {n}": "pokusy · {n}",
   "how many takes": "kolik pokusů",
   "record again": "nahrát znovu",
-  "{n} in use: the game plays one of them at random": "používají se {n}: hra přehraje náhodně jeden z nich",
+  "{n} in use: the game plays one of them at random": { few: "používají se {n}: hra přehraje náhodně jeden z nich", other: "používá se {n}: hra přehraje náhodně jeden z nich" },
   "this take": "tenhle pokus",
   "more for this take": "další možnosti pokusu",
   "the voice before": "předchozí hlas",
@@ -109,6 +126,9 @@ export default {
   "as it is read": "jak se to přečetlo",
   "needs a name": "chybí jméno",
   "name is taken": "jméno už je",
+  "the name is too long": "jméno je moc dlouhé",
+  "the direction is too long": "režie je moc dlouhá",
+  "a bracket in the direction": "závorka v režii",
   "write a line on the left to see it here": "napiš vlevo repliku a uvidíš ji tady",
   "each becomes a line to record": "z každé bude replika k nahrání",
   "{n} of {count} can be added": "přidat jde {n} z {count}",
@@ -120,10 +140,10 @@ export default {
   "remove line": "odebrat repliku",
   "remove {n} lines": { one: "odebrat {n} repliku", few: "odebrat {n} repliky", other: "odebrat {n} replik" },
   "removed {n} lines": { one: "odebrána {n} replika", few: "odebrány {n} repliky", other: "odebráno {n} replik" },
-  "takes that are not in assets": "pokusy, které nejsou v assetech",
+  "takes that are not in assets": "pokusy, které nejsou v podkladech",
   "Goes with them:": "Zmizí s nimi:",
   "one direction for all": "jeden pokyn pro všechny",
-  "A take that was used stays in assets.": "Použitý pokus v assetech zůstane.",
+  "A take that was used stays in assets.": "Použitý pokus v podkladech zůstane.",
   "{n} lines were left out: nobody can say them yet": { one: "{n} replika zůstala stranou: zatím ji nemá kdo říct", few: "{n} repliky zůstaly stranou: zatím je nemá kdo říct", other: "{n} replik zůstalo stranou: zatím je nemá kdo říct" },
   // ---- while it records ---------------------------------------------------------------
   "Recording {n} lines, {takes} each": { one: "Nahrává se {n} replika, {takes}", few: "Nahrávají se {n} repliky, každá {takes}", other: "Nahrává se {n} replik, každá {takes}" },
@@ -180,6 +200,10 @@ export default {
   "the voices to choose from": "hlasy na výběr",
   "{n} voices to choose from": { one: "{n} hlas na výběr", few: "{n} hlasy na výběr", other: "{n} hlasů na výběr" },
   "{n} voices are being made": { one: "vyrábí se {n} hlas", few: "vyrábějí se {n} hlasy", other: "vyrábí se {n} hlasů" },
+  "{n} voices wait their turn": { one: "{n} hlas čeká, až přijde na řadu", few: "{n} hlasy čekají, až přijdou na řadu", other: "{n} hlasů čeká, až přijdou na řadu" },
+  "{name} is saying it": "{name} to říká",
+  "{name} waits its turn": "{name} čeká, až přijde na řadu",
+  "the voices made so far stay": "hlasy, které už jsou hotové, zůstanou",
   "voice {n}": "hlas {n}",
   "voice {n} picked": "vybraný hlas {n}",
   "{name} picked": "vybráno: {name}",
@@ -211,9 +235,11 @@ export default {
   "pick a voice to use it": "vyber hlas a použij ho",
   "use voice {n}": "použít hlas {n}",
   "its lines can be recorded once they are written": "repliky půjdou nahrávat, až je napíšeš",
-  "no line was recorded in the voice before": "v předchozím hlase žádná replika nahraná není",
+  "no recorded line goes stale": "žádná nahraná replika nezastará",
+  "{n} lines wait until it is heard in their language": { one: "{n} replika čeká, až v jejím jazyce zazní", few: "{n} repliky čekají, až v jejich jazyce zazní", other: "{n} replik čeká, až v jejich jazyce zazní" },
   "{n} lines can be recorded then": { one: "potom půjde nahrát {n} replika", few: "potom půjdou nahrát {n} repliky", other: "potom půjde nahrát {n} replik" },
   "{n} recorded lines go stale; their takes stay and still play": { one: "{n} nahraná replika zastará; pokusy zůstanou a dál hrají", few: "{n} nahrané repliky zastarají; pokusy zůstanou a dál hrají", other: "{n} nahraných replik zastará; pokusy zůstanou a dál hrají" },
   "{name} has a new voice.": "{name} má nový hlas.",
+  "{name} can speak {language} now.": "{name} už umí mluvit i v jazyce {language}.",
   "{n} lines went stale.": { one: "{n} replika zastarala.", few: "{n} repliky zastaraly.", other: "{n} replik zastaralo." },
 };

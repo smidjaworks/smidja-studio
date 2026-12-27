@@ -15,7 +15,7 @@ import { HowFarCell, RowButtons } from "./cells.js";
 import { LINE_WORDS, beganOf, entryOf, fromOf, hostOf, kindOf, picturesOf } from "./facts.js";
 import type { PageRow } from "./facts.js";
 import { stateOf } from "./states.js";
-import { isVoiceWork } from "../../state/progress_model.js";
+import { isVoiceWork, whyFailed } from "../../state/progress_model.js";
 import type { RenderEntry } from "../../state/progress_model.js";
 import { useSavedServices } from "../../state/saved_services.js";
 import type { SavedServices } from "../../state/saved_services.js";
@@ -36,25 +36,26 @@ function PanePictures({ page }: { page: PageRow }): JSX.Element | null {
   );
 }
 
+type JobPaneProps = { page: PageRow | null; isEnded: boolean };
 type Item = NonNullable<RenderEntry["items"]>[number];
 
 // How many of a line's takes are made, as a state: all, some while it is recorded, none.
-function lineMark(items: Item[]): JSX.Element {
+function lineMark(items: Item[], isEnded: boolean): JSX.Element {
   const made = items.filter((item) => item.take).length;
   if (made === items.length) return <span class="st done">{t("recorded")}</span>;
   if (made > 0) return <span class="st wip">{t("{n} of {count}", { n: made, count: items.length })}</span>;
-  return <span class="st planned">{items.every((item) => item.status === "skipped") ? t("left out") : t("waiting")}</span>;
+  return <span class="st planned">{isEnded || items.every((item) => item.status === "skipped") ? t("left out") : t("waiting")}</span>;
 }
 
 // The lines a recording is of, or the words voices to choose say, each with how it stands.
-function PaneLines({ page }: { page: PageRow }): JSX.Element | null {
+function PaneLines({ page, isEnded }: JobPaneProps & { page: PageRow }): JSX.Element | null {
   const items = page.row.job?.items.length ? page.row.job.items as Item[] : entryOf(page)?.items ?? [];
   const ids = [...new Set(items.map((item) => item.line))];
   const lines = ids.map((id) => items.filter((item) => item.line === id));
   if (!lines.length) return null;
   return (
     <div class="stack gap-4">
-      {lines.slice(0, SHOWN).map((own) => <div key={own[0].line ?? "voice"} class="row gap-8 jobs-pane-line">{lineMark(own)}<span class="hint one-line" title={own[0].words ?? undefined}>{own[0].words}</span></div>)}
+      {lines.slice(0, SHOWN).map((own) => <div key={own[0].line ?? "voice"} class="row gap-8 jobs-pane-line">{lineMark(own, isEnded)}<span class="hint one-line" title={own[0].words ?? undefined}>{own[0].words}</span></div>)}
       {lines.length > SHOWN && <span class="hint">{tn(lines.length - SHOWN, "and {n} more line", "and {n} more lines")}</span>}
     </div>
   );
@@ -78,16 +79,16 @@ function factsOf(page: PageRow, isEnded: boolean, saved: SavedServices): (Fact |
   ];
 }
 
-type JobPaneProps = { page: PageRow | null; isEnded: boolean };
-
 export function JobPane({ page, isEnded }: JobPaneProps): JSX.Element {
   const [isOpen, toggle] = useDetailsPane("jobs.pane");
   const saved = useSavedServices();
+  const entry = page && entryOf(page);
   const title = page && <span class={"jobs-pane-title jobs-state " + stateOf(page.row)}><span class="jdot"></span>{page.row.title}</span>;
   return (
     <DetailsPane label={t("job")} open={isOpen} onFold={toggle} className="jobs-pane" title={title}
       more={page && <>
-        {isVoiceWork(entryOf(page)) ? <PaneLines page={page} /> : <PanePictures page={page} />}
+        {isVoiceWork(entry) ? <PaneLines page={page} isEnded={isEnded || entry?.state === "failed"} /> : <PanePictures page={page} />}
+        {entry?.state === "failed" && <p class="hint warn">{whyFailed(entry)}</p>}
         {page.row.bar !== null && <HowFarCell row={page.row} />}
       </>}
       facts={page ? factsOf(page, isEnded, saved) : []}

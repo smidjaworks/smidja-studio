@@ -6,14 +6,26 @@ import type { ComponentChildren, JSX } from "preact";
 import * as api from "../../lib/api.js";
 import { dayText } from "../../lib/format.js";
 import { t, tn, tw } from "../../lib/i18n.js";
+import { placeHref } from "../../lib/route.js";
 import { TrackLine } from "../../shared/track_player.js";
 import { DataTable, oneGroup } from "../../ui/data_table.js";
 import type { Column } from "../../ui/data_table.js";
-import { IconCheck, IconPlay, IconRing } from "../../ui/icons.js";
+import { IconCheck, IconPlay, IconRing, IconStop } from "../../ui/icons.js";
 import { speakerTake } from "./cast_model.js";
-import type { Candidate, Picked } from "./cast_model.js";
+import type { Candidate, Language, Picked } from "./cast_model.js";
+import type { CastWork } from "./live.js";
 import { languageWord, sampleOf, speakerName } from "./model.js";
 import type { CastRow, Place, Speaker } from "./model.js";
+
+type PickProps = { name: string; words: string; isPicked: boolean; onPick: () => void };
+
+// Picks one; it stays where it is once picked, so the keyboard does too.
+function PickButton({ name, words, isPicked, onPick }: PickProps): JSX.Element {
+  return (
+    <button type="button" class={"btn small " + (isPicked ? "text pick-on" : "tonal")} aria-pressed={isPicked} aria-label={t("pick {name}", { name })} onClick={onPick}>
+      {isPicked ? <><IconCheck size="sm" /> {t("picked")}</> : words}</button>
+  );
+}
 
 type VoiceTileProps = { name: string; hint?: string; take: string; pick: string; isPicked: boolean; onPick: () => void };
 
@@ -21,7 +33,7 @@ export function VoiceTile({ name, hint = "", take, pick, isPicked, onPick }: Voi
   return (
     <div class={"voice-tile stack gap-10" + (isPicked ? " picked" : "")}>
       <div class="voice-tile-top"><b>{name}</b><span class="hint grow one-line" title={hint || undefined}>{hint}</span>
-        {isPicked ? <span class="rot-ok"><IconCheck size="sm" /> {t("picked")}</span> : <button type="button" class="btn tonal small" onClick={onPick}>{pick}</button>}</div>
+        <PickButton name={name} words={pick} isPicked={isPicked} onPick={onPick} /></div>
       <TrackLine id={"cast:" + take} src={api.voices.takeUrl(take)} label={name} grow />
     </div>
   );
@@ -39,15 +51,26 @@ export function VoiceNow({ cast, place, isKept, onKeep }: { cast: CastRow; place
   return <VoiceTile name={t("the voice now")} hint={t("since {day}", { day: dayText(cast.voice.since) })} take={sample} pick={t("keep this")} isPicked={isKept} onPick={onKeep} />;
 }
 
-type VoiceTilesProps = { candidates: Candidate[]; making: number; picked: Picked | null; description: string; onPick: (take: string) => void };
+// The voices being made, or waiting for the render line to come to them, with a stop.
+export function MakingTile({ job, onStop }: { job: CastWork; onStop: (id: string) => void }): JSX.Element {
+  const { id, isWaiting, left, speaker } = job;
+  const said = speaker ? t("{name} is saying it", { name: speakerName(speaker) }) : tn(left, "{n} voice is being made", "{n} voices are being made");
+  const waits = speaker ? t("{name} waits its turn", { name: speakerName(speaker) }) : tn(left, "{n} voice waits its turn", "{n} voices wait their turn");
+  return (
+    <div class="voice-tile"><div class="voice-tile-top"><IconRing spin={!isWaiting} size="md" /><span class="hint grow">{isWaiting ? waits : said}</span>
+      <button type="button" class="btn tonal small" title={t("the voices made so far stay")} onClick={() => onStop(id)}><IconStop size="sm" /> {t("stop")}</button>
+      <button type="button" class="btn text small" onClick={() => { location.hash = placeHref("jobs", { job: id }); }}>{t("jobs →")}</button></div></div>
+  );
+}
 
-export function VoiceTiles({ candidates, making, picked, description, onPick }: VoiceTilesProps): JSX.Element {
+type VoiceTilesProps = { candidates: Candidate[]; picked: Picked | null; description: string; onPick: (take: string) => void };
+
+export function VoiceTiles({ candidates, picked, description, onPick }: VoiceTilesProps): JSX.Element {
   const isPicked = (id: string): boolean => !!picked && "take" in picked && picked.take === id;
   const found = candidates.find(({ take }) => isPicked(take.id));
   return (
     <>
       <ColumnHead title={candidates.length ? tn(candidates.length, "{n} voice to choose from", "{n} voices to choose from") : t("the voices to choose from")}>{found && t("voice {n} picked", { n: found.n })}</ColumnHead>
-      {making > 0 && <div class="voice-tile"><div class="voice-tile-top"><IconRing spin size="md" /><span class="hint">{tn(making, "{n} voice is being made", "{n} voices are being made")}</span></div></div>}
       {candidates.map(({ take, n }) => <VoiceTile key={take.id} name={t("voice {n}", { n })} hint={take.description === description.trim() ? "" : take.description} take={take.id} pick={t("pick this")} isPicked={isPicked(take.id)} onPick={() => onPick(take.id)} />)}
       <span class="hint">{candidates.length ? t("none of them right? Change the words and make more, these stay.") : t("The voices you make are heard here, and you pick one. They are made on this computer.")}</span>
     </>
@@ -57,9 +80,12 @@ export function VoiceTiles({ candidates, making, picked, description, onPick }: 
 type SpeakersProps = {
   cast: CastRow;
   place: Place;
+  // What they are asked to say, and in which language.
+  asked: { language: Language; words: string };
   picked: Picked | null;
-  // The speaker saying its line now, and why none can.
-  saying: string | null;
+  // The speaker it has now, and the job of one saying its line.
+  now: string | null;
+  job: CastWork | null;
   isHeld: boolean;
   onPick: (speaker: string) => void;
   onHear: (speaker: string) => void;
@@ -68,23 +94,23 @@ type SpeakersProps = {
 const AT_HOME = ["english", "japanese", "chinese", "korean"];
 const byHome = (one: Speaker, other: Speaker): number => AT_HOME.indexOf(one.language) - AT_HOME.indexOf(other.language);
 
-export function SpeakersTable({ cast, place, picked, saying, isHeld, onPick, onHear }: SpeakersProps): JSX.Element {
+export function SpeakersTable({ cast, place, asked, picked, now, job, isHeld, onPick, onHear }: SpeakersProps): JSX.Element {
   const speakers = [...place.speakers].sort(byHome);
-  const chosen = picked && "speaker" in picked ? picked.speaker : null;
+  const chosen = !picked ? now : "speaker" in picked ? picked.speaker : null;
   const hear = ({ id }: Speaker): JSX.Element => {
     const name = speakerName(id);
-    const take = speakerTake(place, cast, id);
-    if (saying === id) return <span class="hint"><IconRing spin size="sm" /> {t("saying it…")}</span>;
+    const take = speakerTake(place, cast, id, asked);
+    if (job?.speaker === id) return <span class="hint"><IconRing spin={!job.isWaiting} size="sm" /> {job.isWaiting ? t("waits its turn") : t("saying it…")}</span>;
     if (take) return <TrackLine key={take.id} id={"cast:" + take.id} src={api.voices.takeUrl(take.id)} label={name} />;
-    return <button type="button" class="btn text small" disabled={isHeld || saying !== null} aria-label={t("hear {name}", { name })} onClick={() => onHear(id)}><IconPlay size="sm" /> {t("hear it")}</button>;
+    return <button type="button" class="btn text small" disabled={isHeld} aria-label={t("hear {name}", { name })} onClick={() => onHear(id)}><IconPlay size="sm" /> {t("hear it")}</button>;
   };
   const columns: Column<Speaker>[] = [
     { id: "speaker", label: t("speaker"), width: "110px", cell: ({ id }) => <b>{speakerName(id)}</b> },
     { id: "sounds", label: t("sounds like"), cell: ({ sounds }) => <span class="hint">{tw(sounds)}</span> },
     { id: "home", label: t("at home in"), width: "100px", cell: ({ language }) => <span class="hint">{languageWord(language)}</span> },
     { id: "hear", label: t("hear it"), width: "186px", cell: hear },
-    { id: "pick", label: "", name: t("pick"), width: "92px", cell: ({ id }) => (id === chosen
-      ? <span class="rot-ok"><IconCheck size="sm" /> {t("picked")}</span> : <button type="button" class="btn tonal small" aria-label={t("pick {name}", { name: speakerName(id) })} onClick={() => onPick(id)}>{t("pick this")}</button>) },
+    { id: "pick", label: "", name: t("pick"), width: "92px", cell: ({ id }) =>
+      <PickButton name={speakerName(id)} words={id === now ? t("keep this") : t("pick this")} isPicked={id === chosen} onPick={() => onPick(id)} /> },
   ];
   return (
     <>

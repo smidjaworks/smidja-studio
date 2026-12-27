@@ -123,7 +123,7 @@ def test_the_section_lists_every_place_and_locks_the_fixed_ones(workbench, page)
     expect(places.locator(".set-added")).to_have_text(["added in 1.0.0"] * len(RAIL))
     expect(places.locator(".badge.warn")).to_have_text(["experimental"] * 4)
     for place in RAIL:
-        if place == "recipes":
+        if place in ("recipes", "voices"):
             expect(switch_of(dialog, place)).not_to_be_checked()  # off until turned on
         else:
             expect(switch_of(dialog, place)).to_be_checked()
@@ -131,7 +131,7 @@ def test_the_section_lists_every_place_and_locks_the_fixed_ones(workbench, page)
             expect(switch_of(dialog, place)).to_be_enabled()
         else:
             expect(switch_of(dialog, place)).to_be_disabled()
-    expect(places.locator(".switch.locked")).to_have_count(len(RAIL) - 4)
+    expect(places.locator(".switch.locked")).to_have_count(len(RAIL) - 5)
     expect(places.locator(".switch.locked").first).to_contain_text("always on")
 
 

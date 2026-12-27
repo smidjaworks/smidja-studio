@@ -6179,6 +6179,7 @@ button.tree-pick { cursor: pointer; }
 .voice-tile.picked { border-color: var(--accent-info); outline: 2px solid var(--accent-info); outline-offset: -2px; }
 .voice-tile-top { display: flex; align-items: center; gap: 10px; }
 .voice-tile-top b { color: var(--text-primary); }
+.btn.pick-on, .btn.pick-on:hover { color: var(--accent-ok); }
 .voice-tile .track-line-wave { height: 48px; }
 .bulk-row.listen-bar { flex-wrap: nowrap; width: 820px; max-width: 100%; }
 .listen-bar .track-btn { width: 30px; height: 30px; }

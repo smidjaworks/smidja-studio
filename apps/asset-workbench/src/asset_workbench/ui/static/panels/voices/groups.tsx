@@ -8,7 +8,7 @@ import type { TableGroup } from "../../ui/data_table.js";
 import { CastHead, DialogHead } from "./heads.js";
 import type { CastWays } from "./heads.js";
 import type { VoiceWork } from "./live.js";
-import { castGroups, dialogGroups, sampleOf } from "./model.js";
+import { castGroups, dialogGroups, isNarrowed, sampleOf } from "./model.js";
 import type { Grouping, Line, Place, Shown } from "./model.js";
 import { newRow, rowOfLine } from "./table.js";
 import type { Row } from "./table.js";
@@ -31,7 +31,8 @@ export function useGroups(ask: GroupsAsk): TableGroup<Row>[] {
   const { place, lines, shown, by, work, ways, voiceOf, writingFor, onPlay, onScript } = ask;
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   const fold = (key: string) => (): void => setFolded((now: ReadonlySet<string>) => toggled(now, key));
-  if (by === "dialog") {
+  // With no line at all there is no dialog to group by: the characters are what is there.
+  if (by === "dialog" && (lines.length > 0 || isNarrowed(shown))) {
     return dialogGroups(lines).map((group) => {
       const key = group.id ?? "none";
       const isOpen = !folded.has(key);
@@ -49,7 +50,7 @@ export function useGroups(ask: GroupsAsk): TableGroup<Row>[] {
     return {
       key: id, className: id === voiceOf ? "picked" : undefined,
       rows: [...(isWriting ? [newRow(id)] : []), ...(isOpen ? group.lines.map(rowOfLine) : [])],
-      head: <CastHead group={group} sample={sampleOf(place, group.cast)} isOpen={isOpen} isCasting={work.casting.has(id)} onFold={fold(id)} ways={ways} />,
+      head: <CastHead group={group} sample={sampleOf(place, group.cast)} isOpen={isOpen} casting={work.casting.get(id)} onFold={fold(id)} ways={ways} />,
     };
   });
 }

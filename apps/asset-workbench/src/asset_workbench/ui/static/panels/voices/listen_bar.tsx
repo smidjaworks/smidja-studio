@@ -22,20 +22,26 @@ export const heardIn = (lines: ReadonlyArray<Line>): Heard[] => lines.flatMap((l
   return take ? [{ line, take }] : [];
 });
 
+// The pane follows what is heard, but not while a line is being written in it.
+const isWritingLine = (): boolean => !!document.activeElement?.matches(".line-pane input, .line-pane textarea");
+
 type ListenBarProps = { heard: Heard[]; nameOf: (characterId: string) => string; onClose: () => void; onLine: (id: string) => void };
 
 export function ListenBar({ heard, nameOf, onClose, onLine }: ListenBarProps): JSX.Element {
   const [at, setAt] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audio = useAudio(audioRef);
+  const audio = useAudio(audioRef, { canLoop: false });
   const { line, take } = heard[at];
   const total = heard.reduce((sum, each) => sum + each.take.seconds, 0);
   const past = heard.slice(0, at).reduce((sum, each) => sum + each.take.seconds, 0) + audio.state.at;
-  useEffect(() => { onLine(line.id); audioRef.current?.play().catch(() => {}); }, [take.id]);
+  useEffect(() => {
+    if (!isWritingLine()) onLine(line.id);
+    audioRef.current?.play().catch(() => {}); // one it cannot play goes on to the next (onError)
+  }, [take.id]);
   const goTo = (next: number): void => { if (next >= heard.length) onClose(); else if (next >= 0) setAt(next); };
   return (
     <div class="bulk" role="group" aria-label={t("listening")}><div class="bulk-row listen-bar">
-      <audio ref={audioRef} src={api.voices.takeUrl(take.id)} onEnded={() => goTo(at + 1)}></audio>
+      <audio ref={audioRef} src={api.voices.takeUrl(take.id)} onEnded={() => goTo(at + 1)} onError={() => goTo(at + 1)}></audio>
       <IconButton icon={IconChevronLeft} label={t("the line before")} disabled={at === 0} onClick={() => goTo(at - 1)} />
       <PlayButton small isPlaying={audio.state.isPlaying} onToggle={audio.toggle} />
       <IconButton icon={IconChevronRight} label={t("the next line")} disabled={at === heard.length - 1} onClick={() => goTo(at + 1)} />

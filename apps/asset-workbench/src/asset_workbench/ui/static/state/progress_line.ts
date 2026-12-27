@@ -5,8 +5,8 @@
 
 import { useCallback, useEffect } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
-import { errorText, t } from "../lib/i18n.js";
-import { ENDED, answerOf, cancelled, jobsAfterLine, toAdopt } from "./progress_model.js";
+import { t } from "../lib/i18n.js";
+import { ENDED, answerOf, cancelled, jobsAfterLine, toAdopt, whyFailed } from "./progress_model.js";
 import type { RenderEntry, RenderLine, TrackedJob } from "./progress_model.js";
 import type { JobStore, LineStore } from "./progress_store.js";
 
@@ -16,15 +16,17 @@ const LINE_BUSY_MS = 400;
 const LINE_IDLE_MS = 3000;
 export const STALL_AFTER = 8; // consecutive failed polls: two seconds of a job's own poll, longer on the line's
 
+const failedText = (entry: RenderEntry, why: string): string =>
+  (entry.kind === "cast" ? t("Making voices failed: {why}", { why }) : entry.kind === "record" ? t("Recording failed: {why}", { why }) : t("Render failed: {why}", { why }));
+
 // A render's entry ended: its job finishes, and what `track` answered is settled.
 function settleRender(store: JobStore, lineStore: LineStore, job: TrackedJob, entry: RenderEntry): void {
   const wait = lineStore.takePending(job.id);
   lineStore.ended.current.add(job.id);
   if (entry.state === "failed") {
-    // ComfyUI forgot the render, or never came back: said in the page's words (`failure`).
-    const why = entry.failure ? errorText(entry.failure) : entry.error;
-    const error = new Error(why || t("the render failed"));
-    store.finish(job.id, job.stage, t("Render failed: {why}", { why: why || t("unknown error") }));
+    const why = whyFailed(entry);
+    const error = new Error(why);
+    store.finish(job.id, job.stage, failedText(entry, why));
     if (wait) wait.reject(error);
     return;
   }

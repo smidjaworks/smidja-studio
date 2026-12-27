@@ -2,7 +2,7 @@
 // groups, what each state is called and what a take is said to be. Pure.
 
 import { joined } from "../../lib/format.js";
-import { t, tn } from "../../lib/i18n.js";
+import { t, tc, tn } from "../../lib/i18n.js";
 import type { CastRow, Voice, VoicesAnswer } from "../../shared/voice_words.js";
 import type { StatTile } from "../../ui/stat_tiles.js";
 
@@ -63,12 +63,16 @@ export const shownOf = (lines: ReadonlyArray<Line>, { text, who, state }: Shown)
 
 export type CastGroup = { cast: CastRow; lines: Line[] };
 
-// The characters with a line to show, and while nothing narrows the list, those with a voice and
-// no line yet.
-export function castGroups(place: Place, lines: ReadonlyArray<Line>, { text, who, state }: Shown): CastGroup[] {
-  const isNarrowed = !!text || state !== null;
+export const isNarrowed = ({ text, state }: Shown): boolean => !!text || state !== null;
+
+// The characters with a line to show, and while nothing narrows the list, the others too, but for a
+// variation that speaks as its base; those with neither a voice nor a line come last.
+export function castGroups(place: Place, lines: ReadonlyArray<Line>, shown: Shown): CastGroup[] {
+  const { who } = shown;
+  const isBare = ({ cast, lines: own }: CastGroup): boolean => !own.length && !cast.voice;
   return place.cast.map((cast) => ({ cast, lines: lines.filter((line) => line.character_id === cast.character_id) }))
-    .filter(({ cast, lines: own }) => own.length > 0 || (!isNarrowed && (who === cast.character_id || (who === null && !!cast.voice && !cast.follows))));
+    .filter(({ cast, lines: own }) => own.length > 0 || (!isNarrowed(shown) && (who === cast.character_id || (who === null && !cast.follows))))
+    .sort((one, other) => Number(isBare(one)) - Number(isBare(other)));
 }
 
 export type DialogGroup = { id: string | null; name: string; lines: Line[] };
@@ -84,11 +88,14 @@ export function dialogGroups(lines: ReadonlyArray<Line>): DialogGroup[] {
   return [...groups.values()].sort((one, other) => Number(one.id === null) - Number(other.id === null));
 }
 
+// A line here is one somebody says, where elsewhere it is a row of text.
+export const linesText = (count: number): string => (count === 1 ? tc("voices", "{n} line", { n: count }) : tc("voices", "{n} lines", { n: count }));
+
 // "7 lines · 2 to record", what of them is not ready; "3 lines wait" with nobody to say them.
 export function owedText(lines: ReadonlyArray<Line>): string {
   const count = (state: State): number => lines.filter((line) => line.state === state).length;
   if (lines.length > 0 && count("none") === lines.length) return tn(lines.length, "{n} line waits", "{n} lines wait");
-  return joined(tn(lines.length, "{n} line", "{n} lines"), count("to_record") && t("{n} to record", { n: count("to_record") }),
+  return joined(linesText(lines.length), count("to_record") && t("{n} to record", { n: count("to_record") }),
     count("stale") && t("{n} stale", { n: count("stale") }), count("to_pick") && t("{n} to pick", { n: count("to_pick") }));
 }
 
@@ -116,14 +123,19 @@ export function checkOf({ checks }: Take): TakeCheck | null {
   if (likeness === undefined && wrong === undefined) return null;
   if (wrong !== undefined && wrong > MOST_WRONG) return { isGood: false, words: t("says “{heard}”", { heard: heard || "…" }), title: t("other words were heard than it was asked to say") };
   if (likeness !== undefined && likeness < LEAST_LIKENESS) return { isGood: false, words: t("sounds like somebody else"), title: t("far from the voice's own sample; a loud take drifts the most") };
-  return { isGood: true, words: t("checked"), title: t("says the words and sounds like the voice") };
+  return { isGood: true, words: tc("voices", "checked"), title: t("says the words and sounds like the voice") };
 }
 
 // ---- writing lines ---------------------------------------------------------------------
 
+export const MOST_NAME = 48;
+export const MOST_WORDS = 1000;
+export const MOST_EMOTION = 60;
+export const MOST_INTENT = 160;
+
 export type Typed = { name: string; words: string; emotion: string; intent: string };
 
-const LINE = /^\s*([^():]*?)\s*(?:\(([^)]*)\))?\s*:\s*(.*)$/s;
+const LINE = /^\s*([^():]*?)\s*(?:\((.*?)\))?\s*:\s*(.*)$/s;
 
 // A line as it is typed, `name (emotion, intent): words`, as the story writes its own; null with no
 // name or no words.
@@ -132,6 +144,14 @@ export function typedLine(text: string): Typed | null {
   const at = how.indexOf(",");
   const [emotion, intent] = at < 0 ? [how, ""] : [how.slice(0, at), how.slice(at + 1)];
   return name && words.trim() ? { name, words: words.trim(), emotion: emotion.trim(), intent: intent.trim() } : null;
+}
+
+// Why a line cannot be added as it was typed; null when it can.
+export function refusalOf({ name, words, emotion, intent }: Typed): string | null {
+  if (name.length > MOST_NAME) return t("the name is too long");
+  if (words.length > MOST_WORDS) return t("too long to be said at once");
+  if (emotion.length > MOST_EMOTION || intent.length > MOST_INTENT) return t("the direction is too long");
+  return /[()]/.test(emotion + intent) ? t("a bracket in the direction") : null;
 }
 
 // The emotions offered while one is typed; any words will do. English in every language of the page:

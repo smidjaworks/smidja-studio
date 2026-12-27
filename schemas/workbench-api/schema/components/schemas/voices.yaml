@@ -19,7 +19,7 @@ LineState:
   enum: [none, to_record, to_pick, ready, stale]
   description: >-
     Where a line is, worked out each time: nobody can say it yet (`none`), nothing is recorded
-    (`to_record`), there are takes and none is picked (`to_pick`), a take that fits is picked
+    (`to_record`), there are takes that fit and none of them is picked (`to_pick`), one is picked
     (`ready`), or what it has was recorded from other words, another direction or another voice
     (`stale`).
 

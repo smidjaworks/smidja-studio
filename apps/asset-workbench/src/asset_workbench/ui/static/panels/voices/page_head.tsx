@@ -12,7 +12,7 @@ import { MenuButton } from "../../ui/menus.js";
 import { PageHead } from "../../ui/page_head.js";
 import { SelectBox } from "../../ui/select.js";
 import { Segmented } from "../../ui/toggles.js";
-import { ofWho } from "./model.js";
+import { linesText, ofWho } from "./model.js";
 import type { Grouping, Line, Place, Shown } from "./model.js";
 
 type VoicesHeadProps = {
@@ -37,7 +37,7 @@ function countText(place: Place, who: string | null): string {
   const lines = ofWho(place.lines, who);
   const speakers = new Set(place.lines.map((line) => line.character_id)).size;
   if (who !== null) return joined(t("{n} of {count} lines", { n: lines.length, count: place.lines.length }), place.cast.find((cast) => cast.character_id === who)?.name);
-  return joined(tn(lines.length, "{n} line", "{n} lines"), tn(speakers, "{n} character", "{n} characters"));
+  return joined(linesText(lines.length), tn(speakers, "{n} character", "{n} characters"));
 }
 
 function RecordButton({ owed, held, isNext, onRecord }: Pick<VoicesHeadProps, "owed" | "held" | "isNext" | "onRecord">): JSX.Element {

@@ -9,7 +9,7 @@ import { RemoveSelected, SelectionBar } from "../../shared/selection_bar.js";
 import { IconMic } from "../../ui/icons.js";
 import { SelectBox } from "../../ui/select.js";
 import { MOST_TAKES } from "./line_pane.js";
-import { isNamed } from "./model.js";
+import { isNamed, linesText } from "./model.js";
 import type { Line } from "./model.js";
 import type { Voices } from "./use_voices.js";
 
@@ -19,7 +19,7 @@ export function LinesBar({ lines, voices, onClear, onRemove }: LinesBarProps): J
   const [takes, setTakes] = useState(2);
   const named = lines.filter(isNamed);
   const sayable = lines.filter((line) => line.state !== "none" && !voices.work.lines.has(line.id));
-  const isHeld = !sayable.length || voices.down !== null || voices.busy;
+  const isHeld = !sayable.length || voices.down !== null || voices.isAsking;
   return (
     <SelectionBar count={lines.length} label={t("selected lines")} onClear={onClear}>
       <button type="button" class="btn filled small" disabled={isHeld} title={sayable.length ? undefined : t("nobody can say them yet, or they are in line already")}
@@ -36,7 +36,7 @@ type RemoveLinesProps = { lines: Line[]; voices: Voices; onDone: () => void; onC
 export function RemoveLines({ lines, voices, onDone, onClose }: RemoveLinesProps): JSX.Element {
   const lost = lines.flatMap((line) => line.takes).filter((take) => !take.library_id).length;
   return (
-    <RemoveDialog what={lines.length === 1 ? lines[0].name : tn(lines.length, "{n} line", "{n} lines")} action={lines.length === 1 ? t("remove line") : tn(lines.length, "remove {n} line", "remove {n} lines")}
+    <RemoveDialog what={lines.length === 1 ? lines[0].name : linesText(lines.length)} action={lines.length === 1 ? t("remove line") : tn(lines.length, "remove {n} line", "remove {n} lines")}
       goes={lost ? [[t("takes that are not in assets"), lost]] : undefined} lead={lines.length === 1 ? undefined : t("Goes with them:")}
       stays={t("A take that was used stays in assets.")} onClose={onClose}
       onConfirm={() => voices.remove(lines.map((line) => line.id)).then((isGone) => { if (isGone) onDone(); return isGone; })} />

@@ -58,8 +58,10 @@ def test_a_character_is_cast_from_a_description(workbench, voice, page):
     dialog = page.get_by_role("dialog", name="a voice for Ember")
     dialog.get_by_label("what the voice is like").fill("Female, around 25, a warm alto.")
     dialog.get_by_role("button", name="make 3 voices").click()
-    expect(dialog.locator(".voice-tile.picked, .voice-tile .btn")).to_have_count(3, timeout=IN_TIME)
-    dialog.get_by_role("button", name="pick this").nth(1).click()
+    expect(dialog.get_by_role("button", name="pick voice")).to_have_count(3, timeout=IN_TIME)
+    dialog.get_by_role("button", name="pick voice 2").click()
+    # Picked, it is still the button that has the focus.
+    expect(dialog.get_by_role("button", name="pick voice 2")).to_be_focused()
     dialog.get_by_role("button", name="use voice 2").click()
     expect(dialog).to_have_count(0)
     expect(page.locator(".toast")).to_contain_text("Ember has a new voice.")
@@ -133,6 +135,39 @@ def test_lines_ticked_are_recorded_and_the_named_ones_removed(workbench, voice, 
     page.get_by_role("alertdialog").get_by_role("button", name="remove 2 lines").click()
     expect(page.locator(".line-table .dt-row")).to_have_count(0)
     assert _place(workbench)["lines"] == []
+
+
+def test_pasted_lines_that_cannot_be_added_stay_written(workbench, voice, page):
+    _with_lines(workbench, ("hurt", "Not the ribs again."))
+    _open(page, workbench)
+    page.locator(".cast-head").get_by_role("button", name="more for Ember").click()
+    page.get_by_role("menuitem", name="many lines at once…").click()
+    dialog = page.get_by_role("dialog", name="lines for Ember")
+    dialog.get_by_role("textbox").fill(
+        "greet (warm): Hello there.\nhurt: Ow!\nbye (dry, (almost) kind): Off you go."
+    )
+    expect(dialog.locator(".dt-row")).to_contain_text(
+        ["new", "name is taken", "a bracket in the direction"]
+    )
+    dialog.get_by_role("button", name="add 1 line").click()
+    expect(dialog.get_by_role("textbox")).to_have_value(
+        "hurt: Ow!\nbye (dry, (almost) kind): Off you go."
+    )
+    assert [line["name"] for line in _place(workbench)["lines"]] == ["hurt", "greet"]
+
+
+def test_a_recording_that_fails_says_why_until_it_is_dismissed(workbench, voice, page):
+    _with_lines(workbench, ("hurt", "Not the ribs again."))
+    voice.fails_after = 0
+    _open(page, workbench)
+    page.get_by_role("button", name=re.compile(r"^record 1 line")).click()
+    notice = page.locator(".service-notice")
+    expect(notice).to_contain_text("Recording failed.", timeout=IN_TIME)
+    notice.get_by_role("button", name="dismiss").click()
+    expect(notice).to_have_count(0)
+    page.reload()
+    expect(_row(page, "Not the ribs again.")).to_contain_text("to record")
+    expect(notice).to_have_count(0)
 
 
 def test_the_voice_server_missing_is_said_and_writing_goes_on(workbench, voice, page):

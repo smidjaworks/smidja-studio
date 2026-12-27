@@ -322,7 +322,10 @@ def test_a_take_that_fits_lets_go_of_those_that_no_longer_do(workbench, voice):
     old = _record(workbench, lines=[line], takes=1)["result"]["takes"]
     _ok(workbench, "/voices/mark", {"pick": old})
     _ok(workbench, "/voices/lines", {"lines": [{"id": line, "words": "Not the ribs again."}]})
+    assert _state(workbench, line) == ("stale", ["words"])
     new = _record(workbench, lines=[line], takes=2)["result"]["takes"]
+    # Recorded again it waits to be heard, though the older take is still in use.
+    assert _state(workbench, line) == ("to_pick", [])
     _ok(workbench, "/voices/mark", {"pick": new})
     assert _state(workbench, line) == ("ready", [])
     assert [take["picked"] for take in _takes(workbench, line)] == [False, True, True]
