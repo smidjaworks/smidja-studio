@@ -15,10 +15,12 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Protocol, cast
 
-from sprite_workbench.web.errors import Invalid, Refusal
+from sprite_workbench.web.errors import Gone, Invalid, Refusal
 from workbench_agent import JsonObject
 
 from ....agent_tools import Answer, Caller
+from ....uploads import MB
+from ....web.wire import MAX_UPLOAD_BYTES
 from .. import board_pictures
 from .characters import character_named
 from .outside import Keeper
@@ -64,10 +66,8 @@ FIELDS = {
 }
 TABLES = {"area": "areas", "background": "backgrounds", "asset": "assets"}
 CHARACTER = ("name", "role", "description", "notes", "artist", "license", "standing_height")
-# The most one file brought in may weigh; the route says no to a picture over its own, lower limit.
 # A list of saved prompts says each one whole up to WHOLE rows, else its first CUT_AT characters.
 WHOLE, CUT_AT = 5, 160
-MAX_FILE = 20 * 1024 * 1024
 
 
 class Routes(Protocol):
@@ -113,12 +113,16 @@ def _found(tool: str, rows: Sequence[Row], said: str, what: str) -> Row:
 
 
 def _check_picture(caller: Caller, picture: Mapping[str, object]) -> None:
-    """Refuses a picture named by an id nothing has, before anything is changed."""
+    """Refuses a picture named by an id nothing has, or a render whose file is gone and that was
+    not kept while it was there, before anything is changed."""
     live = cast("Live", boards_of(caller))
     if "library_id" in picture:
         live.gallery.require(str(picture["library_id"]))
-    else:
-        live.studio.generate.image(str(picture["render_id"]))
+        return
+    render_id = str(picture["render_id"])
+    file = Path(str(live.studio.generate.image(render_id)["file"]))
+    if not file.is_file() and render_id not in board_pictures.kept_as(live.studio, live.gallery):
+        raise Gone("render.file_gone", "that render's file is gone from the disk")
 
 
 def _library_id(caller: Caller, picture: Mapping[str, object]) -> str:
@@ -306,6 +310,17 @@ def _planned_text(rows: Sequence[Row]) -> str:
     return "\n".join([f"{len(ticked)} of {len(rows)} sheets would be written", *lines])
 
 
+def _ticked(rows: Sequence[dict[str, object]], only: Sequence[str]) -> list[dict[str, object]]:
+    """The plan's ``rows`` with the ones a write of ``only`` packs ticked: the plan itself ticks
+    what it would by itself, whatever is asked for. An id it has not is refused, or a write would
+    leave that sheet out without a word."""
+    if unknown := set(only) - {row["animation_id"] for row in rows}:
+        named = ", ".join(sorted(unknown))
+        why = f"the plan has no sheet {named}; `only` takes the animation_id of its sheets"
+        raise _bad("export_game", why)
+    return [{**row, "on": bool(row["exportable"]) and row["animation_id"] in only} for row in rows]
+
+
 def _exported(done: Mapping[str, object], folder: str) -> tuple[JsonObject, str]:
     """What a write did, and that in words. One stopped by files changed there, or never the
     export's, wrote nothing and names them in ``refused``."""
@@ -327,6 +342,8 @@ def export_game(args: JsonObject, caller: Caller) -> Answer:
     sent = {name: value for name, value in args.items() if name != "write"}
     plan = routes.ask("POST", "/catalog/export/game/plan", sent)
     rows = [_only(row, PLANNED) for row in _rows(plan, "rows")]
+    if "only" in args:
+        rows = _ticked(rows, cast("list[str]", args["only"]))
     done: JsonObject = {"wrote": False}
     text = _planned_text(rows)
     if args.get("write"):
@@ -489,8 +506,10 @@ def _brought(routes: Routes, path: str, tags: object, check: bool) -> dict[str, 
     alone, so the others still come in."""
     file = Path(path)
     try:
-        if file.stat().st_size > MAX_FILE:
-            return {"file": path, "outcome": "refused", "why": "it is over 20 MB"}
+        # The largest any file may be, a picture's limit; the route holds a sound to its own.
+        if file.stat().st_size > MAX_UPLOAD_BYTES:
+            why = f"it is over {MAX_UPLOAD_BYTES // MB} MB"
+            return {"file": path, "outcome": "refused", "why": why}
         data = base64.b64encode(file.read_bytes()).decode("ascii")
     except OSError as error:
         why = error.strerror or type(error).__name__

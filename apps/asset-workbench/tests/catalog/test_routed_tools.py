@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -17,6 +18,8 @@ from asset_workbench.features.core.board_tools import TOOLS, caller_on
 from asset_workbench.features.frames import recolour
 from asset_workbench.features.frames.recolour import Looks
 from asset_workbench.features.make.render_asks import RenderAsks
+from asset_workbench.uploads import MB
+from asset_workbench.web.wire import MAX_UPLOAD_BYTES
 from sprite_workbench.web.errors import Invalid
 
 ROUTED = {
@@ -170,6 +173,18 @@ def test_a_picture_that_is_not_there_changes_nothing_of_the_character(workbench,
     assert get_json(workbench.base, "/library.json")["entries"] == []  # nor was the render kept
 
 
+def test_a_render_whose_file_is_gone_changes_nothing_of_the_character(workbench):
+    first, gone = render(workbench, count=2)
+    Path(gone["file"]).unlink()
+    _ok(workbench, "create_character", {"name": "Fox", "description": "a red fox"})
+    asked = {"character": "Fox", "description": "a blue fox"}
+    asked["pictures"] = [{"render_id": first["id"]}, {"render_id": gone["id"]}]
+    _no(workbench, "render.file_gone", "edit_character", asked)
+    (fox,) = get_json(workbench.base, "/catalog.json")["characters"]
+    assert (fox["description"], fox["references"]) == ("a red fox", [])
+    assert get_json(workbench.base, "/library.json")["entries"] == []
+
+
 def test_a_name_and_a_description_as_long_as_an_edit_takes_are_taken_at_the_start(workbench):
     long = {"name": "F" * 120, "description": "a fox. " * 570}
     _ok(workbench, "create_character", long)
@@ -258,6 +273,17 @@ def test_files_brought_in_one_by_one_a_bad_one_stopping_none(workbench, picture,
     assert all(row["why"] for row in rows[:2])
     assert done["refused"] == files[:2]
     assert "refused" not in _ok(workbench, "import_files", {"files": files[2:]})
+
+
+def test_a_file_brought_in_may_weigh_what_any_picture_may(workbench, tmp_path):
+    at_most, over = tmp_path / "at most.png", tmp_path / "over.png"
+    for file, size in ((at_most, 21 * MB), (over, MAX_UPLOAD_BYTES + 1)):
+        Image.new("RGB", (8, 8)).save(file)
+        with file.open("r+b") as out:
+            out.truncate(size)
+    done = _ok(workbench, "import_files", {"files": [str(at_most), str(over)], "dry_run": True})
+    assert [row["outcome"] for row in done["files"]] == ["new", "refused"]
+    assert "64 MB" in done["files"][1]["why"]
 
 
 def test_a_set_is_copied_mirrored_recoloured_and_renamed_the_open_one_left_open(workbench, frames):

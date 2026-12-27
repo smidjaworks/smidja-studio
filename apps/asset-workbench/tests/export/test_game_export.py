@@ -430,6 +430,40 @@ def test_an_agent_is_told_the_plan_and_writes_only_when_it_says_so(workbench, tm
     assert done["result"]["sheets"] == planned["result"]["sheets"]
 
 
+def test_an_agents_plan_ticks_the_sheets_its_write_then_writes(workbench, tmp_path):
+    _linked_enemy(workbench, tmp_path)
+    game = _game(tmp_path)
+    tool, asked = "/agent/tools/export_game", {"folder": str(game)}
+    _, plan = post_json(workbench.base, tool, asked)
+    ids = {row["id"]: row["animation_id"] for row in plan["result"]["sheets"]}
+    # The attack is held back by the plan itself, for its height.
+    asked["only"] = [ids["moss_imp/attack"]]
+
+    _, planned = post_json(workbench.base, tool, asked)
+
+    ticked = [row["id"] for row in planned["result"]["sheets"] if row["on"]]
+    assert ticked == ["moss_imp/attack"]
+    assert "1 of 2 sheets" in planned["text"]
+    _, done = post_json(workbench.base, tool, {**asked, "write": True})
+    assert [row["id"] for row in done["result"]["written"]] == ticked
+
+
+def test_an_export_of_a_sheet_the_plan_has_not_writes_nothing(workbench, tmp_path):
+    _linked_enemy(workbench, tmp_path)
+    game = _game(tmp_path)
+    asked = {
+        "folder": str(game),
+        "only": ["moss_imp/idle"],
+        "write": True,
+    }  # an id, no animation_id
+
+    status, said = post_json(workbench.base, "/agent/tools/export_game", asked)
+
+    assert (status, said["code"]) == (400, "agent.bad_args"), said
+    assert "moss_imp/idle" in said["message"]
+    assert list(game.iterdir()) == []
+
+
 def test_an_agent_is_told_which_file_stopped_its_export(workbench, tmp_path):
     _linked_enemy(workbench, tmp_path)
     asked = {"folder": str(_game(tmp_path)), "write": True}

@@ -147,7 +147,9 @@ flowchart TB
   and `change_frame_set` (copy, mirror, recolour, rename; the open set stays open). They ask the
   route the page asks, from inside the app (the part `routes`, `web/inside.py`), so a check, a
   refusal and a line in the log are the route's. `keep_pictures` puts aside and sends back too.
-  `export_game` asks for the plan before it writes, so its `sheets` are the plan's either way;
+  `export_game` asks for the plan before it writes, so its `sheets` are the plan's either way,
+  with those of `only` ticked when it is given (`agent.bad_args` for an id the plan has not: the
+  route itself passes over one, since the page may send a tick for a sheet gone since);
   `left_out` counts what `which` leaves out by status, since approving a sheet is the person's.
 - **Calls at once.** The calls run on threads of their own, 16 at once and 8 commands on files, the
   rest waiting (`routes/agent.py`): a tool that asks a route waits for the server's own threads, which
@@ -180,7 +182,7 @@ flowchart TB
   which file stopped an export or that a job had ended already is a field too. What of a call was not
   done is named in `refused`, which ends a command of smidjactl with 1 ([ctl](ctl.md#the-answer)).
 - **Nothing is half changed.** A tool that takes several steps checks what it was given before the
-  first (`edit_character` finds every picture before a field is saved), and a name several things
+  first (`edit_character` finds every picture, and its file, before a field is saved), and a name several things
   have is refused with their ids, never the first one taken.
 - **The relay.** workbench-mcp asks the server for its tools at start and forwards each call
   unchanged. A tool added on the server reaches agents without rebuilding Go; a `chatOnly` tool is
