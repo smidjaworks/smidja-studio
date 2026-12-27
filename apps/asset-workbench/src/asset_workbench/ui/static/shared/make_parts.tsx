@@ -109,11 +109,11 @@ function SizeRow({ make }: { make: MakeState }): JSX.Element {
   const { fields, kind } = make;
   return (
     <div class="make-row">
-      <NumberField label={t("width")} value={fields.size.w} min={1} unit="px" stepper={false} onInput={(event) => fields.setSize((size) => ({ ...size, w: event.currentTarget.value }))} />
-      <NumberField label={t("height")} value={fields.size.h} min={1} unit="px" stepper={false} onInput={(event) => fields.setSize((size) => ({ ...size, h: event.currentTarget.value }))} />
+      <NumberField label={t("width")} value={fields.size.w} min={1} unit="px" stepper={false} onInput={(event) => fields.setSize({ w: event.currentTarget.value })} />
+      <NumberField label={t("height")} value={fields.size.h} min={1} unit="px" stepper={false} onInput={(event) => fields.setSize({ h: event.currentTarget.value })} />
       <div class="handoff-field stack gap-6"><span class="field-cap">{t("priority")}</span>
         <Segmented label={t("priority")} value={fields.priority} onChange={fields.setPriority} options={PRIORITIES.map((priority: { id: string; label: string }) => [priority.id, tw(priority.label)] as [string, string])} /></div>
-      {kind.group === "background" && <Check label={t("tiles")} checked={fields.isTileable} onChange={() => fields.setTileable((isTileable) => !isTileable)} />}
+      {kind.group === "background" && <Check label={t("tiles")} checked={fields.isTileable} onChange={() => fields.setTileable(!fields.isTileable)} />}
     </div>
   );
 }

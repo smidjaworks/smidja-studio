@@ -13,7 +13,8 @@
 // id: the server gives it the first picture as the render lands, whether this page is open or not.
 // Like every dialog that renders, it is a session (state/dialog_sessions.ts) drawn by the shell
 // (app/session_dialogs.tsx): it closes as the render goes on the line and the jobs pill follows it.
-// Asked again after a failure, the variation it made is used again, not made twice.
+// Asked again after a failure, the variation it made is used again, not made twice. Closed before
+// it is asked, what was chosen and typed stays with the base (`variationDrafts`) for the next time.
 // A tool (approved 2026-12-19, D24): *start from* heads the left and the pictures that go in stand
 // on the stage under it; name and prompt lead the column, the pipeline and its options close it.
 
@@ -32,13 +33,14 @@ import { useLaunch } from "../../state/dialog_watch.js";
 import { useEditRun, startEdit } from "../../shared/edit_render.js";
 import { heldIds } from "../../shared/held_picture.js";
 import { EditFields, EditInput, EditSent, EditText, PipelineField, bodyOf, lookBody, useEditForm } from "../../shared/edit_pictures.js";
-import type { EditForm } from "../../shared/edit_pictures.js";
+import type { EditForm, KeptWords } from "../../shared/edit_pictures.js";
 import type { EditPicture } from "../../shared/edit_modes.js";
 import { openRecolour } from "../../shared/recolour_open.js";
 import { SlotFigure, SlotStage, lookSlots } from "../../shared/edit_slots.js";
 import { Thumb } from "../../shared/thumb.js";
 import * as api from "../../lib/api.js";
 import { t, tw } from "../../lib/i18n.js";
+import { createDrafts, useDraft } from "../../lib/unsaved.js";
 import { useLibrary } from "./portrait.js";
 import { LinkField } from "./link_field.js";
 import type { FieldLink } from "./link_field.js";
@@ -77,16 +79,30 @@ export function NewVariationDialog({ base, data, onMade, onResults = null, onClo
     onMade={onMade} onClose={onClose} />;
 }
 
-// What the person chose: how it starts, its name, the types it owns and the item.
-function useChoices(data: CatalogData, made: MadeVariation | null) {
+// What was chosen for a base's variation and not made yet: how it starts, its name, the types it
+// owns, the item, a picture of its own, and the words by what they were typed for (`wordsKey`).
+type VariationDraft = { start: Start; name: string; own: string[]; itemId: string; picked: FieldLink | null; words: Record<string, string> };
+const variationDrafts = createDrafts<VariationDraft>({ asks: (kept) => !!(kept.name || kept.picked || kept.words) });
+
+function withWords(words: Record<string, string>, key: string, value: string): Record<string, string> {
+  const next = { ...words, [key]: value };
+  if (!value) delete next[key];
+  return next;
+}
+
+function useChoices(baseId: string, data: CatalogData, made: MadeVariation | null) {
   const { byId } = useLibrary();
-  const [start, setStart] = useState<Start>("her");
-  const [name, setName] = useState(made?.name ?? "");
-  const [own, setOwn] = useState<string[]>([]);
+  const { draft, set, forget } = useDraft(variationDrafts, baseId, { start: "her", name: made?.name ?? "", own: [], itemId: "", picked: null, words: {} });
   const items = itemPictures(data, byId);
-  const [itemId, setItemId] = useState("");
-  const item = items.find((one) => one.asset.id === itemId) ?? items[0] ?? null;
-  return { byId, start, setStart, name, setName, own, setOwn, items, item, setItemId };
+  const item = items.find((one) => one.asset.id === draft.itemId) ?? items[0] ?? null;
+  const wordsKey = draft.start + (draft.start === "items" ? item?.asset.id ?? "" : "");
+  const words: KeptWords = {
+    typed: draft.words[wordsKey] ? { edit: draft.words[wordsKey] } : {},
+    keep: (_way, value) => set((now) => ({ words: withWords(now.words, wordsKey, value) })),
+  };
+  return { byId, start: draft.start, name: draft.name, own: draft.own, picked: draft.picked, items, item, words, forget,
+    setStart: (start: Start) => set({ start }), setName: (name: string) => set({ name }), setOwn: (own: string[]) => set({ own }),
+    setItemId: (itemId: string) => set({ itemId }), setPicked: (picked: FieldLink | null) => set({ picked }) };
 }
 
 export type Choices = ReturnType<typeof useChoices>;
@@ -98,7 +114,7 @@ type AskProps = {
 
 function VariationAsk(props: AskProps): JSX.Element {
   const { base, onClose } = props;
-  const choices = useChoices(props.data, props.session.state.made);
+  const choices = useChoices(base.id, props.data, props.session.state.made);
   const her = asPicture(base.portrait, choices.byId, base.name);
   const title = variationTitle(base.name);
   const [isBusy, setBusy] = useState(false);
@@ -132,7 +148,7 @@ function RenderAsk(props: PartProps & { her: EditPicture }): JSX.Element {
   const { base, data, choices, her } = props;
   const isItems = choices.start === "items";
   const pictures = picturesOf(her, choices.start, choices.item);
-  const form = useEditForm(pictures, isItems ? ITEMS_MODE : HER_MODE, isItems ? itemsText(choices.name || base.name, choices.item?.slot ?? "") : "");
+  const form = useEditForm(pictures, isItems ? ITEMS_MODE : HER_MODE, isItems ? itemsText(choices.name || base.name, choices.item?.slot ?? "") : "", { kept: choices.words });
   const { begin, action } = useBegin(props, pictures, form);
   useLockWhile(action.busy, props.onBusy);
   const isReady = form.isReady && !!choices.name.trim() && (!isItems || !!choices.item);
@@ -212,6 +228,7 @@ function useBegin(props: PartProps, pictures: EditPicture[], form: EditForm) {
       ? lookBody(form, images, { id: made.id, name: made.name, slots: [choices.item?.slot ?? ""] })
       : { ...bodyOf(form, images), portrait_of: made.id };
     startEdit(track, `${id}:run`, { ...body, maker: "variation" }, form.mode.job(pictures), form.total);
+    choices.forget();
     props.session.update({ asked: { instruction: form.instruction.trim(), total: form.total } });
     launch(form.mode.launched(form.total));
   });
@@ -221,12 +238,11 @@ function useBegin(props: PartProps, pictures: EditPicture[], form: EditForm) {
 // a picture I have, a recolour, or a way that needs her picture when she has none: no render.
 function PlainAsk(props: PartProps): JSX.Element {
   const { base, data, choices, her } = props;
-  const [picked, setPicked] = useState<FieldLink | null>(null);
-  const made = useMake(props, picked);
+  const made = useMake(props);
   useLockWhile(made.busy, props.onBusy);
   const isHave = choices.start === "have";
   const shown = isHave
-    ? <div class="fedit-in"><LinkField portrait label={t("its picture")} subject={choices.name.trim() || base.name} value={picked} onChange={setPicked} /></div>
+    ? <div class="fedit-in"><LinkField portrait label={t("its picture")} subject={choices.name.trim() || base.name} value={choices.picked} onChange={choices.setPicked} /></div>
     : her ? <EditInput picture={her} />
     : <EmptyState inline needs title={t("{name} has no picture yet", { name: base.name })}
       action={<button type="button" class="btn tonal small" onClick={() => choices.setStart("have")}>{t("a picture I have")}</button>}>
@@ -245,13 +261,14 @@ function PlainAsk(props: PartProps): JSX.Element {
 }
 
 // "make the variation" (its picture, if one was chosen, is its portrait), or recolour handed over.
-function useMake({ base, choices, her, onMade, onClose, id }: PartProps, picked: FieldLink | null) {
+function useMake({ base, choices, her, onMade, onClose, id }: PartProps) {
   const showBanner = useBanner();
   const action = useAction({ inline: true });
   const make = () => action.run(async () => {
-    const made = await api.catalog.characters.variation({ base_id: base.id, name: choices.name.trim(), own: choices.own, portrait: picked });
+    const made = await api.catalog.characters.variation({ base_id: base.id, name: choices.name.trim(), own: choices.own, portrait: choices.picked });
     showBanner.done(t("made the variation {name}", { name: made.name }));
     onMade(made);
+    choices.forget();
     forgetSession(id);
     onClose();
   });
@@ -260,7 +277,7 @@ function useMake({ base, choices, her, onMade, onClose, id }: PartProps, picked:
     forgetSession(id);
     onClose();
     openRecolour({ source: { key: her.key, name: base.name, thumb: her.thumb, seed: null, library: her.library }, variant: true },
-      { onMade: (made) => { if (made.variant) onMade(made.variant); } });
+      { onMade: (made) => { if (made.variant) { choices.forget(); onMade(made.variant); } } });
   };
   return { make, recolour, busy: action.busy, problem: action.problem };
 }

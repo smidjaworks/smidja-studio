@@ -5,14 +5,18 @@
 // and says which kind it looks like; the list marks that kind and moves to it until one is picked by
 // hand. A character links every picture (one the portrait, the rest its references); an asset or a
 // background links one, its source, so the others are left. Renders and board pictures are kept in
-// the library first (one already kept there is reused), so what is made outlives them.
+// the library first (one already kept there is reused), so what is made outlives them. Closed before
+// it is made, all of it stays with the pictures (`makeDrafts`), and what describe answers meanwhile
+// lands there too.
 //
 // What it works out is make_model.ts's; the form's parts are make_parts.tsx's.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
+import { createDrafts, useDraft } from "../lib/unsaved.js";
+import type { HeldDraft } from "../lib/unsaved.js";
 import { tabPanel, usePanelId } from "../ui/tabs.js";
 import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
@@ -28,68 +32,78 @@ import { KindNav, KindHead, LookField, MakeTop, PicturesField } from "./make_par
 
 export { fromLibrary, fromRenders } from "./make_model.js";
 
+// The words of the form: the name, a character's role, the look or notes, an asset's size and
+// priority, a background's area and whether it tiles.
+type MakeFields = {
+  name: string; role: string; words: string; size: { w: string; h: string }; priority: string; area: string; areaName: string; isTileable: boolean;
+};
+// All that is set up for the pictures: the fields, the kind picked by hand and the one describe
+// named (null: none), the pictures left out and the one that is the portrait (their ids), and
+// whether the portrait is being described.
+type MakeDraft = MakeFields & { kind: string | null; suggested: string | null; left: string[]; portrait: string; isDescribing: boolean };
+const makeDrafts = createDrafts<MakeDraft>({ asks: (kept) => !!(kept.name || kept.words || kept.areaName) });
+type Held = HeldDraft<MakeDraft>;
+
+// The draft of these pictures, over what the form starts with; a background's area is the
+// catalog's first (also for one kept that is gone since), once the catalog is read.
+function useMakeDraft({ pictures, name = "", words = "" }: MakeDialogProps, catalog: Answer<"getCatalog"> | null): Held {
+  const area = catalog ? catalog.areas[0]?.id || "new" : "";
+  const held = useDraft(makeDrafts, pictures.map((picture) => picture.id).join("+"), {
+    name, words, role: "other", size: { w: "", h: "" }, priority: "must", area, areaName: "", isTileable: false,
+    kind: null, suggested: null, left: [], portrait: pictures[0].id, isDescribing: false,
+  });
+  const isAreaGone = !!catalog && held.draft.area !== "new" && !catalog.areas.some((one) => one.id === held.draft.area);
+  return isAreaGone ? { ...held, draft: { ...held.draft, area } } : held;
+}
+
 // The kind chosen in the side list, the one describe suggested, and the search over the list. While
 // the catalog is read only a character is offered, and the list says the rest are on their way.
-function useKindChoice(catalog: Answer<"getCatalog"> | null, isLoading: boolean, firstKind: string) {
-  const [kind, setKind] = useState(firstKind);
-  const [isByHand, setByHand] = useState(false);
-  const [suggested, setSuggested] = useState<string | null>(null);
+function useKindChoice({ draft, set }: Held, catalog: Answer<"getCatalog"> | null, isLoading: boolean, firstKind: string) {
   const [query, setQuery] = useState("");
   const kinds = isLoading ? kindsOf(null).slice(0, 1) : kindsOf(catalog);
-  const picked = kinds.find((one) => one.id === kind) || kinds[0];
-  const choose = (id: string) => { setKind(id); setByHand(true); };
   // Describe moves the list to the kind it named, until one is picked by hand.
-  const suggest = (id: string | null) => { setSuggested(id); if (id && !isByHand) setKind(id); };
-  return { kinds, picked, group: picked.group, choose, suggested, suggest, query, setQuery, isLoading };
+  const kind = draft.kind ?? draft.suggested ?? firstKind;
+  const picked = kinds.find((one) => one.id === kind) || kinds[0];
+  return { kinds, picked, group: picked.group, choose: (id: string) => set({ kind: id }), suggested: draft.suggested, query, setQuery, isLoading };
 }
 
 // The pictures still in, and the one that is the portrait (an asset's or a background's source).
-function useChosenPictures(pictures: MakePicture[]) {
-  const [chosen, setChosen] = useState(pictures);
-  const [portrait, setPortrait] = useState(pictures[0].id);
+function chosenPictures({ draft, set }: Held, pictures: MakePicture[]) {
+  const chosen = pictures.filter((picture) => !draft.left.includes(picture.id));
   const leave = (id: string) => {
     const rest = chosen.filter((picture) => picture.id !== id);
-    setChosen(rest);
-    if (id === portrait) setPortrait(rest[0].id);
+    set({ left: [...draft.left, id], ...(id === draft.portrait ? { portrait: rest[0].id } : {}) });
   };
-  return { chosen, setPortrait, leave, portraitOf: chosen.find((picture) => picture.id === portrait) || chosen[0] };
+  return { chosen, setPortrait: (portrait: string) => set({ portrait }), leave, portraitOf: chosen.find((picture) => picture.id === draft.portrait) || chosen[0] };
 }
 
-// The words of the form: the name, a character's role, the look or notes, an asset's size and
-// priority, a background's area and whether it tiles.
-function useMakeFields(firstName: string, firstWords: string) {
-  const [name, setName] = useState(firstName);
-  const [role, setRole] = useState("other");
-  const [words, setWords] = useState(firstWords);
-  const [size, setSize] = useState({ w: "", h: "" });
-  const [priority, setPriority] = useState("must");
-  const [area, setArea] = useState("");
-  const [areaName, setAreaName] = useState("");
-  const [isTileable, setTileable] = useState(false);
-  return { name, setName, role, setRole, words, setWords, size, setSize, priority, setPriority, area, setArea, areaName, setAreaName, isTileable, setTileable };
-}
+const fieldsOf = ({ draft, set }: Held) => ({
+  ...draft,
+  setName: (name: string) => set({ name }), setRole: (role: string) => set({ role }), setWords: (words: string) => set({ words }),
+  setSize: (change: Partial<MakeFields["size"]>) => set((now) => ({ size: { ...now.size, ...change } })), setPriority: (priority: string) => set({ priority }),
+  setArea: (area: string) => set({ area }), setAreaName: (areaName: string) => set({ areaName }), setTileable: (isTileable: boolean) => set({ isTileable }),
+});
 
-type UseDescribeOptions = { portrait: MakePicture; kind: ReturnType<typeof useKindChoice>; workflow: string | null; onLook: (look: string) => void };
+type UseDescribeOptions = { held: Held; portrait: MakePicture; kinds: ReturnType<typeof kindsOf>; workflow: string | null };
 
-// Describe the portrait: its look into the words, and the kind it named into the side list.
-function useDescribe({ portrait, kind, workflow, onLook }: UseDescribeOptions) {
+// Describe the portrait: its look into the words, and the kind it named into the side list. It
+// goes on when the dialog is closed, and its answer is in the draft by the next time.
+function useDescribe({ held: { draft, set }, portrait, kinds, workflow }: UseDescribeOptions) {
   const showBanner = useBanner();
   const track = useProgress();
-  const [isDescribing, setDescribing] = useState(false);
   const describe = () => {
-    setDescribing(true);
-    const body = describeBody(portrait, kind.kinds, workflow || null);
+    set({ isDescribing: true });
+    const body = describeBody(portrait, kinds, workflow || null);
     track(t("describing the portrait"), (progressId) => api.describe.run(body, progressId), { stage: "describe-character" })
       .then((answer) => {
         if ("cancelled" in answer && answer.cancelled) return;
-        const read = readKind(describedText(answer as { items?: { text?: string }[]; raw?: unknown }), kind.kinds);
-        onLook(read.look);
-        kind.suggest(read.kind);
+        const read = readKind(describedText(answer as { items?: { text?: string }[]; raw?: unknown }), kinds);
+        set({ words: read.look, suggested: read.kind });
       })
       .catch((error: Error & { cancelled?: boolean }) => { if (!error.cancelled) showBanner.error(error); })
-      .finally(() => setDescribing(false));
+      .finally(() => set({ isDescribing: false }));
   };
-  return { isDescribing, describe };
+  return { isDescribing: draft.isDescribing, describe };
 }
 
 type MakeDialogProps = {
@@ -103,25 +117,27 @@ type MakeDialogProps = {
 };
 
 // Everything the dialog holds, and the make.
-function useMakeDialog({ pictures, kind: firstKind = "character", name: firstName = "", words: firstWords = "", extra = null, onMade }: MakeDialogProps) {
+function useMakeDialog(props: MakeDialogProps) {
+  const { kind: firstKind = "character", extra = null, onMade } = props;
+  const [pictures] = useState(props.pictures); // the ones it was opened on, whatever the board does meanwhile
   const showBanner = useBanner();
   const read = useAnswer(() => api.catalog.read(), [], { onError: (error) => showBanner.error(error) });
   const catalog = read.answer;
-  const kind = useKindChoice(catalog, read.loading, firstKind);
-  const pictured = useChosenPictures(pictures);
-  const fields = useMakeFields(firstName, firstWords);
-  useEffect(() => { if (catalog) fields.setArea(catalog.areas[0]?.id || "new"); }, [catalog]);
+  const held = useMakeDraft({ ...props, pictures }, catalog);
+  const kind = useKindChoice(held, catalog, read.loading, firstKind);
+  const pictured = chosenPictures(held, pictures);
+  const fields = fieldsOf(held);
   const action = useAction({ inline: true });
   const renders = pictured.chosen.filter((picture) => picture.kind === "render");
   const isAllRenders = renders.length === pictured.chosen.length;
   const match = useMatchCheck(isAllRenders ? renders.map((picture) => picture.ref) : []);
-  const describing = useDescribe({ portrait: pictured.portraitOf, kind, workflow: match.pick.workflow, onLook: fields.setWords });
+  const describing = useDescribe({ held, portrait: pictured.portraitOf, kinds: kind.kinds, workflow: match.pick.workflow });
   const cleanName = fields.name.trim();
   const isNewArea = kind.group === "background" && fields.area === "new";
   const why = !cleanName ? t("name it first") : isNewArea && !fields.areaName.trim() ? t("name the new area") : "";
   const submit = () => {
     const pics = picturesBody(pictured.chosen, pictured.portraitOf);
-    const made = (saved: { id: string }) => onMade({ kind: kind.group, id: saved.id, name: cleanName });
+    const made = (saved: { id: string }) => { held.forget(); onMade({ kind: kind.group, id: saved.id, name: cleanName }); };
     if (kind.group === "character") {
       const body = { name: cleanName, role: fields.role, description: fields.words.trim(), ...pics, ...(extra?.character || {}) };
       return action.run(() => api.catalog.characters.fromImages(body as BodyOf<"characterFromImages">), { onDone: made });

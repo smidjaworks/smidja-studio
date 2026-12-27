@@ -68,6 +68,8 @@ written for from pictures; a video pipeline without one takes words written for 
   *try* on `{red|blue} slime`, `{fire|ice} {fox|wolf}`, `{big|} slime`, a numbered list, and how
   `\{ \| \}` are written. Ctrl Enter adds from the field; the button says *add N prompts*, and the foot's
   left says *added as they are, no model involved* (a tool, no key hints; dialogs, one set, 2026-12-19).
+  Closed before they are added, the text, the label, the tags and the ticks stay for the next time
+  (`ownDrafts`).
 - **Prompt matrix** (canvas G3, `expand` / `matrixRows` in `prompts/own_prompts_model.ts`): a choice in braces,
   `{fire|ice|storm} {fox|wolf}`, is every combination, the first choice changing slowest. Each row
   is labelled with the words it took (`fire · fox`, `<label> · fire · fox` when a label is typed)
@@ -76,7 +78,9 @@ written for from pictures; a video pipeline without one takes words written for 
   more than `MATRIX_MAX` (512) is refused.
 - **From an image** (`prompts/describe_dialog.tsx`): pick a picture (the shared picker, `pickers.md`) and what to look for (labelled lines or
   free text, short / normal / long, temperature); the answer comes back as lines to tick and insert
-  into the anchor or the rules (a tool with no step line in its head; dialogs, one set, 2026-12-19). It only reads; the stage owns the batch. Uses the describe pipeline,
+  into the anchor or the rules (a tool with no step line in its head; dialogs, one set, 2026-12-19).
+  Closed at any time it stays as it was left, the answer and its ticks too, and *insert* forgets it:
+  one session for *from an image*, one for each picture asked *again*. It only reads; the stage owns the batch. Uses the describe pipeline,
   in its turn on the render line, as do the refine loop's describe and clip prompts' describe of a
   picture with no prompt.
 - **Clip prompts** (`clip_sources.tsx`): choose renders (`SourcesPicker`, `pickers.md`); each becomes one clip prompt written from

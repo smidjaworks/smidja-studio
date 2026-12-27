@@ -232,7 +232,7 @@ function BoardPromptsDrawn({ session, live }: DrawnProps): JSX.Element {
     onDone={() => forgetSession(session.id)} onClose={closeDialog} />;
 }
 
-// Describe an image: describing is a task; inserted, or closed while nothing runs, it is forgotten.
+// Describe an image: describing is a task; closed, it stays as it was left; inserted, it is forgotten.
 function DescribeDrawn({ session, live }: DrawnProps): JSX.Element {
   return <DescribeDialog sessionId={session.id} initial={(session.props as DescribeOpen).initial} live={live as DescribeLive | null}
     onDone={() => forgetSession(session.id)} onClose={closeDialog} />;

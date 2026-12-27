@@ -99,6 +99,33 @@ def test_a_variation_from_her_picture_is_made_owning_what_was_ticked_and_gets_th
     assert [r["ref"] for r in made["references"]] == [made["portrait"]["ref"]]
 
 
+def test_a_closed_dialog_keeps_the_variations_name_words_and_types_until_it_is_made(
+    workbench, page, tmp_path
+):
+    entries = library_of_three(workbench)
+    _edit_pipeline(workbench, tmp_path)
+    base, _ = _imp_with_portrait(workbench, entries[0])
+    open_characters(workbench, page)
+    dialog = _new_variation(page)
+    box = dialog.get_by_label(re.compile("^prompt · the words that made it"))
+    expect(box).to_have_value(re.compile("a sprite variation"))
+    box.fill("the same imp, made of frost")
+    name = dialog.get_by_label("name", exact=True)
+    name.fill("Frost form")
+    own = dialog.get_by_role("group", name="its own from the start")
+    own.get_by_role("button", name="idle").click()
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+
+    dialog = _new_variation(page)
+    expect(name).to_have_value("Frost form")
+    expect(box).to_have_value("the same imp, made of frost")
+    expect(own.get_by_role("button", name="idle")).to_have_attribute("aria-pressed", "true")
+    dialog.get_by_role("button", name=re.compile(r"^render \d+$")).click()
+    expect(dialog).to_have_count(0)
+    eventually(lambda: [c["name"] for c in _variations(workbench, base)] == ["Frost form"])
+
+
 def test_a_variation_from_items_shows_her_and_the_item_with_the_nodes_they_go_into(
     workbench, page, tmp_path
 ):

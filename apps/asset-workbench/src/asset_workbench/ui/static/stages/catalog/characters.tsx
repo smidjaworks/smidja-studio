@@ -23,7 +23,8 @@ import { StoryView, useCharacterStory } from "./story_view.js";
 import { RelationsView } from "./relations_view.js";
 import type { CharacterStory } from "./story_view.js";
 import * as api from "../../lib/api.js";
-import { blank, bodyOf, draftOf, keepUnsaved, owedOf, unsavedOf } from "./character_model.js";
+import { useDraft } from "../../lib/unsaved.js";
+import { blank, bodyOf, characterDrafts, draftOf, owedOf } from "./character_model.js";
 import type { CharacterDraft } from "./character_model.js";
 import { CharacterDetails } from "./character_details.js";
 import { CharacterHead } from "./character_head.js";
@@ -42,25 +43,22 @@ export const showCharacter = (id: string, view: View | null = null): void => { w
 
 type CatalogWays = { open: (drawer: CatalogDrawer) => void; onOpenSet?: OpenSet; onOpenBoard?: OpenBoard; onSoundTab?: OpenSoundTab; onGo: (tab: string) => void };
 
-type FormStart = { start: CharacterDraft; draftKey: string; onDraft: () => void };
+type FormStart = { start: CharacterDraft; draftKey: string };
 
 // The draft (the character as saved with what was typed since laid over it, kept under `draftKey`
 // so it outlives this form), its save, its removal and its revert. Busy from the click until the
 // catalog is read again: that read makes the form afresh (its key holds the character's `updated`).
-function useCharacterForm({ start, draftKey, onDraft }: FormStart, act: Act, onSaved: (id: string | null) => void) {
-  const [changes, setChanges] = useState(() => unsavedOf(draftKey, start));
-  const draft: CharacterDraft = { ...start, ...changes };
-  const keep = (next: Partial<CharacterDraft>): void => { setChanges(keepUnsaved(draftKey, next, start)); onDraft(); };
-  const set = (change: Partial<CharacterDraft>) => keep({ ...unsavedOf(draftKey, start), ...change });
+function useCharacterForm({ start, draftKey }: FormStart, act: Act, onSaved: (id: string | null) => void) {
+  const { draft, set, isUnsaved, forget } = useDraft(characterDrafts, draftKey, start);
   const isFresh = !draft.id;
   const saving = useAction();
   const save = () => saving.run(() => act(api.catalog.characters.save(bodyOf(draft)), isFresh ? t("added {name}", { name: draft.name }) : t("saved {name}", { name: draft.name }))
-    .then((saved) => { if (saved) { keep({}); onSaved(saved.id); } }));
+    .then((saved) => { if (saved) { forget(); onSaved(saved.id); } }));
   const remove = () => {
     if (!draft.id) return;
-    return act(api.catalog.characters.remove(draft.id), t("removed {name}", { name: draft.name })).then((ok) => { if (ok) { keep({}); onSaved(null); } });
+    return act(api.catalog.characters.remove(draft.id), t("removed {name}", { name: draft.name })).then((ok) => { if (ok) { forget(); onSaved(null); } });
   };
-  return { draft, set, isFresh, isSaving: saving.busy, save, remove, isUnsaved: Object.keys(changes).length > 0, revert: () => keep({}) };
+  return { draft, set, isFresh, isSaving: saving.busy, save, remove, isUnsaved, revert: forget };
 }
 
 type CharacterFormProps = CatalogWays & FormStart & {
@@ -77,8 +75,8 @@ type CharacterFormProps = CatalogWays & FormStart & {
 };
 
 function CharacterForm(props: CharacterFormProps): JSX.Element {
-  const { data, matrix, start, draftKey, onDraft, act, open, onOpenSet, onOpenBoard, onSoundTab, onGo, onChoose, onSaved, view, onView } = props;
-  const form = useCharacterForm({ start, draftKey, onDraft }, act, onSaved);
+  const { data, matrix, start, draftKey, act, open, onOpenSet, onOpenBoard, onSoundTab, onGo, onChoose, onSaved, view, onView } = props;
+  const form = useCharacterForm({ start, draftKey }, act, onSaved);
   const { draft, set } = form;
   const live = draft.id ? data.characters.find((c) => c.id === draft.id) : undefined;
   const story = useCharacterStory(live?.id);
@@ -132,8 +130,6 @@ export function CharactersTab({ data, matrix, act, open, askVariation, onOpenSet
   });
   const [variantOf, setVariantOf] = useState("");
   const [view, setView] = useState<View>(() => { const asked = wantedView ?? "details"; wantedView = null; return asked; });
-  // The list marks a character whose form holds something unsaved: drawn again as that changes.
-  const [, redraw] = useState(0);
   const selected = data.characters.find((c) => c.id === chosen);
   const start = selected ? draftOf(selected) : blank(variantOf);
   const choose = (id: string) => { setVariantOf(""); setChosen(id); };
@@ -148,7 +144,7 @@ export function CharactersTab({ data, matrix, act, open, askVariation, onOpenSet
       <CharacterList data={data} matrix={matrix} chosen={chosen} onChoose={choose} onNewVariation={onNewVariation}
         isShown={filter.isShown} onClear={filter.clear} newName={variantOf ? t("New variation") : t("New character")} />
       <CharacterForm key={chosen + variantOf + (selected ? selected.updated : "")} data={data} matrix={matrix} start={start} act={act}
-        draftKey={chosen + variantOf} onDraft={() => redraw((count: number) => count + 1)}
+        draftKey={chosen + variantOf}
         open={open} onOpenSet={onOpenSet} onOpenBoard={onOpenBoard} onSoundTab={onSoundTab} onGo={onGo} onChoose={choose}
         view={view} onView={setView}
         onSaved={(id) => choose(id || data.characters.find((c) => c.id !== chosen)?.id || "new")}

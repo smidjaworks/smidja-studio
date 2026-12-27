@@ -223,7 +223,7 @@ For the other ways to start, press **other ways…** in the bar. It opens a dial
 - **items** renders the portrait together with an item's picture. Both stand on the left, each with what it is and, under it, the pipeline's picture slot it goes into.
 - **a recolour** opens recolour on the portrait, which makes the variation, named by the look you save.
 
-Give it a **name**, and in **its own from the start** tick the animations it will have of its own. The rest follow the base. Under them are the prompt, the pipeline and its render options. **render** (with how many pictures) makes the variation at once and puts its render on the line. You can close the dialog. When the render lands, its first picture becomes the variation's portrait, and all of them wait in the assets for review.
+Give it a **name**, and in **its own from the start** tick the animations it will have of its own. The rest follow the base. Under them are the prompt, the pipeline and its render options. Close the dialog before you render and all of it is kept for the next time you open it on the same character. **render** (with how many pictures) makes the variation at once and puts its render on the line. You can close the dialog. When the render lands, its first picture becomes the variation's portrait, and all of them wait in the assets for review.
 
 ### What a variation owns and what it follows
 

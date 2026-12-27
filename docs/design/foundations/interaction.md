@@ -50,7 +50,10 @@ by its ×, and by a press outside it where that press means "done with this":
 | a side drawer (`Drawer`)               | stays: the page under it takes the press and the drawer follows the tile picked |
 
 A popover drawn inside a drawer or sheet is inside it: a press there is not
-outside. Closing never throws work away; what was typed is kept as it is typed.
+outside. Closing never throws work away; what was typed is kept as it is typed:
+a dialog or a drawer that takes words holds them in `createDrafts` and opens on
+them again, until they are saved or sent (`lib/unsaved.ts`). One name or a path
+may be lost.
 
 ## Keyboard
 

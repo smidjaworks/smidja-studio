@@ -1023,6 +1023,42 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
     expect(editing.get_by_label("API key", exact=True)).to_have_value("")
 
 
+def test_a_connection_and_a_host_half_typed_wait_in_memory_only(workbench, page):
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page, "LLM")
+    dialog.get_by_role("button", name="add a connection…").click()
+    adding = page.get_by_role("dialog", name="add an LLM connection")
+    choose(adding, "LLM provider", "OpenAI")
+    adding.get_by_label("model", exact=True).fill("the-large-one")
+    adding.get_by_label("API key", exact=True).fill("sk-half-typed")
+    page.keyboard.press("Escape")
+    expect(adding).to_have_count(0)
+    dialog.get_by_role("button", name="add a connection…").click()
+    expect(adding.get_by_label("name", exact=True)).to_have_value("OpenAI")
+    expect(adding.get_by_label("model", exact=True)).to_have_value("the-large-one")
+    expect(adding.get_by_label("API key", exact=True)).to_have_value("sk-half-typed")
+    page.keyboard.press("Escape")
+
+    dialog = open_settings(page, "ComfyUI")
+    dialog.get_by_role("button", name="add a host…").click()
+    host = page.get_by_role("dialog", name="add a ComfyUI host")
+    host.get_by_label("name", exact=True).fill("the 4090 box")
+    host.get_by_label("address", exact=True).fill("http://10.0.0.9:8188")
+    page.keyboard.press("Escape")
+    expect(host).to_have_count(0)
+    dialog.get_by_role("button", name="add a host…").click()
+    expect(host.get_by_label("address", exact=True)).to_have_value("http://10.0.0.9:8188")
+    host.get_by_role("button", name="add the host").click()
+    expect(host).to_have_count(0)
+    dialog.get_by_role("button", name="add a host…").click()
+    expect(host.get_by_label("name", exact=True)).to_have_value("")
+
+    # The key is in this page's memory and nowhere else.
+    kept = page.evaluate("JSON.stringify([{...localStorage}, {...sessionStorage}])")
+    assert "sk-half-typed" not in kept
+    assert "sk-half-typed" not in str(get_json(workbench.base, "/preferences.json"))
+
+
 def test_a_custom_connection_takes_a_key_for_its_address(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page, "LLM")

@@ -83,6 +83,28 @@ def test_the_selection_bar_makes_one_character_of_several_and_the_portrait_can_b
     assert [link["ref"] for link in character["references"]][1] == character["portrait"]["ref"]
 
 
+def test_closed_before_it_is_made_the_form_stays_with_its_pictures(workbench, page):
+    _gallery(workbench, page)
+    _select(page, [0, 2])
+    _add_to_catalog(page)
+    dialog = page.get_by_role("dialog", name="add to the catalog")
+    name, look = dialog.get_by_label("name", exact=True), dialog.get_by_label("look description")
+    name.fill("Moss Imp")
+    look.fill("a small imp under a cap of moss")
+    dialog.locator(".mc-refs li").nth(1).locator(".mc-thumb").click()
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+
+    _add_to_catalog(page)
+    expect(name).to_have_value("Moss Imp")
+    expect(look).to_have_value("a small imp under a cap of moss")
+    expect(dialog.locator(".mc-refs li").nth(1)).to_have_class(re.compile("portrait"))
+    dialog.get_by_role("button", name="make character", exact=True).click()
+    expect(page.get_by_text("made Moss Imp")).to_be_visible()
+    (character,) = get_json(workbench.base, "/catalog.json")["characters"]
+    assert character["description"] == "a small imp under a cap of moss"
+
+
 def test_the_pages_menu_offers_it(workbench, page):
     _gallery(workbench, page)
     page.locator(".gallery-tile").first.get_by_role(

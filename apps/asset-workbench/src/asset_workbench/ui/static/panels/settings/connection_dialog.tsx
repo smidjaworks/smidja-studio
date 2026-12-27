@@ -5,7 +5,8 @@
 // typed, before they are kept) with its answer beside it; then *add the connection* or *save*. Picking a known
 // provider fills its base URL and default model, both still editable; *custom* leaves them. A key is
 // the provider's, shared by its connections, or the address's for a provider that only takes one
-// (Custom); stored, it says so with replace… and remove….
+// (Custom); stored, it says so with replace… and remove…. Closed before it is saved, what was typed
+// stays for the next time (`connectionDrafts`), the key too: in this page's memory only.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
@@ -22,34 +23,37 @@ import { useBanner } from "../../ui/banner.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { sameUrl } from "../../state/llm.js";
 import { t } from "../../lib/i18n.js";
+import { createDrafts, useDraft } from "../../lib/unsaved.js";
 import { Status, StoredKey } from "./controls.js";
 import { failedTest, llmTestOf, useKeyField } from "./services.js";
 import type { Test } from "./services.js";
 import type { LlmConnection } from "./saved_lists.js";
 import type { SettingsState } from "./state.js";
 
-type Draft = { name: string; provider: string; base_url: string; model: string };
+type ConnectionDraft = { name: string; provider: string; base_url: string; model: string; key: string };
+// By the connection's id, or "new".
+export const connectionDrafts = createDrafts<ConnectionDraft>();
 
 // The draft's fields, and picking a provider: its URL and model filled, and its name while the
 // name is still the last provider's (or none).
-function useDraft(state: SettingsState, connection: LlmConnection | null) {
+function useConnectionDraft(state: SettingsState, connection: LlmConnection | null) {
   const providers = state.settings?.providers ?? [];
   const first = providers[0];
-  const [draft, setDraft] = useState<Draft>(connection
-    ? { name: connection.name, provider: connection.provider, base_url: connection.base_url, model: connection.model }
-    : { name: first?.label ?? "", provider: first?.id ?? "local", base_url: first?.base_url ?? "", model: first?.default_model ?? "" });
-  const set = (field: keyof Draft, value: string): void => setDraft((now) => ({ ...now, [field]: value }));
-  const pick = (id: string): void => setDraft((now) => {
+  const { draft, set: change, forget } = useDraft(connectionDrafts, connection?.id ?? "new", connection
+    ? { name: connection.name, provider: connection.provider, base_url: connection.base_url, model: connection.model, key: "" }
+    : { name: first?.label ?? "", provider: first?.id ?? "local", base_url: first?.base_url ?? "", model: first?.default_model ?? "", key: "" });
+  const set = (field: keyof ConnectionDraft, value: string): void => change((now) => ({ ...now, [field]: value }));
+  const pick = (id: string): void => change((now) => {
     const preset = providers.find((each) => each.id === id);
     const was = providers.find((each) => each.id === now.provider);
     const name = !now.name || now.name === was?.label ? preset?.label ?? id : now.name;
     if (!preset || id === "custom") return { ...now, provider: id, name };
     return { ...now, provider: id, name, base_url: preset.base_url, model: preset.default_model || now.model };
   });
-  return { draft, set, pick, providers };
+  return { draft, set, pick, providers, forget };
 }
 
-type DraftState = ReturnType<typeof useDraft>;
+type DraftState = ReturnType<typeof useConnectionDraft>;
 
 // Whether the server holds the key a connection of this provider at this address is asked with.
 function isKeyStored(state: SettingsState, provider: Schema<"Provider">, baseUrl: string): boolean {
@@ -106,13 +110,13 @@ function ProviderKey({ state, provider, baseUrl, keyField }: KeyProps): JSX.Elem
 }
 
 // The values typed, tried before they are kept; an edited connection's test is kept as its own.
-function useDraftTest(connection: LlmConnection | null, draft: Draft, key: string) {
+function useDraftTest(connection: LlmConnection | null, draft: ConnectionDraft) {
   const [test, setTest] = useState<Test>({ status: "idle" });
   const run = (): void => {
     setTest({ status: "testing" });
     const body: BodyOf<"testWriter"> = { llm_provider: draft.provider, llm_base_url: draft.base_url, llm_model: draft.model };
     if (connection) body.llm_connection = connection.id;
-    if (key) body.llm_api_key = key;
+    if (draft.key) body.llm_api_key = draft.key;
     api.settings.test(body)
       .then((answer) => setTest(llmTestOf(answer)))
       .catch((e) => setTest(failedTest(e)));
@@ -137,13 +141,13 @@ function TestRow({ tried }: TestRowProps): JSX.Element {
 type ConnectionDialogProps = { state: SettingsState; connection: LlmConnection | null };
 
 export function ConnectionDialog({ state, connection }: ConnectionDialogProps): JSX.Element {
-  const drafted = useDraft(state, connection);
+  const drafted = useConnectionDraft(state, connection);
   const { draft, set } = drafted;
-  const keyField = useKeyField();
-  const tried = useDraftTest(connection, draft, keyField.key);
+  const keyField = useKeyField({ key: draft.key, setKey: (key) => set("key", key) });
+  const tried = useDraftTest(connection, draft);
   const { busy, problem, run } = useAction({ inline: true });
   const close = (): void => state.connections.setEditing(null);
-  const save = (): void => { run(() => state.connections.save({ ...draft, key: keyField.key || null }), { onDone: close }); };
+  const save = (): void => { run(() => state.connections.save({ ...draft, key: draft.key || null }), { onDone: () => { drafted.forget(); close(); } }); };
   const title = connection ? t("edit {name}", { name: connection.name }) : t("add an LLM connection");
   return (
     <Dialog label={title} size="rows" onClose={close} locked={busy}>

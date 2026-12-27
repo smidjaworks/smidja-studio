@@ -27,6 +27,8 @@ Inside the idea field sits **from an image**. Pick a picture and say what to loo
 
 You do not have to wait with the dialog open. Close it and the describing goes on; the jobs page holds it and a message says when it is ready. It takes its turn in the render line, the queue of work waiting for ComfyUI: asked while renders wait, the dialog says its place in line, and you can take it off the line again.
 
+Closing the dialog loses nothing: open it again and the picture, your question, the answer and the lines you ticked are as you left them, until you insert them.
+
 A question you ask often can be saved as a preset by naming it.
 
 ### Clip prompts
@@ -45,7 +47,7 @@ Each row keeps its picture and says where it came from, and **change picture** o
 
 The prompts it will add are listed under the field, each with its label and a box. Untick one to leave it out. A prompt that is already in the batch, or repeated further up, is left out and says so.
 
-You can give them a label, which goes in front of each, and tags. Tick **also add them to the game's saved prompts** to keep them there too. Beside the field, **ways to write several** shows examples you can try; hide it once you know them. **Ctrl+Enter** adds the prompts and **Esc** closes the dialog.
+You can give them a label, which goes in front of each, and tags. Tick **also add them to the game's saved prompts** to keep them there too. Beside the field, **ways to write several** shows examples you can try; hide it once you know them. **Ctrl+Enter** adds the prompts and **Esc** closes the dialog; what you wrote waits there until you add it.
 
 ### A prompt matrix
 

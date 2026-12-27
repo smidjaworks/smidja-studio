@@ -57,6 +57,41 @@ def test_describing_goes_on_under_a_closed_dialog_and_the_pill_opens_the_answer(
     expect(dialog.get_by_role("button", name="use this picture")).to_be_visible()
 
 
+def test_closed_the_dialog_keeps_the_question_the_answer_and_its_ticks_until_inserted(
+    workbench, page
+):
+    rendered(workbench)
+    open_stage(page, workbench, "prompts")
+    page.get_by_role("button", name="from an image").click()
+    dialog = page.get_by_role("dialog", name="describe an image")
+    dialog.locator(".ptile-pick").first.click()
+    dialog.get_by_role("button", name="use this picture").click()
+    question = dialog.get_by_label("what should it look for?")
+    question.fill("the hat, and only the hat")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+
+    # The picture and the question are as they were left.
+    page.get_by_role("button", name="from an image").click()
+    expect(dialog.locator(".dsc-picked")).to_be_visible()
+    expect(question).to_have_value("the hat, and only the hat")
+    dialog.get_by_role("button", name="describe", exact=True).click()
+    rows = dialog.locator(".dsc-row")
+    expect(rows).to_have_count(3)
+    rows.first.get_by_role("checkbox").uncheck()
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+
+    # So are the answer and what was unticked: the model is not asked again.
+    page.get_by_role("button", name="from an image").click()
+    expect(rows).to_have_count(3)
+    expect(rows.first.get_by_role("checkbox")).not_to_be_checked()
+    dialog.get_by_role("button", name=re.compile(r"^insert \d")).click()
+    expect(dialog).to_have_count(0)
+    page.get_by_role("button", name="from an image").click()
+    expect(dialog.get_by_role("button", name="use this picture")).to_be_visible()
+
+
 def test_a_style_saved_from_the_answer_is_in_the_saved_drawer_at_once(workbench, page):
     rendered(workbench)
     open_stage(page, workbench, "prompts")

@@ -10,13 +10,14 @@
 // A session dialog (gaps canvas 2026-11-15, rows 7 and 8): any place opens it with
 // `openFrameEdit` on any set of the game (the set bar, a set's tile), it closes when its renders
 // are on the line, and the jobs pill opens it again on the results, where the new set is made.
+// Closed before either, what was asked for (`askDrafts`) and what was picked (`pickDrafts`) stay
+// with the set until it is sent, or the set made.
 //
 // Asked, it is a tool (approved 2026-12-19, D22): the pictures the pipeline takes stand on the
 // stage with their node names, a reference a slot with its switch under it, the set's frames in a
 // strip below; the pipeline, the instruction, the frames and the options in the column.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
 import { forgetSession, sessionId, useSessionState } from "../../state/dialog_sessions.js";
 import { FRAME_EDIT } from "../../shared/set_make.js";
 import type { FrameEditOpen } from "../../shared/set_make.js";
@@ -48,6 +49,7 @@ import { useBackdrop } from "../../shared/backdrop.js";
 import { sendBody, sendOption, useSendSide } from "../../shared/send_side.js";
 import type { SendSide } from "../../shared/send_side.js";
 import { t, tn, tw } from "../../lib/i18n.js";
+import { createDrafts, useDraft } from "../../lib/unsaved.js";
 import { ComfyNotice } from "../../shared/comfy_status.js";
 import { PROMPT_MAX } from "../../shared/edit_modes.js";
 import { useComfyDown } from "../../state/comfy.js";
@@ -61,6 +63,13 @@ const frameUrl = (set: string, index: number, width: number): string => api.fram
 
 type FrameEditSession = { asked: Asked | null };
 
+// By set: the edit being asked for, and the result picked and the name typed for the new set.
+type AskDraft = { instruction: string; suffix: string; mode: string; frame: number; seeds: number };
+const askDrafts = createDrafts<AskDraft>({ asks: (kept) => !!kept.instruction });
+type PickDraft = { chosen: string | null; name: string | null };
+const NOT_PICKED: PickDraft = { chosen: null, name: null };
+const pickDrafts = createDrafts<PickDraft>({ asks: () => false });
+
 type FrameEditSheetProps = FrameEditOpen & { onClose: () => void; onMade: (built: Made) => void };
 
 // `onMade(built)` hears the new set once it is made.
@@ -71,11 +80,13 @@ export function FrameEditSheet({ set, count, taken, frame = 0, onClose, onMade }
   const launch = useLaunch(id);
   const ask = (asked: Asked): void => {
     startEdit(track, `${id}:run`, asked.body, t("editing {set}", { set }), asked.total);
+    askDrafts.forget(set);
+    pickDrafts.forget(set); // the ones of an edit before
     update({ asked });
     launch(tn(asked.total, "rendering {n} edit of {set}. Carry on; it is followed in the title bar.",
       "rendering {n} edits of {set}. Carry on; it is followed in the title bar.", { set }));
   };
-  const made = (built: Made): void => { forgetSession(id); onMade(built); };
+  const made = (built: Made): void => { pickDrafts.forget(set); forgetSession(id); onMade(built); };
   if (state.asked) {
     return <EditResults id={id} set={set} asked={state.asked} taken={new Set(taken)} onClose={onClose} onMade={made} />;
   }
@@ -83,19 +94,17 @@ export function FrameEditSheet({ set, count, taken, frame = 0, onClose, onMade }
 }
 
 // What is asked: the instruction, the new set's suffix, one frame or all, the seeds, the options.
-function useEditAsk(first: number) {
-  const [instruction, setInstruction] = useState("");
-  const [suffix, setSuffix] = useState("edit");
-  const [mode, setMode] = useState("one");
-  const [frame, setFrame] = useState(first);
-  const [seeds, setSeeds] = useState(4);
+function useEditAsk(set: string, count: number, first: number) {
+  const { draft, set: change } = useDraft(askDrafts, set, { instruction: "", suffix: "edit", mode: "one", frame: first, seeds: 4 });
   const [snap, setSnap] = usePref("frame_edit.snap", true);
   // The instruction straight to the model, past a prompt enhancer: the slow part of a Qwen edit.
   const [skipEnhancer, setSkipEnhancer] = usePref("frame_edit.skip_enhancer", true);
   const backdrop = useBackdrop();
   // A preset's name suggests the new set's.
-  const choose = (preset: EditPreset) => { setInstruction(presetText(preset)); setSuffix(preset.name); backdrop.follow(preset.prompt); };
-  return { instruction, setInstruction, suffix, mode, setMode, frame, setFrame, seeds, setSeeds, snap, setSnap, skipEnhancer, setSkipEnhancer, backdrop, choose };
+  const choose = (preset: EditPreset) => { change({ instruction: presetText(preset), suffix: preset.name }); backdrop.follow(preset.prompt); };
+  return { ...draft, frame: Math.min(draft.frame, count - 1), snap, setSnap, skipEnhancer, setSkipEnhancer, backdrop, choose,
+    setInstruction: (instruction: string) => change({ instruction }), setMode: (mode: string) => change({ mode }),
+    setFrame: (frame: number) => change({ frame }), setSeeds: (seeds: number) => change({ seeds }) };
 }
 
 type Ask = ReturnType<typeof useEditAsk>;
@@ -106,7 +115,7 @@ function EditAsk({ set, count, first, onClose, onAsk }: EditAskProps): JSX.Eleme
   // The pipelines that take a picture: the same choice as editing pictures (shared/edit_workflows.ts).
   const pipelines = useEditPipeline("frame_edit.workflow", canEdit);
   const pictureSlots = usePictureSlots(pipelines.slots, pipelines.workflow);
-  const ask = useEditAsk(first);
+  const ask = useEditAsk(set, count, first);
   const { workflows, workflow } = pipelines;
   // A frame has no address at its own size, so the sides' rows say no sizes; what is sent is the same.
   const sendSide = useSendSide(workflow, workflows, null);
@@ -198,9 +207,10 @@ function useEditResults(id: string, asked: Asked): EditRunState {
 
 function EditResults({ id, set, asked, taken, onClose, onMade }: EditResultsProps): JSX.Element {
   const run = useEditResults(id, asked);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const { draft: { chosen, name: typed }, set: keepPick, forget } = useDraft(pickDrafts, set, NOT_PICKED);
+  const setChosen = (picked: string | null): void => keepPick({ chosen: picked });
   const look = useResultLook(run.items, asked.body.frames || [], asked.one);
-  const setName = useSetName({ given: taken, suggest: asked.name });
+  const setName = useSetName({ given: taken, suggest: asked.name, kept: { name: typed, keep: (next) => keepPick({ name: next }) } });
   const name = setName.clean;
   const { busy, problem, run: act } = useAction({ inline: true });
   const { done, ids } = run;
@@ -230,7 +240,7 @@ function EditResults({ id, set, asked, taken, onClose, onMade }: EditResultsProp
         <DialogError error={problem} />
       </>} />
       <DialogFoot onCancel={onClose} cancelLabel={t("close")} onCommit={make} busy={busy} busyLabel={t("making…")}
-        second={done ? { label: t("let it go"), title: t("the results stay in assets; no set is made"), onClick: () => { forgetSession(id); onClose(); } } : null}
+        second={done ? { label: t("let it go"), title: t("the results stay in assets; no set is made"), onClick: () => { forget(); forgetSession(id); onClose(); } } : null}
         disabled={!done || !use.length || !name || setName.needsChoice}
         title={!done ? t("wait for the edit to finish") : !use.length ? t("choose a result first") : setName.needsChoice ? t("that name is taken") : ""}
         commit={setCommitWords(setName)} danger={setName.sent === "replace"} />

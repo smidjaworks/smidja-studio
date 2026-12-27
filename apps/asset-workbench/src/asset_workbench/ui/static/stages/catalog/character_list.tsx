@@ -12,7 +12,7 @@ import { EmptyState, NoMatch } from "../../ui/empty.js";
 import { Avatar, Ring } from "../../shared/catalog_status.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import type { LibraryById } from "./portrait.js";
-import { castOrder, hasUnsaved } from "./character_model.js";
+import { castOrder, characterDrafts } from "./character_model.js";
 import { ownText, rowOf, variationRowOf } from "./variation_model.js";
 import type { CatalogData, Character, CoverageMatrix } from "./state.js";
 import { t, tn, tw } from "../../lib/i18n.js";
@@ -86,7 +86,8 @@ function itemHint(data: CatalogData, matrix: CoverageMatrix, c: Character): stri
 
 function CharacterItem({ data, matrix, character: c, byId, isOn, onChoose }: CharacterItemProps): JSX.Element {
   const isStarred = !!(c.portrait && c.portrait.kind === "library" && byId.get(c.portrait.ref)?.starred);
-  const isUnsaved = hasUnsaved(c.id);
+  characterDrafts.useChanges();
+  const isUnsaved = characterDrafts.has(c.id);
   return (
     <button type="button" class={"cat-item" + (isOn ? " on" : "") + (c.variant_of ? " variant" : "")}
       aria-pressed={isOn} onClick={onChoose}>

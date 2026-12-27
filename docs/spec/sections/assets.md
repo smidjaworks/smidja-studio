@@ -508,7 +508,7 @@ step and the library place of before are this one place.
     free reference of the pipeline, by the same picker), one chip that says the pipeline, how many
     and each changed setting, and *render N*, N being what it will make of all the pictures. Enter
     renders, shift+Enter is a new line. Esc or back gives the actions back; the words stay with those
-    pictures (`drafts`) while the page is open.
+    pictures (`askDrafts`) while the page is open.
   - The chip opens `AskHow` over the bar (`shared/ask_how.tsx`): pipeline, pictures, seed (*new each
     time* or *from its seed*), longest side sent, the two ticks, and *N more*, the pipeline's own
     settings and *size back*, with *put it back* for the changed ones.
@@ -700,8 +700,9 @@ step and the library place of before are this one place.
     below; rewriting its prompt is the variant above (its prompt filled in, *back to its prompt*,
     *draft with the writer*, *open in generate →*, `variant: true`, `· variant`). The title, the
     hint in the foot and its button follow the way (*edit N renders with a pipeline* / *a variant
-    of …*; *render N edits* / *render N variants*). Each way keeps its own text while the dialog
-    is open, so switching back finds it as it was left; the picture's prompt is read as the
+    of …*; *render N edits* / *render N variants*). Each way keeps its own text, so switching back
+    finds it as it was left, and so does opening the same pictures again after closing the dialog
+    (`editDrafts`; asked for, it is forgotten); the picture's prompt is read as the
     dialog opens on one picture, whichever way it shows. The last way chosen is the person's
     (`picture_edit.words`, a global pref, *say* until one is chosen, or *prompt* for one whose
     `viewer.make_last` was still *a variant…*). With more than one picture *rewrite its prompt*

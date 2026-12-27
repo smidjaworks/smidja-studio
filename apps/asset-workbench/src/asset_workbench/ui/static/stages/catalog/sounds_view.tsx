@@ -6,7 +6,6 @@
 // toast says so: no save of its own (TODO canvas 2026-12-19, ok-a4).
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { IconAudio, IconPlus } from "../../ui/icons.js";
 import { DataTable, oneGroup } from "../../ui/data_table.js";
@@ -14,6 +13,7 @@ import type { Column } from "../../ui/data_table.js";
 import { EmptyState } from "../../ui/empty.js";
 import { usePref } from "../../lib/prefs.js";
 import { t, tn } from "../../lib/i18n.js";
+import { createDrafts, useDraft } from "../../lib/unsaved.js";
 import { Segmented } from "../../ui/toggles.js";
 import { TextField } from "../../ui/fields.js";
 import { useLibrary } from "./portrait.js";
@@ -110,12 +110,12 @@ const startText = (sound: SoundDraft): string =>
 
 // The voice line's name being typed, by character: a sound kept on another action makes this view
 // afresh (characters.tsx, the form's key), and what was typed meanwhile stays.
-const typedNames = new Map<string, string>();
+const voiceDrafts = createDrafts<{ name: string }>({ asks: () => false });
 
 // + a voice line: its name, then its first sound.
 function NewVoice({ character, sounds, act, onSoundTab, keep }: RowProps): JSX.Element {
-  const [name, setShownName] = useState(typedNames.get(character.id) ?? "");
-  const setName = (typed: string) => { typedNames.set(character.id, typed); setShownName(typed); };
+  const { draft: { name }, set } = useDraft(voiceDrafts, character.id, { name: "" });
+  const setName = (typed: string) => set({ name: typed });
   const voice = name.trim().replace(/\s+/g, " ").slice(0, 48);
   const action: SoundAction = { voice };
   const isTaken = !!voice && sounds.all.some(isFor(action));

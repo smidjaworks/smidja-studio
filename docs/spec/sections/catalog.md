@@ -125,7 +125,7 @@ Tabs:
   Until then the form's head says *not saved* (a dot, `role=status`) with *revert* beside it,
   which puts the form back as it is saved, and the character's row in the list carries the same
   dot. What was typed is kept on the page per character (and for the new one), as the fields
-  that differ from what is saved (`character_model.ts`: `unsavedOf`, `keepUnsaved`): another
+  that differ from what is saved (`character_model.ts`: `characterDrafts`): another
   character, tab or place opened in between throws nothing away, and neither does a change
   written at once, which makes the form afresh. A reload would, so the browser asks first
   (`lib/unsaved.ts`, see [shell](shell.md)).
@@ -463,7 +463,9 @@ Tabs:
   first (`POST /catalog/characters/variation` with `own`), then puts the edit on the line with
   `portrait_of` = its id, so the server gives it the first picture as the render lands; the dialog
   closes and the jobs pill follows it (*see the pictures…* leads to assets, to review, tagged
-  `variation`). Asked again after a failed render, the variation already made is used. *make the
+  `variation`). Closed before it is made, the dialog keeps the name, the words, the ticked types,
+  the item and the picture chosen, by the base (`variationDrafts`), until the variation is made.
+  Asked again after a failed render, the variation already made is used. *make the
   variation* (a picture I have) makes it at once. With no portrait on the base, the render ways say
   so and offer *a picture I have*.
 - **Assets** (`assets.tsx`): everything that is not a character or a background. Asset types are an

@@ -268,7 +268,8 @@ another branch.
   *in use* or *use this*, and ⋯ (*edit…*, *test*, *remove…*, off for the one in use); the last row
   says *a connection is a provider, its address, a model and its key; the one in use writes every
   prompt* with *add a connection…*. Its dialog (`connection_dialog.tsx`; *add an LLM connection* /
-  *edit <name>*), a `rows` dialog, a row each (the one set, 2026-12-19): *name*, the
+  *edit <name>*; closed before it is saved, it keeps what was typed, the key in the page's memory
+  only, as a host's does), a `rows` dialog, a row each (the one set, 2026-12-19): *name*, the
   provider as a select (*LLM provider*, one line each) with one hint for the chosen one (no key
   needed, key stored, needs a key or, for *Custom*, a key only if the address asks for one, and whether a test of a connection of it passed: works, test
   failed, not tested; picking one fills its base URL and default model, and its name while the
@@ -813,9 +814,23 @@ another branch.
   **A reload asks first while the page holds work only it has** (`lib/unsaved.ts`): whoever
   holds such work says so once with `guardUnload(() => <is there any>)`, and while any does the
   page's `beforeunload` asks the browser to ask (its own question, the only one a page may put
-  then; it shows once the page was clicked or typed into). Two hold some today: a catalog
-  character's form with fields typed and not saved (`stages/catalog/character_model.ts`) and
-  the steps the story's writer wrote that nobody added yet (`panels/story/sentence.tsx`).
+  then; it shows once the page was clicked or typed into). The steps the story's writer wrote that
+  nobody added yet (`panels/story/sentence.tsx`) and a description not inserted yet
+  (`stages/prompts/describe_dialog.tsx`) are held in their dialogs' sessions; every form is held
+  as below.
+
+  **What is typed into a form outlives the form** (`createDrafts`, `lib/unsaved.ts`): one store a
+  form, by the game and the thing the form is about, holding only the fields that differ from the
+  thing as it is saved; `useDraft(store, key, start)` is the form's state read from it. Closing
+  the form, or opening another thing in between, throws nothing away; saved, sent or made, it is
+  forgotten. It lives in the page's memory and never in the browser's storage (some of it is a
+  key), and a store says (`asks`) whether losing it is worth the question: words typed are, a
+  choice made or the ask bar's words are not. A catalog character's form
+  (`character_model.ts`), and the dialogs *edit…*, *edit with a pipeline* (what is asked, and the
+  result picked and the name typed), *a new variation*, *add your own prompts*, *add to the
+  catalog* (what describe answers after it was closed lands there too), *an LLM connection* and *a
+  ComfyUI host*. The ask bar, the redraw bar, a picture's sides and a voice line's name are held
+  the same way.
   Animate's unsaved drafts are not guarded yet. A change of language or of a feature reloads
   the page and so is asked about too.
 
