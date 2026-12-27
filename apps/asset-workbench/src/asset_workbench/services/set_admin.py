@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, cast
 
 from sprite_workbench import versions
 from sprite_workbench import work as kept_work
+from sprite_workbench.compose import ANIM
 from sprite_workbench.web.errors import Exists, Missing
 from workbench_events import Removed
 from workbench_fs import read_text_shared, write_atomic
@@ -227,14 +228,26 @@ def remove_folded(folder: Path, output_root: Path, name: str, into_id: str) -> l
 # an engine's ``<name>.tres``), and the files written as JSON there.
 _NAMED_FILES = ("sheets", "anims")
 _REWRITTEN = ("sheets", "anims", "compose")
+# What a sheet's knobs keep by set: ``{set: [its files]}``.
+_BY_SET = ("frame_order", "left_out")
+
+
+def _renamed_ref(ref: str, names: dict[str, str]) -> str:
+    """What a ``set`` names (a set, or one's sheet animation, ``anim:<set>:<name>``, in a scene)
+    with the set by its new name. ``anim:<name>`` is the open sheet's and names no set."""
+    if ref.startswith(ANIM) and ":" in ref[len(ANIM) :]:
+        owner, animation = ref[len(ANIM) :].rsplit(":", 1)
+        return f"{ANIM}{names.get(owner, owner)}:{animation}"
+    return names.get(ref, ref)
 
 
 def renamed_sets(
     value: object, names: dict[str, str], repoint: Callable[[str], str] | None = None
 ) -> object:
     """A stage's JSON (a sheet's atlas or knobs, an animation's record, a composed scene) with
-    the sets in ``names`` called by their new names wherever one is named: a ``set``, a key of
-    ``frame_order``. ``repoint`` changes any other text, a path to what moved."""
+    the sets in ``names`` called by their new names wherever one is named: a ``set``
+    (``_renamed_ref``), a key of ``frame_order`` or ``left_out``. ``repoint`` changes any other
+    text, a path to what moved."""
     if isinstance(value, list):
         return [renamed_sets(row, names, repoint) for row in cast("list[object]", value)]
     if isinstance(value, str):
@@ -244,8 +257,8 @@ def renamed_sets(
     out: dict[str, object] = {}
     for key, inner in cast("dict[str, object]", value).items():
         if key == "set" and isinstance(inner, str):
-            out[key] = names.get(inner, inner)
-        elif key == "frame_order" and isinstance(inner, dict):
+            out[key] = _renamed_ref(inner, names)
+        elif key in _BY_SET and isinstance(inner, dict):
             order = cast("dict[str, object]", inner)
             out[key] = {names.get(n, n): renamed_sets(f, names, repoint) for n, f in order.items()}
         else:

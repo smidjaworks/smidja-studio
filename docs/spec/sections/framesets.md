@@ -164,7 +164,8 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
 - Rename: `frameset.rename_set` (the folder and its manifest), `set_admin.rename` (the outputs:
   every path under the output root named for the set, moved with the frames all or none
   (`services/carried.py`), the paths and set names inside the
-  sheets', animations' and compose's JSON, an engine file's picture name, other sets'
+  sheets', animations' and compose's JSON (a layer playing one of the set's sheet animations,
+  `anim:<set>:<name>`, follows as well), an engine file's picture name, other sets'
   `source.set`, and the row's name, `SetRows.renamed`), `Studio.rename_set` (benches, the open
   set follows), `features/frames/set_rename.py` (`rename_in`: the queue check, then each game
   reading the folder: the links still kept by name `CatalogRepository.rename_frameset` (a link by
