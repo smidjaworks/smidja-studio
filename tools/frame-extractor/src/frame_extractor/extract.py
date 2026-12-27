@@ -175,7 +175,7 @@ def write_frames(
         path, output_dir, records, decoded=decoded, dry_run=dry_run, **kwargs
     )
     if not dry_run:
-        drop_earlier(earlier, [output_dir / record["file"] for record in records])
+        drop_earlier(earlier, [path, *(output_dir / record["file"] for record in records)])
         (output_dir / "manifest.json").write_text(
             json.dumps(manifest, indent=2), encoding="utf-8", newline="\n"
         )

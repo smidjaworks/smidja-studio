@@ -25,14 +25,14 @@ Pillow is the only dependency.
 ## Usage
 
 ```powershell
-uv run build-animation cutouts
+uv run build-animation cutouts/run
 ```
 
-Writes `anims/cutouts.gif` and `anims/cutouts.json`:
+Writes `anims/run.gif` and `anims/run.json`:
 
 ```
 7 frames, 560ms, gif 640x640, loops forever
-written to anims\cutouts.gif and anims\cutouts.json
+written to anims\run.gif and anims\run.json
 
 note: gif stores delays in hundredths of a second, so 7 of 7 frames moved and the
       animation runs 560ms rather than 581ms. For exact timing:
@@ -43,19 +43,19 @@ Some common variations:
 
 ```powershell
 # Slower, with the last pose held
-uv run build-animation cutouts --fps 8 --hold last=400
+uv run build-animation cutouts/run --fps 8 --hold last=400
 
 # A ping-pong loop, small enough to paste anywhere
-uv run build-animation cutouts --format webp --boomerang --lossy
+uv run build-animation cutouts/run --format webp --boomerang --lossy
 
 # Four quick frames, one long one, two quick
 uv run build-animation picked/run --durations 60x4,300,60x2
 
 # A pose that needs to land twice in the sequence
-uv run build-animation cutouts --repeat 3=2
+uv run build-animation cutouts/run --repeat 3=2
 
 # What would this look like? Writes nothing.
-uv run build-animation cutouts --dry-run
+uv run build-animation cutouts/run --dry-run
 ```
 
 ## Examples
@@ -84,7 +84,7 @@ is a deliberate partial cycle.
 `--hold` overrides individual frames afterwards and repeats:
 
 ```powershell
-uv run build-animation cutouts --hold 3=200 --hold 4-7=500 --hold last=1000
+uv run build-animation cutouts/run --hold 3=200 --hold 4-7=500 --hold last=1000
 ```
 
 The target is a frame index counting from zero, an inclusive range, or the
@@ -99,7 +99,7 @@ boomerang `last` is the turn itself.
 `--repeat` puts a frame in the sequence more than once, and repeats:
 
 ```powershell
-uv run build-animation cutouts --repeat 3=2 --repeat 4-7=2
+uv run build-animation cutouts/run --repeat 3=2 --repeat 4-7=2
 ```
 
 The count is total plays: `3=2` puts frame 3 in the sequence twice, each copy
@@ -223,14 +223,14 @@ uv run build-animation sheets/fox.png --animation run --format webp
 
 ```
 anims/
-  cutouts.gif
-  cutouts.json
+  run.gif
+  run.json
 ```
 
 ```json
 {
   "animation": {
-    "file": "cutouts.gif",
+    "file": "run.gif",
     "format": "gif",
     "width": 640, "height": 640,
     "frames": 7,
@@ -238,7 +238,7 @@ anims/
     "duration_ms": 1180,
     "loop": 0
   },
-  "source": { "dir": "../cutouts", "count": 7 },
+  "source": { "dir": "../cutouts/run", "count": 7 },
   "frames": [
     {
       "name": "frame_000004_t0.167s", "file": "frame_000004_t0.167s.png",
@@ -275,11 +275,11 @@ identical to the one before them.
 ```python
 from animation_builder import find_images, frame_durations, load, parse_hold, write_animation
 
-write_animation("cutouts", "out/run.webp", fps=8, holds=[parse_hold("last=400")])
+write_animation("cutouts/run", "out/run.webp", fps=8, holds=[parse_hold("last=400")])
 ```
 
 ```python
-frames = [load(p, i) for i, p in enumerate(find_images("cutouts"))]
+frames = [load(p, i) for i, p in enumerate(find_images("cutouts/run"))]
 durations = frame_durations(len(frames), fps=8, holds=[parse_hold("last=400")])
 ```
 

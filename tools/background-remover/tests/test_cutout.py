@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import numpy as np
@@ -5,7 +6,7 @@ import pytest
 from PIL import Image, ImageFilter
 
 from background_remover.cli import main
-from background_remover.cutout import cut_out, plan, remove_background, sample_key
+from background_remover.cutout import cut_out, plan, remove_background, resolve_grid, sample_key
 
 WHITE = (255, 255, 255)
 
@@ -87,6 +88,58 @@ def test_a_file_defaults_to_the_cutouts_folder(tmp_path):
     assert plan(source, f"{tmp_path}/out/")[0][1] == tmp_path / "out" / "hero.png"
 
 
+def test_a_folder_defaults_to_a_folder_of_its_own_name(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    for clip in ("walk", "jump"):
+        (tmp_path / "picked" / clip).mkdir(parents=True)
+        sprite_on().save(tmp_path / "picked" / clip / "frame_0.png")
+
+        assert main([f"picked/{clip}", "-q"]) == 0
+
+    assert plan("picked/walk") == [
+        (Path("picked/walk/frame_0.png"), Path("cutouts/walk/frame_0.png"))
+    ]
+    assert sorted(
+        p.relative_to(tmp_path).as_posix() for p in tmp_path.glob("cutouts/**/*.png")
+    ) == [
+        "cutouts/jump/frame_0.png",
+        "cutouts/walk/frame_0.png",
+    ]
+
+
+def test_a_folder_named_is_written_to_as_typed(tmp_path, capsys):
+    source = tmp_path / "walk"
+    source.mkdir()
+    sprite_on().save(source / "a.png")
+
+    assert main([str(source), "-o", str(tmp_path / "out")]) == 0
+
+    assert (tmp_path / "out" / "a.png").is_file()
+    assert f"written to {tmp_path / 'out'}\n" in capsys.readouterr().err
+
+
+def test_a_folder_that_is_not_empty_is_refused_until_forced(tmp_path, capsys):
+    """Another clip's cutouts share no name with these, and are refused all the same."""
+    source, out = tmp_path / "jump", tmp_path / "out"
+    source.mkdir()
+    out.mkdir()
+    sprite_on().save(source / "jump_0.png")
+    (out / "walk_0.png").write_bytes(b"another clip's")
+
+    assert main([str(source), "-o", str(out)]) == 2
+    assert "is not empty; pass --force to write into it anyway" in capsys.readouterr().err
+    with pytest.raises(FileExistsError, match="is not empty"):
+        cut_out(source, out)
+    assert [p.name for p in out.iterdir()] == ["walk_0.png"]
+
+    assert main([str(source), "-o", str(out), "--dry-run"]) == 0
+    assert main([str(source), "-o", str(out), "--force"]) == 0
+    assert (out / "jump_0.png").is_file()
+
+    assert main([str(source), "-o", str(source / "jump_0.png"), "--force"]) == 2
+    assert "is a file, not a folder" in capsys.readouterr().err
+
+
 def test_a_folder_keeps_its_shape(tmp_path):
     (tmp_path / "run").mkdir()
     for name in ("a.png", "run/b.png"):
@@ -135,6 +188,117 @@ def test_an_existing_output_is_protected_until_forced(tmp_path):
 
     cut_out(tmp_path / "a.png", tmp_path / "out.png", force=True)
     assert Image.open(tmp_path / "out.png").size == (32, 32)
+
+
+def folder_of(path, *names):
+    path.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        sprite_on().save(path / name)
+    return path
+
+
+def names_in(folder):
+    return sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
+
+
+def test_a_folder_gets_a_manifest_and_a_picture_none(tmp_path):
+    source, out = folder_of(tmp_path / "in", "a.png"), tmp_path / "out"
+
+    cut_out(source, out, method="pixel", grid=resolve_grid(np.zeros((8, 8, 4), np.uint8), 4))
+    cut_out(source / "a.png", tmp_path / "alone" / "a.png")
+
+    raw = (out / "manifest.json").read_bytes()
+    assert b"\r\n" not in raw
+    manifest = json.loads(raw)
+    assert manifest["source"] == {"dir": "../in", "count": 1}
+    assert manifest["settings"] == {
+        "color": None,
+        "border": 1,
+        "sample_from": "all",
+        "method": "pixel",
+        "grid": 4,
+    }
+    (entry,) = manifest["files"]
+    assert (entry["source"], entry["file"], entry["color"]) == ("a.png", "a.png", "#ffffff")
+    assert names_in(tmp_path / "alone") == ["a.png"]
+
+
+def test_force_replaces_the_cutouts_of_the_run_before_and_nothing_else(tmp_path, capsys):
+    source, out = folder_of(tmp_path / "in", "a.png", "b.png", "c.png"), tmp_path / "out"
+    assert main([str(source), "-o", str(out)]) == 0
+    (source / "b.png").unlink()
+    (source / "c.png").unlink()
+    folder_of(out, "mine.png")
+
+    assert main([str(source), "-o", str(out), "--force", "--dry-run"]) == 0
+    assert names_in(out) == ["a.png", "b.png", "c.png", "manifest.json", "mine.png"]
+    assert "other picture" not in capsys.readouterr().err
+
+    assert main([str(source), "-o", str(out), "--force"]) == 0
+    assert names_in(out) == ["a.png", "manifest.json", "mine.png"]
+    assert "1 other picture is in" in capsys.readouterr().err
+
+
+def test_force_over_a_folder_without_a_manifest_deletes_nothing_and_says_so(tmp_path, capsys):
+    """What this command wrote before it kept a manifest."""
+    source = folder_of(tmp_path / "in", "a.png")
+    out = folder_of(tmp_path / "out", "a.png", "b.png", "c.png")
+
+    assert main([str(source), "-o", str(out), "--force"]) == 0
+
+    assert names_in(out) == ["a.png", "b.png", "c.png", "manifest.json"]
+    said = capsys.readouterr().err
+    assert "note: 2 other pictures are in" in said and "they stay" in said
+
+
+def test_force_deletes_only_frames_its_own_manifest_lists_in_the_folder(tmp_path):
+    source, out = folder_of(tmp_path / "in", "a.png"), tmp_path / "out"
+    folder_of(tmp_path, "outside.png")
+    folder_of(out, "other.png")
+    (out / "anchors.json").write_text("{}")
+    listed = [
+        "../outside.png",
+        "..\\outside.png",
+        (tmp_path / "outside.png").as_posix(),
+        "../in/a.png",
+        "sub/../../outside.png",
+        "anchors.json",
+        "",
+        3,
+    ]
+    rows = [{"file": name, "softened": 0} for name in listed]
+    (out / "manifest.json").write_text(json.dumps({"files": rows}))
+    cut_out(source, out, force=True)
+    assert (tmp_path / "outside.png").exists() and (out / "anchors.json").exists()
+    assert (source / "a.png").exists()
+
+    # sprite-cleaner's manifest lists its files the same way; they are not this command's.
+    row = {"file": "other.png", "finds": []}
+    (out / "manifest.json").write_text(json.dumps({"files": [row]}))
+    cut_out(source, out, force=True)
+    assert (out / "other.png").exists()
+
+
+def test_a_forced_run_that_fails_has_deleted_nothing(tmp_path):
+    source, out = folder_of(tmp_path / "in", "a.png", "b.png"), tmp_path / "out"
+    cut_out(source, out)
+    (source / "a.png").rename(source / "c.png")
+    (source / "d.png").write_bytes((source / "b.png").read_bytes()[:60])
+
+    with pytest.raises(OSError):
+        cut_out(source, out, force=True)
+
+    assert {"a.png", "b.png", "manifest.json"} <= set(names_in(out))
+
+
+def test_force_into_the_folder_read_keeps_what_it_read(tmp_path):
+    """The last run's cutouts are this run's pictures."""
+    out = tmp_path / "out"
+    cut_out(folder_of(tmp_path / "in" / "walk", "a.png").parent, out, recursive=True)
+
+    cut_out(out / "walk", out, force=True, color=WHITE)
+
+    assert names_in(out) == ["a.png", "manifest.json", "walk/a.png"]
 
 
 def test_dry_run_writes_nothing_but_still_reports(tmp_path):

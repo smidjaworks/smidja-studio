@@ -78,7 +78,7 @@ Pixels are copied as they are, so pixel art keeps its colours and hard edges, an
 | `-o, --output` | `warped/<folder>` | the output folder                                                     |
 | `--sort`       | `natural`         | picture order: `natural`, `name`, `mtime`, `none`                     |
 | `--dry-run`    | off               | say what would change, write nothing                                  |
-| `--force`      | off               | write into a folder that already has files                            |
+| `--force`      | off               | write into a used folder, replacing the last run                      |
 | `-q, --quiet`  | off               | no progress or summary; errors still print                            |
 
 You have to say one of `--floor`, `--wall`, `--corners` and `--to`.
@@ -93,6 +93,8 @@ warped/
 ```
 
 Every picture is written as a PNG under its own name. `manifest.json` records the folder, what was asked, and for each picture where its corners went.
+
+To run it again into the same folder, add `--force`. The pictures the last run put there are replaced by the new ones, so a shorter run leaves none of the old ones behind, and your own files in the folder are left alone.
 
 If the folder holds anchors placed in Smidja Studio's [edit](app-edit.md) (an `anchors.json`), they are not copied, because the marks would no longer fit. In the app itself `warp_frames` moves them along (see [What an agent can do](app-agent-tools.md#sprites)), and the recipe **picture to game piece** has a step for it.
 

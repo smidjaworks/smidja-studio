@@ -8,12 +8,17 @@ a file is from that extension.
 
 from __future__ import annotations
 
+import re
+from collections.abc import Iterable
 from pathlib import Path
 
 # What a saved file is, by its extension. An animated GIF or WebP stays an image: it is
 # shown and kept like one, and a browser plays it in an <img>.
 VIDEO_SUFFIXES = (".mp4", ".webm", ".mov", ".mkv", ".avi", ".m4v")
 AUDIO_SUFFIXES = (".wav", ".flac", ".mp3", ".ogg", ".opus", ".m4a", ".aac")
+
+# The names ``output_name`` gives.
+_SAVED = re.compile(r"prompt-\d{3,}_\d+\.\w+")
 
 
 def media_of(filename: str) -> str:
@@ -30,6 +35,14 @@ def output_name(prompt_index: int, image_index: int, source_filename: str) -> st
     """A stable name for one saved file, keeping the render's extension."""
     suffix = Path(source_filename).suffix or ".png"
     return f"prompt-{prompt_index:03d}_{image_index}{suffix}"
+
+
+def of_earlier_runs(output_dir: str | Path, saved: Iterable[str | Path]) -> list[Path]:
+    """The renders in ``output_dir`` that are none of ``saved``, what this run wrote. They cost
+    time to make, so nothing deletes them; the command says they are there."""
+    names = {Path(path).name for path in saved}
+    found = [path for path in Path(output_dir).glob("prompt-*") if _SAVED.fullmatch(path.name)]
+    return sorted(path for path in found if path.name not in names)
 
 
 def save_image(data: bytes, output_dir: str | Path, name: str) -> Path:

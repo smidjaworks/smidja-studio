@@ -34,6 +34,7 @@ from typing import NotRequired, TypedDict, cast
 import numpy as np
 from PIL import Image
 
+from .earlier import drop_earlier, files_of_earlier_run
 from .images import find_images, load
 from .paths import folder_seen_from
 from .pixelsnap import hex_colour
@@ -779,6 +780,7 @@ def recolour_folder(
     *,
     table: GroupTable | None = None,
     dry_run: bool = False,
+    replace: bool = False,
     recursive: bool = False,
     sort: str = "natural",
     on_progress: Progress | None = None,
@@ -786,7 +788,11 @@ def recolour_folder(
     """A recoloured copy of ``folder`` in ``output``, a PNG per image under the name it had,
     with a ``manifest.json`` beside them. ``table`` is the groups the look names; without one
     they are found in the folder first, which gives the same ids every time. ``dry_run``
-    writes nothing and still counts."""
+    writes nothing and still counts.
+
+    With ``replace`` the frames an earlier run wrote there (as its manifest lists them) are removed
+    once the new ones are written, and no other file.
+    """
     folder, output = Path(folder), Path(output)
     paths = find_images(folder, recursive=recursive, sort=sort)
     if not paths:
@@ -815,6 +821,9 @@ def recolour_folder(
         "files": files,
     }
     if not dry_run:
+        if replace:
+            written = [output / file["file"] for file in files]
+            drop_earlier(files_of_earlier_run(output), [*paths, *written])
         (output / MANIFEST).write_text(
             json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n"
         )

@@ -74,6 +74,61 @@ def test_an_existing_output_needs_force(run, tmp_path):
         assert run(source, "--force")[0] == 0
 
 
+def names_in(folder):
+    return sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
+
+
+def test_force_replaces_the_pictures_of_the_run_before_and_nothing_else(run, tmp_path):
+    out = tmp_path / "cleaned" / "set"
+    for name in ("idle/a.png", "walk/a.png", "walk/b.png"):
+        dirty(tmp_path / "set" / name)
+    assert run("set", "--recursive")[0] == 0
+    dirty(out / "walk" / "mine.png")
+    (tmp_path / "set" / "idle" / "a.png").unlink()
+    (tmp_path / "set" / "walk" / "b.png").unlink()
+
+    assert run("set", "--recursive", "--force", "--dry-run")[0] == 0
+    assert names_in(out) == [
+        "idle/a.png",
+        "manifest.json",
+        "walk/a.png",
+        "walk/b.png",
+        "walk/mine.png",
+    ]
+    assert run("set", "--recursive", "--force")[0] == 0
+    assert names_in(out) == ["manifest.json", "walk/a.png", "walk/mine.png"]
+
+
+def test_force_never_deletes_what_it_reads_or_what_lies_outside(run, tmp_path):
+    out = tmp_path / "cleaned" / "set"
+    dirty(tmp_path / "set" / "walk" / "a.png")
+    outside = dirty(tmp_path / "outside.png")
+    assert run("set", "--recursive")[0] == 0
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    for name in ("../../outside.png", outside.as_posix(), "../../set/walk/a.png"):
+        manifest["files"].append({"file": name, "finds": []})
+    (out / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    # The last run's own walk/ is what this one reads.
+    assert run("cleaned/set/walk", "-o", "cleaned/set", "--force")[0] == 0
+
+    assert names_in(out) == ["a.png", "manifest.json", "walk/a.png"]
+    assert outside.exists() and (tmp_path / "set" / "walk" / "a.png").exists()
+
+
+def test_a_forced_run_that_fails_has_deleted_nothing(run, tmp_path):
+    source = tmp_path / "set"
+    for name in ("a.png", "b.png"):
+        dirty(source / name)
+    assert run("set")[0] == 0
+    (source / "a.png").rename(source / "c.png")
+    (source / "d.png").write_bytes((source / "b.png").read_bytes()[:60])
+
+    assert run("set", "--force")[0] == 1
+
+    assert {"a.png", "b.png"} <= set(names_in(tmp_path / "cleaned" / "set"))
+
+
 def test_two_pictures_of_one_name_are_refused(run, tmp_path):
     dirty(tmp_path / "set" / "a.png")
     dirty(tmp_path / "set" / "a.webp")

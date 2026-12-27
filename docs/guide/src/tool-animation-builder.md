@@ -32,7 +32,7 @@ note: gif stores delays in hundredths of a second, so 7 of 7 frames moved and th
         build-animation <folder> --format webp
 ```
 
-`-o` says where the animation goes. Without it, the animation is written to `anims/`, named after the folder: `uv run build-animation cutouts` writes `anims/cutouts.gif`. Unless you say otherwise it plays at twelve frames a second, looping forever. The summary says how many frames it has, how long it runs, its format and its size. The note is about a limit of GIF, explained under Formats below.
+`-o` says where the animation goes. Without it, the animation is written to `anims/`, named after the folder: `uv run build-animation cutouts/run` writes `anims/run.gif`. Unless you say otherwise it plays at twelve frames a second, looping forever. The summary says how many frames it has, how long it runs, its format and its size. The note is about a limit of GIF, explained under Formats below.
 
 `--dry-run` prints the same summary and notes and writes nothing, so the advice comes before the file does.
 
@@ -47,7 +47,7 @@ Three flags set how long frames last, and you use only one of them.
 After that, `--hold` changes single frames. It is the usual way to rest on a pose:
 
 ```
-uv run build-animation cutouts --fps 8 --hold last=400
+uv run build-animation cutouts/run --fps 8 --hold last=400
 ```
 
 Every frame lasts 125 ms and the last one 400, which reads as a beat at the end of the loop. A hold names a frame by its number (counting from zero), a range, or the words `first` and `last`: `--hold 3=200`, `--hold 4-7=500`, `--hold last=1000`. You can give several, and a later one wins over an earlier one.
@@ -79,7 +79,7 @@ GIF plays everywhere, but it has limits. It stores times in hundredths of a seco
 APNG and WebP keep full transparency and exact timing. WebP is lossless unless you add `--lossy`, which makes a much smaller file at a quality you set with `--quality`:
 
 ```
-uv run build-animation cutouts --format webp --boomerang --lossy
+uv run build-animation cutouts/run --format webp --boomerang --lossy
 ```
 
 As a rule: GIF when it has to play anywhere, lossless WebP when the soft edge matters, lossy WebP when the file must be small. One more difference: GIF and WebP merge a repeated frame into one longer frame, and the summary says so. APNG keeps every copy.
@@ -136,8 +136,8 @@ Frames play in `natural` order by default, which reads numbers in names as numbe
 
 ```
 anims/
-  cutouts.gif
-  cutouts.json
+  run.gif
+  run.json
 ```
 
 The `.json` file describes the animation (format, size, number of frames, total length, loop count) and lists every frame as it plays: its file, how long it was asked to last, how long it lasts in the file (the two differ only where GIF rounded), and when it starts. It also records the measurement of the loop's seam, the step from the last frame back to the first.

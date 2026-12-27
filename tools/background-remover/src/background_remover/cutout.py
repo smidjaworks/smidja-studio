@@ -7,14 +7,17 @@ what it did.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import json
+import os
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-from .color import RGB, border_flatness, sample_background, sample_checker
+from .color import RGB, border_flatness, sample_background, sample_checker, to_hex
+from .earlier import drop_earlier, files_of_earlier_run
 from .grid import Grid, detect_grid, from_cells, grid_of_size, to_cells
 from .images import find_images
 from .mask import (
@@ -58,6 +61,7 @@ def _two_colours(color: Key) -> tuple[RGB, RGB]:
 
 
 DEFAULT_DIR = Path("cutouts")
+MANIFEST = "manifest.json"
 
 
 @dataclass
@@ -296,22 +300,29 @@ def sample_key(
     return sample_background(image, border=border, sample_from=sample_from)
 
 
+def default_output(source: Path) -> Path:
+    """``cutouts/<name>.png`` for a picture, ``cutouts/<folder>`` for a folder."""
+    if source.is_file():
+        return DEFAULT_DIR / f"{source.stem}.png"
+    return DEFAULT_DIR / source.resolve().name
+
+
 def plan(
     source: str | Path, output: str | Path | None = None, *, recursive: bool = False
 ) -> list[tuple[Path, Path]]:
     """Pair every input file with where its cutout goes.
 
-    A single image becomes ``cutouts/<name>.png``; a folder becomes a folder of
-    them, keeping the subfolder structure when the walk was recursive so two
-    ``idle.png`` files in different animations cannot land on each other. Two
-    images of one name in one folder (``idle.png``, ``idle.jpg``) are refused
+    A single image becomes ``cutouts/<name>.png``; a folder becomes the folder
+    ``cutouts/<folder name>`` of them, keeping the subfolder structure when the walk
+    was recursive so two ``idle.png`` files in different animations cannot land on
+    each other. Two images of one name in one folder (``idle.png``, ``idle.jpg``) are refused
     with a ValueError: their cutouts would be the same file.
     """
     source = Path(source)
 
     if source.is_file():
         if output is None:
-            return [(source, DEFAULT_DIR / f"{source.stem}.png")]
+            return [(source, default_output(source))]
         # -o may name the file or the folder to put it in; a name with no suffix is a folder,
         # there or not (a Path has already lost the slash it was typed with).
         target = Path(output)
@@ -319,7 +330,7 @@ def plan(
             target = target / f"{source.stem}.png"
         return [(source, target)]
 
-    out_dir = Path(output) if output else DEFAULT_DIR
+    out_dir = Path(output) if output else default_output(source)
     pairs = []
     for path in find_images(source, recursive=recursive):
         rel = path.relative_to(source).parent
@@ -341,10 +352,12 @@ def _refuse_shared_targets(pairs: list[tuple[Path, Path]], source: Path) -> None
             )
 
 
-def _refuse_existing(pairs: list[tuple[Path, Path]]) -> None:
-    for _, target in pairs:
-        if target.exists():
-            raise FileExistsError(f"{target} already exists; pass --force to overwrite it")
+def _refuse_existing(output: Path) -> None:
+    if output.is_dir():
+        if any(output.iterdir()):
+            raise FileExistsError(f"{output} is not empty; pass --force to write into it anyway")
+    elif output.exists():
+        raise FileExistsError(f"{output} already exists; pass --force to overwrite it")
 
 
 def _cut_one(
@@ -392,11 +405,17 @@ def cut_out(
     on_done: Callable[[Cutout], None] | None = None,
     **options,
 ) -> list[Cutout]:
-    """Cut the background out of a file or a folder of them.
+    """Cut the background out of a file or a folder of them. A folder gets a ``manifest.json``
+    beside its cutouts.
 
     With ``color`` left as None each image is keyed on its own sampled border
     colour, so a batch of mismatched captures still comes out right. The rest
     of ``options`` go to ``remove_background``, ``method`` among them.
+
+    Without ``force`` a picture already there, or a folder's output folder that is
+    not empty, is a FileExistsError and nothing is written. With it, the cutouts an
+    earlier run wrote into a folder's output (as its manifest lists them) are removed
+    once the new ones are written, and no other file.
     """
     source = Path(source)
     if not source.exists():
@@ -406,8 +425,10 @@ def cut_out(
     if not pairs:
         raise ValueError(f"no images found in {source}")
 
+    # A folder's cutouts share one folder, which is theirs alone; a picture's is one file.
+    into = pairs[0][1] if source.is_file() else Path(output or default_output(source))
     if not (dry_run or force):
-        _refuse_existing(pairs)
+        _refuse_existing(into)
 
     results = []
     for path, target in pairs:
@@ -415,4 +436,70 @@ def cut_out(
         results.append(cutout)
         if on_done is not None:
             on_done(cutout)
+    if source.is_dir() and not dry_run:
+        if force:
+            drop_earlier(files_of_earlier_run(into), [path for pair in pairs for path in pair])
+        settings: dict[str, object] = {
+            "color": _named(color),
+            "border": border,
+            "sample_from": sample_from,
+        }
+        settings |= {name: _cell_of(value) for name, value in options.items()}
+        text = json.dumps(_manifest(source, into, settings, results), indent=2)
+        (into / MANIFEST).write_text(text, encoding="utf-8", newline="\n")
     return results
+
+
+def others_in(
+    output: str | Path, cutouts: Sequence[Cutout], *, recursive: bool = False
+) -> list[Path]:
+    """The images in ``output`` that are none of ``cutouts``, nor what they were cut from."""
+    known = {path.resolve() for cut in cutouts for path in (cut.path, cut.output) if path}
+    return [
+        path for path in find_images(output, recursive=recursive) if path.resolve() not in known
+    ]
+
+
+def _manifest(
+    source: Path, output: Path, settings: dict[str, object], cutouts: Sequence[Cutout]
+) -> dict[str, object]:
+    return {
+        "source": {"dir": _seen_from(source, output), "count": len(cutouts)},
+        "settings": settings,
+        "files": [_entry(source, output, cutout) for cutout in cutouts],
+    }
+
+
+def _entry(source: Path, output: Path, cutout: Cutout) -> dict[str, object]:
+    assert cutout.path is not None and cutout.output is not None
+    return {
+        "source": cutout.path.relative_to(source).as_posix(),
+        "file": cutout.output.relative_to(output).as_posix(),
+        "color": _named(cutout.color),
+        "grid": _cell_of(cutout.grid),
+        "removed": cutout.removed,
+        "softened": cutout.softened,
+        "repainted": cutout.repainted,
+    }
+
+
+def _named(color: Key) -> str | list[str] | None:
+    """A key as the manifest says it: ``#rrggbb``, a checkerboard's two, or None."""
+    if color is None:
+        return None
+    if len(color) == 2:
+        return [to_hex(one) for one in color]
+    return to_hex(color)
+
+
+def _cell_of(value: object) -> object:
+    """A grid as its cell size; any other value as it is."""
+    return value.cell if isinstance(value, Grid) else value
+
+
+def _seen_from(folder: Path, output: Path) -> str:
+    """The source folder as a path from the manifest's own folder (absolute across drives)."""
+    try:
+        return Path(os.path.relpath(folder.resolve(), output.resolve())).as_posix()
+    except ValueError:
+        return folder.resolve().as_posix()

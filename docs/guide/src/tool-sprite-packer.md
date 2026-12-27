@@ -247,6 +247,6 @@ written to examples\out\fox-blue
 
 Shading is kept: a hue turn leaves every shade as light or dark as it was. Pixels of the groups the look does not name come out exactly as they were, and transparency is never changed.
 
-The copy goes to `-o`, or to `recoloured/<folder>` when you give none: one PNG per picture under its own name, with a `manifest.json` that records the folder read, the groups, the look and how many pixels changed in each file. The command takes `--dry-run` (count what would change, write nothing), `--force`, `--sort`, `--recursive` and `-q` as `pack-sprites` does.
+The copy goes to `-o`, or to `recoloured/<folder>` when you give none: one PNG per picture under its own name, with a `manifest.json` that records the folder read, the groups, the look and how many pixels changed in each file. The command takes `--dry-run` (count what would change, write nothing), `--force`, `--sort`, `--recursive` and `-q` as `pack-sprites` does. With `--force`, the frames the last recolour put in that folder are replaced by the new ones, and your own files there are left alone.
 
 The examples page shows every command on this page with its output, and the sheet and the recoloured frame they made.

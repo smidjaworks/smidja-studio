@@ -168,7 +168,11 @@ def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--dry-run", action="store_true", help="report what would change without writing"
     )
-    parser.add_argument("--force", action="store_true", help="write into a non-empty folder")
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="write into a non-empty folder, replacing the frames an earlier run left there",
+    )
     parser.add_argument(
         "-q", "--quiet", action="store_true", help="suppress progress and the summary"
     )
@@ -256,6 +260,7 @@ def main(argv: list[str] | None = None) -> int:
             crop=crop,
             sort=args.sort,
             dry_run=args.dry_run,
+            replace=args.force,
             on_progress=progress,
         )
     except ValueError as exc:

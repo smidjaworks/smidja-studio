@@ -6,8 +6,17 @@ import argparse
 import sys
 from pathlib import Path
 
-from .color import BUSY_SHARE, SAMPLE_FROM, parse_color
-from .cutout import DEFAULT_DEFRINGE, DEFAULT_DIR, DEFAULT_METHOD, METHODS, Cutout, cut_out, plan
+from .color import BUSY_SHARE, SAMPLE_FROM, parse_color, to_hex
+from .cutout import (
+    DEFAULT_DEFRINGE,
+    DEFAULT_METHOD,
+    METHODS,
+    Cutout,
+    cut_out,
+    default_output,
+    others_in,
+    plan,
+)
 from .mask import (
     DEFAULT_HALO_TOLERANCE,
     DEFAULT_HALO_WIDTH,
@@ -96,7 +105,7 @@ def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
         "-o",
         "--output",
         type=Path,
-        help="output file or folder (default: cutouts/<name>.png)",
+        help="output file or folder (default: cutouts/<name>.png, or cutouts/<folder name>)",
     )
 
 
@@ -217,7 +226,11 @@ def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="report what would be removed without writing anything",
     )
-    parser.add_argument("--force", action="store_true", help="overwrite an existing output")
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="overwrite an existing output, replacing what an earlier run left in its folder",
+    )
     parser.add_argument(
         "-q", "--quiet", action="store_true", help="suppress progress and the summary"
     )
@@ -229,19 +242,23 @@ def main(argv: list[str] | None = None) -> int:
     try:
         _validate(args)
         color = parse_color(args.color) if args.color else None
-        pairs = plan(args.input, args.output, recursive=args.recursive)  # two images, one cutout?
-        _refuse_existing(pairs, dry_run=args.dry_run, force=args.force)
+        batch = args.input.is_dir()
+        output = args.output or default_output(args.input)
+        pairs = plan(args.input, output, recursive=args.recursive)  # two images, one cutout?
+        if batch:
+            _refuse_dirty_dir(output, dry_run=args.dry_run, force=args.force)
+        else:
+            _refuse_existing(pairs[0][1], dry_run=args.dry_run, force=args.force)
     except ValueError as exc:  # UsageError is one
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    batch = args.input.is_dir()
     report = None if args.quiet else (lambda cut: _report(cut, batch=batch))
 
     try:
         cutouts = cut_out(
             args.input,
-            args.output,
+            output,
             color=color,
             border=args.border,
             sample_from=args.sample_from,
@@ -256,7 +273,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if not args.quiet:
-        _summarize(cutouts, batch=batch, dry_run=args.dry_run, args=args)
+        _summarize(cutouts, output, batch=batch, dry_run=args.dry_run, args=args)
     return 0
 
 
@@ -286,13 +303,16 @@ def _key_options(args: argparse.Namespace) -> dict:
     return options
 
 
-def _refuse_existing(pairs: list[tuple[Path, Path]], *, dry_run: bool, force: bool) -> None:
-    """A cutout already there is kept unless --force: refused here, as a usage error."""
-    if dry_run or force:
-        return
-    for _, target in pairs:
-        if target.exists():
-            raise UsageError(f"{target} already exists; pass --force to overwrite it")
+def _refuse_existing(output: Path, *, dry_run: bool, force: bool) -> None:
+    if not dry_run and not force and output.exists():
+        raise UsageError(f"{output} already exists; pass --force to overwrite it")
+
+
+def _refuse_dirty_dir(output: Path, *, dry_run: bool, force: bool) -> None:
+    if output.is_file():
+        raise UsageError(f"{output} is a file, not a folder")
+    if not dry_run and not force and output.is_dir() and any(output.iterdir()):
+        raise UsageError(f"{output} is not empty; pass --force to write into it anyway")
 
 
 def _validate(args: argparse.Namespace) -> None:
@@ -341,18 +361,14 @@ def _validate_method(args: argparse.Namespace) -> None:
         raise UsageError("--method outline always works from the edge; drop --everywhere")
 
 
-def _hex(color: tuple[int, int, int]) -> str:
-    return "#{:02x}{:02x}{:02x}".format(*color)
-
-
 def _describe(cutout: Cutout) -> str:
     width, height = cutout.size
     if cutout.color is None:  # outline keys no colour
         key = ""
     elif len(cutout.color) == 2:  # checker keys two
-        key = ", " + "/".join(_hex(c) for c in cutout.color)
+        key = ", " + "/".join(to_hex(c) for c in cutout.color)
     else:
-        key = ", " + _hex(cutout.color)
+        key = ", " + to_hex(cutout.color)
     how = ""
     if cutout.method != "smooth":
         how = f", {cutout.method}"
@@ -372,7 +388,7 @@ def _report(cutout: Cutout, *, batch: bool) -> None:
 
 
 def _summarize(
-    cutouts: list[Cutout], *, batch: bool, dry_run: bool, args: argparse.Namespace
+    cutouts: list[Cutout], output: Path, *, batch: bool, dry_run: bool, args: argparse.Namespace
 ) -> None:
     if batch:
         cleared = sum(c.removed + c.softened for c in cutouts)
@@ -384,12 +400,24 @@ def _summarize(
 
     if dry_run:
         print("dry run: nothing written", file=sys.stderr)
-    elif batch:
-        print(f"written to {args.output or DEFAULT_DIR}", file=sys.stderr)
     else:
-        print(f"written to {cutouts[0].output}", file=sys.stderr)
+        print(f"written to {output if batch else cutouts[0].output}", file=sys.stderr)
+        if batch:
+            _note_others(len(others_in(output, cutouts, recursive=args.recursive)), output)
 
     _advise(cutouts, args)
+
+
+def _note_others(count: int, output: Path) -> None:
+    """Pictures no manifest of this command names are never deleted (an earlier version of it
+    wrote none), so say they are there: the next step would take them for frames."""
+    if count:
+        print(
+            f"\nnote: {count} other picture{'s are' if count != 1 else ' is'} in {output}. No "
+            f"manifest says this\n      command wrote {'them' if count != 1 else 'it'}, so "
+            f"{'they stay' if count != 1 else 'it stays'}; delete by hand what an earlier run left.",
+            file=sys.stderr,
+        )
 
 
 def _advise(cutouts: list[Cutout], args: argparse.Namespace) -> None:
@@ -400,7 +428,7 @@ def _advise(cutouts: list[Cutout], args: argparse.Namespace) -> None:
         name = worst.path.name if worst.path else "the image"
         off = worst.border_off or 0.0
         key = worst.color
-        named = _hex(key) if key is not None and len(key) == 3 else "<colour>"
+        named = to_hex(key) if key is not None and len(key) == 3 else "<colour>"
         print(
             f"\nnote: the border of {len(busy)} of {len(cutouts)} image"
             f"{'s' if len(cutouts) != 1 else ''} is not one flat colour ({name}: "

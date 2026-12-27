@@ -65,7 +65,7 @@ examples
   build-animation sheets/fox.png --animation run --format webp
   build-animation frames/run --fps 8 --hold last=400
   build-animation picked/run --durations 60x4,300,60x2 --format webp
-  build-animation cutouts --boomerang --scale 2 -o out/run.png
+  build-animation cutouts/run --boomerang --scale 2 -o out/run.png
 """
 
 

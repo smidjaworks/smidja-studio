@@ -74,6 +74,32 @@ def test_a_dry_run_and_a_folder_already_written_write_nothing_more(frames, tmp_p
     assert run_cli(*asked, "--force").returncode == 0
 
 
+def test_force_replaces_the_frames_of_the_run_before_and_nothing_else(frames, tmp_path):
+    out = tmp_path / "out"
+    asked = (frames, "--size", "40x100", "--at", "0,0", "-o", out)
+    assert run_cli(*asked).returncode == 0
+    (out / "mine.png").write_bytes(b"mine")
+    outside = tmp_path / "outside.png"
+    outside.write_bytes(b"outside")
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    manifest["files"].append({"file": "../outside.png"})
+    (out / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (frames / "jump_2.png").unlink()
+    (frames / "jump_3.png").unlink()
+
+    assert run_cli(*asked, "--force", "--dry-run").returncode == 0
+    assert len(list(out.glob("jump_*.png"))) == 4
+    assert run_cli(*asked, "--force").returncode == 0
+
+    assert sorted(p.name for p in out.iterdir()) == [
+        "jump_0.png",
+        "jump_1.png",
+        "manifest.json",
+        "mine.png",
+    ]
+    assert outside.exists()
+
+
 def test_marks_left_behind_are_said(frames, tmp_path):
     (frames / "anchors.json").write_text("{}")
     result = run_cli(frames, "--size", "40x30", "--at", "0,0", "-o", tmp_path / "out")

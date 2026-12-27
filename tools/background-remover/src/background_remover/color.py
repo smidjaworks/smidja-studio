@@ -41,6 +41,10 @@ def parse_color(value: str) -> RGB:
     return rgba[0], rgba[1], rgba[2]
 
 
+def to_hex(color: RGB) -> str:
+    return "#{:02x}{:02x}{:02x}".format(*color)
+
+
 # The edges a background is read from: all four, or the top alone, for a picture whose subject
 # stands on the lower edge and would be taken for the background there.
 SAMPLE_FROM = ("all", "top")

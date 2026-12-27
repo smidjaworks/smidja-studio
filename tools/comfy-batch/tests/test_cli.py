@@ -60,6 +60,22 @@ def test_cli_refuses_to_overwrite_without_force(comfy_server, tmp_path):
     assert forced.returncode == 0, forced.stderr
 
 
+def test_renders_of_an_earlier_run_are_kept_and_counted(comfy_server, tmp_path):
+    workflow, prompts = write_inputs(tmp_path, txt2img(), TWO_FOXES)
+    out = tmp_path / "renders"
+    out.mkdir()
+    earlier = ["prompt-001_1.png", "prompt-002_0.png", "prompt-003_0.mp4"]
+    for name in ("manifest.json", "mine.png", *earlier):
+        (out / name).write_text("{}", encoding="utf-8")
+    asked = (prompts, "--workflow", workflow, "--host", comfy_server(), "-o", out, "--force")
+
+    forced = run_cli(*asked)
+
+    assert forced.returncode == 0, forced.stderr
+    assert "note: 3 files of an earlier run are still in" in forced.stderr
+    assert all((out / name).exists() for name in ("mine.png", *earlier))
+
+
 def test_cli_reports_a_missing_workflow(tmp_path):
     result = run_cli(tmp_path / "p.json", "--workflow", tmp_path / "nope.json", "--dry-run")
     assert result.returncode == 2

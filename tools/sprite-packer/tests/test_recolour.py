@@ -408,6 +408,34 @@ def test_the_command_writes_a_copy_from_a_look_file(folder, tmp_path):
     assert run_cli(folder, "--look", look, "-o", out, "--force").returncode == 0
 
 
+def test_force_replaces_the_frames_of_the_run_before_and_nothing_else(folder, tmp_path):
+    (folder / "side").mkdir()
+    (folder / "frame_1.png").rename(folder / "side" / "frame_1.png")
+    look, out = tmp_path / "same.json", tmp_path / "out"
+    look.write_text('{"groups": {}}')
+    asked = (folder, "--look", look, "-o", out, "--recursive")
+    assert run_cli(*asked).returncode == 0
+    (out / "mine.png").write_bytes(b"mine")
+    outside = tmp_path / "outside.png"
+    outside.write_bytes(b"outside")
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    manifest["files"].append({"file": "../outside.png", "changed": 0})
+    (out / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (folder / "side" / "frame_1.png").unlink()
+
+    assert run_cli(*asked, "--force", "--dry-run").returncode == 0
+    assert (out / "side" / "frame_1.png").exists()
+    assert run_cli(*asked, "--force").returncode == 0
+
+    assert sorted(p.name for p in out.rglob("*") if p.is_file()) == [
+        "frame_0.png",
+        "frame_2.png",
+        "manifest.json",
+        "mine.png",
+    ]
+    assert outside.exists()
+
+
 def test_the_command_refuses_bad_usage(folder, tmp_path):
     assert run_cli(tmp_path / "none", "--groups").returncode == 2
     missing = run_cli(folder, "--look", tmp_path / "none.json")

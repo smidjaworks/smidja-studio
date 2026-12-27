@@ -16,7 +16,7 @@ The documented end-to-end run (the root README's):
 uv run --project $app extract-frames path/to/<name>.mp4
 uv run --project $app pick-frames frames/<name> --unique --pick sharpest
 uv run --project $app remove-background picked/<name> --soft 40 --despill
-uv run --project $app pack-sprites cutouts --trim
+uv run --project $app pack-sprites cutouts/<name> --trim
 ```
 
 For a set number of frames ("a walk of 8"), the pick is instead (without `--loop` for a movement
@@ -29,9 +29,9 @@ uv run --project $app pick-frames frames/<name> --count 8 --loop
 When the frames drift in size, survey the cutouts and normalise before the pack:
 
 ```powershell
-uv run --project $app size-frames cutouts
-uv run --project $app size-frames cutouts --normalise
-uv run --project $app pack-sprites sized/cutouts --trim
+uv run --project $app size-frames cutouts/<name>
+uv run --project $app size-frames cutouts/<name> --normalise
+uv run --project $app pack-sprites sized/<name> --trim
 ```
 
 ## "gif" / "animation" from a video
@@ -39,12 +39,12 @@ uv run --project $app pack-sprites sized/cutouts --trim
 The same first three stages, then:
 
 ```powershell
-uv run --project $app build-animation cutouts --fps 8 --hold last=400
+uv run --project $app build-animation cutouts/<name> --fps 8 --hold last=400
 ```
 
 ## "both" / "everything"
 
-The first three stages, then `pack-sprites` and `build-animation` over the same `cutouts`.
+The first three stages, then `pack-sprites` and `build-animation` over the same `cutouts/<name>`.
 
 ## Starting mid-chain
 
@@ -79,7 +79,6 @@ command, with the flags `stages.md` settles on.
 
 ## Output name collisions
 
-`remove-background` writes a folder input straight into `cutouts/`, and
-`pack-sprites`/`build-animation` then name their output after that folder (`cutouts.png`,
-`cutouts.gif`). When two clips go through in the same place, give the key step
-`-o cutouts/<name>` so each clip keeps its own folder and the sheet is named `<name>.png`.
+Every stage names its output after the folder it reads (`cutouts/<name>/`, `sized/<name>/`,
+`sheets/<name>.png`, `anims/<name>.gif`), so two clips can go through in the same place. Two folders
+of one name (`a/walk`, `b/walk`) cannot: give the second its own `-o` from the first stage on.

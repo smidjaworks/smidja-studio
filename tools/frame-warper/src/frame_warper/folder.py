@@ -14,6 +14,7 @@ from typing import TypedDict
 
 from PIL import Image
 
+from .earlier import drop_earlier, files_of_earlier_run
 from .images import find_images
 from .warp import WarpInfo, WarpSettings, warp_set
 
@@ -89,10 +90,15 @@ def warp_folder(
     *,
     sort: str = "natural",
     dry_run: bool = False,
+    replace: bool = False,
     on_progress: Callable[[int, int], None] | None = None,
 ) -> Manifest:
     """Warp the folder's pictures into ``output``, and answer the manifest. A dry run does the
-    work and writes nothing."""
+    work and writes nothing.
+
+    With ``replace`` the frames an earlier run wrote there (as its manifest lists them) are removed
+    once the new ones are written, and no other file.
+    """
     folder, output = Path(folder), Path(output)
     paths, images = load_frames(folder, sort=sort, on_progress=on_progress)
     frames, info = warp_set(images, settings)
@@ -112,14 +118,24 @@ def warp_folder(
         ],
     }
     if not dry_run:
-        _write(output, manifest, frames)
+        _write(output, manifest, frames, paths, replace=replace)
     return manifest
 
 
-def _write(output: Path, manifest: Manifest, frames: list[Image.Image]) -> None:
+def _write(
+    output: Path,
+    manifest: Manifest,
+    frames: list[Image.Image],
+    read: list[Path],
+    *,
+    replace: bool,
+) -> None:
     output.mkdir(parents=True, exist_ok=True)
     for entry, frame in zip(manifest["files"], frames):
         frame.save(output / entry["file"])
+    if replace:
+        written = [output / entry["file"] for entry in manifest["files"]]
+        drop_earlier(files_of_earlier_run(output), [*read, *written])
     (output / MANIFEST).write_text(json.dumps(manifest, indent=2), encoding="utf-8", newline="\n")
 
 

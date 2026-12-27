@@ -162,7 +162,7 @@ An [agent](app-agents.md) can write such a list for you and run it.
 
 A command that takes something away or writes over what is there does nothing until you add `--yes`: taking things off a board, stopping a render, merging tags, changing a picture. `export-game` needs it only with `--write`; without `--write` it just says what it would do. Saving a picture over a file that is there already needs `--yes` as well.
 
-The commands that work on plain files, those that begin with `files-`, write over nothing unless you add `--force` (or, for a list of pictures, the list says so).
+The commands that work on plain files, those that begin with `files-`, write over nothing unless you add `--force` (or, for a list of pictures, the list says so). With `--force`, a command that writes a folder of frames also takes out the ones it wrote there last time. Your own files in the folder stay.
 
 Some things have no command, and are done only in the app: removing boards, characters or assets, your settings and keys, and the work by hand in the frame editor.
 
