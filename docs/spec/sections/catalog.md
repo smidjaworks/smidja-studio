@@ -642,7 +642,7 @@ and loop, read from the library sheet's atlas), and `assets.json` names it (`"an
 one that names none plays every frame at the slot's fps. Each exported sheet carries one animation,
 named after its id. A row's state and note come with `said`, a stable key for each (a slot's
 status, `set_gone`, `height_off`, `id_taken`, `changed_in_game` ...) and the values their English
-is built from; the page words them (`stages/catalog/game_words.ts`) and says a key it does not know
+is built from; the page words them (`shared/game_words.ts`) and says a key it does not know
 in the server's English.
 
 ## Auto-tag rules

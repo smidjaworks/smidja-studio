@@ -139,7 +139,10 @@ GodotSyncPlan:
       $ref: './common.yaml#/ExportCounts'
     held:
       type: array
-      description: What is held back and why (a sheet not packed, a level's sprite whose slot is gone).
+      description: >-
+        What does not go and why: every sheet the export's plan holds back (its height drifts, its
+        set is gone or empty, its id is taken, it is a flip or plays several sets' frames), and a
+        level's sprite whose slot is gone or not approved.
       items: {$ref: './common.yaml#/HeldBack'}
     synced:
       type: [string, 'null']

@@ -32,7 +32,7 @@ type SyncBodyProps = { plan: SyncPlan | null; problem: unknown; onRetry: () => v
 function SyncBody({ plan, problem, onRetry, onOpenHit }: SyncBodyProps): JSX.Element {
   if (problem) return <CouldNotLoad inline title={t("could not read the Godot project")} error={problem} onRetry={onRetry} />;
   if (!plan) return <Loading inline>{t("reading what a sync would write…")}</Loading>;
-  return <SyncTable rows={changing(plan)} onOpenHit={onOpenHit} />;
+  return <SyncTable rows={changing(plan)} held={plan.held} onOpenHit={onOpenHit} />;
 }
 
 // The sync as a dialog: what changes, then cancel or sync.

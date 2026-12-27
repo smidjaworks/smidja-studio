@@ -26,10 +26,11 @@ import { FormRow, FormRows } from "../../ui/form_rows.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import { ConflictChoice } from "../../shared/exportdialog.js";
+import { NotGoing } from "../../shared/not_going.js";
 import { useEngines } from "../../shared/engines.js";
 import type { EngineChoice } from "../../shared/engines.js";
 import { EXPORT_PREF } from "../../shared/export_options.js";
-import { errorText, t, tn, tw, w } from "../../lib/i18n.js";
+import { errorText, t, tn } from "../../lib/i18n.js";
 import type { Level } from "./model.js";
 
 type Plan = Schema<"LevelExportPlan">;
@@ -67,14 +68,6 @@ export const engineLabel = (engine: Engine): string => WORDS[engine].label;
 // The folder a level is exported to: its own, else the one the catalog's game export last used.
 const exportFolder = (level: Level): string =>
   startFolder(level.export.folder || pref<{ folder?: string } | null>(EXPORT_PREF, null)?.folder || "", "folder");
-
-// Why a picture does not go, as features/catalog/exports/level.py (and workbench-export's target)
-// say it: a stable few of the server's words, drawn in the page's; another is said as it is.
-const WHY_HELD = new Set([
-  w("no picture"), w("its tileset has no picture"), w("nothing painted"), w("its slot is gone"), w("not approved"), w("no sheet"),
-  w("its picture is gone"), w("outside the folder"),
-]);
-const whyHeld = (why: string): string => (WHY_HELD.has(why) ? tw(why) : why);
 
 // Godot alone until the server's list of engines is read.
 const FIRST_ENGINES: EngineChoice[] = [["godot", "Godot"]];
@@ -153,8 +146,7 @@ function ExportFiles({ plan, problem, words, conflicts, onConflicts, refused }: 
       {changed > 0 && <><p class="hint warn">{tn(changed, "{n} file changed since the workbench wrote it: writing replaces what was added there.",
           "{n} files changed since the workbench wrote them: writing replaces what was added there.")}</p>
         <ConflictChoice keep={words.keep} value={conflicts} onChange={onConflicts} /></>}
-      {plan && plan.held.length > 0 && <div class="lv-held stack gap-4"><span class="field-cap">{t("not going")}</span>
-        {plan.held.map((held, i) => <span key={i} class="hint"><b>{held.name}</b>: {whyHeld(held.why)}</span>)}</div>}
+      {plan && <NotGoing held={plan.held} />}
       <DialogError error={refused} />
     </>
   );

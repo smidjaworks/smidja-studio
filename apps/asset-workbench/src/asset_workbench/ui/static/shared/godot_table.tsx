@@ -1,13 +1,15 @@
 // What a sync writes, as the Godot tab and about's sync dialog list it (canvas 2026-12-22, A2): a row
 // per thing in the game its files come from, which opens it, and under it, unfolded, a row per file.
-// The chevron in the head unfolds or folds them all. What a row says is godot_model.ts's.
+// The chevron in the head unfolds or folds them all. What a row says is godot_model.ts's. Under the
+// table stands what does not go (not_going.tsx).
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { t } from "../lib/i18n.js";
 import { TreeFold } from "../ui/tree_row.js";
 import { filesLine, sourceName, sourcesOf, stateBadge, stateOf, whatOf, whatWord } from "./godot_model.js";
-import type { Badge, OpenHit, SyncRow, SyncSource } from "./godot_model.js";
+import type { Badge, OpenHit, SyncPlan, SyncRow, SyncSource } from "./godot_model.js";
+import { NotGoing } from "./not_going.js";
 
 const StateMark = ({ badge }: { badge: Badge }): JSX.Element => <span class={"badge " + badge.look}>{badge.word}</span>;
 
@@ -45,11 +47,18 @@ function SourceRows({ source, isOpen, onFold, onOpenHit }: SourceRowsProps): JSX
   );
 }
 
-type SyncTableProps = { rows: ReadonlyArray<SyncRow>; onOpenHit: OpenHit };
+type SyncTableProps = { rows: ReadonlyArray<SyncRow>; held: SyncPlan["held"]; onOpenHit: OpenHit };
 
-export function SyncTable({ rows, onOpenHit }: SyncTableProps): JSX.Element {
+// The files, and under them what the sync leaves out and why.
+export function SyncTable({ rows, held, onOpenHit }: SyncTableProps): JSX.Element {
+  return <><SyncFiles rows={rows} isAll={held.length === 0} onOpenHit={onOpenHit} /><NotGoing held={held} /></>;
+}
+
+type SyncFilesProps = { rows: ReadonlyArray<SyncRow>; isAll: boolean; onOpenHit: OpenHit };
+
+function SyncFiles({ rows, isAll, onOpenHit }: SyncFilesProps): JSX.Element {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  if (rows.length === 0) return <p class="hint">{t("Nothing to write: every file is as the workbench has it.")}</p>;
+  if (rows.length === 0) return <p class="hint">{isAll ? t("Nothing to write: every file is as the workbench has it.") : t("Nothing to write.")}</p>;
   const sources = sourcesOf(rows);
   const isAllOpen = sources.every((source) => open.has(source.key));
   const fold = (key: string, isOpen: boolean): void =>

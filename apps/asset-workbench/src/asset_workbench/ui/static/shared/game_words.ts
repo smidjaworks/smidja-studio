@@ -1,10 +1,12 @@
 // What a row of the game export says of itself, in the page's words. The server sends a stable
 // key for its state and its note (features/catalog/exports/game.py, `said`) and the values they
-// are built from; a key this page does not know is said in the server's English.
+// are built from; a key this page does not know is said in the server's English. The dialog
+// (stages/catalog/game_export.tsx) says a row's; a sync, why a sheet does not go (not_going.tsx).
 
-import { tw, w } from "../../lib/i18n.js";
+import { tw, w } from "../lib/i18n.js";
 
 type PlanRow = Answer<"planGameExport">["rows"][number];
+type Said = Schema<"GameExportSaid">;
 
 // A slot's status, or why the row is held back or warned of.
 const STATES: Record<string, string> = {
@@ -35,4 +37,10 @@ export const stateOf = (row: PlanRow): string => (STATES[row.said.state] ? tw(ST
 export function noteOf(row: PlanRow): string {
   const words = row.said.note ? NOTES[row.said.note] : undefined;
   return words ? tw(words, row.said.params) : row.note ?? "";
+}
+
+// Why a row is held back, in one line: its note where it has one, else its state.
+export function reasonOf({ state, note, params }: Said, english: string): string {
+  const words = note ? NOTES[note] : STATES[state];
+  return words ? tw(words, params) : english;
 }

@@ -795,7 +795,7 @@ def _claim_id(row: ExportRow, taken: dict[str, str], label: str) -> None:
 
 
 def _plan_files(target: GameFolder, row: ExportRow) -> None:
-    """Each of the row's files as the game's folder has it, and the row's state from its worst: planned
+    """Each of the row's files as the game's folder has it, and a ticked row's state from its worst: planned
     without packing, so a file that is there is an update or changed, never unchanged."""
     planned = target.plan(FileSet(files=dict.fromkeys(_files_of(row), b"")), compare=False)
     row["paths"] = [
@@ -803,7 +803,7 @@ def _plan_files(target: GameFolder, row: ExportRow) -> None:
     ]
     worst = max((r["state"] for r in planned["rows"]), key=_WORST.index, default="new")
     row["write"] = worst
-    if worst == "changed":
+    if worst == "changed" and row["on"]:  # a row held back keeps saying why it is
         foreign = not all(r["recorded"] for r in planned["rows"] if r["state"] == "changed")
         row.update(
             {
@@ -929,12 +929,14 @@ def _animations(row: ExportRow, paths: list[Path]) -> list[dict]:
 
 class Packed(TypedDict):
     """The chosen sheets packed (``pack``): each file's bytes by its path under the game's folder,
-    the row each file is of, the rows packed, the chosen ones skipped, and the options read."""
+    the row each file is of, the rows packed, the chosen ones skipped, the ones the plan held back
+    when it chose (``only`` None), and the options read."""
 
     files: dict[str, bytes]
     owner: dict[str, ExportRow]
     packed: list[ExportRow]
     skipped: list[Skipped]
+    held: list[ExportRow]
     opts: Options
 
 
@@ -966,7 +968,14 @@ def pack(
     for path, row in owner.items():
         said = marks.of_animation(game, slots.get(slot_id(row)))
         files[path] = marks.marked(path, files[path], said, opts["engine"])
-    return {"files": files, "owner": owner, "packed": packed, "skipped": skipped, "opts": opts}
+    return {
+        "files": files,
+        "owner": owner,
+        "packed": packed,
+        "skipped": skipped,
+        "held": [r for r in rows if not r["on"]] if only is None else [],
+        "opts": opts,
+    }
 
 
 def _name_sheets(

@@ -1101,6 +1101,23 @@ GameExportBody:
       items:
         type: string
 
+GameExportSaid:
+  type: object
+  description: >-
+    What a row's `state` and `note` say, for the page to put in its own words: a stable key each (a
+    slot's status, or mixed, flip, set_gone, no_frames, height_off, id_taken,
+    not_written_here, changed_in_game; a note's drift, id_taken, not_written_here,
+    changed_in_game) and the values their English is built from (percent, target, flip_of,
+    owner). A key the page does not know is said in `state`'s or `note`'s English.
+  properties:
+    state: {type: string}
+    note: {type: string}
+    params:
+      type: object
+      additionalProperties:
+        type: [string, integer]
+  required: [state, params]
+
 GameExportRow:
   type: object
   properties:
@@ -1171,21 +1188,7 @@ GameExportRow:
     note:
       type: string
     said:
-      type: object
-      description: >-
-        What `state` and `note` say, for the page to put in its own words: a stable key each (a
-        slot's status, or mixed, flip, set_gone, no_frames, height_off, id_taken,
-        not_written_here, changed_in_game; a note's drift, id_taken, not_written_here,
-        changed_in_game) and the values their English is built from (percent, target, flip_of,
-        owner). A key the page does not know is said in `state`'s or `note`'s English.
-      properties:
-        state: {type: string}
-        note: {type: string}
-        params:
-          type: object
-          additionalProperties:
-            type: [string, integer]
-      required: [state, params]
+      $ref: '#/GameExportSaid'
     on:
       type: boolean
       description: Ticked by default.

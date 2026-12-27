@@ -108,7 +108,7 @@ export function GodotTab({ onOpenHit }: { onOpenHit: OpenHit }): JSX.Element {
       </SettingGroup>
       {plan ? <>
         <SyncTools plan={plan} shown={shown} onShown={setShown} synced={game.synced} busy={busy} onSync={sync} />
-        <SyncTable rows={shown === "all" ? plan.rows : changing(plan)} onOpenHit={onOpenHit} />
+        <SyncTable rows={shown === "all" ? plan.rows : changing(plan)} held={plan.held} onOpenHit={onOpenHit} />
       </> : <Loading inline>{t("reading what a sync would write…")}</Loading>}
     </div>
   );

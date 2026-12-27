@@ -37,20 +37,37 @@ def _open(wb, folder, **extra):
     return entry, state
 
 
-def _approved_idle(wb, tmp_path, work):
-    """Moss Imp's idle, linked to an even set of the open game and approved."""
-    _walker_set(SimpleNamespace(base=wb.base), tmp_path, [40, 40, 40], name="idle-set")
-    _, character, t = enemy(wb, directions=1)
-    post_json(
+def _approve(wb, work, character, kind, ref):
+    """The character's animation of type ``kind``, linked to set ``ref`` of the game and approved."""
+    status, saved = post_json(
         wb.base,
         "/catalog/animations/save",
         {
             "character_id": character,
-            "anim_type_id": t["idle"],
+            "anim_type_id": kind,
             "status": "approved",
-            "source": {"kind": "frameset", "ref": "idle-set", "project": str(work)},
+            "source": {"kind": "frameset", "ref": ref, "project": str(work)},
         },
     )
+    assert status == 200, saved
+
+
+def _approved_idle(wb, tmp_path, work):
+    """Moss Imp's idle, linked to an even set of the open game and approved."""
+    _walker_set(SimpleNamespace(base=wb.base), tmp_path, [40, 40, 40], name="idle-set")
+    _, character, t = enemy(wb, directions=1)
+    _approve(wb, work, character, t["idle"], "idle-set")
+    return character, t
+
+
+def _approved_with_a_drifting_walk(wb, tmp_path, work):
+    """Moss Imp's idle, and a walk and an attack each with one frame 50% taller: only the walk's
+    type loops."""
+    character, t = _approved_idle(wb, tmp_path, work)
+    _walker_set(SimpleNamespace(base=wb.base), tmp_path, [40, 60, 40], name="walk-set")
+    _approve(wb, work, character, t["walk"], "walk-set")
+    _approve(wb, work, character, t["attack"], "walk-set")
+    return character, t
 
 
 def _rows(plan):
@@ -213,6 +230,60 @@ def test_sync_plans_then_writes_the_sheets_into_the_art_folder_by_res_path(
     assert get_json(bare_workbench.base, "/catalog/export/godot.json")["written"] == 4
     _, again = post_json(bare_workbench.base, "/catalog/export/godot/plan", {})
     assert again["counts"] == {"new": 0, "update": 0, "unchanged": 4, "changed": 0}
+
+
+def test_a_sheet_a_sync_leaves_out_is_said_with_its_reason_whatever_the_reason(
+    bare_workbench, tmp_path
+):
+    folder = _godot(tmp_path)
+    _open(bare_workbench, folder)
+    work = folder / "smidja"
+    character, t = _approved_with_a_drifting_walk(bare_workbench, tmp_path, work)
+    _approve(bare_workbench, work, character, t["run"], "no-such-set")
+
+    _, plan = post_json(bare_workbench.base, "/catalog/export/godot/plan", {})
+    status, done = post_json(bare_workbench.base, "/catalog/export/godot", {})
+
+    assert status == 200, done
+    written = {p for p in done["written"] if p.endswith(".png")}
+    assert written == {"res://art/moss_imp/idle.png", "res://art/moss_imp/attack.png"}
+    assert plan["held"] == done["held"]
+    assert {h["name"]: h["why"] for h in done["held"]} == {
+        "moss_imp/run": "set gone",
+        "moss_imp/walk": "frames stand up to 50% off 40 px",
+    }
+    # As the export's own rows say it, for the page to put in its words.
+    assert {h["name"]: h["said"]["state"] for h in done["held"]} == {
+        "moss_imp/run": "set_gone",
+        "moss_imp/walk": "height_off",
+    }
+
+
+def test_a_sync_holds_back_a_height_that_drifts_only_when_the_last_export_did(
+    bare_workbench, tmp_path
+):
+    folder = _godot(tmp_path)
+    _open(bare_workbench, folder)
+    _approved_with_a_drifting_walk(bare_workbench, tmp_path, folder / "smidja")
+    # What the export dialog remembers of itself.
+    kept = {"engine": "unity", "folder": str(tmp_path), "which": "approved", "hold_drift": False}
+    post_json(bare_workbench.base, "/preferences", {"values": {"export.game": kept}})
+
+    _, done = post_json(bare_workbench.base, "/catalog/export/godot", {})
+
+    assert "res://art/moss_imp/walk.png" in done["written"] and done["held"] == []
+
+    # Held back again, its file changed in Godot too: the reason stays the height.
+    walk = folder / "art" / "moss_imp" / "walk.tres"
+    walk.write_text(walk.read_text(encoding="utf-8") + "\n; edited in Godot\n", encoding="utf-8")
+    held = {"export.game": {**kept, "hold_drift": True}}
+    post_json(bare_workbench.base, "/preferences", {"values": held})
+    _, plan = post_json(bare_workbench.base, "/catalog/export/godot/plan", {})
+
+    assert [(h["name"], h["said"]["state"]) for h in plan["held"]] == [
+        ("moss_imp/walk", "height_off")
+    ]
+    assert walk.is_file()
 
 
 def test_a_file_changed_in_godot_is_kept_by_sync_and_said(bare_workbench, tmp_path):
