@@ -182,7 +182,11 @@ sets opened lately as tabs), removes them, and mounts the step pages on whicheve
   differs from another set's only by case (`hero` beside `Hero`) is refused in every mode and in
   a rename (`frameset.exists`, naming the other), so a game moves between Windows and Linux; a
   rename to another case of its own name is allowed, and its outputs move with it unless a file
-  of their own already holds the new name (`frameset.outputs_taken`).
+  of their own already holds the new name (`frameset.outputs_taken`). The copies in the library
+  folder follow too (`<game>-<sheet>`, `set_admin.copies_renamed`): each goes to the name the next
+  save looks for, its entry with it, and its atlas names the set as it is called now, so that save
+  renews the copy the catalog's slots play. One whose new name is taken there, or that is open in
+  another program, keeps its name.
 - `mode` is `new` (refuse an existing name), `add` (append) or `replace` (swap the whole set;
   the old one is kept until the new one is complete). Replacing a set also deletes its versions
   and cutouts, because they address frames by position, and with the cutouts everything kept beside

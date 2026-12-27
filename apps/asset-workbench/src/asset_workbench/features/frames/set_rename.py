@@ -4,7 +4,8 @@ The set's folder and what the stages wrote for it move on disk (``set_admin.rena
 project's studio when it is open). What names the set elsewhere then follows, in each game that
 reads the set's folder: the catalog's links still kept by its name (a link by its row's id, ADR
 0007, needs nothing; the row's name is renamed with the folder), the sheets and animations the
-library kept from it, its item's label in the history (so what it was made from, and what was made
+library kept from it, with their copies in the library folder (called ``<game>-<sheet>``: the next
+save finds its own copy again, and the slots that name it play what is saved), its item's label in the history (so what it was made from, and what was made
 from it, stay its own) and the recolour looks made on it. A set an edit waiting in the render line names is not
 renamed under it, and a footage folder is the person's own and keeps its name.
 """
@@ -14,6 +15,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from sprite_workbench.web.errors import Conflict, Invalid
+from workbench_fs import portable_part
 
 from ... import frameset, game_keys, lineage, projects
 from ...catalog.repository import CatalogRepository, LibraryRepository, LineageRepository
@@ -22,7 +24,7 @@ from ...services import set_admin
 from ...services.catalog_database import for_project
 from ...services.registry import KnownFolder, Registry
 from ...set_rows import SetRows
-from ...sources import same_path
+from ...sources import norm_file, same_path
 from ..catalog.catalog_links import games_reading, set_named
 from .recolour import Looks
 
@@ -62,10 +64,17 @@ def _follow(registry: Registry, project: KnownFolder, name: str, to: str) -> int
     by_id = lineage.ref("frameset", folder, set_id) if set_id else None
     keys = {lineage.key_of(was): lineage.key_of({**was, "id": to})}
     first = _first_frame(folder, to)
-    moved = set_admin.moved_output(set_admin.project_root(project), name, to)
+    root = set_admin.project_root(project)
+    in_output = set_admin.moved_output(root, name, to)
+    was_label, label = (portable_part(registry.identity_of(folder, n)[1]) for n in (name, to))
+    folders = set_admin.renamed_folders(folder, root, name, to)
+    copies: dict[str, str] = {}
 
     def here(path: str) -> bool:
         return bool(path) and same_path(path, str(folder))
+
+    def moved(path: str) -> str:
+        return copies.get(norm_file(path)) or in_output(path)
 
     links = 0
     for game in {str(Path(g).resolve()): g for g in [*games, str(folder)]}.values():
@@ -73,6 +82,10 @@ def _follow(registry: Registry, project: KnownFolder, name: str, to: str) -> int
         game_keys.upgrade_quietly(db)
         if db.exists():
             with db.writing() as session:
+                files = LibraryRepository(session).files_built_from(here, name)
+                copies |= set_admin.copies_renamed(
+                    files, root, (was_label, label), (name, to), folders
+                )
                 links += CatalogRepository(session).rename_frameset(here, name, to)
                 LibraryRepository(session).rename_set(here, name, to, moved)
                 LineageRepository(session).rename(was, to, first)

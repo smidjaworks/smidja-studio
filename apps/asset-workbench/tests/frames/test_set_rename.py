@@ -262,3 +262,47 @@ def test_a_rename_one_file_refuses_moves_nothing_and_can_be_asked_again(tmp_path
 
     set_admin.rename(folder, out, "walk", "stroll")
     assert (out / "anims" / "stroll.gif").is_file() and not (folder / "frames" / "walk").exists()
+
+
+@pytest.mark.parametrize("sheet", ["walk", "forest"])
+def test_a_renamed_sets_sheet_still_reaches_its_copy_in_the_library_folder(
+    workbench, tmp_path, sheet
+):
+    folder = Path(workbench.project)
+    library = tmp_path / "kept"
+    library.mkdir()
+    post_json(workbench.base, "/settings", {"library_path": str(library)})
+    make_set(folder, "walk")
+    post_json(workbench.base, "/build/frames/open", {"name": "walk"})
+    if sheet != "walk":
+        post_json(workbench.base, "/build/sheets/new", {"name": sheet, "set": "walk"})
+
+    def saved(**knobs: object) -> dict:
+        status, answer = post_json(
+            workbench.base,
+            "/build/pack/save",
+            {"mode": "grid", **knobs},
+            headers={"X-Overwrite": "1"},
+        )
+        assert status == 200 and answer["note"] is None, answer
+        return answer
+
+    def entry() -> dict:
+        (kept,) = [
+            e
+            for e in get_json(workbench.base, "/library.json")["entries"]
+            if e["kind"] == "sheet" and Path(e["file"]).is_relative_to(library)
+        ]
+        return kept
+
+    saved()
+    before = entry()
+    status, _ = post_json(workbench.base, "/build/frames/sets/walk/rename", {"to": "stroll"})
+    assert status == 200
+
+    moved = entry()
+    assert moved["id"] == before["id"] and Path(moved["file"]).is_file()
+    again = saved(padding=3)
+    # The same entry and the same file: what names it plays the sheet as it is saved now.
+    assert (entry()["id"], Path(again["library_copy"])) == (before["id"], Path(moved["file"]))
+    assert len(list((library / "sheets").glob("*.png"))) == 1

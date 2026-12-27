@@ -828,6 +828,26 @@ class LibraryRepository:
         row.starred = bool(starred)
         self.session.add(row)
 
+    def _built_from(
+        self, same_project: Callable[[str], bool], set_name: str
+    ) -> list[tuple[LibraryEntry, dict[str, object]]]:
+        """The sheets and animations kept from the set ``set_name`` of the project, in any state,
+        each with its provenance."""
+        rows = self.session.exec(
+            select(LibraryEntry).where(col(LibraryEntry.kind).in_(("sheet", "animation")))
+        ).all()
+        found = [(row, dict(row.extra.get("provenance") or {})) for row in rows]
+        return [
+            (row, provenance)
+            for row, provenance in found
+            if provenance.get("set") == set_name
+            and same_project(self.games.folder(str(provenance.get("project_path") or "")))
+        ]
+
+    def files_built_from(self, same_project: Callable[[str], bool], set_name: str) -> list[str]:
+        """The files of the sheets and animations kept from the set ``set_name``."""
+        return [_read(row.file, self.root) for row, _ in self._built_from(same_project, set_name)]
+
     def rename_set(
         self,
         same_project: Callable[[str], bool],
@@ -837,17 +857,10 @@ class LibraryRepository:
     ) -> int:
         """A frame set renamed: the sheets and animations kept from it say ``to`` as their set
         (and as their label, when it was the set's name), and an entry whose file was the
-        project's own output names where it moved (``moved(path)``). Answers how many changed."""
-        changed = 0
-        rows = self.session.exec(
-            select(LibraryEntry).where(col(LibraryEntry.kind).in_(("sheet", "animation")))
-        ).all()
-        for row in rows:
-            provenance = dict(row.extra.get("provenance") or {})
-            if provenance.get("set") != set_name or not same_project(
-                self.games.folder(str(provenance.get("project_path") or ""))
-            ):
-                continue
+        project's own output, or its copy in the library folder, names where it moved
+        (``moved(path)``). Answers how many changed."""
+        rows = self._built_from(same_project, set_name)
+        for row, provenance in rows:
             provenance["set"] = to
             extra = {**row.extra, "provenance": provenance}
             extra = _with_manifest(
@@ -858,9 +871,8 @@ class LibraryRepository:
                 row.label = to
             row.file = _kept(moved(_read(row.file, self.root)), self.root)
             self.session.add(row)
-            changed += 1
         self.session.flush()
-        return changed
+        return len(rows)
 
     def moved_set(
         self, from_id: str, to_id: str, to_name: str, version: int, numbers: Mapping[int, int]

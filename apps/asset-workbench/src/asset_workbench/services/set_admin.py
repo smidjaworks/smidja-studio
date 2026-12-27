@@ -415,6 +415,68 @@ def moved_output(output_root: Path, name: str, to: str) -> Callable[[str], str]:
     return moved
 
 
+def renamed_folders(folder: Path, output_root: Path, name: str, to: str) -> list[tuple[Path, Path]]:
+    """Where the frames of the set ``name`` and its own sheet are, now that it is called ``to``:
+    what a copy of a sheet kept elsewhere names (``copies_renamed``)."""
+    root, home = Path(output_root), frameset.frames_root(folder)
+    olds, news = _keyed_paths(root, name), _keyed_paths(root, to)
+    return [
+        (home / name, home / to),
+        *(p for kind in ("versions", "cutouts") for p in zip(olds[kind], news[kind], strict=True)),
+        (root / "sheets" / f"{name}.png", root / "sheets" / f"{to}.png"),
+    ]
+
+
+def copies_renamed(
+    files: Iterable[str],
+    output_root: Path,
+    labels: tuple[str, str],
+    names: tuple[str, str],
+    moves: list[tuple[Path, Path]],
+) -> dict[str, str]:
+    """The library folder's copies ``files`` of the sheets and animations of a set renamed
+    (``names``: its old and new name) follow it: each is called ``<label>-<file>``, so it goes,
+    with what is beside it, to the name the next save of it looks for, and its atlas names the set
+    and its folders (``moves``) as they are now, so that save knows it for its own. ``labels`` are
+    the game's, before and after (an unlisted game goes by the set's name). A copy whose new name
+    is taken, or that is open in another program, keeps its name. Answers where each file went, by
+    ``norm_file``."""
+    (label, label_now), (name, to) = labels, names
+    others = sheets.names(output_root)
+    went: dict[str, str] = {}
+    for file in map(Path, files):
+        kept_as = file.name.removeprefix(f"{label}-")
+        if kept_as == file.name or not file.is_file():
+            continue  # the project's own file, or one moved already for another game
+        if kept_as.startswith(name + ".") and not _of_another(kept_as, name, others):
+            kept_as = to + kept_as[len(name) :]
+        stem = Path(f"{label_now}-{kept_as}").stem
+        pairs = [
+            (f, f.with_name(stem + f.name[len(file.stem) :]))
+            for f in named_files(file.parent, file.stem, set())
+        ]
+        if stem == file.stem or not _moved_together(pairs):
+            pairs = [(f, f) for f, _ in pairs]
+        for old, new in pairs:
+            went[norm_file(old)] = str(new)
+            if new.suffix.lower() == ".json":
+                rewrite_json(new, {name: to}, moves)
+            elif new.suffix.lower() not in frameset.IMAGE_SUFFIXES:
+                _rewrite_text(new, pairs)
+    return went
+
+
+def _moved_together(pairs: list[tuple[Path, Path]]) -> bool:
+    """Each file renamed, or none of them: one's new name is taken, or one is open elsewhere."""
+    if any(_taken_by_another(old, new) for old, new in pairs):
+        return False
+    try:
+        with carried(pairs):
+            return True
+    except OSError:
+        return False
+
+
 def rewrite_json(file: Path, names: dict[str, str], moves: list[tuple[Path, Path]]) -> None:
     """A stage's JSON ``file`` naming the sets in ``names`` by their new names, and what is in
     ``moves`` by where it went; one that is not there, or not JSON, is left."""
