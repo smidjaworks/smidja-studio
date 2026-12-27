@@ -216,7 +216,7 @@ func TestWhatIsAskedForWronglyIsSaidAndNothingIsSent(t *testing.T) {
 		{`generate: --count takes a whole number, not "four"`, "generate --prompt x --count four"},
 		{`generate: --prompt needs a value`, "generate --prompt"},
 		{`generate: --prompt is given twice; it takes one value`, "generate --prompt x --prompt y"},
-		{`generate takes no --colour; it takes --prompt, --pipeline, --count, --seed, --size, --lyrics, --backdrop, --host`, "generate --colour red"},
+		{`generate takes no --colour; it takes --prompt, --pipeline, --count, --seed, --size, --lyrics, --settings, --backdrop, --host`, "generate --colour red"},
 		{`generate: "fox" belongs to no flag`, "generate --prompt red fox"},
 		{`--game goes before the command: smidjactl --game … generate`, "generate --prompt x --game cli"},
 		{`there is no --prompt before the command`, "--prompt x generate"},
