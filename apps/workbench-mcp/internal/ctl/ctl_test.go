@@ -18,6 +18,7 @@ import (
 
 	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/agenttools"
 	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/api"
+	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/find"
 )
 
 // fake is a workbench with the tools built in: it keeps what each call was sent, answers from a
@@ -482,6 +483,25 @@ func TestAJobTakenOffTheLineIsNotSaidToHaveEnded(t *testing.T) {
 		if got.code != 1 || !strings.HasSuffix(got.err, want) {
 			t.Errorf("%v: %+v", looks, got)
 		}
+	}
+}
+
+func TestTheGamesAreListedWithTheOneACommandGoesTo(t *testing.T) {
+	var out, said bytes.Buffer
+	open, shut := true, false
+	games := find.Games{WorksOn: "owl", Games: []find.Listed{{ID: "fox", Name: "Fox girl", InWindow: &open}, {ID: "owl", Name: "Owl", InWindow: &shut}}}
+	code := Run(context.Background(), Terminal{
+		In: strings.NewReader(""), Out: &out, Err: &said,
+		Reach: func(url, game string) Workbench { return &fake{} },
+		Games: func(_ context.Context, url, game string) (find.Games, error) {
+			if url != "http://x" || game != "owl" {
+				t.Errorf("asked of %q, %q", url, game)
+			}
+			return games, nil
+		},
+	}, []string{"--url", "http://x", "--game", "owl", "games"})
+	if code != 0 || out.String() != "fox \"Fox girl\", open in a window\nowl \"Owl\", a command goes to it\n" {
+		t.Fatalf("%d %q %q", code, out.String(), said.String())
 	}
 }
 

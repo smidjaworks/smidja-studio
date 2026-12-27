@@ -6,6 +6,17 @@ The last column says what a call does. **reads** changes nothing. **changes** ad
 
 A group also brings the lists its tools need, so it works on its own: **tags** brings the characters and the pictures, and a look at a picture, **recipes** the boards and the pictures, **renders** the pictures and a look at them, **sprites** the pictures and the characters, **catalog** the tags, and **board** the characters.
 
+## Which game
+
+These two are always there, whatever groups you choose. The board's chat does not have them, since it belongs to the game its board is in.
+
+| Tool          | What it does                                                           | Kind    |
+| ------------- | ---------------------------------------------------------------------- | ------- |
+| `list_games`  | Your games, which ones are open, and which one the agent is working on | reads   |
+| `choose_game` | Goes on in another game; your windows and your games stay as they are  | changes |
+
+In a terminal, `smidjactl games` lists them, and `--game` before a command names one.
+
 ## Board
 
 | Tool              | What it does                                                                       | Kind    |

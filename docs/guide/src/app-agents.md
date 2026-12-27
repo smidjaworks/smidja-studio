@@ -2,7 +2,7 @@
 
 An AI agent on your computer, such as Claude Code, can work in the workbench while you watch: gather references on a board, set up the catalog's characters, tag your assets, run a recipe, or make a clip again with a new seed. It does this with the same tools the [board](app-board.md)'s chat uses, handed to it over MCP, the way agents are given tools from other programs.
 
-Everything it does shows in the app as it happens, as if you had done it yourself, and it lands in the game whose window you have open.
+Everything it does shows in the app as it happens, as if you had done it yourself, and it lands in the game whose window you have open, or the one you tell it to work on.
 
 You can use the same tools yourself, without an agent: [From a terminal](app-terminal.md) tells how to run them as commands and put them in a script.
 
@@ -34,6 +34,14 @@ Ask in your own words; the agent picks the tools. A few things it does well:
 
 **Run a recipe.** "Turn this clip into a sprite sheet." It runs the [recipe](app-recipes.md) on the clip and follows the run to its end.
 
+## Which game it works on
+
+With one game open, the agent works on that one. It stays with the game it began on, even when you open another window or switch to another game while it works, so nothing it makes for one game ends up in another.
+
+To have it work on another game, say so: "Now do the same in Owl Valley." It can list your games, which of them are open, and which one it is on, so you can also just ask: "Which game are you working on?" The game you name needs no open window, though without one you will not see the work happen.
+
+With two or more games open when it starts, it cannot tell which you mean. Name the game in what you ask, or it will ask you.
+
 ## Watching it work
 
 What the agent adds to a board is ringed for a moment, and **undo** takes back one thing it did at a time. Its renders and edits wait on the render line with yours, and a recipe run shows in the recipes place; both are listed on the [jobs page](app-shell.md#jobs). Renders and runs take minutes: the agent starts them and checks on them, so you can go on working, or ask it how far they are.
@@ -57,7 +65,7 @@ The agent is offered every tool unless you name the groups you want. Fewer tools
 | `library` | Find, keep, edit and bring in pictures, and save prompts and palettes                   |
 | `files`   | Cut out, size, pack and animate images in any folder, with no game open                 |
 
-Name them with `--tools`, separated by commas: `workbench-mcp --tools board,tags` lets the agent arrange boards and tag, and nothing else. Each group brings the lists its tools need, so a group works on its own. [Its tools](app-agent-tools.md) lists every tool by group, in plain words.
+Name them with `--tools`, separated by commas: `workbench-mcp --tools board,tags` lets the agent arrange boards and tag, and nothing else. Each group brings the lists its tools need, so a group works on its own. Finding out which games you have and choosing one is always there, whatever you name. [Its tools](app-agent-tools.md) lists every tool by group, in plain words.
 
 ## What it leaves to you
 
@@ -69,6 +77,8 @@ It can export into your game's folder: it first says what would be written, and 
 
 If the agent says it cannot find the workbench, check that the app is open. A workbench served to your browser needs `--url` and `--game`, as [Setting it up](#setting-it-up) says.
 
-The agent works in the one game that has a window open. With no game open, it says *no game is open in a Smidja Studio window*: open one. With two or more games open, it cannot tell which you mean, so it refuses and names each open game with its id. Close the windows you do not need, or start the program with `--game` and the id it named, such as `workbench-mcp --game <id>`, to keep it on that game.
+If it says *no game is open in a Smidja Studio window*, open one, or tell the agent which game you mean.
 
-The game is looked up again on every call, so if you close one game and open another while the agent works, what it does next goes to the new one. Ask it which game is open before a long job.
+If it says that its game has gone, the game was taken off your list or its folder was moved. Open the game in the app again, or name another.
+
+To keep an agent on one game for good, start the program with that game's id: `workbench-mcp --game <id>`. It then refuses to choose another. The agent can tell you the ids when you ask for your games.

@@ -1,0 +1,1 @@
+Work on another game: every later call of this session goes to it, until another is chosen. No window opens or changes, and nothing in a game does. Use it when a call is refused since several games are open, or none; ask the person which one they mean when it is not plain. Refused when workbench-mcp was started for one game alone.

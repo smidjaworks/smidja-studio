@@ -11,6 +11,9 @@ this file leaves it out, ``mcpOnly`` one only an agent from outside is, and ``gr
 workbench-mcp's ``--tools`` picks from. For smidjactl, ``paths`` names the arguments that are files or
 folders on this computer and ``picture`` marks a tool that answers a picture.
 
+Beside ``tools``, the file's ``relay`` describes the tools workbench-mcp has of its own
+(``relay.yaml``): the workbench reads ``tools`` alone, so neither it nor its chat offers them.
+
 The file is tracked, as ``tokens.json`` is: the server reads it at start, and the installed app has
 no ``schemas/``. ``tests/test_agent_tools.py`` fails while it is stale.
 
@@ -72,14 +75,9 @@ def tools() -> list[dict]:
     out = []
     for tool in _load(LISTED / "tools.yaml"):
         checked(tool)
-        words = (LISTED / f"{tool['name']}.md").read_text(encoding="utf-8").strip()
         out.append(
             {
-                "name": tool["name"],
-                "description": words,
-                "inputSchema": resolve(components[tool["input"]], COMPONENTS),
-                "outputSchema": resolve(components[tool["output"]], COMPONENTS),
-                "annotations": annotations(tool),
+                **described(tool, components),
                 **({"chatOnly": True} if flag(tool, "chat_only") else {}),
                 **({"mcpOnly": True} if flag(tool, "mcp_only") else {}),
                 **({"picture": True} if flag(tool, "picture") else {}),
@@ -89,6 +87,29 @@ def tools() -> list[dict]:
             }
         )
     return out
+
+
+def described(tool: dict, components: dict) -> dict:
+    """``tool`` as an MCP tool: its words, its schemas whole and its hints."""
+    return {
+        "name": tool["name"],
+        "description": (LISTED / f"{tool['name']}.md").read_text(encoding="utf-8").strip(),
+        "inputSchema": resolve(components[tool["input"]], COMPONENTS),
+        "outputSchema": resolve(components[tool["output"]], COMPONENTS),
+        "annotations": annotations(tool),
+    }
+
+
+def relay() -> list[dict]:
+    """The tools workbench-mcp has of its own (relay.yaml), in no group and never the chat's."""
+    components = _load(COMPONENTS)
+    listed = _load(LISTED / "relay.yaml")
+    for tool in listed:
+        if unknown := set(tool) - {"name", "input", "output", "reads", "destructive", "open_world"}:
+            raise ValueError(
+                f"{tool['name']}: {sorted(unknown)} are not keys the relay's tool takes"
+            )
+    return [described(tool, components) for tool in listed]
 
 
 def paths(tool: dict, components: dict) -> list[str]:
@@ -160,7 +181,8 @@ def says(tool: dict) -> dict:
 
 
 def text() -> str:
-    return json.dumps({"tools": tools()}, indent=2, ensure_ascii=False) + "\n"
+    listed = {"tools": tools(), "relay": relay()}
+    return json.dumps(listed, indent=2, ensure_ascii=False) + "\n"
 
 
 def main(argv: list[str]) -> int:

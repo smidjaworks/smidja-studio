@@ -1,7 +1,8 @@
 // Package ctl is smidjactl: the workbench's agent tools as commands of a terminal
 // (docs/spec/ctl.md). Each command is a tool the running workbench lists, its flags the arguments
 // of the tool's schema, so a tool added there is a command here without rebuilding. Beside them
-// are three of its own: `tools` lists the commands, `api` reads any route, `help` explains.
+// are four of its own: `tools` lists the commands, `games` the games, `api` reads any route, `help`
+// explains.
 //
 // It answers a script as the repo's other command-line tools do: the answer on stdout, everything
 // else on stderr, and 0 done, 1 refused or failed, 2 asked for wrongly, 130 stopped by ctrl+c.
@@ -19,6 +20,7 @@ import (
 	"time"
 
 	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/agenttools"
+	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/find"
 )
 
 // Workbench is what smidjactl needs of the workbench (api.Client).
@@ -36,6 +38,8 @@ type Terminal struct {
 	Out, Err io.Writer
 	Version  string
 	Reach    func(url, game string) Workbench
+	// Games is the workbench's games, and the one a command goes to there.
+	Games func(ctx context.Context, url, game string) (find.Games, error)
 	// Every is how often a job waited for is looked at, and Patience how long the workbench may
 	// not answer meanwhile (it may be busy, or starting again).
 	Every, Patience time.Duration
@@ -57,7 +61,7 @@ func (e usageError) Error() string { return e.said }
 func misuse(format string, args ...any) error { return usageError{fmt.Sprintf(format, args...)} }
 
 // The commands of its own; no tool may be named so (a test holds it).
-var ownCommands = []string{"tools", "api", "help"}
+var ownCommands = []string{"tools", "games", "api", "help"}
 
 // Run is one command, args without the program's name; it answers the exit code.
 func Run(ctx context.Context, t Terminal, args []string) int {
@@ -127,6 +131,8 @@ func (t Terminal) run(ctx context.Context, args []string) error {
 	switch command {
 	case "tools":
 		return t.tools(ctx, wb, rest)
+	case "games":
+		return t.games(ctx, before, rest)
 	case "api":
 		return t.api(ctx, wb, rest)
 	case "help":

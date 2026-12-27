@@ -128,6 +128,18 @@ func Embedded() ([]Tool, error) {
 	return forAgent(embedded)
 }
 
+// Relay answers the tools workbench-mcp has of its own, which no workbench lists: the games, and
+// which one its session works on. Their words are in the copy built in beside the workbench's.
+func Relay() ([]Tool, error) {
+	var listed struct {
+		Relay []Tool `json:"relay"`
+	}
+	if err := json.Unmarshal(embedded, &listed); err != nil {
+		return nil, fmt.Errorf("tools.json: %w", err)
+	}
+	return listed.Relay, nil
+}
+
 // forAgent answers the tools of a copy of the workbench's agent_tools.json an agent is offered.
 func forAgent(data []byte) ([]Tool, error) {
 	var listed struct {

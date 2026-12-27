@@ -191,6 +191,54 @@ func TestTheOneGameInADesktopWindowIsRelayedToUnderItsPrefix(t *testing.T) {
 	}
 }
 
+// listedGame puts a new game on the workbench's list and answers its id.
+func listedGame(t *testing.T, base, name string) string {
+	t.Helper()
+	body, _ := json.Marshal(map[string]string{"path": t.TempDir(), "label": name})
+	res, err := http.Post(base+"projects/add", "application/json", bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var game struct {
+		ID string `json:"id"`
+	}
+	if json.NewDecoder(res.Body).Decode(&game); game.ID == "" {
+		t.Fatalf("%s was not listed: %s", name, res.Status)
+	}
+	return game.ID
+}
+
+func TestAnAgentChoosesAmongTheOpenGamesAndStaysWithItsOwn(t *testing.T) {
+	wb := workbenchtest.Start(t, nil)
+	port := strings.TrimSuffix(strings.TrimPrefix(wb.Base, "http://127.0.0.1:"), "/")
+	if err := os.WriteFile(filepath.Join(wb.Home, "desktop.lock"), []byte(port), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fox, owl := listedGame(t, wb.Base, "Fox girl"), listedGame(t, wb.Base, "Owl")
+	shows := func(games ...string) {
+		data, _ := json.Marshal(map[string][]string{"games": games})
+		if err := os.WriteFile(filepath.Join(wb.Home, "windows.json"), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	shows(fox, owl)
+	// The two tools are there with one group picked too.
+	s := session(t, wb.Bin, []string{"ASSET_WORKBENCH_HOME=" + wb.Home, "WORKBENCH_URL=", "WORKBENCH_GAME="}, "--tools", "board")
+	done, err := s.CallTool(context.Background(), &mcp.CallToolParams{Name: "list_boards", Arguments: map[string]any{}})
+	if err != nil || !done.IsError || !strings.Contains(text(done), "choose_game") {
+		t.Fatalf("%v %s", err, text(done))
+	}
+	call(t, s, "choose_game", map[string]any{"game": "owl"})
+	shows(fox)
+	if game := call(t, s, "list_boards", map[string]any{})["game"].(map[string]any); game["id"] != owl {
+		t.Fatalf("not in the game chosen: %v", game)
+	}
+	if listed := call(t, s, "list_games", map[string]any{}); listed["works_on"] != owl || len(listed["games"].([]any)) != 2 {
+		t.Fatalf("%v", listed)
+	}
+}
+
 func TestAnAgentPutsAPictureAndADrawingOnTheBoardAndLooksAtThePicture(t *testing.T) {
 	wb := workbenchtest.Start(t, nil)
 	s := session(t, wb.Bin, nil, "--url", wb.Base, "--game", "cli")

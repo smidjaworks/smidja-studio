@@ -11,7 +11,7 @@ Code:
 - `cmd/smidjactl`: where it runs (stdin, stdout, stderr, ctrl+c) and its version, the app's.
 - `internal/ctl`: the commands. `ctl.go` (one run, the exit code, `--yes`), `flags.go` (a flag to an
   argument), `schema.go` (what a tool takes), `show.go` (the answer, `--out`, `api`), `wait.go`
-  (`--wait`), `list.go` (a list gone through in more calls than one), `help.go` (`tools`, `--help`).
+  (`--wait`), `list.go` (a list gone through in more calls than one), `help.go` (`tools`, `games`, `--help`).
 - Shared with workbench-mcp: `internal/find` (the app and the game), `internal/api` (the calls),
   `internal/agenttools` (the list, and the copy built in).
 
@@ -27,11 +27,14 @@ Code:
   An address may leave out `http://`, and may be that of a game's page, copied from the browser: it
   then names the game too, unless `--game` does. An empty value is refused (2): a script's variable that was never set must not mean *whichever game
   is open*. The app is found again for every call of a command, the game once
-  (`find.Settled`), so a long wait stays with the game it began in.
+  (`find.Session`), so a long wait stays with the game it began in. `smidjactl games` lists the
+  games with their ids, saying which are open in a window and which one a command goes to: what an
+  agent reads with `list_games` ([mcp](mcp.md#the-tool-list)), and `--json` answers the same. There
+  is no choosing one for later commands; each names its own.
 - **The list is asked of the app** with every command. When the app does not answer, the list built
   in serves `tools`, `--help` and what is wrong with the flags; the call itself then says the app is
   not running (1).
-- **Its own commands** are `tools` (`--group`, `--json`), `help` and `api`. No tool may have one of
+- **Its own commands** are `tools` (`--group`, `--json`), `games` (`--json`), `help` and `api`. No tool may have one of
   these names.
 
 ## Flags

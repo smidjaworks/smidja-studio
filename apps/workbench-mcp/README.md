@@ -47,11 +47,13 @@ game: `workbench-mcp --url http://127.0.0.1:31288 --game <id>` (or set `WORKBENC
 `WORKBENCH_GAME`).
 
 The tools act on one game, called under its prefix, `/games/<id>/` (ADR 0009). `--game <id>` (or
-`WORKBENCH_GAME`) names it; without it the relay takes the one game the desktop app shows in a
-window (the home's `windows.json`, which the app writes), and refuses, naming each, when it shows
-several, or none. With `--url` and no `--game` it refuses too: the workbench keeps no open game
-for every window, and refuses a game route asked for without its prefix (`internal/find`,
-`game.go`).
+`WORKBENCH_GAME`) names it for good; without it the relay takes the one game the desktop app shows in
+a window at the first call (the home's `windows.json`, which the app writes) and stays with it,
+whatever window opens later. When the app shows several, or none, or with `--url` and no `--game`,
+it refuses until the agent chooses one: the workbench keeps no open game for every window, and
+refuses a game route asked for without its prefix (`internal/find`, `session.go`). Two tools are the
+relay's own for that, offered whatever `--tools` picks: `list_games` and `choose_game`
+(`internal/relay/games.go`; their words in workbench-api's `schema/agent-tools/relay.yaml`).
 
 Every tool is offered unless `--tools` (or `WORKBENCH_MCP_TOOLS`) names groups of them, apart by
 commas: `board` (the boards and what goes on them), `catalog` (characters written, the game
@@ -69,6 +71,7 @@ Every tool as a command, its arguments as flags:
 ```sh
 task ctl:install                # builds it into Go's bin folder, on PATH, as smidjactl
 smidjactl tools                 # the commands, by group
+smidjactl games                 # the games, and which one a command goes to
 smidjactl generate --help       # what one takes
 smidjactl generate --prompt "a red fox, side view" --count 4 --wait
 smidjactl view-picture --render-id RENDER --out fox.png
@@ -87,7 +90,7 @@ server and not under it [ADR 0013](../../docs/adr/0013-a-terminal-program-beside
 
 When the workbench is not running at start, the relay offers the list built into it,
 `internal/agenttools/tools.json`: a copy of asset-workbench's `agent_tools.json`, made by `test.sh` and
-`task mcp:tools` (not tracked), less the tools marked `chatOnly` (`web_search`, `web_read` and
+`task mcp:tools` (not tracked), with the words of the relay's own two tools and less the tools marked `chatOnly` (`web_search`, `web_read` and
 `add_web_picture`, which only the board's chat is offered). The relay asks the workbench for its list every 5 seconds: a tool added
 there is offered, one it no longer lists is taken away, so a new tool arrives without a rebuild.
 smidjactl asks for the list with every command, and answers `tools` and `--help` from the one built

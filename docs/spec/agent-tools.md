@@ -169,7 +169,8 @@ flowchart TB
   (`components/schemas/agent-tools.yaml`); `schema/agent-tools/tools.yaml` lists the tools in the
   order a model sees them and `<name>.md` beside it holds each one's words. `scripts/agent_tools.py`
   resolves every `$ref` into asset-workbench's tracked `agent_tools.json` (the installed app has
-  no `schemas/`; a test fails while it is stale), and `GET /agent/tools` answers it in MCP's shape
+  no `schemas/`; a test fails while it is stale; its `relay` is `relay.yaml`'s, the two tools
+  workbench-mcp has of its own, which the app does not read), and `GET /agent/tools` answers it in MCP's shape
   (`name`, `description`, `inputSchema`, `outputSchema`, `annotations`), with `says` beside. The
   tools the chat offers its model are made from the same list (workbench-agent's bridge, a
   PydanticAI `Tool` from each one's name, words and `inputSchema`).
@@ -457,7 +458,8 @@ flowchart TB
 - **Which game** (2026-12-20). Every tool acts on the game its call names by the routes' prefix,
   `/games/<id>/` (ADR 0009; the relay's `--game`, [mcp](mcp.md#finding-the-workbench)), and a call
   without one is refused, 409 `game.unnamed` (`web/deps.request_studio`); only the command-line
-  tools (`/files/{name}`) need no game. `list_boards` says which it
+  tools (`/files/{name}`) need no game. An agent lists the games and chooses one with the relay's own
+  `list_games` and `choose_game`, which the workbench knows nothing of. `list_boards` says which it
   is, `game`: its id in the games list and its name (`board_tools.game_of`, the registry's
   `identity_of`; a folder opened that is not listed has no id and is named by its folder). The routes hand it to
   `Live` (`/agent/tools/{name}` and a chat's turn).
