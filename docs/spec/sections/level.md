@@ -213,7 +213,9 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   overlay) by depth: 0 for a skybox, 0.1 at the back to 1 at the front. A tileset background is
   listed, not drawn.
 - The page saves 500 ms after a change (a drag or a stroke saves when let go); a layer's change is
-  saved as its background. Zoom, grid, snap, animate, edge check, the paint tool, the stamp, hidden
+  saved as its background, 400 ms after it. What still waits is sent at once when the page or the
+  editor is left and before another game opens (`useSendSoon`, `lib/send_soon.ts`), one save at a
+  time; the editor and the list read again only once such a save has landed. Zoom, grid, snap, animate, edge check, the paint tool, the stamp, hidden
   layers, the list's view, find and folds, the camera, the undo steps and everything of play (who, run, jump, boxes, slow) are the
   page's only, not kept.
 

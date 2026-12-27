@@ -98,16 +98,23 @@ export async function send(url: string, init: RequestInit & { headers?: RequestH
   return fetch(addressOf(url), init);
 }
 
+// How a request made as the page is left is sent: `keepalive` lets it outlive the page. A browser
+// takes no more than 64 KB that way, so a longer one goes as any other and may be cut short.
+export type Leaving = { keepalive?: boolean };
+const KEEPALIVE_BYTES = 60_000;
+const outlives = (body: string): boolean => new TextEncoder().encode(body).length <= KEEPALIVE_BYTES;
+
 // `signal` lets the caller give the request up (a dialog's task, state/dialog_tasks.ts): the fetch
 // is aborted, and a route that looks for its page (web/leaving.py) stops its work.
-// `keepalive` lets it outlive the page (a choice made as it is left).
 async function post(url: string, payload: unknown, headers: RequestHeaders = {},
-  init: { signal?: AbortSignal; keepalive?: boolean } = {}): Promise<Response> {
+  { signal, keepalive = false }: { signal?: AbortSignal } & Leaving = {}): Promise<Response> {
+  const body = JSON.stringify(payload);
   const response = await send(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...headers },
-    body: JSON.stringify(payload),
-    ...init,
+    body,
+    signal,
+    keepalive: keepalive && outlives(body),
   });
   if (!response.ok) throw await failure(response);
   return response;
@@ -251,7 +258,8 @@ export const projects = {
 };
 
 // An edit still on its way (the prompts step applies what was changed as it is left); a read
-// waits for it, so the next step never shows the list from before.
+// waits for it, so the next step never shows the list from before, and so does the next edit, so a
+// slow one cannot land after the one that followed it.
 let promptsEdit: Promise<unknown> = Promise.resolve();
 
 // The open game's sources: its folder, and the footage folders it reads frames from.
@@ -286,8 +294,11 @@ export const prompts = {
   variant: (body: BodyOf<"draftVariantPrompt">): Promise<Answer<"draftVariantPrompt">> => postJson("/prompts/variant", body),
   // `image` is the picture the batch was made from; left undefined it is not sent, so the server keeps it.
   // `tab` is the generate tab the rows are of; left out, the active one.
-  edit: (rows: BodyOf<"editPrompts">["prompts"], image?: BodyOf<"editPrompts">["image"], tab?: string): Promise<Answer<"editPrompts">> => {
-    const sent = postJson<Answer<"editPrompts">>("/prompts/edit", { prompts: rows, image, tab });
+  // `leaving`: the page is going away, so it waits for no edit before it.
+  edit: (rows: BodyOf<"editPrompts">["prompts"], image?: BodyOf<"editPrompts">["image"], tab?: string, leaving: Leaving = {}): Promise<Answer<"editPrompts">> => {
+    const address = addressOf("/prompts/edit"); // this game's, whichever the page shows once it is sent
+    const send = (): Promise<Answer<"editPrompts">> => post(address, { prompts: rows, image, tab }, {}, leaving).then((response) => response.json());
+    const sent = leaving.keepalive ? send() : promptsEdit.then(send, send);
     promptsEdit = sent;
     return sent;
   },
@@ -782,11 +793,11 @@ export const recolourPicture = {
 // The catalog: what the game needs and which of it exists. Each kind of thing has a save (an id
 // updates it, none creates it) and a remove, named by their operations.
 type CatalogEntity<Save extends keyof WireOperations, Remove extends keyof WireOperations> = {
-  save: (body: BodyOf<Save>) => Promise<Answer<Save>>;
+  save: (body: BodyOf<Save>, leaving?: Leaving) => Promise<Answer<Save>>;
   remove: (id: string) => Promise<Answer<Remove>>;
 };
 const entity = <Save extends keyof WireOperations, Remove extends keyof WireOperations>(path: string): CatalogEntity<Save, Remove> => ({
-  save: (body) => postJson(`/catalog/${path}/save`, body),
+  save: (body, leaving) => post(`/catalog/${path}/save`, body, {}, leaving).then((response) => response.json()),
   remove: (id) => postJson(`/catalog/${path}/remove`, { id }),
 });
 
@@ -873,7 +884,8 @@ export const agent = {
 export const levels = {
   overview: (): Promise<Answer<"getLevelsOverview">> => getJson("/levels/overview.json"),
   level: (area: string): Promise<Answer<"getLevel">> => getJson("/levels/level.json" + query({ area })),
-  save: (body: BodyOf<"saveLevel">): Promise<Answer<"saveLevel">> => postJson("/levels/save", body),
+  save: (body: BodyOf<"saveLevel">, leaving?: Leaving): Promise<Answer<"saveLevel">> =>
+    post("/levels/save", body, {}, leaving).then((response) => response.json()),
   make: (body: BodyOf<"newLevel">): Promise<Answer<"newLevel">> => postJson("/levels/new", body),
   // The engines a level (Godot, Tiled, JSON) or a game export's sheets (Godot, Unity) are written for.
   engines: (writes: "level" | "sheet" = "level"): Promise<Answer<"listLevelEngines">> =>
