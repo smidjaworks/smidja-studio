@@ -223,6 +223,7 @@ def clip_of(said: object) -> Clip:
             heard=text_of(checks["heard"]) if "heard" in checks else None,
             words_wrong=number_of(checks["words_wrong"]) if "words_wrong" in checks else None,
         ),
+        seed=int(number_of(clip["seed"])) if clip.get("seed") is not None else None,
     )
 
 

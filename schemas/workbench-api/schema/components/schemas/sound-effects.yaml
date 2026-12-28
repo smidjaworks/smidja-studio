@@ -1,24 +1,144 @@
+SoundState:
+  type: string
+  enum: [to_make, to_pick, ready, stale]
+  description: >-
+    Where a sound is, worked out each time: nothing is made of it (`to_make`), there are takes that fit
+    and none of them is in use (`to_pick`), one is (`ready`), or what it has was made from another
+    description or for another length (`stale`).
+
+SoundWhy:
+  type: string
+  enum: [description, seconds]
+  description: What of a sound changed since what it has was made.
+
 SoundTake:
   type: object
-  description: >-
-    A sound effect made for an action of a character, with what it was made from. The action is one
-    of its animations (`anim_type_id`) or a sound the game calls by a name (`voice`), one of the two.
+  description: One time a sound was made, with what it was made from.
   properties:
     id: {type: string}
-    character_id: {type: string}
-    anim_type_id: {type: [string, 'null']}
-    voice: {type: [string, 'null']}
+    sound_id: {type: string}
     description: {type: string, description: 'What is heard in it, as it was asked for.'}
     asked_seconds: {type: number, description: 'How long it was asked to be.'}
     seconds: {type: number, description: 'How long it is: shorter, when the silence at its ends was taken off.'}
     file: {type: string, description: 'Its wav, from the game''s folder.'}
     library_id: {type: [string, 'null'], description: 'Its track among the assets, once it was used.'}
-    in_use: {type: boolean, description: 'Whether it is one of the sounds the character makes on that action (`Character.sounds`).'}
+    in_use: {type: boolean, description: 'Whether the game plays it. For a character''s sound, whether it is one of those the character makes (`Character.sounds`).'}
+    frame: {type: [integer, 'null'], description: 'While it is in use, the frame of its animation it starts on; null: as the animation starts.'}
     dropped: {type: boolean}
-    seed: {type: [integer, 'null']}
+    seed: {type: [integer, 'null'], description: 'Its own: the sound made alone, once, with it is this take again, or one alike at another length.'}
     checks: {$ref: './voices.yaml#/TakeChecks'}
     created: {type: string, format: date-time}
-  required: [id, character_id, anim_type_id, voice, description, asked_seconds, seconds, file, library_id, in_use, dropped, seed, checks, created]
+  required: [id, sound_id, description, asked_seconds, seconds, file, library_id, in_use, frame, dropped, seed, checks, created]
+
+Sound:
+  type: object
+  description: >-
+    A sound of the game nobody says. Nobody's (a door, rain, a menu click), or a character's: on one of
+    its animations (`anim_type_id`) or, with none, called for by its `name`.
+  properties:
+    id: {type: string}
+    character_id: {type: [string, 'null']}
+    character: {type: [string, 'null'], description: 'Its character''s full name.'}
+    anim_type_id: {type: [string, 'null']}
+    animation: {type: [string, 'null'], description: 'What that animation is called.'}
+    name: {type: string, description: 'What the game calls it by, once per character and once among nobody''s.'}
+    description: {type: string, description: 'What is heard in it.'}
+    seconds: {type: number, description: 'How long it is asked to be.'}
+    state: {$ref: '#/SoundState'}
+    why:
+      type: array
+      items: {$ref: '#/SoundWhy'}
+    takes:
+      type: array
+      description: Oldest first. Several may be in use, and the game varies between them.
+      items: {$ref: '#/SoundTake'}
+    tracks:
+      type: array
+      description: >-
+        What its character makes on the same action that is no take of a sound: chosen from files or
+        among the assets. Empty for nobody's.
+      items: {$ref: '#/SoundTrack'}
+    plays_seconds: {$ref: '#/PlaysSeconds'}
+  required: [id, character_id, character, anim_type_id, animation, name, description, seconds, state, why, takes, tracks, plays_seconds]
+
+PlaysSeconds:
+  type: [number, 'null']
+  description: >-
+    How long the animation plays once: the character's own, its base's, or as the animation type
+    suggests. Null on no animation, or when none of them says.
+
+SoundTrack:
+  type: object
+  properties:
+    library_id: {type: string}
+    name: {type: string, description: 'What the assets call it; its id when it is gone from there.'}
+    frame: {type: [integer, 'null'], description: 'The frame of the animation it starts on; null: as the animation starts.'}
+  required: [library_id, name, frame]
+
+SoundAction:
+  type: object
+  description: >-
+    Something a character does that no sound is written for: an animation it has or requires itself (a
+    variation's, not what it follows its base in), or a name its sounds are called for by.
+    `description` and `seconds` are what a sound written without them would get.
+  properties:
+    character_id: {type: string}
+    anim_type_id: {type: [string, 'null']}
+    name: {type: string, description: 'The animation''s, or the name it is called for by.'}
+    description: {type: string}
+    seconds: {type: number}
+    plays_seconds: {$ref: '#/PlaysSeconds'}
+    tracks:
+      type: array
+      description: What the character makes on it already.
+      items: {$ref: '#/SoundTrack'}
+  required: [character_id, anim_type_id, name, description, seconds, plays_seconds, tracks]
+
+SoundCharacter:
+  type: object
+  properties:
+    character_id: {type: string}
+    name: {type: string, description: 'Its full name.'}
+    about: {type: string, description: 'Its role and the first words of its description, on one line; empty when there are none.'}
+  required: [character_id, name, about]
+
+SoundsReady:
+  type: object
+  properties:
+    ok: {type: boolean}
+    error:
+      description: Why not, as `POST /sound-effects/make` would refuse; null when it is ok.
+      anyOf:
+      - $ref: './common.yaml#/Error'
+      - type: 'null'
+  required: [ok, error]
+
+SoundCounts:
+  type: object
+  description: Sounds by state.
+  properties:
+    to_make: {type: integer}
+    to_pick: {type: integer}
+    ready: {type: integer}
+    stale: {type: integer}
+  required: [to_make, to_pick, ready, stale]
+
+SoundsHeard:
+  type: object
+  properties:
+    sounds:
+      type: array
+      items: {$ref: '#/Sound'}
+    states: {$ref: '#/SoundCounts'}
+    characters:
+      type: array
+      description: Every character of the game, by name, each base before its variations.
+      items: {$ref: '#/SoundCharacter'}
+    actions:
+      type: array
+      description: What characters do that no sound is written for, in the characters' order.
+      items: {$ref: '#/SoundAction'}
+  required: [sounds, states, characters, actions]
 
 SoundTakes:
   type: object
@@ -28,74 +148,79 @@ SoundTakes:
       items: {$ref: '#/SoundTake'}
   required: [takes]
 
-SoundAction:
+SoundSent:
   type: object
-  description: What a sound is for, one of the two.
+  description: >-
+    A sound to make or, by its `id`, to change, keeping what is left out. A new one needs a `name` and a
+    `description`; one of a character may leave both out on an animation, and the description with a
+    name: it is then named after the animation and described by the model prompt `sound.effect`. With no
+    `seconds` it is as long as its animation plays once (0.5 to 30), else 1.
   properties:
-    anim_type_id: {type: [string, 'null'], maxLength: 40, description: 'An animation, by its type.'}
-    voice: {type: [string, 'null'], maxLength: 48, description: 'A name the game calls it by, when no animation makes it.'}
+    id: {type: [string, 'null'], maxLength: 40}
+    character_id: {type: [string, 'null'], maxLength: 40, description: 'Whose it is; null makes it nobody''s.'}
+    anim_type_id: {type: [string, 'null'], maxLength: 40, description: 'The animation it is made on; only with a character.'}
+    name: {type: string, maxLength: 192, default: '', description: 'Up to 48 characters.'}
+    description: {type: string, maxLength: 4000, default: '', description: 'What is heard, without its length; up to 1000 characters.'}
+    seconds: {type: number, minimum: 0.5, maximum: 30}
 
-SoundDraftBody:
-  type: object
-  properties:
-    character_id: {type: string}
-    actions:
-      type: array
-      minItems: 1
-      maxItems: 40
-      items: {$ref: '#/SoundAction'}
-  required: [character_id, actions]
-
-SoundDraft:
-  type: object
-  description: What an action's sound is described as until somebody writes better.
-  properties:
-    anim_type_id: {type: [string, 'null']}
-    voice: {type: [string, 'null']}
-    action: {type: string, description: 'What the action is called.'}
-    description: {type: string}
-    seconds: {type: number}
-  required: [anim_type_id, voice, action, description, seconds]
-
-SoundDrafts:
+SoundWriteBody:
   type: object
   properties:
     sounds:
       type: array
-      description: One of each action asked about, in the same order.
-      items: {$ref: '#/SoundDraft'}
-  required: [sounds]
+      maxItems: 100
+      items: {$ref: '#/SoundSent'}
+    remove:
+      type: array
+      maxItems: 100
+      description: Sounds to take out, with their takes; the tracks among the assets stay.
+      items: {type: string}
 
-SoundAsked:
+SoundsWritten:
   type: object
-  description: A sound to make for an action, `anim_type_id` or `voice`.
   properties:
-    anim_type_id: {type: [string, 'null'], maxLength: 40}
-    voice: {type: [string, 'null'], maxLength: 48}
-    description: {type: string, minLength: 1, maxLength: 1000, description: 'What is heard in it, without its length.'}
-    seconds: {type: number, minimum: 0.5, maximum: 30, default: 1}
-  required: [description]
+    sounds:
+      type: array
+      description: The ids of the sounds sent, in order.
+      items: {type: string}
+  required: [sounds]
 
 SoundMakeBody:
   type: object
+  description: The sounds to make by their ids, or with none those in `states`, a character's alone when it is named.
   properties:
-    character_id: {type: string}
     sounds:
       type: array
-      minItems: 1
-      maxItems: 40
-      items: {$ref: '#/SoundAsked'}
+      maxItems: 100
+      items: {type: string}
+    character_id: {type: [string, 'null'], maxLength: 40}
+    states:
+      description: Left out with a character named, those to make and the stale ones.
+      anyOf:
+      - type: array
+        minItems: 1
+        items: {$ref: '#/SoundState'}
+      - type: 'null'
     takes: {type: integer, minimum: 1, maximum: 4, default: 3, description: 'How many of each.'}
     trim: {type: boolean, default: true, description: 'Take the silence off both ends, so a take can be shorter than was asked.'}
-    seed: {type: [integer, 'null'], minimum: 0, maximum: 2147483647}
+    seed: {type: [integer, 'null'], minimum: 0, maximum: 2147483647, description: 'A take''s own, with its sound alone and one take, makes that take again.'}
     id: {type: [string, 'null'], maxLength: 80, description: 'The page''s own id for the job.'}
-  required: [character_id, sounds]
+
+SoundsAsked:
+  type: object
+  properties:
+    render: {$ref: './render-queue.yaml#/RenderEntry'}
+    sounds:
+      type: array
+      description: The sounds it makes; at most 100, the first of those in the states asked for.
+      items: {type: string}
+  required: [render, sounds]
 
 SoundUse:
   type: object
   properties:
     take: {type: string}
-    frame: {type: [integer, 'null'], minimum: 0, description: 'The animation''s frame it starts on; null: as the animation starts.'}
+    frame: {type: [integer, 'null'], minimum: 0, description: 'The animation''s frame it starts on; null: as the animation starts. Left out, where the sound starts now.'}
   required: [take]
 
 SoundMarkBody:

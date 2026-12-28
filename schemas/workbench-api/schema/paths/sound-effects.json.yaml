@@ -1,0 +1,16 @@
+get:
+  tags:
+  - Sound effects
+  summary: The sounds nobody says
+  description: >-
+    Every sound of the game that nobody says, with where it is and its takes.
+  operationId: getSounds
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sound-effects.yaml#/SoundsHeard
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

@@ -9,9 +9,31 @@ Nothing here touches the database.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from typing import Protocol, TypeVar
 
 # Between a base's name and a variation's own.
 SEPARATOR = " · "
+
+
+class Member(Protocol):
+    id: str
+    name: str
+    variant_of: str | None
+
+
+MemberT = TypeVar("MemberT", bound=Member)
+
+
+def in_order(characters: Iterable[MemberT]) -> list[MemberT]:
+    """Characters by name, each base before its variations."""
+    members = list(characters)
+    names = {each.id: each.name for each in members}
+
+    def key(each: MemberT) -> tuple[str, bool, str]:
+        base = names.get(each.variant_of or "", each.name)
+        return base.casefold(), each.variant_of is not None, each.name.casefold()
+
+    return sorted(members, key=key)
 
 
 def full_name(name: str, base_name: str | None) -> str:

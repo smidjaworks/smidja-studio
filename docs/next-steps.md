@@ -231,7 +231,7 @@ in `assets.json` under the sheet's id, with each sound's frame, then a Godot `Au
 / method track per adapter. *generate…* on a sound has only been tried against the fake ComfyUI.
 
 Sound effects by the voice server ([ADR 0015](adr/0015-sound-effects-from-smidja-voice.md)) have their
-server half only: the page (making them from an action, hearing and using the takes), the job's look
+server half only: the page (writing them, making them, hearing and using the takes), the job's look
 on the jobs page, an agent tool, the guide, and a run with the real model are left.
 
 An animation kept in parts (a run until the game says: `jump_start`, `_loop`, `_end`) reaches game

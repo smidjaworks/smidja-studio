@@ -407,6 +407,11 @@ ErrorCode:
     - voice.direction_marks
     - voice.speaker_unknown
     - voice.sample_length
+    - sound.incomplete
+    - sound.exists
+    - sound.no_character
+    - sound.refused
+    - sound.nothing_named
     - sound.gpu_full
     - sound.model_missing
     - sound.server_old

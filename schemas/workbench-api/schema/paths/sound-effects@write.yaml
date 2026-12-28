@@ -1,23 +1,23 @@
 post:
   tags:
   - Sound effects
-  summary: Describe the sounds of actions
+  summary: Write sounds
   description: >-
-    What the sound of each action would be described as, and how long it would be, to be changed and sent to `POST /sound-effects/make`. The words are the model prompt `sound.effect`. Makes and keeps nothing.
-  operationId: draftSoundEffects
+    Adds, changes and takes out sounds, all of them or none (`sound.refused`, with a problem per sound in `errors`). A sound that becomes another's, or goes on another animation, takes the takes it uses along.
+  operationId: writeSounds
   requestBody:
     required: true
     content:
       application/json:
         schema:
-          $ref: ../components/schemas/sound-effects.yaml#/SoundDraftBody
+          $ref: ../components/schemas/sound-effects.yaml#/SoundWriteBody
   responses:
     '200':
       description: OK.
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/sound-effects.yaml#/SoundDrafts
+            $ref: ../components/schemas/sound-effects.yaml#/SoundsWritten
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '404':

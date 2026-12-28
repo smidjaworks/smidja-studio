@@ -188,36 +188,54 @@ are takes the game picks between. A character save's `sounds` replaces the list,
 it out keeps it (`catalog.sound_action`, `sound_no_track`, `sound_not_number`, `sound_frame`,
 `sound_gain_range`). In `TABLES`, so a dump carries them; a track one names is *used:catalog*.
 
-### Sound take
+### Sound
 
-A sound effect made for a character's action by the voice server
-([ADR 0015](../adr/0015-sound-effects-from-smidja-voice.md)), before it is one of its sounds
-(`sound_takes`, cascading with the character and with the animation type). Its action is an
-`anim_type_id` or a `voice`, exactly one (check `one_action`), as a character sound's is. It says what
-it was made from (`description`, `asked_seconds`, `seed`), how long it came out (`seconds`), what was
-measured in it (`checks`), its wav in the game's `sound-takes/` (`file`) and whether it was put aside
-(`dropped`).
+A sound of the game nobody says, made by the voice server from what is heard in it
+([ADR 0015](../adr/0015-sound-effects-from-smidja-voice.md)). `sounds` has its `name` (what the game
+calls it by), its `description`, its `seconds` and, only when it is a character's, whose it is
+(`character_id`) and on which animation (`anim_type_id`; none: the game calls for it by its name). So
+a door, rain or a menu click is nobody's. A name is there once per character, and once among nobody's.
 
-- **Used** (`POST /sound-effects/mark`, `use`, each with the frame it starts on), it becomes a track
-  in the library named *Fox · jump* (`library_id`) and a character sound on that action. Several may
-  be in use on one. Used again it only moves to the frame given; one whose track was removed
-  from the assets since gets a new one.
-- **In use** is not a column. It is read off `character_sounds`: a row of the same character, action
-  and track. So a sound removed in the sounds view, or a list saved without it, takes it out of use
-  with nothing to keep in step.
-- `unuse` takes the sound off the character and leaves the track; `drop` does that and puts the take
-  aside; `undrop` and `use` take it back.
-- **Making** (`POST /sound-effects/make`) is a job of the render line, kind `effect`: up to 40 sounds
-  of one character, 1 to 4 takes of each, the action's place in the list being each item's `line`.
-  How it goes, is held, stopped and resumed is `features/catalog/server_jobs.py`'s, shared with the
-  voice jobs. `sound.server_old`, `sound.model_missing` and `voice.server_down` are said before it
-  waits in line, `sound.gpu_full` as it fails. A voice server that is degraded still makes
-  effects: its `status` speaks of the voices.
-- **What it is described as** (`POST /sound-effects/draft`) is the model prompt `sound.effect` with the
-  action's name, and one second. It leaves out who the character is, which the audio model cannot use,
-  and the length, which is sent apart.
-- A character's removal counts them (`sound_takes`) and leaves the files, which *disk*'s rule
-  `sound-takes` offers.
+`sound_takes` are the times it was made: what each was made from (`description`, `asked_seconds`,
+`seed`), how long it came out (`seconds`, its silence taken off), what was measured in it (`checks`),
+its wav in the game's `sound-takes/` (`file`), its track once it was used (`library_id`), and whether
+it was put aside (`dropped`). Both go with the character and with the animation type.
+
+- **Its state** is worked out (`features/catalog/sound_states.py`), as a spoken line's is: `to_make`,
+  `to_pick` (takes that fit, none of them in use), `ready`, or `stale`, with `why` (`description`,
+  `seconds`), when what it has was made from something else.
+- **Writing** (`POST /sound-effects/write`) adds, changes and takes out sounds, all or none
+  (`sound.refused`, a problem per sound). A character's sound may come without its name or
+  description: it is named after its animation and described by the model prompt `sound.effect`, which
+  leaves out who the character is and how long the sound is, as the audio model can use neither. With
+  no length either, it is as long as the animation plays once (0.5 to 30 seconds). A sound given to another character or animation takes the takes it uses along.
+- **Reading** (`GET /sound-effects.json`) answers the sounds and, beside them, every character
+  (`characters`), and what characters do that no sound is written for (`actions`,
+  `features/catalog/sound_actions.py`): each animation a character has or requires itself, a
+  variation's own only, and each name its sounds are called for by, with what a sound written there
+  would say. A sound and an action both say the `tracks` the character makes there that no take is
+  (chosen from files or the assets), and how long the animation plays (`plays_seconds`).
+  `GET /sound-effects/ready` asks the voice server whether one can be made now; it is apart because a
+  server that does not run takes about two seconds to be sure of.
+- **Making** (`POST /sound-effects/make`) is a job of the render line, kind `effect`: up to 100
+  sounds, by their ids or by state, 1 to 4 takes of each, the sound's id being each item's `line`. The
+  job reads the sounds when its turn comes. How it goes, is held, stopped and resumed is
+  `features/catalog/server_jobs.py`'s, shared with the voice jobs. `sound.server_old`,
+  `sound.model_missing` and `voice.server_down` are said before it waits in line, `sound.gpu_full` as
+  it fails. A voice server that is degraded still makes effects: its `status` speaks of the voices.
+- **A take made again**: each has its own `seed`; its sound alone, one take, with that seed is the
+  same one, or one alike at another length.
+- **Used** (`POST /sound-effects/mark`, `use`), a take becomes a track in the library named *Fox ·
+  jump*, or *door creak* when it is nobody's. Several may be in use on one sound, and the game varies
+  between them; using one that fits lets go those that no longer do. One whose track was removed from
+  the assets since gets a new one. `unuse` leaves the track; `drop` does that and puts the take aside;
+  `undrop` and `use` take it back.
+- **In use, for a character's sound,** is not a column. It is read off `character_sounds`: a row of
+  the same character, action and track, with the frame it starts on. So a sound removed in the sounds
+  view, or a list saved without it, takes it out of use with nothing to keep in step. For a sound of
+  nobody's it is `picked` on the take, whose track then counts as used (`library_uses.py`).
+- A character's removal counts them (`made_sounds`, `sound_takes`) and leaves the files, which
+  *disk*'s rule `sound-takes` offers.
 
 Nothing on the page shows them yet, while the feature `sound-effects` is being designed.
 
@@ -492,7 +510,7 @@ Rules:
 - 2026-12-20: catalog `0005` adds the foreign-key and frame-set link indexes that were missing,
   the library's list index (`state, created, position`) and its two search expressions, and
   drops four owner indexes a unique constraint already covered. Indexes only, no table rebuilt.
-- 2026-12-28: catalog `0007` adds `sound_takes` (*Sound take* above).
+- 2026-12-28: catalog `0007` adds `sounds` and `sound_takes` (*Sound* above).
 
 ### Layout
 

@@ -28,7 +28,8 @@ except VoiceFailed as failed:
   two people, so the sample is the voice: the host keeps it, the service keeps nothing.
 - **`EffectsRequest`** is sounds nobody says, each an **`Effect`**: what is heard and how long. Their
   model is optional: `check().effects` says whether it is there, and is None for a service older than
-  0.2.0. A voice's `status` never speaks of it.
+  0.2.0. A voice's `status` never speaks of it. An effect's `Clip` has a `seed` of its own: asked for
+  alone with it, the same one is made again.
 - **`Checks`** is what was measured in a clip: the words that were heard and the share that is wrong,
   the likeness to the sample (under `ALIKE` it may be somebody else; within one language only), the
   length and loudness. How it is acted only a person can say.

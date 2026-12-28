@@ -29,6 +29,7 @@ from .db import (
     QuestStep,
     QuestStepWho,
     Scene,
+    Sound,
     SoundTake,
     Voice,
     VoiceLine,
@@ -93,11 +94,12 @@ def _counts(pairs: list[tuple[str, int]]) -> list[Count]:
 
 
 def _character(session: Session, character: Character) -> Removal:
-    """Its slots, scenes, items, sounds, ties, spoken lines, recordings and the effects made for it
-    go (cascades); its variations (kept unlinked, and without its voice), story steps, dialog lines
+    """Its slots, scenes, items, sounds, ties, spoken lines, recordings, the sounds to be made for
+    it and their takes go (cascades); its variations (kept unlinked, and without its voice), story steps, dialog lines
     and the sprites placed in levels stay, without it."""
     owned = col(Animation.character_id) == character.id
     slots = set(session.exec(select(Animation.id).where(owned)).all())
+    sounds = select(Sound.id).where(col(Sound.character_id) == character.id)
     placed = sum(
         1
         for doc in _docs(session)
@@ -131,9 +133,10 @@ def _character(session: Session, character: Character) -> Removal:
                     "recordings",
                     _rows(session, VoiceTake, col(VoiceTake.character_id) == character.id),
                 ),
+                ("made_sounds", _rows(session, Sound, col(Sound.character_id) == character.id)),
                 (
                     "sound_takes",
-                    _rows(session, SoundTake, col(SoundTake.character_id) == character.id),
+                    _rows(session, SoundTake, col(SoundTake.sound_id).in_(sounds)),
                 ),
             ]
         ),

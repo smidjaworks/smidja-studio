@@ -1,23 +1,26 @@
-"""Sound effects for a character's actions, made by the voice server (ADR 0015).
+"""The game's sounds nobody says, made by the voice server from what is heard in them (ADR 0015).
 
-``POST /sound-effects/draft`` says what each action's sound would be described as; ``/make`` puts a
-job on the render line and answers with its entry, as ``POST /renders`` does; ``/mark`` uses the
-takes, which makes each a track among the assets and one of the sounds the character makes.
+``GET /sound-effects.json`` is every sound with where it is and its takes, and the characters' actions
+that have none; ``/ready`` whether one can be made now. ``/write`` adds, changes and
+takes out sounds, ``/make`` puts a job on the render line and answers with its entry, as ``POST
+/renders`` does, and ``/mark`` uses takes, which makes each a track among the assets, and one of the
+sounds its character makes when the sound is a character's.
 """
 
 from __future__ import annotations
 
-from typing import TypedDict
+from typing import TypedDict, cast
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlmodel import Session
+from workbench_voice import LEAST_SECONDS, MOST_SECONDS
 
-from sprite_workbench.web.errors import Gone
+from sprite_workbench.web.errors import Gone, Invalid, Refusal
 
 from ....catalog.repository import CatalogRepository
-from ....catalog.repository.sound_takes import SoundTakeRow
+from ....catalog.repository.sounds import MAX_HEARD, MAX_SOUND_NAME, SoundSent, SoundTakeRow
 from ....jobs.voice_turn import EFFECT
 from ....services.catalog_database import CatalogDatabase
 from ....services.gallery_service import GalleryService
@@ -32,32 +35,47 @@ from ....web.deps import (
     get_save_flow,
     get_studio,
     get_voice_server,
+    get_write_session,
 )
-from ..sound_jobs import (
-    MOST_SOUNDS,
-    ActionBody,
-    EffectBody,
-    check_makes_effects,
-    label_of_sounds,
-)
-from ..sound_service import Draft, SoundService
+from ..server_jobs import SEED_LIMIT
+from ..sound_jobs import MOST_SOUNDS, MOST_TAKES, check_makes_effects, label_of_sounds
+from ..sound_service import Heard, SoundService, Use
+from ..sound_states import SoundState
 
-router = APIRouter(prefix="/sound-effects")
+router = APIRouter()
 
 
-class DraftBody(BaseModel):
-    character_id: str = Field(min_length=1, max_length=40)
-    actions: list[ActionBody] = Field(min_length=1, max_length=MOST_SOUNDS)
+class SoundBody(BaseModel):
+    id: str | None = Field(None, min_length=1, max_length=40)
+    # Whose it is; null is nobody's. On an animation of its own, or called for by its name.
+    character_id: str | None = Field(None, min_length=1, max_length=40)
+    anim_type_id: str | None = Field(None, min_length=1, max_length=40)
+    # Checked for length with the rest of the sound, so that a refusal says which one it was.
+    name: str = Field("", max_length=MAX_SOUND_NAME * 4)
+    description: str = Field("", max_length=MAX_HEARD * 4)
+    seconds: float = Field(1.0, ge=LEAST_SECONDS, le=MOST_SECONDS)
 
 
-class MakeAsk(EffectBody):
+class WriteBody(BaseModel):
+    sounds: list[SoundBody] = Field(default_factory=list, max_length=100)
+    remove: list[str] = Field(default_factory=list, max_length=100)
+
+
+class MakeBody(BaseModel):
+    """Sounds by their ids, or those in some states, a character's alone when it is named."""
+
+    sounds: list[str] = Field(default_factory=list, max_length=MOST_SOUNDS)
+    character_id: str | None = Field(None, min_length=1, max_length=40)
+    states: list[SoundState] | None = Field(None, min_length=1)
+    takes: int = Field(3, ge=1, le=MOST_TAKES)
+    trim: bool = True
+    seed: int | None = Field(None, ge=0, lt=SEED_LIMIT)
     # The page's own id for the job, so it can follow it before the answer arrives.
     id: str | None = Field(None, min_length=1, max_length=80)
 
 
 class UseBody(BaseModel):
     take: str = Field(min_length=1, max_length=40)
-    # The animation's frame it starts on; None: as the animation starts.
     frame: int | None = Field(None, ge=0)
 
 
@@ -68,8 +86,14 @@ class MarkBody(BaseModel):
     undrop: list[str] = Field(default_factory=list, max_length=200)
 
 
-class Drafts(TypedDict):
-    sounds: list[Draft]
+class Ready(TypedDict):
+    ok: bool
+    # Why not, as ``/make`` would refuse.
+    error: dict[str, object] | None
+
+
+class Written(TypedDict):
+    sounds: list[str]
 
 
 class Takes(TypedDict):
@@ -77,25 +101,43 @@ class Takes(TypedDict):
 
 
 class Asked(TypedDict):
-    """A job put on the render line."""
+    """A job put on the render line, and the sounds it makes."""
 
     render: dict[str, object]
+    sounds: list[str]
 
 
 def _sounds(session: Session | None) -> SoundService:
     return SoundService(None if session is None else CatalogRepository(session))
 
 
-@router.get("/takes.json", response_model=None)
-def takes(
-    character_id: str | None = None,
+@router.get("/sound-effects.json", response_model=None)
+def sounds(
     session: Session | None = Depends(get_read_session, scope="function"),
-) -> Takes:
-    """The effects made, a character's alone when it is named, oldest first."""
-    return {"takes": _sounds(session).takes(character_id)}
+    gallery: GalleryService = Depends(get_gallery),
+) -> Heard:
+    """Every sound nobody says, with where it is and its takes, and what characters do that has
+    none."""
+
+    def names(ids: list[str]) -> dict[str, str]:
+        rows = gallery.rows(ids) if ids else []
+        return {str(r["id"]): str(r.get("label") or r.get("prompt") or r["id"]) for r in rows}
+
+    return _sounds(session).heard(names)
 
 
-@router.get("/takes/{take_id}.wav")
+@router.get("/sound-effects/ready", response_model=None)
+def ready(server: VoiceServer = Depends(get_voice_server)) -> Ready:
+    """Whether the voice server would make a sound now. Apart from the sounds, since one that does
+    not run takes a while to be sure of."""
+    try:
+        check_makes_effects(server.health())
+    except Refusal as refused:
+        return {"ok": False, "error": refused.body()}
+    return {"ok": True, "error": None}
+
+
+@router.get("/sound-effects/takes/{take_id}.wav")
 def take_sound(
     take_id: str,
     studio: Studio = Depends(get_studio),
@@ -108,35 +150,46 @@ def take_sound(
     return FileResponse(file, media_type="audio/wav")
 
 
-@router.post("/draft", response_model=None)
-def draft(
-    body: DraftBody, session: Session | None = Depends(get_read_session, scope="function")
-) -> Drafts:
-    """What the sound of each action would be described as, and how long it would be."""
-    actions = [each.action() for each in body.actions]
-    return {"sounds": _sounds(session).drafts(body.character_id, actions)}
+@router.post("/sound-effects/write", response_model=None)
+def write_sounds(
+    body: WriteBody, session: Session = Depends(get_write_session, scope="function")
+) -> Written:
+    """Add, change and take out sounds, all of them or none."""
+    sent = [cast("SoundSent", each.model_dump(exclude_unset=True)) for each in body.sounds]
+    return {"sounds": _sounds(session).write(sent, body.remove)}
 
 
-@router.post("/make", response_model=None)
+@router.post("/sound-effects/make", response_model=None)
 def make(
-    body: MakeAsk,
+    body: MakeBody,
     studio: Studio = Depends(get_studio),
     db: CatalogDatabase = Depends(get_catalog_db),
     server: VoiceServer = Depends(get_voice_server),
 ) -> Asked:
-    """Make sounds for a character's actions, on the render line."""
+    """Make some takes of sounds, on the render line."""
     with db.reading() as session:
         service = _sounds(session)
-        who = service.who_is(body.character_id)
-        service.named(sound.action() for sound in body.sounds)
+        ids = body.sounds
+        if not ids and (body.character_id or body.states):
+            ids = service.in_states(body.character_id, body.states or ["to_make", "stale"])
+        # A character may owe more than one job takes; the rest waits for the next.
+        ids = ids[:MOST_SOUNDS]
+        if not ids:
+            raise Invalid("sound.nothing_named", "there is no sound to make in what was named")
+        service.check_sounds(ids)
+        label = label_of_sounds(service.to_make(ids))
     # Before the job is put in line, since the line is held while it takes one.
     check_makes_effects(server.health())
-    asked = body.model_dump(exclude={"id"}, exclude_none=True)
-    label = label_of_sounds(who, len(body.sounds))
-    return {"render": studio.renders.submit(EFFECT, asked, label, entry_id=body.id)}
+    asked: dict[str, object] = {"sounds": ids, "takes": body.takes, "trim": body.trim}
+    if body.seed is not None:
+        asked["seed"] = body.seed
+    return {
+        "render": studio.renders.submit(EFFECT, asked, label, entry_id=body.id),
+        "sounds": ids,
+    }
 
 
-@router.post("/mark", response_model=None)
+@router.post("/sound-effects/mark", response_model=None)
 def mark(
     body: MarkBody,
     studio: Studio = Depends(get_studio),
@@ -145,16 +198,16 @@ def mark(
     gallery: GalleryService = Depends(get_gallery),
 ) -> Takes:
     """Use some takes, put some aside, or take either back."""
-    use = {each.take: each.frame for each in body.use}
+    use = [cast("Use", each.model_dump(exclude_unset=True)) for each in body.use]
     with db.reading() as session:
         service = _sounds(session)
         # Each looked up before a track is written for any of them.
-        found = [service.take(take_id) for take_id in use]
+        found = {each["take"]: service.take(each["take"]) for each in use}
         for take_id in (*body.unuse, *body.drop, *body.undrop):
             service.take(take_id)
         new = [
             take
-            for take in found
+            for take in found.values()
             if take["library_id"] is None or gallery.entry(take["library_id"]) is None
         ]
         named = [(service.label_of(take), from_stored(take["file"], studio.folder)) for take in new]

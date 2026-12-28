@@ -23,8 +23,8 @@ LEFT_JOB = "left_job"
 
 
 class MadeTake(TypedDict):
-    """A take a job made: of which line (None: a voice to choose; for an effect, which of the
-    sounds asked for), and its id."""
+    """A take a job made: of which line (None: a voice to choose; for an effect, of
+    which sound), and its id."""
 
     line: str | None
     take: str

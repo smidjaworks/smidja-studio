@@ -329,8 +329,8 @@ def voice_recordings(target: Target) -> list[Candidate]:
 
 @rule(
     "sound-takes",
-    "sound effects of actions taken out",
-    "Made for an animation or a character that is gone: nothing names them any more.",
+    "takes of sounds taken out",
+    "Made for a sound, an animation or a character that is gone: nothing names them any more.",
     "way-back",
 )
 def sound_takes(target: Target) -> list[Candidate]:

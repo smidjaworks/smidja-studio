@@ -8,7 +8,7 @@ import re
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from typing import TypedDict
 
-from sprite_workbench.web.errors import Invalid, Missing, Refusal
+from sprite_workbench.web.errors import Invalid, Missing
 
 from ...catalog import family
 from ...catalog.db import Character
@@ -21,6 +21,7 @@ from ...catalog.repository.voices import (
     TakeRow,
     VoiceRow,
 )
+from .all_or_none import why_none, written_each
 from .voice_lines import (
     SAMPLE,
     SPEAKER,
@@ -192,7 +193,7 @@ class VoiceService:
                 }
             )
         return {
-            "cast": [self._cast_row(read, c, lines) for c in _in_family_order(read)],
+            "cast": [self._cast_row(read, c, lines) for c in family.in_order(read.characters)],
             "lines": lines,
             "voices": read.loose,
             "states": _counted(line["state"] for line in lines),
@@ -297,22 +298,17 @@ class VoiceService:
         cannot be is said, each by its place in ``lines``."""
         repo = self._writer()
         script = {line["id"] for line in repo.script_lines()}
-        written: list[str] = []
-        problems: list[dict[str, object]] = []
-        for at, line in enumerate(lines):
-            try:
-                written.append(self._write_one(repo, line, script))
-            except Refusal as refused:
-                problems.append({**refused.body(), "field": f"lines.{at}"})
+        written, problems = written_each(
+            lines, lambda line: self._write_one(repo, line, script), "lines"
+        )
         for line_id in remove:
             repo.remove_named_line(line_id)
         if problems:
-            # Raised inside the request's session, which then writes nothing.
             raise Invalid(
                 "voice.lines_refused",
                 "nothing was written: {why}",
                 errors=problems,
-                why="; ".join(f"{p['field']}: {p['message']}" for p in problems),
+                why=why_none(problems),
             )
         return written
 
@@ -480,16 +476,6 @@ def _refuse_length(take: TakeRow) -> None:
             most=int(LONGEST_S),
             seconds=round(take["seconds"], 1),
         )
-
-
-def _in_family_order(read: _Read) -> list[Character]:
-    """The characters by name, each base before its variations."""
-
-    def key(character: Character) -> tuple[str, bool, str]:
-        base = read.names.get(character.variant_of or "", character.name)
-        return base.casefold(), character.variant_of is not None, character.name.casefold()
-
-    return sorted(read.characters, key=key)
 
 
 def checked_description(text: str) -> str:

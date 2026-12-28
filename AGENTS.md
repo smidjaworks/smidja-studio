@@ -169,7 +169,7 @@ asset-workbench, the server:
 - voices and spoken lines: [voices](docs/spec/sections/voices.md), and the client,
   [workbench-voice](libs/workbench-voice/README.md); the model runs in smidja-voice, a repo
   of its own, known here only by the copy of its contract
-- sound effects for a character's actions: [catalog](docs/spec/catalog.md#sound-take), the same client,
+- sounds nobody says, a character's or nobody's: [catalog](docs/spec/catalog.md#sound), the same client,
   [ADR 0015](docs/adr/0015-sound-effects-from-smidja-voice.md)
 - agent tools and the board chat: [agent-tools](docs/spec/agent-tools.md),
   [workbench-agent](libs/workbench-agent/README.md), [ADR 0001](docs/adr/0001-agent-loop-on-pydantic-ai.md)
