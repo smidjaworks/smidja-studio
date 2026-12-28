@@ -1,0 +1,1 @@
+The game's sound effects, a character's and nobody's (a door, rain, a menu click), each with its state (`to_make`, `to_pick`, `ready`, `stale`: its description or length changed since) and its takes, with where each one's file is. What a character says is in list_lines; the tracks the library keeps are in list_pictures.

@@ -142,7 +142,8 @@ Agents only too, each through the app's own routes (2026-12-22,
 `edit_picture`, `import_files` (**l**); `read_colour_groups` (**l**, **s**); `change_frame_set` (**s**);
 `retry_render` (**n**); `rename_board` (**b**). While the voices feature is on, the group `voices` has
 `design_voice`, `list_lines`, `write_lines`, `record_lines` and `pick_takes`, with `list_characters`,
-`edit_character` and `list_renders`. The group `library` also has `list_pictures`,
+`edit_character` and `list_renders`, and while the sound effects are on too `list_sounds`,
+`write_sounds` and `make_sounds`. The group `library` also has `list_pictures`,
 `view_picture`, `read_palette` and `keep_pictures`. The relay hands a client no `outputSchema`: a third
 of the list, and nothing a call needs.
 

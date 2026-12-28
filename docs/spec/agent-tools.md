@@ -3,7 +3,7 @@
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by workbench-api's `scripts/agent_tools.py`; the server's registry
-(`agent_tools.py`) and the 87 tools in Python (`features/core/board_tools/`: 26 on the board and
+(`agent_tools.py`) and the 90 tools in Python (`features/core/board_tools/`: 26 on the board and
 its game's catalog, 3 on the recipes, 2 on the render line, 12 that make sprites, 6 only an agent from
 outside is offered, 16 command-line tools on files and 14 that ask the app's own routes for such an agent too, and the chat's `web_search`, `web_read` and `add_web_picture`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
@@ -88,12 +88,13 @@ says when it is only for one of the two callers, and the parts a caller carries 
 
 ```mermaid
 flowchart TB
-  list["<b>one list</b>: schema/agent-tools/tools.yaml, a .md of words per tool<br/>87 tools, written into agent_tools.json"]
+  list["<b>one list</b>: schema/agent-tools/tools.yaml, a .md of words per tool<br/>90 tools, written into agent_tools.json"]
   list --> registry["<b>one registry</b>: agent_tools.py<br/>one handler per tool, features/core/board_tools/"]
 
   registry --> shared["<b>shared</b> · 43 tools<br/>boards, catalog, tags, recipes,<br/>render again or edit, sprites"]
   registry --> only["<b>mcp_only</b> · 6 tools<br/>list_pipelines, generate, stop_render,<br/>keep_pictures, view_frames, set_frame_version"]
   registry --> voices["<b>mcp_only, while the voices feature is on</b> · 5 tools<br/>design_voice, list_lines, write_lines,<br/>record_lines, pick_takes"]
+  registry --> sounds["<b>mcp_only, while the sound effects feature is on</b> · 3 tools<br/>list_sounds, write_sounds, make_sounds"]
   registry --> files["<b>mcp_only, group files</b> · 16 tools<br/>files_extract_frames … files_extract_palette<br/>a command line each, in a process of its own"]
   registry --> web["<b>chat_only</b> · 3 tools<br/>web_search, web_read,<br/>add_web_picture"]
 
@@ -102,6 +103,7 @@ flowchart TB
   registry --> routed["<b>mcp_only, the app's own calls</b> · 14 tools<br/>read_catalog … import_files<br/>through the routes the page uses"]
   routed -- "parts: agent, routes" --> agent
   voices -- "parts: agent, routes, voices" --> agent
+  sounds -- "parts: agent, routes, sounds" --> agent
   files -- "part: agent; POST /files/{name},<br/>no game needed" --> agent
   shared -- "less new_board; less what writes<br/>at once while it only proposes" --> chat["<b>the board's chat</b><br/>features/core/board_chat.py, in the server<br/>names no files"]
   web -- "part: web, when the line<br/>asks for the web" --> chat
@@ -140,6 +142,15 @@ flowchart TB
   feature is on, and ask the place's own routes. No agent can hear a take, so an answer has its file, the
   words a listening model heard in it and its likeness to the voice; the choice by ear is the person's.
   The two that start a job answer its `job_id` (`list_renders`, `smidjactl --wait`).
+- **The sound effect tools** (2026-12-28, in the group `voices`, `board_tools/sounds.py`, `mcp_only`):
+  `list_sounds`, `write_sounds` and `make_sounds` are to the sounds nobody says
+  ([catalog](catalog.md#sound)) what `list_lines`, `write_lines` and `record_lines` are to lines. They
+  need the part `sounds`, given while the feature `sound-effects` is on, which needs the voices, so
+  `pick_takes` is there too. That one takes both kinds of take in one call: it tells them apart by id
+  and marks the lines' first, where an id nobody knows is refused before anything is changed, then the
+  sounds'. An animation is named by its type; one the game has not is refused with those it has. The
+  words say what the model that makes sounds can use: what is heard, in English, with no length and no
+  biography. `add_sound` is another thing, a kept track laid on a board, and each says so of the other.
 - **A list of pictures in one call** (2026-12-26, `files_cut_list`, sprite-workbench's `cut-list`):
   what a game's script did picture by picture with four calls each, from one JSON file
   ([sprite-workbench](../../libs/sprite-workbench/README.md#a-list-of-pictures-cut-list)). The answer

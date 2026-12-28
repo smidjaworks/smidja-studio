@@ -37,6 +37,7 @@ from asset_workbench.features.core.board_tools import (
     RECIPES,
     RENDERS,
     ROUTES,
+    SOUNDS,
     SPRITES,
     TOOLS,
     VOICES,
@@ -1154,7 +1155,7 @@ def test_chat_only_marks_exactly_the_tools_an_agent_is_not_offered():
     # workbench-mcp's built-in copy of the list leaves out what is marked; the route leaves out
     # what an agent's caller cannot reach. The two have to agree.
     marked = [t["name"] for t in described() if t.get("chatOnly")]
-    parts = dict.fromkeys((PART, RECIPES, RENDERS, SPRITES, KEEPS, ROUTES, VOICES, AGENT))
+    parts = dict.fromkeys((PART, RECIPES, RENDERS, SPRITES, KEEPS, ROUTES, VOICES, SOUNDS, AGENT))
     reached = {t["name"] for t in TOOLS.tools(Caller("agent", parts))}
     assert marked == [t["name"] for t in described() if t["name"] not in reached]
     assert marked == ["web_search", "web_read", "add_web_picture"]
@@ -1179,8 +1180,8 @@ def _call(base, name, args, headers=None):
 def test_the_tools_are_listed_and_called_over_http(workbench, tmp_path):
     listed = get_json(workbench.base, "/agent/tools")["tools"]
     # An agent is listed every tool but the chat's web search and read (test_web_search.py), and
-    # the recipes' and the voices' while those features are off (test_recipe_tools.py,
-    # test_voice_tools.py).
+    # the recipes', the voices' and the sound effects' while those features are off
+    # (test_recipe_tools.py, test_voice_tools.py, test_sound_tools.py).
     left_out = (
         "web_search",
         "web_read",
@@ -1192,6 +1193,9 @@ def test_the_tools_are_listed_and_called_over_http(workbench, tmp_path):
         "list_lines",
         "write_lines",
         "record_lines",
+        "list_sounds",
+        "write_sounds",
+        "make_sounds",
         "pick_takes",
     )
     assert [t["name"] for t in listed] == [

@@ -688,7 +688,7 @@ func TestTheCommandsThatStartAJobCanBeWaitedFor(t *testing.T) {
 		}
 	}
 	slices.Sort(waited)
-	if !slices.Equal(waited, []string{"design_voice", "generate", "queue_render", "record_lines", "retry_render", "run_recipe"}) {
+	if !slices.Equal(waited, []string{"design_voice", "generate", "make_sounds", "queue_render", "record_lines", "retry_render", "run_recipe"}) {
 		t.Fatalf("%v", waited)
 	}
 }

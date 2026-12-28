@@ -908,7 +908,7 @@
     },
     {
       "name": "add_sound",
-      "description": "Add a sound to a board: a track the library keeps (`library_id`; list_pictures with `kind: track` and `kept: true` names them). The board points at it, never copies it, and shows it as a small card a person plays: its name, its waveform and its length. It is placed for you, like a note. A picture goes on with add_picture, not this. Answers its id.",
+      "description": "Add a sound to a board: a track the library keeps (`library_id`; list_pictures with `kind: track` and `kept: true` names them). The board points at it, never copies it, and shows it as a small card a person plays: its name, its waveform and its length. It is placed for you, like a note. It makes no sound: a new sound effect is made with make_sounds, when you are offered it. A picture goes on with add_picture, not this. Answers its id.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -6337,12 +6337,406 @@
       }
     },
     {
-      "name": "pick_takes",
-      "description": "Say which takes a line uses (`pick`), and put aside those that failed (`drop`); `unpick` and `undrop` take that back. A named line may have several and the game varies between them; a line of the story has one. The words `heard` and the `likeness` tell a broken take, not a good one: let the person choose when they are there.",
+      "name": "list_sounds",
+      "description": "The game's sound effects, a character's and nobody's (a door, rain, a menu click), each with its state (`to_make`, `to_pick`, `ready`, `stale`: its description or length changed since) and its takes, with where each one's file is. What a character says is in list_lines; the tracks the library keeps are in list_pictures.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "description": "Takes by their ids.",
+        "properties": {
+          "character": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "One character's sounds, by id or name; left out, everyone's and nobody's."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "to_make",
+              "to_pick",
+              "ready",
+              "stale"
+            ]
+          },
+          "q": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Words in a sound's name, animation or description."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "How many sounds (50)."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "sounds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "What the game calls it by."
+                },
+                "character": {
+                  "type": "string",
+                  "description": "Whose it is; left out when it is nobody's."
+                },
+                "animation": {
+                  "type": "string",
+                  "description": "The animation it is made on."
+                },
+                "description": {
+                  "type": "string"
+                },
+                "seconds": {
+                  "type": "number",
+                  "description": "How long it is asked to be."
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "to_make",
+                    "to_pick",
+                    "ready",
+                    "stale"
+                  ]
+                },
+                "why": {
+                  "type": "array",
+                  "description": "What changed since what it has was made.",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "takes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "file": {
+                        "type": "string",
+                        "description": "Its wav, for the person to listen to."
+                      },
+                      "picked": {
+                        "type": "boolean"
+                      },
+                      "dropped": {
+                        "type": "boolean"
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "What it was made from."
+                      },
+                      "seconds": {
+                        "type": "number",
+                        "description": "How long it is, its silence taken off."
+                      },
+                      "seed": {
+                        "type": "integer",
+                        "description": "Its own; its sound made alone with it is this take again."
+                      },
+                      "library_id": {
+                        "type": "string",
+                        "description": "Its track in the library, once it was picked."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "file"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "description",
+                "seconds",
+                "state",
+                "takes"
+              ]
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many sounds fit, those not answered here too."
+          },
+          "states": {
+            "type": "object",
+            "description": "How many of those that fit are in each state.",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "sounds",
+          "total",
+          "states"
+        ]
+      },
+      "annotations": {
+        "title": "List sounds",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "voices"
+      ],
+      "says": {
+        "lines": [
+          {
+            "when": "character",
+            "say": "read {character}'s sound effects"
+          },
+          {
+            "say": "list the sound effects"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "write_sounds",
+      "description": "Write sound effects the game plays: a `name` the game calls each by and a `description` of what is heard, in English, as a sound and not a story: what makes it, on what, how it starts and ends (`a heavy wooden door creaks open, then thuds against stone`). Leave out the length, which is `seconds`, and who the character is: the model that makes it can use neither. Every sound plays once; none loops. With a `character` and an `animation` it is made on that animation, and with neither it is nobody's. By its `id` a sound is changed. All are written or none. Removing a sound takes its takes with it. This makes nothing yet: make_sounds does.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sounds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40,
+                  "description": "The sound to change; left out, a new one is made, which needs name and description."
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48,
+                  "description": "What the game calls it by, once per character and once among nobody's."
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000,
+                  "description": "What is heard, in English, with no length and nothing about who the character is."
+                },
+                "seconds": {
+                  "type": "number",
+                  "minimum": 0.5,
+                  "maximum": 30,
+                  "description": "How long; left out, as long as its animation plays, else 1. The silence at its ends is taken off, so a take may be shorter."
+                },
+                "character": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "Whose it is, by id or name; left out or empty, nobody's."
+                },
+                "animation": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The character's animation it is made on, by its type's name (`jump`) or id; empty for none."
+                }
+              }
+            }
+          },
+          "remove": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "Ids of sounds to take out.",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "sounds": {
+            "type": "array",
+            "description": "The ids of the sounds sent, in order.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "removed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sounds",
+          "removed"
+        ]
+      },
+      "annotations": {
+        "title": "Write sounds",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "voices"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "write {n} sound effects",
+            "one": "write a sound effect"
+          }
+        ],
+        "fills": {
+          "n": {
+            "arg": "sounds",
+            "as": "count"
+          }
+        }
+      }
+    },
+    {
+      "name": "make_sounds",
+      "description": "Make sound effects that write_sounds wrote, by their ids or by state, a few takes of each, on the render line; it answers with the job. Two or three takes are enough to choose from. A short sound takes as long to make as a long one, so put several in one call. A take's own `seed`, with its one sound and `takes: 1`, makes that take again. The takes are in list_sounds, for pick_takes to choose. It puts nothing on a board: add_sound does, with a track the library keeps.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sounds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "The sounds, by id; or leave them out and name a character, states or both.",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "character": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "A character, by id or name, for its sounds in `states`."
+          },
+          "states": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Which sounds (those to make and the stale ones), of everyone when no character is named.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "to_make",
+                "to_pick",
+                "ready",
+                "stale"
+              ]
+            }
+          },
+          "takes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4,
+            "description": "How many of each (3)."
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "description": "Its job on the render line (list_renders)."
+          },
+          "sounds": {
+            "type": "array",
+            "description": "The ids of the sounds it makes; at most 100, so more may be left for another call.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "Whether the line is paused: then nothing starts, this job included, until the person resumes it in jobs."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it is paused, when it is: `asked` (the person paused it), `restarted` (the app restarted with work left), `comfy` (ComfyUI stopped answering)."
+          }
+        },
+        "required": [
+          "job_id",
+          "sounds",
+          "paused"
+        ]
+      },
+      "annotations": {
+        "title": "Make sounds",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "voices"
+      ],
+      "says": {
+        "lines": [
+          {
+            "when": "character",
+            "say": "make {character}'s sound effects"
+          },
+          {
+            "say": "make sound effects"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "pick_takes",
+      "description": "Say which takes a line or a sound effect uses (`pick`), and put aside those that failed (`drop`); `unpick` and `undrop` take that back. A named line and a sound effect may have several and the game varies between them; a line of the story has one. A sound effect's take becomes a track in the library, and one of the character's sounds when it is a character's. The words `heard` and the `likeness` tell a line's broken take, not a good one, and nothing measured tells a good sound: let the person choose when they are there.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Takes by their ids, lines' and sound effects' together.",
         "properties": {
           "pick": {
             "type": "array",
@@ -6399,7 +6793,11 @@
                 },
                 "line": {
                   "type": "string",
-                  "description": "Left out for a voice to choose."
+                  "description": "Its line; left out for a voice to choose and for a sound effect."
+                },
+                "sound": {
+                  "type": "string",
+                  "description": "Its sound effect."
                 },
                 "picked": {
                   "type": "boolean"
