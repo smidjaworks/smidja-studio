@@ -1,5 +1,6 @@
-"""The voices place: a character cast from a description, its lines written, directed, recorded and
-picked, and what a changed voice leaves behind. The voice server is a stand-in."""
+"""The voices side of the sound place: a character cast from a description, its lines written,
+directed, recorded and picked, and what a changed voice leaves behind. The voice server is a
+stand-in."""
 
 from __future__ import annotations
 
@@ -43,8 +44,8 @@ def _with_lines(wb, *lines: tuple[str, str]) -> list[str]:
 
 
 def _open(page, wb, query: str = "") -> None:
-    page.goto(f"{wb.base}/#/voices{query}")
-    expect(page.locator(".place-voices")).to_have_attribute("aria-current", "page")
+    page.goto(f"{wb.base}/#/sound{query}")
+    expect(page.locator(".place-sound")).to_have_attribute("aria-current", "page")
 
 
 def _row(page, words: str):
@@ -127,10 +128,10 @@ def test_lines_ticked_are_recorded_and_the_named_ones_removed(workbench, voice, 
         expect(_row(page, words)).to_contain_text("nobody is meant to hear")
     bar = page.get_by_role("group", name="selected lines")
     bar.get_by_role("button", name="record", exact=True).click()
-    expect(page.locator(".voices-job")).to_contain_text("Recording 2 lines, 2 takes each")
+    expect(page.locator(".sound-job")).to_contain_text("Recording 2 lines, 2 takes each")
     expect(_row(page, "Hello there, stranger.")).to_contain_text("in line")
     voice.go_on.set()
-    expect(page.locator(".voices-job")).to_have_count(0, timeout=IN_TIME)
+    expect(page.locator(".sound-job")).to_have_count(0, timeout=IN_TIME)
     bar.get_by_role("button", name="remove 2…").click()
     page.get_by_role("alertdialog").get_by_role("button", name="remove 2 lines").click()
     expect(page.locator(".line-table .dt-row")).to_have_count(0)
@@ -180,3 +181,10 @@ def test_the_voice_server_missing_is_said_and_writing_goes_on(workbench, voice, 
     expect(notice.get_by_role("button", name="start it")).to_be_visible()
     expect(page.get_by_role("button", name=re.compile(r"^record 1 line"))).to_be_disabled()
     expect(_row(page, "Not the ribs again.")).to_be_visible()
+
+
+def test_the_address_from_before_it_was_called_sound_still_opens_a_line(workbench, voice, page):
+    [line] = _with_lines(workbench, ("hurt", "Not the ribs again."))
+    page.goto(f"{workbench.base}/#/voices?line={line}")
+    expect(page.locator(".place-sound")).to_have_attribute("aria-current", "page")
+    expect(page.locator(".line-pane").get_by_label("words")).to_have_value("Not the ribs again.")

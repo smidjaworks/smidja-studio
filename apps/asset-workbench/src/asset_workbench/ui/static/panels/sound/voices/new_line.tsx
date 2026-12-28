@@ -3,9 +3,9 @@
 // it and leaves the row open for the next, Escape or leaving it empty closes it.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
-import { t } from "../../lib/i18n.js";
-import { TextField } from "../../ui/fields.js";
+import { useState } from "../../../vendor/hooks.module.js";
+import { t } from "../../../lib/i18n.js";
+import { TextField } from "../../../ui/fields.js";
 import { typedLine } from "./model.js";
 
 type NewLineProps = { span: number; onWrite: (text: string) => Promise<boolean>; onLeave: () => void };

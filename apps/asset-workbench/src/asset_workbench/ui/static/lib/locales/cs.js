@@ -52,12 +52,12 @@ import tags from "./cs/tags.js";
 import licences from "./cs/licences.js";
 import godot from "./cs/godot.js";
 import updates from "./cs/updates.js";
-import voices from "./cs/voices.js";
+import sound from "./cs/sound.js";
 import help from "./cs/help.js";
 import pictureEdit from "./cs/picture_edit.js";
 
 /** @type {import("../i18n.js").Catalog} */
 export default {
   errors,
-  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...moves, ...edit, ...editTransform, ...editStrays, ...editColours, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...catalogRelations, ...story, ...lane, ...tags, ...licences, ...godot, ...compose, ...level, ...sheet, ...build, ...editStep, ...catalog, ...shared, ...levelEditor, ...promptsStep, ...generateStep, ...places, ...recipes, ...variant, ...help, ...pictureEdit, ...voices },
+  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...moves, ...edit, ...editTransform, ...editStrays, ...editColours, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...catalogRelations, ...story, ...lane, ...tags, ...licences, ...godot, ...compose, ...level, ...sheet, ...build, ...editStep, ...catalog, ...shared, ...levelEditor, ...promptsStep, ...generateStep, ...places, ...recipes, ...variant, ...help, ...pictureEdit, ...sound },
 };

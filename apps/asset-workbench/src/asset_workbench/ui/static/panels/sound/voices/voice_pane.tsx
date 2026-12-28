@@ -2,13 +2,13 @@
 // was made and since when, whom else it speaks for, and the ways to change it.
 
 import type { JSX } from "preact";
-import * as api from "../../lib/api.js";
-import { dayText } from "../../lib/format.js";
-import { t, tc } from "../../lib/i18n.js";
-import { Avatar } from "../../shared/catalog_status.js";
-import { TrackLine } from "../../shared/track_player.js";
-import { DetailsPane, useDetailsPane } from "../../ui/details_pane.js";
-import type { Fact } from "../../ui/facts.js";
+import * as api from "../../../lib/api.js";
+import { dayText } from "../../../lib/format.js";
+import { t, tc } from "../../../lib/i18n.js";
+import { Avatar } from "../../../shared/catalog_status.js";
+import { TrackLine } from "../../../shared/track_player.js";
+import { DetailsPane, useDetailsPane } from "../../../ui/details_pane.js";
+import type { Fact } from "../../../ui/facts.js";
 import { languageWord, sampleOf, voiceWords } from "./model.js";
 import type { CastRow, Place } from "./model.js";
 import type { Voices } from "./use_voices.js";

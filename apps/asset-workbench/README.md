@@ -101,7 +101,7 @@ frame set's frames by hand, and picking again from its set menu; every save a ve
 **sheet** (a sprite sheet and the animations it carries) and **layers** (frame sets laid over
 each other, made into a new set). *Kept*: the **assets** (renders to review, kept pictures,
 sheets, animations and, behind their *frame sets* chip, the game's frame sets) and **prompts**.
-*Plan*: the **catalog**, its **levels**, the **story**, the characters' **voices** (off until
+*Plan*: the **catalog**, its **levels**, the **story**, its **sound**, who speaks and what they say (off until
 settings › features turns it on) and the **game** itself (disk, pipelines, footage sources). The rail is `ui/static/lib/nav.json`; the specs say what each place does
 ([docs/spec/sections](../../docs/spec/sections/README.md), [shell](../../docs/spec/sections/shell.md)).
 Generate ends on a **review N in assets →** button; going on from a render to its frames is the
@@ -130,7 +130,7 @@ comes after the game's `/games/<id>/`:
 | `#/prompts`                                             | the prompts place                         |
 | `#/board`                                               | the board                                 |
 | `#/levels?level=<area id>`                              | the levels place, on a level              |
-| `#/voices?line=<line id>`                               | the voices place, on a line               |
+| `#/sound?side=voices&line=<line id>`                   | the sound place, on a line; `#/voices` too |
 | `#/game?tab=<tab>`                                      | the game place, on a tab (`#/disk` too)   |
 | `#/settings/<section>`                                  | the settings dialog, on a section         |
 | `#/jobs`                                                | the jobs page                             |
@@ -1133,7 +1133,7 @@ icons, the banner), `state/` (the job provider), `shared/` (lightbox, marks, job
 the build hand-off, used by more than one stage), `stages/` (one per step; `stages/build/`
 holds the build pages' shell, `stages/assets/` the assets place, `stages/catalog/` the catalog's
 tabs) and `panels/` (activity, settings, the log, ctrl+K, and the other places that are not steps:
-board, recipes, prompts, levels, story, voices, game, the guide), under `app.tsx` and its `app/`.
+board, recipes, prompts, levels, story, sound, game, the guide), under `app.tsx` and its `app/`.
 [`spec/preact-structure.md`](../../docs/spec/preact-structure.md) explains the layout and where a
 new file goes; `tests/ui/test_ui_layers.py` fails on an import that points the wrong way.
 [`spec/component-catalog.md`](../../docs/spec/component-catalog.md) says which shared component a

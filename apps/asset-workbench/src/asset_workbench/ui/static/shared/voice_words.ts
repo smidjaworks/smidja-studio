@@ -1,5 +1,5 @@
-// A character's voice in words, and the take it is heard by: said by the voices place
-// (panels/voices/) and in the catalog, beside the character it belongs to. Pure.
+// A character's voice in words, and the take it is heard by: said by the sound place
+// (panels/sound/voices/) and in the catalog, beside the character it belongs to. Pure.
 
 import { t } from "../lib/i18n.js";
 

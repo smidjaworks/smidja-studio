@@ -3,16 +3,16 @@
 // one picked comes to. Nothing changes until it is used, and the voice before can be taken back.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
-import * as api from "../../lib/api.js";
-import { t, tn } from "../../lib/i18n.js";
-import { whyFailed } from "../../state/progress_model.js";
-import { useAction } from "../../ui/action.js";
-import { useBanner } from "../../ui/banner.js";
-import { Dialog, DialogHeader } from "../../ui/dialog.js";
-import { DialogError } from "../../ui/dialog_error.js";
-import { DialogFoot } from "../../ui/dialog_foot.js";
-import { TwoPane } from "../../ui/two_pane.js";
+import { useState } from "../../../vendor/hooks.module.js";
+import * as api from "../../../lib/api.js";
+import { t, tn } from "../../../lib/i18n.js";
+import { whyFailed } from "../../../state/progress_model.js";
+import { useAction } from "../../../ui/action.js";
+import { useBanner } from "../../../ui/banner.js";
+import { Dialog, DialogHeader } from "../../../ui/dialog.js";
+import { DialogError } from "../../../ui/dialog_error.js";
+import { DialogFoot } from "../../../ui/dialog_foot.js";
+import { TwoPane } from "../../../ui/two_pane.js";
 import { commitWords, describedVoices, languageVoices, languagesLeft, mostSpoken, outcomeOf, ownLine } from "./cast_model.js";
 import type { Language, Picked } from "./cast_model.js";
 import { CastSide } from "./cast_side.js";

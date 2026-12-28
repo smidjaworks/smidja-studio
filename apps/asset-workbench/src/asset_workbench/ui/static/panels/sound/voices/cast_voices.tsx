@@ -3,14 +3,14 @@
 // saying a line the first time it is asked for.
 
 import type { ComponentChildren, JSX } from "preact";
-import * as api from "../../lib/api.js";
-import { dayText } from "../../lib/format.js";
-import { t, tn, tw } from "../../lib/i18n.js";
-import { placeHref } from "../../lib/route.js";
-import { TrackLine } from "../../shared/track_player.js";
-import { DataTable, oneGroup } from "../../ui/data_table.js";
-import type { Column } from "../../ui/data_table.js";
-import { IconCheck, IconPlay, IconRing, IconStop } from "../../ui/icons.js";
+import * as api from "../../../lib/api.js";
+import { dayText } from "../../../lib/format.js";
+import { t, tn, tw } from "../../../lib/i18n.js";
+import { placeHref } from "../../../lib/route.js";
+import { TrackLine } from "../../../shared/track_player.js";
+import { DataTable, oneGroup } from "../../../ui/data_table.js";
+import type { Column } from "../../../ui/data_table.js";
+import { IconCheck, IconPlay, IconRing, IconStop } from "../../../ui/icons.js";
 import { speakerTake } from "./cast_model.js";
 import type { Candidate, Language, Picked } from "./cast_model.js";
 import type { CastWork } from "./live.js";

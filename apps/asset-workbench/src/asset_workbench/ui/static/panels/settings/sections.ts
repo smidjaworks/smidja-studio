@@ -54,13 +54,13 @@ export const SECTIONS: (string | Section)[] = [
   { id: "comfyui", name: w("ComfyUI"), icon: IconComfy, about: w("generate, refine and describe render here") },
   { id: "llm", name: w("LLM"), icon: IconSparkles, about: w("writes and rewrites prompts, and answers in the board chat") },
   { id: "web_search", name: w("web search"), icon: IconGlobe, about: w("the board chat's web line searches through this"), feature: "web-search" },
-  { id: "voice_server", name: w("voice server"), icon: IconMic, about: w("makes the characters' voices and records their lines, on this computer"), feature: "voices" },
+  { id: "voice_server", name: w("voice server"), icon: IconMic, about: w("makes the characters' voices, records their lines and makes sound effects, on this computer"), feature: "voices" },
   { id: "model_prompts", name: w("model prompts"), icon: IconChat, about: w("what the workbench says to a model, in its own words; edit one to change what every later call sends") },
   { id: "models", name: w("models"), icon: IconChecklist, about: w("the models the starter pipelines run, and others known to work; what each licence lets you do") },
   w("workbench"),
   { id: "library", name: w("assets"), icon: IconLibrary, about: w("where kept pictures land, for every game") },
   { id: "gallery", name: w("tiles and viewer"), icon: IconGrid, about: w("what tiles and the viewer show in each place; a place's show… menu changes it there") },
-  { id: "sound", name: w("sound"), icon: IconVolume, about: w("how clips and tracks sound, in every game") },
+  { id: "sound", name: w("playback"), icon: IconVolume, about: w("how loud clips and tracks play, in every game") },
   { id: "programs", name: w("programs"), icon: IconExternal, about: w("the image editors “open a copy in…” offers") },
   { id: "window", name: w("window"), icon: IconWindowRestore, about: w("where another game opens: this window, a new one, or ask each time") },
   { id: "appearance", name: w("appearance"), icon: IconPalette, about: w("how the workbench looks and which language it speaks") },
@@ -118,12 +118,12 @@ export function matches(row: FoundRow, query: string): boolean {
 export const keySearchRows = (scopes: KeyScope[]): KeySearchRow[] => scopes.flatMap((scope) => Object.entries(scope.actions)
   .map(([id, binding]) => ({ id: `key:${scope.id}.${id}`, section: "keys" as const, label: binding.label, hint: scope.name, scope, action: id, binding })));
 
-// The knobs settings › sound draws in its players group, not behaviour: the players' seek.
+// The knobs settings › playback draws in its players group, not behaviour: the players' seek.
 export const SOUND_KNOBS = "players";
-// The players' knobs, which settings › sound draws and resets beside its own rows.
+// The players' knobs, which settings › playback draws and resets beside its own rows.
 export const playersOf = (scopes: ReadonlyArray<KnobScope>): KnobScope | undefined => scopes.find((scope) => scope.id === SOUND_KNOBS);
 export const knobSection = (scope: string): "behaviour" | "sound" => (scope === SOUND_KNOBS ? "sound" : "behaviour");
 
-// Each knob likewise, under "behaviour › <place>" (the players' under "sound").
+// Each knob likewise, under "behaviour › <place>" (the players' under "playback").
 export const knobSearchRows = (scopes: KnobScope[]): KnobSearchRow[] => scopes.flatMap((scope) => Object.entries(scope.knobs)
   .map(([id, knob]) => ({ id: `knob:${scope.id}.${id}`, section: knobSection(scope.id), label: knob.label, hint: knob.hint || scope.name, knobScope: scope, knob: id, def: knob })));

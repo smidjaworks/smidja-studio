@@ -1,4 +1,4 @@
-// settings › sound's own rows (TODO canvas 2026-12-19, t12c), drawn by id from controls.tsx: the
+// settings › playback's own rows (TODO canvas 2026-12-19, t12c), drawn by id from controls.tsx: the
 // volume every player shares, and the two switches. Kept the moment they change, as global prefs
 // (lib/sound.ts), so a player open under the settings follows at once.
 

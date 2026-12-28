@@ -14,7 +14,9 @@ import type { Column, TableGroup } from "../../ui/data_table.js";
 import { HowFarCell, JobCell, RowMenu, StateCell, TimeCell } from "./cells.js";
 import { LINES, beganOf, entryOf, fromOf, hostOf, kindOf, picturesOf, tookOf } from "./facts.js";
 import type { LineId, PageRow } from "./facts.js";
-import { isVoiceWork } from "../../state/progress_model.js";
+import { isEffectWork, isVoiceWork } from "../../state/progress_model.js";
+import type { RenderEntry } from "../../state/progress_model.js";
+import { IconAudio, IconMic } from "../../ui/icons.js";
 import { LineHead } from "./line_head.js";
 import { stateOf } from "./states.js";
 import { useSavedServices } from "../../state/saved_services.js";
@@ -23,10 +25,13 @@ import type { SavedServices } from "../../state/saved_services.js";
 const hostColumn = (saved: SavedServices): Column<PageRow> =>
   ({ id: "host", label: t("runs on"), width: "120px", cell: (page) => <span class="hint">{hostOf(page, saved)?.name}</span> });
 
+// What stands where a picture would, for work that makes none.
+const markOf = (entry: RenderEntry | null) => (isEffectWork(entry) ? IconAudio : isVoiceWork(entry) ? IconMic : null);
+
 // Its columns, worded when drawn.
 const columnsOf = (saved: SavedServices): Column<PageRow>[] => [
   { id: "state", label: t("state"), width: "104px", cell: ({ row }) => <StateCell row={row} /> },
-  { id: "job", label: t("job"), cell: (page) => <JobCell row={page.row} picture={picturesOf(page)[0] ?? null} again={page.again} isVoice={isVoiceWork(entryOf(page))} /> },
+  { id: "job", label: t("job"), cell: (page) => <JobCell row={page.row} picture={picturesOf(page)[0] ?? null} again={page.again} mark={markOf(entryOf(page))} /> },
   { id: "kind", label: t("kind"), width: "86px", cell: (page) => <span class="hint">{kindOf(page)}</span> },
   { id: "from", label: t("from"), width: "150px", cell: (page) => <span class="hint">{fromOf(page)}</span> },
   ...(saved.hosts.length > 1 ? [hostColumn(saved)] : []),

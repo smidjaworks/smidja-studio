@@ -3,15 +3,15 @@
 // which line it is, how far along, and an x that ends it.
 
 import type { JSX } from "preact";
-import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
-import * as api from "../../lib/api.js";
-import { playText } from "../../lib/format.js";
-import { t } from "../../lib/i18n.js";
-import { PlayButton } from "../../shared/play_controls.js";
-import { useAudio } from "../../shared/track_audio.js";
-import { IconButton } from "../../ui/icon_button.js";
-import { IconChevronLeft, IconChevronRight, IconX } from "../../ui/icons.js";
-import { ProgressBar } from "../../ui/progress_bar.js";
+import { useEffect, useRef, useState } from "../../../vendor/hooks.module.js";
+import * as api from "../../../lib/api.js";
+import { playText } from "../../../lib/format.js";
+import { t } from "../../../lib/i18n.js";
+import { PlayButton } from "../../../shared/play_controls.js";
+import { useAudio } from "../../../shared/track_audio.js";
+import { IconButton } from "../../../ui/icon_button.js";
+import { IconChevronLeft, IconChevronRight, IconX } from "../../../ui/icons.js";
+import { ProgressBar } from "../../../ui/progress_bar.js";
 import type { Line, Take } from "./model.js";
 
 export type Heard = { line: Line; take: Take };

@@ -12,7 +12,7 @@ import { PromptsPlace } from "../panels/prompts_place.js";
 import { GamePlace } from "../panels/game.js";
 import { LevelsPlace } from "../panels/level/levels.js";
 import { StoryPlace } from "../panels/story/story.js";
-import { VoicesPlace } from "../panels/voices/page.js";
+import { VoicesPlace } from "../panels/sound/voices/page.js";
 import { BoardPlace, showOnBoard } from "../panels/board/board.js";
 import { RecipesPlace } from "../panels/recipes/recipes.js";
 import { JobsPage } from "../panels/jobs/page.js";
@@ -103,7 +103,7 @@ const PLACE_VIEWS: Record<string, PlaceViewDraw> = {
   levels: ({ shell }) => <LevelsPlace key={"levels:" + shell.core.activeId} version={shell.core.projects.version} onChanged={shell.core.projects.bump} />,
   story: ({ shell }) => <StoryPlace key={"story:" + shell.core.activeId} version={shell.core.projects.version} onChanged={shell.core.projects.bump}
     onOpenCharacter={(id) => shell.actions.openInCatalog("character", id)} />,
-  voices: ({ shell }) => <VoicesPlace key={"voices:" + shell.core.activeId} version={shell.core.projects.version} onChanged={shell.core.projects.bump}
+  sound: ({ shell }) => <VoicesPlace key={"sound:" + shell.core.activeId} version={shell.core.projects.version} onChanged={shell.core.projects.bump}
     onOpenCharacter={isPlace("catalog") ? (id) => shell.actions.openInCatalog("character", id) : null} />,
   catalog: CatalogPlaceView,
   guide: ({ shell }) => <GuideView key={"guide:" + shell.core.asks.visit} />,

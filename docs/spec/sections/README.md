@@ -25,7 +25,7 @@ the decisions already made without re-reading the whole app.
 | catalog                | catalog                 | [catalog.md](catalog.md)     | the catalog page, game export (data model: `../catalog.md`)        |
 | levels                 | levels                  | [level.md](level.md)         | each catalog area as a level: parallax, sprites, markers           |
 | story                  | story                   | [story.md](story.md)         | acts, quests and steps; what each owes the catalog; the map        |
-| voices                 | voices                  | [voices.md](voices.md)       | a voice for each character, their lines, takes recorded and picked |
+| sound                  | voices, effects         | [sound.md](sound.md)         | a voice for each character, their lines, takes recorded and picked |
 | log                    | the log dock            | [log.md](log.md)             | the audit trail: what is recorded, `@audited`, the bottom dock     |
 
 The board comes first; generate runs shell, prompts, generate, assets; the frame places (edit,

@@ -1,10 +1,10 @@
-# Voices
+# Sound
 
-The voices place is where your characters get a voice, and where every line they say is recorded. You describe how somebody sounds, hear a few voices and keep the one you like. Then you write what they say and how they say it, record a few takes of each line and pick the best. Come here once you know who speaks in the game.
+The sound place is where your characters get a voice, and where every line they say is recorded. You describe how somebody sounds, hear a few voices and keep the one you like. Then you write what they say and how they say it, record a few takes of each line and pick the best. Come here once you know who speaks in the game.
 
 The voices are made on your own computer by a second program, smidja-voice, which needs a graphics card. Set it up once in settings › **voice server** (see [Shell and settings](app-shell.md)). Nothing your characters say leaves your computer.
 
-The place is experimental and off until you turn **voices** on in settings › **features**. It stands on the [Catalog](app-catalog.md), where the characters are, so it goes when the catalog is turned off.
+The place is experimental and off until you turn **sound** on in settings › **features**. It stands on the [Catalog](app-catalog.md), where the characters are, so it goes when the catalog is turned off.
 
 ## The words
 
@@ -13,7 +13,7 @@ The place is experimental and off until you turn **voices** on in settings › *
 - A **direction** is how a line is said: an **emotion**, such as *whispering*, and an **intent**, what the speaker wants from whoever listens.
 - A **take** is one recording of a line. A take that is **in use** is the one your game gets.
 
-![the voices place: tiles counting the lines by state, two characters with their voices and lines in a table, and at the right one line with its emotion, its intent and three takes to choose from](../figures/place-voices.png)
+![the sound place: tiles counting the lines by state, two characters with their voices and lines in a table, and at the right one line with its emotion, its intent and three takes to choose from](../figures/place-sound.png)
 
 ## Giving a character a voice
 

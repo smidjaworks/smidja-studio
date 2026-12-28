@@ -126,7 +126,7 @@ it into characters, prompts and palettes).
     the card's width takes. An animation required and not made is not in the reel: what is
     owed is one warn mark on the card's bar, by *make…* (*owed: run*; several by name, past
     three *owed: run, attack, hurt +2*). Under the reel are its sounds, each a `TrackLine`
-    with the action or the voice line it is for. With nothing made and no sound the card is
+    with the action or the name it is for. With nothing made and no sound the card is
     its head. A press on a play button is the button's; anywhere else the card is taken.
     **The card is as tall as its content.** Its height is not the person's: the kind says how
     high a card is (`tall` in `kinds.tsx`, `cardHeight` in `cast.ts`: worked out from the

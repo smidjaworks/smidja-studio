@@ -180,10 +180,10 @@ to `status_log` with owner kind `scene`.
 ### Character sound
 
 One sound a character makes (`character_sounds`, cascading with the character and
-with the animation type): on one of its animations (`anim_type_id`) or a voice line of its own
-(`voice`, a name up to 48 characters; check `one_action`: exactly one of the two), a library
-track (`track_ref`), the animation's `frame` it starts on (from 0; null: as it starts; a voice
-line has none) and `gain_db` (-60 to 24), in `position` order. Several on one action and frame
+with the animation type): on one of its animations (`anim_type_id`) or one of its own that the game calls
+by a name (`voice`, up to 48 characters; check `one_action`: exactly one of the two), a library
+track (`track_ref`), the animation's `frame` it starts on (from 0; null: as it starts; one of
+its own has none) and `gain_db` (-60 to 24), in `position` order. Several on one action and frame
 are takes the game picks between. A character save's `sounds` replaces the list, one that leaves
 it out keeps it (`catalog.sound_action`, `sound_no_track`, `sound_not_number`, `sound_frame`,
 `sound_gain_range`). In `TABLES`, so a dump carries them; a track one names is *used:catalog*.

@@ -2,13 +2,13 @@
 // jobs page. The rows say each line's own state (voices canvas 2026-12-27).
 
 import type { JSX } from "preact";
-import { useContext } from "../../vendor/hooks.module.js";
-import { t, tn } from "../../lib/i18n.js";
-import { placeHref } from "../../lib/route.js";
-import { Segments } from "../../shared/job_parts.js";
-import { JobContext } from "../../state/progress_context.js";
-import type { RenderEntry } from "../../state/progress_model.js";
-import { IconRing, IconStop } from "../../ui/icons.js";
+import { useContext } from "../../../vendor/hooks.module.js";
+import { t, tn } from "../../../lib/i18n.js";
+import { placeHref } from "../../../lib/route.js";
+import { Segments } from "../../../shared/job_parts.js";
+import { JobContext } from "../../../state/progress_context.js";
+import type { RenderEntry } from "../../../state/progress_model.js";
+import { IconRing, IconStop } from "../../../ui/icons.js";
 import { isToCome, itemsOf, linesIn } from "./live.js";
 
 type Item = NonNullable<RenderEntry["items"]>[number];
@@ -31,7 +31,7 @@ export function RecordingCard({ entry }: { entry: RenderEntry }): JSX.Element {
   const isGoing = entry.state === "running" && !isHeld;
   const next = isGoing ? items.findIndex(isToCome) : -1;
   return (
-    <div class="job voices-job"><div class="job-head"><IconRing spin={isGoing} size="md" /><span class="job-title">{titleOf(entry, items)}</span>
+    <div class="job sound-job"><div class="job-head"><IconRing spin={isGoing} size="md" /><span class="job-title">{titleOf(entry, items)}</span>
       {items.length > 0 && <span class="hint mono">{t("{n} of {count}", { n: made, count: items.length })}</span>}
       {isHeld && <span class="hint">{isCut ? t("cut off by a restart") : t("paused")}</span>}<span class="grow"></span>
       {isHeld && <button type="button" class="btn tonal small" onClick={() => { void renders.resume(); }}>{t("resume")}</button>}

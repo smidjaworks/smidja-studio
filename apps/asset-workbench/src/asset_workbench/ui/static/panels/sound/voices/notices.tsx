@@ -2,20 +2,20 @@
 // have it back; a job that failed; and a game nobody speaks in yet.
 
 import type { JSX } from "preact";
-import * as api from "../../lib/api.js";
-import { t } from "../../lib/i18n.js";
-import { usePref } from "../../lib/prefs.js";
-import { placeHref } from "../../lib/route.js";
-import { openSettings } from "../../lib/settings_link.js";
-import { useChecks } from "../../state/checks.js";
-import type { CheckState } from "../../state/checks.js";
-import { whyFailed } from "../../state/progress_model.js";
-import type { RenderEntry } from "../../state/progress_model.js";
-import { useAction } from "../../ui/action.js";
-import { EmptyState } from "../../ui/empty.js";
-import { IconMic } from "../../ui/icons.js";
-import { MenuButton } from "../../ui/menus.js";
-import { ServiceNotice } from "../../ui/service_notice.js";
+import * as api from "../../../lib/api.js";
+import { t } from "../../../lib/i18n.js";
+import { usePref } from "../../../lib/prefs.js";
+import { placeHref } from "../../../lib/route.js";
+import { openSettings } from "../../../lib/settings_link.js";
+import { useChecks } from "../../../state/checks.js";
+import type { CheckState } from "../../../state/checks.js";
+import { whyFailed } from "../../../state/progress_model.js";
+import type { RenderEntry } from "../../../state/progress_model.js";
+import { useAction } from "../../../ui/action.js";
+import { EmptyState } from "../../../ui/empty.js";
+import { IconMic } from "../../../ui/icons.js";
+import { MenuButton } from "../../../ui/menus.js";
+import { ServiceNotice } from "../../../ui/service_notice.js";
 import type { CastRow } from "./model.js";
 
 export function ServerNotice({ check }: { check: CheckState }): JSX.Element {

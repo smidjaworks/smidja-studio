@@ -2,11 +2,11 @@
 // turn, and the voices being made for a character. Read off the line the page already follows
 // (state/progress_context.ts). Pure, but for the hook.
 
-import { useContext } from "../../vendor/hooks.module.js";
-import { JobContext } from "../../state/progress_context.js";
-import type { RenderControls } from "../../state/progress_context.js";
-import { isInLine, isVoiceWork } from "../../state/progress_model.js";
-import type { RenderEntry, RenderLine } from "../../state/progress_model.js";
+import { useContext } from "../../../vendor/hooks.module.js";
+import { JobContext } from "../../../state/progress_context.js";
+import type { RenderControls } from "../../../state/progress_context.js";
+import { isInLine, isVoiceWork } from "../../../state/progress_model.js";
+import type { RenderEntry, RenderLine } from "../../../state/progress_model.js";
 
 // Where a line is on the render line: `take` of `takes` while it is recorded.
 export type LineWork = { isRecording: boolean; take: number; takes: number };

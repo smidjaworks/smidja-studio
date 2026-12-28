@@ -3,7 +3,7 @@
 //
 //   #/projects[/<id>]/generate[/<step>]      #/projects[/<id>]/compose[/<step>]
 //   #/board   #/catalog[/<tab>]   #/assets   #/prompts   #/game[?tab=<tab>]   #/levels[?level=<area id>]
-//   #/settings[/<section>]   #/jobs
+//   #/sound[?side=voices|effects]   #/settings[/<section>]   #/jobs
 //
 // Settings is the app's own dialog, not a place of the rail (it is no item of nav.json): it opens
 // with a game or none, over the place shown, and cannot be turned off. Its section is named by
@@ -122,7 +122,7 @@ export function isPlace(place: string): boolean {
 const segmentOf = (path: string): string => path.replace(/^#\/?/, "").split("/").pop() ?? "";
 const plainPlaces = (): Record<string, string> =>
   Object.fromEntries(navItems().filter((item) => !item.half).map((item) => [segmentOf(item.path), item.id]));
-// Old addresses that still open a place (#/disk, now the game place's first tab).
+// Old addresses that still open a place (#/disk, now the game place's first tab; #/voices, now a side of the sound place).
 const aliases = (): Record<string, string> =>
   Object.fromEntries(navItems().flatMap((item) => (item.aliases || []).map((alias) => [segmentOf(alias), item.id])));
 const pathOf = (): Record<string, string> => Object.fromEntries(navItems().map((item) => [item.id, item.path]));

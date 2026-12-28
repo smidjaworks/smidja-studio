@@ -1,7 +1,7 @@
 // @ts-check
 "use strict";
 
-// The voices place in Czech: its head and tiles, the table and its pane, casting a character, many
+// The sound place in Czech, its voices first: the head and tiles, the table and its pane, casting a character, many
 // lines at once, what a recording is doing, and a voice where the catalog and the jobs page say it.
 // A line somebody says is a „replika“, a take a „pokus“; elsewhere the same English words are a row of
 // text and a shot, so here they have entries of their own ("voices|line"). One entry per line.
@@ -10,6 +10,8 @@
 export default {
   // ---- the head and the tiles ---------------------------------------------------------
   "who speaks in this game, and every line they say": "kdo v téhle hře mluví a každá replika, kterou řekne",
+  "everything heard in this game: who speaks and every line they say, and the sounds nobody says": "všechno, co je v téhle hře slyšet: kdo mluví a co říká, a zvuky, které nikdo neříká",
+  "effects": "efekty",
   "+ line": "+ replika",
   "a line said outside a dialog": "replika mimo dialog",
   "find a line": "najít repliku",
@@ -58,6 +60,7 @@ export default {
   "Making voices failed: {why}": "Výroba hlasů selhala: {why}",
   "Recording failed:": "Nahrávání selhalo:",
   "Recording failed: {why}": "Nahrávání selhalo: {why}",
+  "Making sounds failed: {why}": "Výroba zvuků selhala: {why}",
   // ---- the groups ---------------------------------------------------------------------
   "its voice": "její hlas",
   "its voices are being made…": "její hlasy se vyrábějí…",
@@ -154,6 +157,7 @@ export default {
   "and {n} more lines": { one: "a ještě {n} replika", few: "a ještě {n} repliky", other: "a ještě {n} replik" },
   "its lines in voices →": "její repliky v hlasech →",
   "in voices →": "v hlasech →",
+  "its sounds in effects →": "její zvuky v efektech →",
   "this computer": "tenhle počítač",
   // ---- hearing a dialog ---------------------------------------------------------------
   "listening": "poslech",

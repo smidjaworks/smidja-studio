@@ -145,13 +145,13 @@ def records(page: Page) -> None:
     SERVER.go_on.clear()
     SERVER.holds_after = 1
     page.get_by_role("button", name=re.compile(r"^record \d+ lines")).click()
-    page.locator(".voices-job .seg.ok").first.wait_for()
+    page.locator(".sound-job .seg.ok").first.wait_for()
 
 
 def server_down(page: Page) -> None:
     SERVER.go_on.set()
     SERVER.health = Health("down", "nobody answers")
-    page.locator(".voices-job").wait_for(state="detached")
+    page.locator(".sound-job").wait_for(state="detached")
     page.evaluate(
         "() => fetch('/checks/voice_server/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'})"
     )

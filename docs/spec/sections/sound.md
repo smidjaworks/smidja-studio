@@ -1,10 +1,11 @@
-# Voices (the place)
+# Sound (the place)
 
 ## Purpose
 Who speaks in the open game, and every line they say: characters given a voice, their lines
 written and directed (an emotion, an intent), recorded in that voice, heard and picked. The voices
 are made by smidja-voice on this computer ([ADR 0014](../../adr/0014-voices-from-smidja-voice.md)). Option A of the
-voices canvas of 2026-12-27 (https://claude.ai/artifact/MkYVotGQZ1cpN9eQn4PGns): a place of its own.
+voices canvas of 2026-12-27 (https://claude.ai/artifact/MkYVotGQZ1cpN9eQn4PGns): a place of its own,
+named *sound* since the sound effects came to it.
 
 The words: a **voice** is a character's, made from a description or one of the model's built-in
 **speakers**; its **sample** is the take every line is spoken from, one per language. A **line** is
@@ -14,8 +15,8 @@ the intent, in English whatever the line's language, since that is what the mode
 **take** is one recording; one that is **in use** is the game's.
 
 ## What the person sees
-- A place on the rail (*voices*, `#/voices`, under story), off until settings › features turns it on
-  and only with the catalog. Its head (`PageHead`): how many lines and characters, a search, whose
+- A place on the rail (*sound*, `#/sound`, under story; `#/voices`, its name until 2026-12-28, still opens it),
+  off until settings › features turns it on (the feature is `voices`) and only with the catalog. Its head (`PageHead`): how many lines and characters, a search, whose
   lines (`?who=`), *by character* / *by dialog* (remembered), *+ line* for somebody, and *record n
   lines*: every line shown that is to record or stale, two takes of each. That button is filled while
   nothing waits to be picked, else tonal.
@@ -93,7 +94,7 @@ spoken from the voice's sample, never from another line, so a voice does not dri
 The agents' tools do the same through these routes ([agent-tools](../agent-tools.md)).
 
 ## Code map
-- `static/panels/voices/page.tsx` (the place), `page_state.ts` (what is shown and open), `use_voices.ts` (reads
+- `static/panels/sound/voices/page.tsx` (the place), `page_state.ts` (what is shown and open), `use_voices.ts` (reads
   and changes), `live.ts` (what the render line is doing for it), `model.ts` (states, groups, checks; pure);
   `table.tsx`, `heads.tsx`, `groups.tsx`; `line_pane.tsx`, `direction.tsx`, `typed.ts` (a field while it is typed), `takes.tsx`, `voice_pane.tsx`;
   `cast_dialog.tsx`, `cast_side.tsx`, `cast_voices.tsx`, `cast_model.ts`; `many_lines.tsx`, `listen_bar.tsx`,
@@ -110,5 +111,4 @@ The agents' tools do the same through these routes ([agent-tools](../agent-tools
 - Hearing a whole dialog is here, by dialog; in the story's own script (canvas, row 6) it is not built, nor is the
   line's pane there.
 - Unbuilt: the export of lines and their files with the game; a *steadier voice* trained from the picked takes
-  (canvas, *Steps*); a character's sounds that are voice lines (`character_sounds.voice`) moved in here
-  ([next steps](../../next-steps.md)).
+  (canvas, *Steps*; [next steps](../../next-steps.md)).

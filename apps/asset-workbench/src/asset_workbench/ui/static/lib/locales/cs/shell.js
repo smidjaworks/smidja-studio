@@ -224,7 +224,7 @@ export default {
   "web search": "hledání na webu",
   // ---- settings › voice server (voice_page.tsx) ----
   "voice server": "hlasový server",
-  "makes the characters' voices and records their lines, on this computer": "dělá postavám hlasy a nahrává jejich repliky, na tomhle počítači",
+  "makes the characters' voices, records their lines and makes sound effects, on this computer": "dělá postavám hlasy, nahrává jejich repliky a vyrábí zvukové efekty, na tomhle počítači",
   "makes voices and records lines": "dělá hlasy a nahrává repliky",
   "where smidja-voice is, and starting it": "kde je smidja-voice a jeho spuštění",
   "voice server address": "adresa hlasového serveru",
@@ -275,7 +275,7 @@ export default {
   "the address ComfyUI serves on": "adresa, na které ComfyUI běží",
   "Comfy Cloud": "Comfy Cloud",
   "sound effects": "zvukové efekty",
-  "sounds for a character's actions, made on this computer from what you describe; smidja-voice downloads their model apart": "zvuky k akcím postavy, vyrobené na tomhle počítači podle toho, co popíšeš; jejich model si smidja-voice stahuje zvlášť",
+  "the sounds nobody says, a step or a door, made on this computer from what you describe; smidja-voice downloads their model apart": "zvuky, které nikdo neříká, třeba krok nebo dveře, vyrobené na tomhle počítači podle toho, co popíšeš; jejich model si smidja-voice stahuje zvlášť",
   "renders on Comfy Cloud with a key of yours, as the ComfyUI host; its key goes in settings › ComfyUI": "vykresluje na Comfy Cloud s tvým klíčem, jako hostitel ComfyUI; klíč patří do nastavení › ComfyUI",
   "the address ComfyUI serves on; https://cloud.comfy.org renders on Comfy Cloud": "adresa, na které ComfyUI běží; https://cloud.comfy.org vykresluje na Comfy Cloud",
   "only for a hosted ComfyUI such as Comfy Cloud · kept in the OS keyring, never shown back": "jen pro hostované ComfyUI, třeba Comfy Cloud · drží se v klíčence systému, nikdy se znovu neukáže",
@@ -420,18 +420,18 @@ export default {
   "open the palette": "otevřít paletu",
   "search the settings": "hledat v nastavení",
 
-  // ---- settings › sound and the players' volume (lib/sound.ts, ui/volume.tsx) -----------------
+  // ---- settings › playback and the players' volume (lib/sound.ts, ui/volume.tsx) -----------------
   "volume": "hlasitost",
   "previews": "náhledy",
-  "how clips and tracks sound, in every game": "jak znějí klipy a stopy, v každé hře",
+  "how loud clips and tracks play, in every game": "jak nahlas hrají klipy a stopy, v každé hře",
   "where a clip or a track starts; the slider in a player changes it too": "s jakou hlasitostí klip nebo stopa začne; mění ji i posuvník v přehrávači",
   "a clip opens muted": "klip se otevře ztlumený",
   "on: every clip opens muted, and unmuting one does not carry to the next": "zapnuto: každý klip se otevře ztlumený a zrušené ztlumení jednoho nepřejde na další",
   "hover previews play sound": "náhledy pod ukazatelem hrají zvuk",
   "a clip pointed at in a grid plays aloud, at the volume above; silent while something else plays": "klip, na který ukážeš v mřížce, hraje nahlas, s hlasitostí výše; mlčí, dokud hraje něco jiného",
-  "reset the sound?": "obnovit zvuk?",
+  "reset playback?": "obnovit přehrávání?",
   "The volume, mute, both switches and the seek go back to their defaults.": "Hlasitost, ztlumení, oba přepínače a posun se vrátí na výchozí.",
-  "reset the sound": "obnovit zvuk",
+  "reset playback": "obnovit přehrávání",
 
   // ---- settings › behaviour (the knobs, lib/knobs.js) ---------------------------------------
   "behaviour": "chování",

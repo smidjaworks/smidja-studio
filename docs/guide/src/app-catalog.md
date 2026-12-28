@@ -69,7 +69,7 @@ A saved character has a row of views under its name:
 - **sides**: its portrait from every side (see [Sides from the portrait](#sides-from-the-portrait)), or, under **its animations**, one animation from every direction the character faces, each placed where it faces: on one floor for a side view, in a square for top-down, round a diamond for isometric. A side with no file shows the opposite one mirrored, or offers **assign a sheet…**, and **make the missing sides…** opens the cell that makes them.
 - **moves**: the character's moves, made from its portrait (see [Moves from the portrait](#moves-from-the-portrait)), with how many of the moves the game needs are done. Each move is a row with its clips; the ones the game still needs are listed from the start and marked **the game needs it**. **render the N missing** renders a clip of each, and **build the sheet →** puts the chosen clips on one sheet that belongs to the character. Click a move's name to change what happens in it or how long it lasts. A character needs a portrait from your assets first; without one, the tab says so and **choose a portrait…** takes you to its details.
 - **relations**: the character's ties to the others, grouped by kind, with a small map of them. See [Relationships](#relationships).
-- **sounds**: one row for each action, meaning each animation and each voice line (*greet*, *win*), with its sounds. **missing** shows only the actions with no sound yet.
+- **sounds**: one row for each action, meaning each animation and each sound of its own (*laugh*, *growl*), with its sounds. **missing** shows only the actions with no sound yet.
 
 Click the stage in the reel, or a sprite in the line-up, for a player: one animation large, frame by frame, with onion skin (the frames before and after shown faintly) and the pixel grid. From there you can open the cell, assign another file, or **open in the scene →** to open it in layers.
 
@@ -143,9 +143,9 @@ A new character, asset or background can also be made straight from pictures in 
 
 ### Sounds
 
-A character's sounds each belong to one of its animations, starting on a frame of it or as it starts, or to a voice line of its own. Several sounds on the same action and frame are takes, and the game picks between them.
+A character's sounds each belong to one of its animations, starting on a frame of it or as it starts, or are its own, called by the game by a name such as *laugh*. Several sounds on the same action and frame are takes, and the game picks between them.
 
-To put sounds on an animation, open its cell and add them under the frames. Type the frame a sound starts on, and a tick marks it on the strip. In the **sounds** view, **+ sound** on a row takes sound files from disk (**choose files…**), tracks you already keep (**choose from assets…**), or **generate…**. That last one opens a tab in [Generate](app-generate.md) with a prompt written from the character's description and the action; you pick an audio pipeline there and link what you keep afterwards. **a voice line** names a new line with its first sound. What you add or remove there is kept at once, and a message says so; there is nothing to save.
+To put sounds on an animation, open its cell and add them under the frames. Type the frame a sound starts on, and a tick marks it on the strip. In the **sounds** view, **+ sound** on a row takes sound files from disk (**choose files…**), tracks you already keep (**choose from assets…**), or **generate…**. That last one opens a tab in [Generate](app-generate.md) with a prompt written from the character's description and the action; you pick an audio pipeline there and link what you keep afterwards. **a sound of its own** names a new one with its first file or track. What you add or remove there is kept at once, and a message says so; there is nothing to save.
 
 ## Line-up
 

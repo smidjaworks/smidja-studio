@@ -3,9 +3,9 @@
 // the voice model reads best. Kept when the field is left or on Enter.
 
 import type { JSX } from "preact";
-import { t } from "../../lib/i18n.js";
-import { Captioned, TextArea } from "../../ui/fields.js";
-import { ComboBox } from "../../ui/select.js";
+import { t } from "../../../lib/i18n.js";
+import { Captioned, TextArea } from "../../../ui/fields.js";
+import { ComboBox } from "../../../ui/select.js";
 import { EMOTIONS, MOST_EMOTION, MOST_INTENT } from "./model.js";
 import type { Line } from "./model.js";
 import { useTyped } from "./typed.js";

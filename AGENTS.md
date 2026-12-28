@@ -166,7 +166,7 @@ asset-workbench, the server:
   offered are `src/asset_workbench/providers.json`, what each model can do
   `src/asset_workbench/model_catalog.json`
 - the web search, or another search provider: [workbench-websearch](libs/workbench-websearch/README.md)
-- voices and spoken lines: [voices](docs/spec/sections/voices.md), and the client,
+- voices, spoken lines and sound effects: [sound](docs/spec/sections/sound.md), and the client,
   [workbench-voice](libs/workbench-voice/README.md); the model runs in smidja-voice, a repo
   of its own, known here only by the copy of its contract
 - sound effects for a character's actions: [catalog](docs/spec/catalog.md#sound-take), the same client,

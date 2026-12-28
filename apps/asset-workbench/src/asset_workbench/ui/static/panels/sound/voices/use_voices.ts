@@ -1,16 +1,16 @@
-// What the voices place reads and does: its answer, read again whenever a take was made; writing,
+// What the voices side reads and does: its answer, read again whenever a take was made; writing,
 // picking and recording lines, each followed by a fresh read; and whether the voice server is there.
 
-import { useRef, useState } from "../../vendor/hooks.module.js";
-import * as api from "../../lib/api.js";
-import { useAnswer } from "../../lib/hooks.js";
-import type { AnswerState } from "../../lib/hooks.js";
-import { t, tn } from "../../lib/i18n.js";
-import { useChecks } from "../../state/checks.js";
-import type { CheckState } from "../../state/checks.js";
-import { useJob } from "../../state/progress.js";
-import { useAction } from "../../ui/action.js";
-import { useBanner } from "../../ui/banner.js";
+import { useRef, useState } from "../../../vendor/hooks.module.js";
+import * as api from "../../../lib/api.js";
+import { useAnswer } from "../../../lib/hooks.js";
+import type { AnswerState } from "../../../lib/hooks.js";
+import { t, tn } from "../../../lib/i18n.js";
+import { useChecks } from "../../../state/checks.js";
+import type { CheckState } from "../../../state/checks.js";
+import { useJob } from "../../../state/progress.js";
+import { useAction } from "../../../ui/action.js";
+import { useBanner } from "../../../ui/banner.js";
 import { useVoiceWork } from "./live.js";
 import type { VoiceWork } from "./live.js";
 import type { Place, Typed } from "./model.js";
@@ -75,7 +75,7 @@ export function useVoices(version: number, onChanged: () => void): Voices {
   const [own, setOwn] = useState(0);
   const asked = useAnswer(() => api.voices.place(), [version, work.stamp, own], { onErrorShown: showBanner.error });
   // Says the place is on screen, so a job that fails is said here and not kept for it.
-  useJob("voices");
+  useJob("sound");
   const writes = useWrites();
   const asking = useAction();
   const reload = (): void => { setOwn((count: number) => count + 1); onChanged(); };

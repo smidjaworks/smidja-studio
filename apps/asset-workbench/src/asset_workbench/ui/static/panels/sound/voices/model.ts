@@ -1,12 +1,12 @@
-// The voices place read from its answer (`GET /voices.json`): which lines are shown, in which
+// The voices side of the sound place read from its answer (`GET /voices.json`): which lines are shown, in which
 // groups, what each state is called and what a take is said to be. Pure.
 
-import { joined } from "../../lib/format.js";
-import { t, tc, tn } from "../../lib/i18n.js";
-import type { CastRow, Voice, VoicesAnswer } from "../../shared/voice_words.js";
-import type { StatTile } from "../../ui/stat_tiles.js";
+import { joined } from "../../../lib/format.js";
+import { t, tc, tn } from "../../../lib/i18n.js";
+import type { CastRow, Voice, VoicesAnswer } from "../../../shared/voice_words.js";
+import type { StatTile } from "../../../ui/stat_tiles.js";
 
-export { languageWord, sampleOf, speakerName, voiceWords } from "../../shared/voice_words.js";
+export { languageWord, sampleOf, speakerName, voiceWords } from "../../../shared/voice_words.js";
 export type { CastRow, Voice };
 export type Place = VoicesAnswer;
 export type Line = Schema<"VoicedLine">;

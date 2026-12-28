@@ -2,9 +2,9 @@
 // own. A folded group keeps its head alone; a character a line is being written for starts with the
 // row it is typed in.
 
-import { useState } from "../../vendor/hooks.module.js";
-import { toggled } from "../../lib/collections.js";
-import type { TableGroup } from "../../ui/data_table.js";
+import { useState } from "../../../vendor/hooks.module.js";
+import { toggled } from "../../../lib/collections.js";
+import type { TableGroup } from "../../../ui/data_table.js";
 import { CastHead, DialogHead } from "./heads.js";
 import type { CastWays } from "./heads.js";
 import type { VoiceWork } from "./live.js";

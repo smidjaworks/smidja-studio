@@ -1,5 +1,5 @@
 // A character's sounds as the page holds them (docs/spec/sections/catalog.md, sounds): each on an
-// animation's type (from a frame of it, or as it starts) or a voice line of its own, a library
+// animation's type (from a frame of it, or as it starts) or one of its own the game calls by a name, a library
 // track. The page edits a draft of the whole list and saves it with the character
 // (`POST /catalog/characters/save`, `sounds`), which replaces it.
 
@@ -8,7 +8,7 @@ import { base64Of } from "../../lib/base64.js";
 
 export type Sound = Schema<"CharacterSound">;
 export type SoundDraft = Schema<"CharacterSoundInput">;
-// What a sound is for: an animation's type, or a voice line by its name.
+// What a sound is for: an animation's type, or one of the character's own by its name.
 export type SoundAction = { anim_type_id: string; voice?: null } | { voice: string; anim_type_id?: null };
 
 export const draftOf = (sound: Sound): SoundDraft => ({

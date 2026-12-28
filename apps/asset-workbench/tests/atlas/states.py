@@ -80,12 +80,13 @@ SETTINGS = [
     "sound", "programs", "window", "appearance", "palettes", "features", "keys", "behaviour", "log", "updates",
     "about",
 ]  # fmt: skip
+TITLES = {"sound": "playback"}  # a section whose id is not its name
 
 
 def _places() -> list[State]:
     states = []
     for place, route in PLACES:
-        if place == "voices":  # it has a scene of its own (VOICES)
+        if place == "sound":  # it has a scene of its own (VOICES)
             continue
         for scene in ("empty", "filled"):
             states.append(State(f"{place}-{scene}", place, f"{place} · {scene}", route, scene))
@@ -98,7 +99,7 @@ def _places() -> list[State]:
 def _settings() -> list[State]:
     return [
         *(
-            s(f"settings-{name}", "settings", f"settings › {name}", f"#/settings/{name}")
+            s(f"settings-{name}", "settings", f"settings › {TITLES.get(name, name)}", f"#/settings/{name}")
             for name in SETTINGS
         ),
         # The saved hosts' and connections' menu and dialogs (canvas Fn4GGNfo, H1).
@@ -562,7 +563,7 @@ STORY = [
 
 
 def v(
-    id: str, title: str, route: str = "#/voices", act: Act | None = None, page: str = "voices"
+    id: str, title: str, route: str = "#/sound", act: Act | None = None, page: str = "sound"
 ) -> State:
     return s(id, page, title, route, act, scene="voices")
 
@@ -570,14 +571,14 @@ def v(
 CAST_TINKER = click(".cast-head .btn:has-text('cast…')")
 TICKS = chain(*(click(".line-table .dt-row .dt-check input", nth) for nth in (0, 1, 4)))
 VOICES = [
-    s("voices-empty", "voices", "nobody speaks yet", "#/voices", scene="voices-empty"),
-    v("voices-filled", "a line, its takes to pick", "#/voices?line={pick}"),
-    State("voices-light", "themes", "voices · light", "#/voices?line={pick}", "voices", "light"),
-    State("voices-dark", "themes", "voices · dark", "#/voices?line={pick}", "voices", "dark"),
-    v("voices-named-line", "a named line, two takes in use", "#/voices?line={named}"),
-    v("voices-voice", "a character's voice", "#/voices?voice={ember}&who={ember}"),
+    s("voices-empty", "sound", "nobody speaks yet", "#/sound", scene="voices-empty"),
+    v("voices-filled", "a line, its takes to pick", "#/sound?line={pick}"),
+    State("voices-light", "themes", "sound · light", "#/sound?line={pick}", "voices", "light"),
+    State("voices-dark", "themes", "sound · dark", "#/sound?line={pick}", "voices", "dark"),
+    v("voices-named-line", "a named line, two takes in use", "#/sound?line={named}"),
+    v("voices-voice", "a character's voice", "#/sound?voice={ember}&who={ember}"),
     v("voices-head-menu", "a character's ⋯", act=button("more for Ember")),
-    v("voices-new-line", "a line typed in place", "#/voices?who={ember}", chain(
+    v("voices-new-line", "a line typed in place", "#/sound?who={ember}", chain(
         button("line", within=".cast-head", exact=True),
         lambda page: page.get_by_label("a new line").fill("hurt_02 (in pain, more angry than hurt): That one is going to cost you."))),
     v("voices-several", "lines ticked: the bar, one direction", act=TICKS),
@@ -591,7 +592,7 @@ VOICES = [
         lambda page: page.get_by_role("button", name="pick voice 3").wait_for(), button("pick voice 2"))),
     v("voices-cast-speaker", "cast: a built-in speaker", act=chain(CAST_TINKER, segment("where the voice comes from", "built-in"),
         button("hear uncle fu"), lambda page: page.locator("[role=dialog] .track-line").first.wait_for(), button("pick uncle fu"))),
-    v("voices-cast-change", "cast: change a voice", "#/voices?voice={bram}", chain(button("change the voice…"), click(".voice-tile .btn.tonal"))),
+    v("voices-cast-change", "cast: change a voice", "#/sound?voice={bram}", chain(button("change the voice…"), click(".voice-tile .btn.tonal"))),
     v("voices-dialogs", "by dialog, heard in order", act=chain(segment("group the lines", "by dialog"), button("play", within=".cast-head"),
         lambda page: page.locator(".listen-bar").wait_for())),
     v("voices-recording", "while it records", act=chain(segment("group the lines", "by character"), records)),

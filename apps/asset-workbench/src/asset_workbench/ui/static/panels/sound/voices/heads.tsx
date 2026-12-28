@@ -3,13 +3,13 @@
 // name with *play*. Only the chevron folds a group; the character's name opens its voice in the pane.
 
 import type { ComponentChildren, JSX } from "preact";
-import * as api from "../../lib/api.js";
-import { t, tc } from "../../lib/i18n.js";
-import { Avatar } from "../../shared/catalog_status.js";
-import { TrackLine } from "../../shared/track_player.js";
-import { IconButton } from "../../ui/icon_button.js";
-import { IconChevronDown, IconChevronRight, IconMic, IconMore, IconPlay, IconPlus, IconQuote } from "../../ui/icons.js";
-import { MenuButton } from "../../ui/menus.js";
+import * as api from "../../../lib/api.js";
+import { t, tc } from "../../../lib/i18n.js";
+import { Avatar } from "../../../shared/catalog_status.js";
+import { TrackLine } from "../../../shared/track_player.js";
+import { IconButton } from "../../../ui/icon_button.js";
+import { IconChevronDown, IconChevronRight, IconMic, IconMore, IconPlay, IconPlus, IconQuote } from "../../../ui/icons.js";
+import { MenuButton } from "../../../ui/menus.js";
 import type { CastWork } from "./live.js";
 import { owedText, voiceWords } from "./model.js";
 import type { CastGroup, DialogGroup, Line } from "./model.js";

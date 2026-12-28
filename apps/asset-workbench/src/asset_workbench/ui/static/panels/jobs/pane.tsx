@@ -47,7 +47,7 @@ function lineMark(items: Item[], isEnded: boolean): JSX.Element {
   return <span class="st planned">{isEnded || items.every((item) => item.status === "skipped") ? t("left out") : t("waiting")}</span>;
 }
 
-// The lines a recording is of, or the words voices to choose say, each with how it stands.
+// The lines a recording is of, the words voices to choose say or what is heard in the sounds, each with how it stands.
 function PaneLines({ page, isEnded }: JobPaneProps & { page: PageRow }): JSX.Element | null {
   const items = page.row.job?.items.length ? page.row.job.items as Item[] : entryOf(page)?.items ?? [];
   const ids = [...new Set(items.map((item) => item.line))];

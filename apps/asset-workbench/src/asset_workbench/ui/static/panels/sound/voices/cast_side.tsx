@@ -3,13 +3,13 @@
 // folded, how many are made at once and in which language.
 
 import type { JSX } from "preact";
-import { t, tn } from "../../lib/i18n.js";
-import { MoreFold } from "../../ui/fold_section.js";
-import { Captioned, TextArea } from "../../ui/fields.js";
-import { IconMic } from "../../ui/icons.js";
-import { SelectBox } from "../../ui/select.js";
-import { ServiceNotice } from "../../ui/service_notice.js";
-import { Segmented } from "../../ui/toggles.js";
+import { t, tn } from "../../../lib/i18n.js";
+import { MoreFold } from "../../../ui/fold_section.js";
+import { Captioned, TextArea } from "../../../ui/fields.js";
+import { IconMic } from "../../../ui/icons.js";
+import { SelectBox } from "../../../ui/select.js";
+import { ServiceNotice } from "../../../ui/service_notice.js";
+import { Segmented } from "../../../ui/toggles.js";
 import type { Language, Source } from "./cast_model.js";
 import { languageWord } from "./model.js";
 

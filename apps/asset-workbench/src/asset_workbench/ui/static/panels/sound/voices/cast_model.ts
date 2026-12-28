@@ -1,9 +1,9 @@
 // What the casting dialog is made of: the voices a character may choose from, what is picked among
 // them, and what using it would come to. Pure.
 
-import { countedDesc } from "../../lib/collections.js";
-import { joined } from "../../lib/format.js";
-import { t, tn } from "../../lib/i18n.js";
+import { countedDesc } from "../../../lib/collections.js";
+import { joined } from "../../../lib/format.js";
+import { t, tn } from "../../../lib/i18n.js";
 import { isRecordedLine, speakerName } from "./model.js";
 import type { CastRow, Line, Place, Take } from "./model.js";
 

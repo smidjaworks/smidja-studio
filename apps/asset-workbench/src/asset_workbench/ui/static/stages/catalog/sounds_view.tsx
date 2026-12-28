@@ -1,7 +1,7 @@
 // A character's sounds view (S2 of the TODO canvas 2026-11-06): one row per action, each of the
-// animations it requires or has, then its voice lines, with the sounds on it and where each
-// starts; all, or only the actions with no sound yet. A voice line is named when its first sound
-// is added. The animation's drawer (S1) is where a sound is cued on a frame; here it is the
+// animations it requires or has, then the sounds of its own, with the sounds on it and where each
+// starts; all, or only the actions with no sound yet. A sound of its own is named when its
+// first file or track is added. The animation's drawer (S1) is where a sound is cued on a frame; here it is the
 // overview. A sound picked or removed here is kept at once, as the character's whole list, and a
 // toast says so: no save of its own (TODO canvas 2026-12-19, ok-a4).
 
@@ -27,14 +27,14 @@ import { rowOf } from "./variation_model.js";
 
 type ActionRow = { key: string; name: string; action: SoundAction };
 
-// Its animations (required or made, in the types' order), then the voice lines its sounds name.
+// Its animations (required or made, in the types' order), then the sounds of its own.
 function actionsOf(data: CatalogData, matrix: CoverageMatrix, character: Character, sounds: ReadonlyArray<SoundDraft>): ActionRow[] {
   const cells = rowOf(matrix, character.id)?.cells ?? {};
   const typed = data.anim_types.filter((type) => type.id in cells || sounds.some((s) => s.anim_type_id === type.id))
     .map((type) => ({ key: "a" + type.id, name: type.name, action: { anim_type_id: type.id } }));
-  const voices = [...new Set(sounds.map((s) => s.voice).filter((voice): voice is string => !!voice))]
-    .map((voice) => ({ key: "v" + voice, name: t("voice · {name}", { name: voice }), action: { voice } }));
-  return [...typed, ...voices];
+  const own = [...new Set(sounds.map((s) => s.voice).filter((voice): voice is string => !!voice))]
+    .map((voice) => ({ key: "v" + voice, name: voice, action: { voice } }));
+  return [...typed, ...own];
 }
 
 // The character's whole list, as kept and as just changed.
@@ -61,7 +61,7 @@ export function SoundsView({ data, matrix, character, act, onSoundTab }: SoundsV
       <DataTable label={t("sounds")} columns={soundColumns(rowProps)} groups={oneGroup(shown)} keyOf={(row) => row.key} atOf={(row) => shown.indexOf(row)}
         rowClass={(row) => "snd-tr" + (sounds.all.some(isFor(row.action)) ? "" : " empty")}
         empty={<EmptyState inline icon={IconAudio} title={t("every action has a sound")} />} />
-      <NewVoice {...rowProps} />
+      <NewOwnSound {...rowProps} />
     </div>
   );
 }
@@ -114,24 +114,24 @@ function AddCell({ row, character, sounds, act, onSoundTab, keep }: RowProps & {
 const startText = (sound: SoundDraft): string =>
   sound.voice ? t("any time") : sound.frame == null ? t("as it starts") : t("frame {n}", { n: sound.frame + 1 });
 
-// The voice line's name being typed, by character: a sound kept on another action makes this view
+// The name of a sound of its own being typed, by character: a sound kept on another action makes this view
 // afresh (characters.tsx, the form's key), and what was typed meanwhile stays.
-const voiceDrafts = createDrafts<{ name: string }>({ asks: () => false });
+const ownDrafts = createDrafts<{ name: string }>({ asks: () => false });
 
-// + a voice line: its name, then its first sound.
-function NewVoice({ character, sounds, act, onSoundTab, keep }: RowProps): JSX.Element {
-  const { draft: { name }, set } = useDraft(voiceDrafts, character.id, { name: "" });
+// + a sound of its own: its name, then its first file or track.
+function NewOwnSound({ character, sounds, act, onSoundTab, keep }: RowProps): JSX.Element {
+  const { draft: { name }, set } = useDraft(ownDrafts, character.id, { name: "" });
   const setName = (typed: string) => set({ name: typed });
   const voice = name.trim().replace(/\s+/g, " ").slice(0, 48);
   const action: SoundAction = { voice };
   const isTaken = !!voice && sounds.all.some(isFor(action));
   return (
     <div class="cat-row snd-voice">
-      <TextField label={t("a voice line")} placeholder={t("greet, win, lose…")} value={name} onInput={(event) => setName(event.currentTarget.value)} />
+      <TextField label={t("a sound of its own")} placeholder={t("laugh, growl, spawn…")} value={name} onInput={(event) => setName(event.currentTarget.value)} />
       {voice && !isTaken
         ? <SoundAdd action={action} characterId={character.id} act={act} onSoundTab={onSoundTab}
-            onAdd={(ids) => { keep((now) => [...now, ...soundsFor(action, ids)], t("added the voice line {name}", { name: voice })); setName(""); }} />
-        : <span class="hint">{isTaken ? t("{name} is a voice line already", { name: voice }) : t("lines that belong to the character, not to one animation")}</span>}
+            onAdd={(ids) => { keep((now) => [...now, ...soundsFor(action, ids)], t("added the sound {name}", { name: voice })); setName(""); }} />
+        : <span class="hint">{isTaken ? t("it has a sound called {name} already", { name: voice }) : t("sounds that belong to the character, not to one animation")}</span>}
     </div>
   );
 }

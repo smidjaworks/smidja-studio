@@ -5,6 +5,7 @@
 
 import { joined, whenText } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
+import { isVoiceWork } from "../../state/progress_model.js";
 import type { RenderEntry, RenderLine } from "../../state/progress_model.js";
 import { rowOf } from "./rows.js";
 import type { JobRow, RowTone } from "./rows.js";
@@ -27,7 +28,7 @@ const madeOf = (entry: RenderEntry): number => (entry.items || []).filter((item)
 function madeText(entry: RenderEntry): string {
   const made = madeOf(entry);
   if (entry.kind === "cast") return tn(made, "{n} voice", "{n} voices");
-  return entry.kind === "record" ? tn(made, "{n} take", "{n} takes") : tn(made, "{n} image", "{n} images");
+  return isVoiceWork(entry) ? tn(made, "{n} take", "{n} takes") : tn(made, "{n} image", "{n} images");
 }
 
 function endedRow(entry: RenderEntry): JobRow {

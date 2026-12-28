@@ -16,8 +16,12 @@ const LINE_BUSY_MS = 400;
 const LINE_IDLE_MS = 3000;
 export const STALL_AFTER = 8; // consecutive failed polls: two seconds of a job's own poll, longer on the line's
 
-const failedText = (entry: RenderEntry, why: string): string =>
-  (entry.kind === "cast" ? t("Making voices failed: {why}", { why }) : entry.kind === "record" ? t("Recording failed: {why}", { why }) : t("Render failed: {why}", { why }));
+const FAILED_WORDS: Record<string, (why: string) => string> = {
+  cast: (why) => t("Making voices failed: {why}", { why }),
+  record: (why) => t("Recording failed: {why}", { why }),
+  effect: (why) => t("Making sounds failed: {why}", { why }),
+};
+const failedText = (entry: RenderEntry, why: string): string => FAILED_WORDS[entry.kind]?.(why) ?? t("Render failed: {why}", { why });
 
 // A render's entry ended: its job finishes, and what `track` answered is settled.
 function settleRender(store: JobStore, lineStore: LineStore, job: TrackedJob, entry: RenderEntry): void {

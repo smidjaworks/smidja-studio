@@ -44,8 +44,8 @@ another branch.
   waiting for review and everything kept, with a count of what waits; [assets](assets.md); the
   game's frame sets from every source are its *frame sets* chip, [frame sets](framesets.md)), and
   its saved *prompts* (what generate renders). *plan*: the *catalog* of what the game needs, the *levels* its
-  areas are drawn as ([levels](level.md)), its *story* ([story](story.md)) and its characters'
-  *voices* ([voices](voices.md)). At its foot, apart from the runs, the
+  areas are drawn as ([levels](level.md)), its *story* ([story](story.md)) and its *sound*
+  ([sound](sound.md)). At its foot, apart from the runs, the
   *game* itself: disk, pipelines, footage sources ([game](game.md)), and under it the *guide*
   (the docs as a place; *The guide in the app* below). Every place belongs to the open game, so with
   no game open there is no rail and every address lands on the landing page. The places are data,
@@ -60,10 +60,10 @@ another branch.
   shared `NavRail` (`ui/nav_rail.tsx`), which knows no place or run by name; the router (`lib/route.ts`) and the halves' places in `app/steps.ts`
   read the same list. A new place is an item there and a view in `app/place_views.tsx`'s `PLACE_VIEWS`; a new run
   is a `heading` on its first item (and its Czech in `cs/shell.js`).
-  Every item is a feature (`"feature": "<id>"`, its own id; `feature_registry.py` lists the same
+  Every item is a feature (`"feature": "<id>"`, its own id, but for *sound*, which is the feature `voices` it came in as; `feature_registry.py` lists the same
   places with the same labels, `tests/ui/test_nav.py`). *Recipes*, the *catalog*, *levels*,
-  *story* and *voices* can be turned off (settings › features; all but the catalog are experimental,
-  and recipes and voices are off until turned on); every other place is
+  *story* and *sound* can be turned off (settings › features; all but the catalog are experimental,
+  and recipes and sound are off until turned on); every other place is
   locked on. A place turned off is not in the rail (`navItems()` in `lib/route.ts` answers only
   the places on, and the next place of a run carries the heading of a first place that is off),
   nor anywhere else: see *Feature flags* below. An experimental place (recipes, levels, story) says so
@@ -356,10 +356,10 @@ another branch.
   *reset all…* asks. The first set: the shell's key hints on or off, the canvases' zoom step,
   the board's double-click (a note, a page, nothing), new note and page sizes and save delay,
   edit's zoom step, brush size step and shift nudge, compose's shift nudge. The players' knobs
-  (`SOUND_KNOBS`: the seek) are drawn under sound instead, and found there by the search.
+  (`SOUND_KNOBS`: the seek) are drawn under playback instead, and found there by the search.
   Kept as the global preference `knobs` (only what differs, `{"board.dblclick": "page"}`); a
-  value outside a knob's range falls back to the default. Sound (TODO canvas 2026-12-19, t12c;
-  `SoundPage` in `pages.tsx`, its rows `panels/settings/sound_rows.tsx`): how clips and tracks
+  value outside a knob's range falls back to the default. Playback (TODO canvas 2026-12-19, t12c; its id and
+  address are `sound`, the name it had until the sound place took it; `SoundPage` in `pages.tsx`, its rows `panels/settings/sound_rows.tsx`): how clips and tracks
   sound, in every game, kept as global prefs (`lib/sound.ts`, see [assets](assets.md), *One
   volume*). A *players* group: *volume* (a `VolumeControl`, `wide`: the shared volume and mute,
   which every player's slider also changes), *a clip opens muted* (a `Switch`, off; on, every clip
@@ -626,10 +626,10 @@ another branch.
   at its end; the pane has them as *pipeline* and *prompt*. Its way back is *its picture in assets →*
   (`#/assets?state=all&item=<id>`), never *open in generate →*: the tab open when it was asked is
   not where it belongs.
-  Voices made or lines recorded ([voices](voices.md)) are jobs of the render line too: a mic where the
-  first picture would be, their *kind* and *from* *voices*, their lines and where each stands in the pane
-  (`PaneLines`), *runs on* the voice server, and *its lines in voices →*. A job of sound effects
-  (`effect`, [sound take](../catalog.md#sound-take)) has no words of its own there yet.
+  Voices made or lines recorded ([sound](sound.md)) are jobs of the render line too: a mic where the
+  first picture would be, their *kind* *voices* and *from* *sound*, their lines and where each stands in the pane
+  (`PaneLines`), *runs on* the voice server, and *its lines in voices →*. Sound effects
+  made (`effect`) are too: a note where the mic is, *sound effects*, and *its sounds in effects →*.
   The pane (`DetailsPane`, *job*, 340 px, folds as any; `pane.tsx`): the picked job's dot and title,
   the pictures it has made so far (a line entry's `pictures`, the first seven, and *3/8* while it
   runs with a known count), its bar and count, its facts (*kind*, *from*, *runs on* with the host's address, *line*, *began*, *where it
@@ -852,7 +852,7 @@ another branch.
   result picked and the name typed), *a new variation* (its bar's sentence too, which is the
   dialog's words for *her picture*), *add your own prompts*, *add to the
   catalog* (what describe answers after it was closed lands there too), *an LLM connection* and *a
-  ComfyUI host*. The ask bar, the redraw bar, a picture's sides and a voice line's name are held
+  ComfyUI host*. The ask bar, the redraw bar, a picture's sides and the name of a character's own sound are held
   the same way.
   Animate's unsaved drafts are not guarded yet. A change of language or of a feature reloads
   the page and so is asked about too.
@@ -1075,9 +1075,9 @@ another branch.
   board's chat, `board-chat`, experimental, and its web search, `web-search`, experimental, off
   by default and enabled only with the chat; Comfy Cloud, `comfy-cloud` under generate,
   experimental and off by default, since it was written from the cloud's published API and never
-  tried against it; the characters' voices, `voices` under the catalog, which it requires,
-  experimental and off by default while they are being built; the sounds of a character's actions made
-  by the same server, `sound-effects` under the catalog, which requires the catalog and the voices,
+  tried against it; the sound place, still `voices` by its id, which requires the catalog,
+  experimental and off by default while they are being built; the sounds nobody says, made
+  by the same server, `sound-effects` under the sound place, which requires the catalog and the voices,
   experimental and off by default; all added in 1.0.0), with `libs/workbench-flags`.
   The levels and the story stand on the catalog (a level is one of its areas, a step is where
   its characters are, what a step owes is made there), so each `requires` it: with the catalog

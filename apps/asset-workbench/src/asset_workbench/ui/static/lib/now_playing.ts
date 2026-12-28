@@ -4,7 +4,7 @@
 // plays, whatever else was heard is paused. A muted clip (a tile's hover preview, a viewer clip
 // with mute on), or one at volume 0, is not heard: it neither stops the others nor is stopped by them.
 // A registered element is paused when it goes, so closing a viewer stops what it played. A hover
-// preview is heard only when settings › sound lets it, and then only while nothing else is.
+// preview is heard only when settings › playback lets it, and then only while nothing else is.
 
 import type { RefObject } from "preact";
 import { useEffect } from "../vendor/hooks.module.js";
@@ -13,7 +13,7 @@ const registered = new Set<HTMLMediaElement>();
 
 const isHeard = (element: HTMLMediaElement): boolean => !element.paused && !element.muted && element.volume > 0;
 
-// Whether anything registered is heard now: a hover preview with sound (settings › sound) stays
+// Whether anything registered is heard now: a hover preview with sound (settings › playback) stays
 // silent while something else is.
 export const isAnythingHeard = (): boolean => [...registered].some(isHeard);
 

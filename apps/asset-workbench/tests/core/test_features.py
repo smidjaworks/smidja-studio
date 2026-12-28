@@ -54,6 +54,7 @@ def test_every_feature_but_five_starts_on_and_only_nine_can_be_turned(bare_workb
     }
     assert found["board-chat"]["kind"] == "part" and found["board-chat"]["parent"] == "board"
     assert found["web-search"]["kind"] == "part" and found["web-search"]["parent"] == "board"
+    assert (found["sound-effects"]["parent"], found["voices"]["label"]) == ("voices", "sound")
     assert found["comfy-cloud"]["kind"] == "part" and found["comfy-cloud"]["parent"] == "generate"
 
 

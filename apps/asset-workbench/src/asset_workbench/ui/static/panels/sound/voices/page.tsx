@@ -1,17 +1,17 @@
-// The voices place (voices canvas 2026-12-27, option A): who speaks in the open game, and every
+// The voices side of the sound place (voices canvas 2026-12-27, option A): who speaks in the open game, and every
 // line they say, whether a dialog has it or the game calls it by name. The tiles count the lines by
 // state and narrow the list; the table has them by character or by dialog; the pane at its right has
 // the line picked, the lines ticked or a character's voice. Recording waits its turn on the render
 // line; a take is made there and picked here.
 
 import type { JSX } from "preact";
-import { t, w } from "../../lib/i18n.js";
-import { defineKeys, useKeymap } from "../../lib/keymap.js";
-import { usePlaceStatus } from "../../lib/place_status.js";
-import { isPlace, placeHref } from "../../lib/route.js";
-import { CouldNotLoad, Loading, NoMatch } from "../../ui/empty.js";
-import { KeyHints } from "../../ui/key_hints.js";
-import { StatTiles } from "../../ui/stat_tiles.js";
+import { t, w } from "../../../lib/i18n.js";
+import { defineKeys, useKeymap } from "../../../lib/keymap.js";
+import { usePlaceStatus } from "../../../lib/place_status.js";
+import { isPlace, placeHref } from "../../../lib/route.js";
+import { CouldNotLoad, Loading, NoMatch } from "../../../ui/empty.js";
+import { KeyHints } from "../../../ui/key_hints.js";
+import { StatTiles } from "../../../ui/stat_tiles.js";
 import { CastDialog } from "./cast_dialog.js";
 import { useGroups } from "./groups.js";
 import type { CastWays } from "./heads.js";
@@ -31,7 +31,7 @@ import { useVoices } from "./use_voices.js";
 import type { Voices } from "./use_voices.js";
 import { VoicePane } from "./voice_pane.js";
 
-defineKeys("voices", { clear: { keys: ["escape"], label: w("deselect"), fixed: true } });
+defineKeys("sound", { clear: { keys: ["escape"], label: w("deselect"), fixed: true } });
 
 const go = (place: string, params?: Record<string, string>): void => { location.hash = placeHref(place, params); };
 const toScript = (): ((dialogId: string) => void) | null => (isPlace("story") ? (dialog) => go("story", { dialog }) : null);
@@ -63,7 +63,7 @@ function Lines(props: BodyProps): JSX.Element {
   const lines = shownOf(place.lines, shown);
   const ticked = useTicked(lines);
   usePlaceStatus([linesText(place.lines.length), ticked.lines.length > 0 && t("{n} selected", { n: ticked.lines.length })]);
-  useKeymap("voices", { clear: () => { if (!ticked.lines.length) return false; ticked.clear(); return true; } });
+  useKeymap("sound", { clear: () => { if (!ticked.lines.length) return false; ticked.clear(); return true; } });
   const write = (who: string, text: string): Promise<boolean> => { const typed = typedLine(text); return typed ? voices.add(who, [typed]) : Promise.resolve(false); };
   const groups = useGroups({ place, lines, shown, by, work: voices.work, ways, voiceOf: opened.voice, writingFor: opened.writing, onPlay: opened.hear, onScript: toScript() });
   const { hearing } = opened;
@@ -82,7 +82,7 @@ function Lines(props: BodyProps): JSX.Element {
           : <NoMatch title={t("no line matches")} clear={t("show every line")} onClear={() => change({ text: "", who: null, state: null })}>{t("The search and the filters above hide every line.")}</NoMatch>}
         <Pane {...props} ticked={ticked.lines} />
       </div>
-      <KeyHints scope="voices" dock={dock || undefined} />
+      <KeyHints scope="sound" dock={dock || undefined} />
       {opened.removing && <RemoveLines lines={opened.removing} voices={voices} onDone={ticked.clear} onClose={() => opened.setRemoving(null)} />}
     </>
   );
@@ -119,10 +119,10 @@ export function VoicesPlace({ version, onChanged, onOpenCharacter }: VoicesPlace
   const owed = lines.filter((line) => isOwed(line) && !voices.work.lines.has(line.id));
   const held = voices.down ? t("the voice server is not reachable") : null;
   return (
-    <div class="stage voices-page">
+    <div class="stage sound-page">
       <VoicesHead place={place} shown={list.shown} owed={owed} by={by} held={held} isNext={!lines.some((line) => line.state === "to_pick")} onShown={list.change} onBy={setBy} onWrite={opened.setWriting}
         onRecord={() => { void voices.record({ lines: owed.map((line) => line.id), takes: 2 }); }} />
-      <div class="stage-body voices-body">
+      <div class="stage-body sound-body">
         {place === null
           ? voices.asked.error ? <CouldNotLoad title={t("the voices could not be read")} error={voices.asked.error} onRetry={reload} /> : <Loading />
           : isQuiet(place, opened, voices)

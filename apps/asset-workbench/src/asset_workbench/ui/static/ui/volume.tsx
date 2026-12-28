@@ -1,5 +1,5 @@
 // One volume control for every player (TODO canvas 2026-12-19, t12a-t12c): mute, the volume as a
-// range, and its value read back. The clip player, the track player and settings › sound draw it;
+// range, and its value read back. The clip player, the track player and settings › playback draw it;
 // it holds nothing itself, the owner keeps the volume and the mute (lib/sound.ts).
 
 import type { JSX } from "preact";

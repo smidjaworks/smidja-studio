@@ -92,7 +92,7 @@ function Reel({ made, isSeen }: { made: MadeSlot[]; isSeen: boolean }): JSX.Elem
   );
 }
 
-// Its sounds, each to play: the action or the voice line it is for beside it.
+// Its sounds, each to play: the action or the name it is for beside it.
 function Sounds({ character, names }: { character: Character; names: Map<string, string> }): JSX.Element {
   return (
     <div class="bd-char-sounds" onPointerDown={keepButton}>

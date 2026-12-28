@@ -1,11 +1,11 @@
 // The voice a character speaks with, in its details (voices canvas 2026-12-27): heard and said in
-// words, with the way to the voices place, where it is cast and its lines are recorded.
+// words, with the way to the voices side of the sound place, where it is cast and its lines are recorded.
 
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { t, tn } from "../../lib/i18n.js";
-import { placeHref } from "../../lib/route.js";
+import { soundHref } from "../../lib/sound_sides.js";
 import { TrackLine } from "../../shared/track_player.js";
 import { sampleOf, voiceWords } from "../../shared/voice_words.js";
 import type { Character } from "./state.js";
@@ -16,7 +16,7 @@ export function CharacterVoice({ character }: { character: Character }): JSX.Ele
   if (!place || !cast) return null;
   const sample = sampleOf(place, cast);
   const lines = place.lines.filter((line) => line.character_id === character.id).length;
-  const open = (params: Record<string, string>): void => { location.hash = placeHref("voices", params); };
+  const open = (params: Record<string, string>): void => { location.hash = soundHref("voices", params); };
   return (
     <div class="cat-section"><div class="cat-row"><h3>{t("voice")}</h3>
       {sample && <TrackLine id={"catalog:" + character.id} src={api.voices.takeUrl(sample)} label={character.name} />}

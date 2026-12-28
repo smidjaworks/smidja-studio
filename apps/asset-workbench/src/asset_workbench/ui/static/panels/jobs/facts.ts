@@ -4,7 +4,7 @@
 // line entry it stands for (a tracked render's own, or an ended one's). Pure.
 
 import { t } from "../../lib/i18n.js";
-import { entryTab, isInLine, isVoiceWork } from "../../state/progress_model.js";
+import { entryTab, isEffectWork, isInLine, isVoiceWork } from "../../state/progress_model.js";
 import type { RenderEntry } from "../../state/progress_model.js";
 import type { SavedServices } from "../../state/saved_services.js";
 import type { JobRow, RowButton, RowKind } from "./rows.js";
@@ -36,7 +36,11 @@ const KIND_WORD: Record<RowKind, () => string> = {
   task: () => t("other work"),
 };
 
-export const kindOf = (page: PageRow): string => (isVoiceWork(entryOf(page)) ? t("voices") : KIND_WORD[page.row.kind]());
+export function kindOf(page: PageRow): string {
+  const entry = entryOf(page);
+  if (isEffectWork(entry)) return t("sound effects");
+  return isVoiceWork(entry) ? t("voices") : KIND_WORD[page.row.kind]();
+}
 
 // The line entry a row stands for: its own (an ended render's), or its tracked job's.
 export const entryOf = ({ row, entry }: PageRow): RenderEntry | null => entry ?? row.job?.entry ?? null;
@@ -47,7 +51,7 @@ export const stampOf = (iso: string | null | undefined): number | null => (iso ?
 export const picturesOf = (page: PageRow): string[] => entryOf(page)?.pictures ?? [];
 
 // The tab a render is filed in ("1" for one from before tabs), or null for no render and for one
-// asked again of an asset under no prompt or for the characters' voices.
+// asked again of an asset under no prompt or for the voice server's.
 export function tabOf(page: PageRow): string | null {
   const entry = entryOf(page);
   if (isVoiceWork(entry)) return null;
@@ -56,12 +60,12 @@ export function tabOf(page: PageRow): string | null {
 }
 
 // Where it was asked: a render's tab in generate, the assets for one asked again there, a recipe
-// run's place.
+// run's place; what the voice server makes, the sound place.
 export function fromOf(page: PageRow): string {
   const tab = tabOf(page);
   if (tab) return t("generate › tab {n}", { n: tab });
   if (entryOf(page)?.again) return t("assets");
-  if (isVoiceWork(entryOf(page))) return t("voices");
+  if (isVoiceWork(entryOf(page))) return t("sound");
   return page.row.kind === "recipe" ? t("recipes") : "";
 }
 

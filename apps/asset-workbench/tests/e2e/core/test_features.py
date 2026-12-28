@@ -26,12 +26,12 @@ RAIL = [
     "catalog",
     "levels",
     "story",
-    "voices",
+    "sound",
     "game",
     "guide",
 ]
-# What the rail shows with nothing turned: recipes and voices are off until turned on.
-ON_RAIL = [p for p in RAIL if p not in ("recipes", "voices")]
+# What the rail shows with nothing turned: recipes and sound are off until turned on.
+ON_RAIL = [p for p in RAIL if p not in ("recipes", "sound")]
 
 
 def turn(workbench, **changes):
@@ -123,11 +123,11 @@ def test_the_section_lists_every_place_and_locks_the_fixed_ones(workbench, page)
     expect(places.locator(".set-added")).to_have_text(["added in 1.0.0"] * len(RAIL))
     expect(places.locator(".badge.warn")).to_have_text(["experimental"] * 4)
     for place in RAIL:
-        if place in ("recipes", "voices"):
+        if place in ("recipes", "sound"):
             expect(switch_of(dialog, place)).not_to_be_checked()  # off until turned on
         else:
             expect(switch_of(dialog, place)).to_be_checked()
-        if place in ("catalog", "recipes", "levels", "story", "voices"):
+        if place in ("catalog", "recipes", "levels", "story", "sound"):
             expect(switch_of(dialog, place)).to_be_enabled()
         else:
             expect(switch_of(dialog, place)).to_be_disabled()

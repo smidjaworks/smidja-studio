@@ -86,7 +86,7 @@ function SettingsSearch({ state }: { state: SettingsState }): JSX.Element {
   );
 }
 
-// settings › sound's reset all: the volume, mute and switches, and the players' knobs.
+// settings › playback's reset all: the volume, mute and switches, and the players' knobs.
 function resetAllSound(state: SettingsState): void {
   resetSound();
   Object.keys(playersOf(state.knobScopes)?.knobs ?? {}).forEach((id) => setKnob(SOUND_KNOBS, id, null));
@@ -109,8 +109,8 @@ function SettingsAsks({ state }: { state: SettingsState }): JSX.Element {
         action={t("reset every key")} onConfirm={() => resetAllKeys()} onClose={() => setResetting(null)} />}
       {resetting === "knobs" && <ConfirmDialog title={t("reset every knob?")} body={t("Every size, step and delay goes back to its default, in every place.")}
         action={t("reset every knob")} onConfirm={() => resetAllKnobs()} onClose={() => setResetting(null)} />}
-      {resetting === "sound" && <ConfirmDialog title={t("reset the sound?")} body={t("The volume, mute, both switches and the seek go back to their defaults.")}
-        action={t("reset the sound")} onConfirm={() => resetAllSound(state)} onClose={() => setResetting(null)} />}
+      {resetting === "sound" && <ConfirmDialog title={t("reset playback?")} body={t("The volume, mute, both switches and the seek go back to their defaults.")}
+        action={t("reset playback")} onConfirm={() => resetAllSound(state)} onClose={() => setResetting(null)} />}
     </>
   );
 }

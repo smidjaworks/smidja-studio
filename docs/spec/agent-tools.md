@@ -136,7 +136,7 @@ flowchart TB
 - **The voice tools** (2026-12-27, group `voices`, `board_tools/voices.py`, `mcp_only`): `design_voice`
   makes voices for a character to choose from, `list_lines` reads the lines with their states and takes
   (and one character's voices to choose from), `write_lines`, `record_lines` and `pick_takes` do what the
-  voices place does, and `edit_character` takes a `voice`. They need the part `voices`, given while that
+  sound place does, and `edit_character` takes a `voice`. They need the part `voices`, given while that
   feature is on, and ask the place's own routes. No agent can hear a take, so an answer has its file, the
   words a listening model heard in it and its likeness to the voice; the choice by ear is the person's.
   The two that start a job answer its `job_id` (`list_renders`, `smidjactl --wait`).

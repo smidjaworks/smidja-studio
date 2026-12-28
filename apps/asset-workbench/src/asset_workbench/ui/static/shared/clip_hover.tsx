@@ -1,6 +1,6 @@
 // A clip that plays where its still is (todo canvas 2026-11-15, 3A): pointing at a tile that holds
 // a clip, or focusing it, plays the clip over the still, looping and muted (with its sound only
-// when settings › sound says hover previews play sound and nothing else is heard), with a thin line at
+// when settings › playback says hover previews play sound and nothing else is heard), with a thin line at
 // the tile's foot for how far it is and a small readout ("1.2 / 3.0 s"); leaving shows the still
 // again. The <video> exists only while it plays, so a grid of clips loads none of them. Under
 // prefers-reduced-motion nothing plays by itself: a play mark sits on the still and plays on a
@@ -29,7 +29,7 @@ import { IconButton } from "../ui/icon_button.js";
 const WAIT_MS = 120;
 
 // Where less motion is asked for no clip plays by itself (here, or opened in the viewer,
-// clip_player.tsx). A hover preview is muted unless settings › sound lets it play its sound,
+// clip_player.tsx). A hover preview is muted unless settings › playback lets it play its sound,
 // and even then it stays silent while anything else is heard; heard, it is registered with
 // lib/now_playing.ts, so a track started over it pauses it.
 
@@ -39,7 +39,7 @@ function clipTimeText(time: number, length: number): string {
   return t("{at} / {length} s", { at: (known ? Math.min(time, length) : time).toFixed(1), length: known ? length.toFixed(1) : "–" });
 }
 
-// Whether a hover preview may be heard now: settings › sound lets it, it is not muted there, and
+// Whether a hover preview may be heard now: settings › playback lets it, it is not muted there, and
 // nothing else is being heard.
 function mayHearHover(): boolean {
   const { hoverSound, muted, volume } = sound();

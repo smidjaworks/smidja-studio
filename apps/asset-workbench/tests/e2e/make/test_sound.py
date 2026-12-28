@@ -1,7 +1,7 @@
 """The players' size and sound (TODO canvas 2026-12-19, item 12, boards t12a-t12c): the clip's
 player as wide as the clip, at least 640, with zoom and full screen on the clip's corner; the
 track's player and song in one 720 width; one volume and mute for every clip and track (lib/sound.ts),
-set in either player or in settings › sound; a clip that opens muted; hover previews with sound,
+set in either player or in settings › playback; a clip that opens muted; hover previews with sound,
 silent while something else is heard; the players' seek under sound, not behaviour."""
 
 from __future__ import annotations

@@ -1,13 +1,13 @@
-// What the voices place reads off the render line and off its own answer (panels/voices/live.ts,
+// What the voices side of the sound place reads off the render line and off its own answer (panels/sound/voices/live.ts,
 // cast_model.ts, model.ts): which lines are in line, what a job that ended badly leaves, what using
 // a voice comes to, and which typed lines can be added.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mostSpoken, outcomeOf, ownLine, speakerTake } from "../../../src/asset_workbench/ui/static/panels/voices/cast_model.js";
-import { linesIn, voiceWork } from "../../../src/asset_workbench/ui/static/panels/voices/live.js";
-import { castGroups, refusalOf, typedLine } from "../../../src/asset_workbench/ui/static/panels/voices/model.js";
-import type { CastRow, Line, Place, Take } from "../../../src/asset_workbench/ui/static/panels/voices/model.js";
+import { mostSpoken, outcomeOf, ownLine, speakerTake } from "../../../src/asset_workbench/ui/static/panels/sound/voices/cast_model.js";
+import { linesIn, voiceWork } from "../../../src/asset_workbench/ui/static/panels/sound/voices/live.js";
+import { castGroups, refusalOf, typedLine } from "../../../src/asset_workbench/ui/static/panels/sound/voices/model.js";
+import type { CastRow, Line, Place, Take } from "../../../src/asset_workbench/ui/static/panels/sound/voices/model.js";
 import type { RenderEntry, RenderLine } from "../../../src/asset_workbench/ui/static/state/progress_model.js";
 
 const controls = { look: () => {}, abort: () => Promise.resolve() };

@@ -293,7 +293,7 @@ step and the library place of before are this one place.
     opens the tile.
   - Viewer: the player (waveform as seek bar with the time under the pointer, play, time, loop,
     speed ¼× ½× 1× 2× as a clip's, `VolumeControl`; loop and speed are remembered, the volume and
-    mute are every player's, below; arrows step settings › sound's seek, 5 s, Home and End go to
+    mute are every player's, below; arrows step settings › playback's seek, 5 s, Home and End go to
     the ends: the clip's `SeekSlider` and `SpeedChoice`, `shared/play_controls.tsx`), and under it the song, the two in one 720
     reading width centred (TODO canvas 2026-12-19, t12b):
     the caption and its sections, and for a sung track the lyrics a block per section, each
@@ -308,7 +308,7 @@ step and the library place of before are this one place.
   one volume (0 to 100, 100 at first) and one mute, global prefs `sound.volume` and `sound.muted`:
   the viewer's clip and track players (`VolumeControl`, `ui/volume.tsx`), a track's tile and row,
   the board's sound note and character card, the catalog's sounds, and a clip in compare, review
-  or assign as it opens. A change in one player, or in settings › sound, redraws every player shown.
+  or assign as it opens. A change in one player, or in settings › playback, redraws every player shown.
   With *a clip opens muted* (`sound.clip_opens_muted`) on, a viewer clip opens muted and its mute
   is its own: unmuting it neither changes the shared mute nor carries to the next clip. With
   *hover previews play sound* (`sound.hover_sound`, off at first) on, a tile's hover preview plays
@@ -780,7 +780,7 @@ step and the library place of before are this one place.
     picks and Enter enlarges, and a column with two or more renders has *compare N…* in its
     head (`RunCompare`: the compare view on up to four of them, which only shows there). A
     tile that holds a clip plays it in place while pointed at or focused, looping and muted (aloud
-    only as settings › sound allows, *One volume* above),
+    only as settings › playback allows, *One volume* above),
     with a line at its foot and a readout (`1.2 / 3.0 s`); the `<video>` exists only while it
     plays, and under reduced motion a play mark plays it on a click instead
     (`shared/clip_hover.tsx`, which the assets' own clip tiles and the render lists use too,

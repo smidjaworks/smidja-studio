@@ -1,10 +1,10 @@
-// What the voices place shows and has open: what narrows the list, the lines ticked, the line or
+// What the voices side shows and has open: what narrows the list, the lines ticked, the line or
 // the voice in the pane (in the address, so a link opens it), and which dialog is up.
 
-import { useEffect, useState } from "../../vendor/hooks.module.js";
-import { toggled } from "../../lib/collections.js";
-import { usePref } from "../../lib/prefs.js";
-import { setHashParams, useHashParam } from "../../lib/route.js";
+import { useEffect, useState } from "../../../vendor/hooks.module.js";
+import { toggled } from "../../../lib/collections.js";
+import { usePref } from "../../../lib/prefs.js";
+import { setHashParams, useHashParam } from "../../../lib/route.js";
 import type { Grouping, Line, Shown } from "./model.js";
 
 const isGrouping = (value: unknown): boolean => value === "character" || value === "dialog";

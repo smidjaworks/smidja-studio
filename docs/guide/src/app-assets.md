@@ -53,7 +53,7 @@ A tile is its picture, one line under it (what it says and **keep**) and its tag
 
 A tile may carry a *busy bg* warning. It means the picture's border is not one flat colour, so removing the background later will leave some of it behind. A magenta or green background may shade a little without the warning, since edit has settings that clear it. *other bg* means the background is flat, but not in the colour you asked for; it can still be removed, though parts of the character in a similar colour may go with it.
 
-A clip's tile plays the clip in place while you point at it, looping and muted (unless you let previews play sound in settings › **sound**), with how far it is at the tile's foot. If your system asks for reduced motion, it plays from the play mark on the tile instead. An animation's tile shows its first frame and plays the same way while you point at it.
+A clip's tile plays the clip in place while you point at it, looping and muted (unless you let previews play sound in settings › **playback**), with how far it is at the tile's foot. If your system asks for reduced motion, it plays from the play mark on the tile instead. An animation's tile shows its first frame and plays the same way while you point at it.
 
 ### Selecting
 
@@ -178,7 +178,7 @@ While this is your only game, the button is off and says **no other game yet**.
 
 ### Clips
 
-A clip starts playing as it opens, at the volume every player shares, or muted if settings › **sound** says a clip opens muted. If your system asks for reduced motion, it waits for play. If it cannot start with sound, it plays muted with mute lit: press it to hear the clip.
+A clip starts playing as it opens, at the volume every player shares, or muted if settings › **playback** says a clip opens muted. If your system asks for reduced motion, it waits for play. If it cannot start with sound, it plays muted with mute lit: press it to hear the clip.
 
 The player sits under the clip, as wide as the clip (never narrower than a comfortable row of controls). It steps frame by frame (**,** and **.**), plays at a quarter, half, normal or double speed, loops, and has a volume slider beside mute. Zoom and full screen sit on the clip's top-right corner. Point at the seek bar to see that frame above it, with its number and time. Drag the bar's two ends to set a range (or press **[** and **]** at the frame shown); loop then plays the range.
 
@@ -193,11 +193,11 @@ When you tick **on to a sheet** in that dialog, it goes on past the frames. It p
 
 ### Tracks
 
-A track's tile is its waveform, marked *sung* or *instrumental*, with its length. Point at it for a play button, or press **p** to play the track under the cursor. Click the waveform to jump to that point. Opened, it plays the track and shows the song's caption and lyrics, in one column of reading width. The track player has the same volume slider as the clip player: there is one volume for every clip and track, set in either or in settings › **sound** (see [Sound](app-shell.md#sound)).
+A track's tile is its waveform, marked *sung* or *instrumental*, with its length. Point at it for a play button, or press **p** to play the track under the cursor. Click the waveform to jump to that point. Opened, it plays the track and shows the song's caption and lyrics, in one column of reading width. The track player has the same volume slider as the clip player: there is one volume for every clip and track, set in either or in settings › **playback** (see [Sound](app-shell.md#playback)).
 
 ### One thing heard at a time
 
-Starting a track, or a clip with its sound on, pauses whatever was playing before, and going back stops what it played. A clip playing muted under the pointer does not stop a track. If you let previews play sound in settings › **sound**, a preview stays silent while anything else is heard.
+Starting a track, or a clip with its sound on, pauses whatever was playing before, and going back stops what it played. A clip playing muted under the pointer does not stop a track. If you let previews play sound in settings › **playback**, a preview stays silent while anything else is heard.
 
 ## Sending work on
 

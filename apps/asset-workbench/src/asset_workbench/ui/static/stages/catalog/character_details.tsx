@@ -12,7 +12,7 @@ import { FormRow, FormRows } from "../../ui/form_rows.js";
 import { ROLE_OPTIONS } from "../../shared/catalog_status.js";
 import { countsFor } from "../../shared/game_view.js";
 import { t, tc } from "../../lib/i18n.js";
-import { isPlace } from "../../lib/route.js";
+import { hasSide } from "../../lib/sound_sides.js";
 import { LinkField } from "./link_field.js";
 import { TagsField } from "./fields.js";
 import { NO_TEMPLATE } from "./character_model.js";
@@ -67,7 +67,7 @@ export function CharacterDetails(props: CharacterDetailsProps): JSX.Element {
           <References character={live} act={act} onGallery={onGallery} />
           <ItemsSection data={data} character={live} act={act} />
           <CharacterSets data={data} character={live} onOpenSet={onOpenSet} />
-          {isPlace("voices") && <CharacterVoice character={live} />}
+          {hasSide("voices") && <CharacterVoice character={live} />}
           <FromBoard character={live} act={act} onOpenBoard={onOpenBoard} /></>}
     </div>
   );

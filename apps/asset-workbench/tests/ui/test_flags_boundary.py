@@ -26,6 +26,7 @@ MAY_IMPORT_LIB_FLAGS = {
     "lib/route.ts",  # the places, their paths and the router's tables
     "lib/commands.ts",  # what the ctrl+K palette is offered
     "lib/keymaps.ts",  # the key and knob scopes settings lists
+    "lib/sound_sides.ts",  # the sides the sound place has
     "panels/board/chat_entry.ts",  # the board's chat, as its head and the empty board offer it
     "panels/board/chat_reach.ts",  # what a board chat line may reach besides the board
     "state/flags.tsx",  # takes the server's answer in

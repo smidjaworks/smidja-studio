@@ -1,6 +1,6 @@
 // How clips and tracks sound, everywhere (TODO canvas 2026-12-19, boards t12a-t12c): one volume and
 // one mute for every player (the viewer's clip and track, a tile's track, a board's sound note, the
-// catalog's sounds), and settings › sound's two switches: whether a clip opens muted, and whether a
+// catalog's sounds), and settings › playback's two switches: whether a clip opens muted, and whether a
 // hover preview plays its sound. Global prefs, as the theme is (they belong to no game); a change
 // redraws every player shown at once, the settings lying over them.
 //
@@ -44,7 +44,7 @@ export function setSound(change: Partial<Sound>): void {
   changes.tell();
 }
 
-// settings › sound's reset all: every sound setting back to its default.
+// settings › playback's reset all: every sound setting back to its default.
 export const resetSound = (): void => setSound(SOUND_DEFAULTS);
 
 // The sound as it stands, drawn again whenever it changes.

@@ -3,7 +3,8 @@
 A feature is one thing the page shows: each place of the rail (``lib/nav.json``), one
 ``Feature`` each, with the same id and label (``tests/ui/test_nav.py`` holds them together), and a
 part of a place (kind ``part``, under its place): the board's chat, its web search, Comfy
-Cloud as generate's ComfyUI, and the catalog's sound effects. The guide
+Cloud as generate's ComfyUI, and the sound place's effects. The sound place is the feature
+``voices``, the name it came in under, so what was turned on stays on. The guide
 is a place too (the docs beside the app), at the rail's foot below the game. Only the
 recipes, the catalog, the levels, the story, the board's chat, its web search, Comfy Cloud, the
 voices and the sound effects can be turned off; every other place is locked on, since the flow
@@ -77,6 +78,7 @@ FEATURES = Registry(
             VOICES,
             "who speaks in the game and every line they say, in voices made on this computer; the "
             "voice server is set up in settings › voice server",
+            label="sound",
             requires=("catalog",),
             experimental=True,
             default=False,
@@ -125,10 +127,10 @@ FEATURES = Registry(
             "sound effects",
             FIRST,
             hint=(
-                "sounds for a character's actions, made on this computer from what you describe; "
-                "smidja-voice downloads their model apart"
+                "the sounds nobody says, a step or a door, made on this computer from what you "
+                "describe; smidja-voice downloads their model apart"
             ),
-            parent="catalog",
+            parent=VOICES,
             requires=("catalog", "voices"),
             experimental=True,
             default=False,

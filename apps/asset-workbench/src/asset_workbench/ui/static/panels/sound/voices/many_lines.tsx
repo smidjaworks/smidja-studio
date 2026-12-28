@@ -3,14 +3,14 @@
 // what it needs.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
-import { t, tc, tn } from "../../lib/i18n.js";
-import { useAction } from "../../ui/action.js";
-import { DataTable } from "../../ui/data_table.js";
-import type { Column } from "../../ui/data_table.js";
-import { Dialog, DialogHeader } from "../../ui/dialog.js";
-import { DialogFoot } from "../../ui/dialog_foot.js";
-import { TextArea } from "../../ui/fields.js";
+import { useState } from "../../../vendor/hooks.module.js";
+import { t, tc, tn } from "../../../lib/i18n.js";
+import { useAction } from "../../../ui/action.js";
+import { DataTable } from "../../../ui/data_table.js";
+import type { Column } from "../../../ui/data_table.js";
+import { Dialog, DialogHeader } from "../../../ui/dialog.js";
+import { DialogFoot } from "../../../ui/dialog_foot.js";
+import { TextArea } from "../../../ui/fields.js";
 import { refusalOf, typedLine } from "./model.js";
 import type { Typed } from "./model.js";
 

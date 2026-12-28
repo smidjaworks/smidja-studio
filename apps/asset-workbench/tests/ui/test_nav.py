@@ -51,7 +51,7 @@ def test_headings_name_runs_in_the_rails_order():
         "catalog",
         "levels",
         "story",
-        "voices",
+        "sound",
         "game",
         "guide",
     ]
@@ -105,8 +105,10 @@ def test_every_icon_is_one_icons_js_has():
 def test_every_place_is_a_feature_of_its_own_name():
     # Settings › features: the registry lists the rail's places, and each item names its own.
     places = [id for id in FEATURES.ids() if FEATURES.get(id).kind == "place"]
-    assert [item["id"] for item in items()] == places
+    # The sound place is the feature it came in as, so a switch turned on before it was renamed holds.
+    renamed = {"sound": "voices"}
+    assert [item["feature"] for item in items()] == places
     for item in items():
-        assert item["feature"] == item["id"]
-        feature = FEATURES.get(item["id"])
+        assert item["feature"] == renamed.get(item["id"], item["id"])
+        feature = FEATURES.get(item["feature"])
         assert (feature.kind, feature.label) == ("place", item["label"]), item["id"]

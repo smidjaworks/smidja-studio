@@ -10,7 +10,7 @@
 // that is not a render (a library entry) has no range and its preview says only the time.
 //
 // Opening a clip plays it at once, at the volume and mute every player shares (lib/sound.ts), or
-// muted when settings › sound says a clip opens muted (then unmuting holds for this clip alone); a browser that will not start it with
+// muted when settings › playback says a clip opens muted (then unmuting holds for this clip alone); a browser that will not start it with
 // sound gets it muted, with mute lit to undo. Under prefers-reduced-motion it waits for play, as a
 // tile's hover preview does (clip_hover.tsx). With its sound on it is the one thing heard
 // (lib/now_playing.ts), and it stops when the viewer closes.
@@ -62,7 +62,7 @@ const renderIdOf = (src: string): string | null => {
 type StagePrefs = ClipPrefs & { hush: () => void };
 
 // The mute this clip plays with: the one every player shares, or, when a clip opens muted
-// (settings › sound), this clip's own, which starts on and goes with the clip. `hush` mutes this
+// (settings › playback), this clip's own, which starts on and goes with the clip. `hush` mutes this
 // clip alone (the browser would not start it with sound), until mute is pressed.
 function useClipMute() {
   const shared = useSound();

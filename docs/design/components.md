@@ -744,9 +744,9 @@ and a place's own selector (`.x .y`) still wins over them.
 | `.one-line` | one line, cut with … where it does not fit |
 | `.fit-contain` | the picture inside a box, as large as fits, whole |
 
-## Voices
+## Sound
 
-The voices place (`panels/voices/`): the class is the contract, the name in italics what draws it.
+The voices side of the sound place (`panels/sound/voices/`): the class is the contract, the name in italics what draws it.
 
 | classes | what it is |
 | --- | --- |
@@ -769,7 +769,7 @@ is the section's spec.
 
 | prefix | belongs to |
 | --- | --- |
-| `line-`, `cast-`, `take-`, `voice-`, `listen-` | the voices place and a line wherever it is read |
+| `line-`, `cast-`, `take-`, `voice-`, `listen-`, `sound-` | the sound place and a line wherever it is read |
 | `landing-`, `hero-`, `proj-` | the landing page and its project cards (`stages/landing.tsx`) |
 | `activity-`, `ak-`, `rl-`, `rail-` | the history rail and its event kinds (`panels/activity/activity.tsx`, `ui/activity.tsx`) |
 | `log-` | the log dock (`panels/log/log.tsx`) |

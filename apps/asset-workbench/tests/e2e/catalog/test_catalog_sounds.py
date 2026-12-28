@@ -1,6 +1,6 @@
 """A character's sounds in the real page: a file chosen from disk lands in the library and on the
 animation, cued on a frame in the cell's drawer and saved with it; the character's sounds view
-lists every action, adds a library track to one and names a voice line; generate… opens a tab."""
+lists every action, adds a library track to one and names a sound of its own; generate… opens a tab."""
 
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ def test_the_sounds_view_adds_a_library_track_and_a_voice_line(workbench, page):
     rows = page.locator(".snd-tr:not(.head)")
     expect(rows).to_have_count(2)  # idle and attack, from the template
     page.get_by_role("button", name="missing 2").click()
-    voice = page.get_by_label("a voice line")
+    voice = page.get_by_label("a sound of its own")
     voice.fill("greet")
 
     idle = rows.filter(has_text="idle")
@@ -98,8 +98,8 @@ def test_the_sounds_view_adds_a_library_track_and_a_voice_line(workbench, page):
     page.get_by_role("menuitem", name="choose from assets…").click()
     dialog.get_by_role("checkbox", name="add growl").click()
     dialog.get_by_role("button", name="add", exact=True).click()
-    expect(rows.filter(has_text="voice · greet")).to_contain_text("any time")
-    expect(page.locator(".toast", has_text="added the voice line greet")).to_be_visible()
+    expect(rows.filter(has_text="greet")).to_contain_text("any time")
+    expect(page.locator(".toast", has_text="added the sound greet")).to_be_visible()
     expect(page.locator(".snd-view").get_by_role("button", name="save", exact=True)).to_have_count(
         0
     )

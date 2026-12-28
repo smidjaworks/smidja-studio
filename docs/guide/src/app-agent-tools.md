@@ -145,7 +145,7 @@ These are for an agent only. They do what you would do by hand in the app, and f
 
 ## Voices
 
-These come while **voices** is on in settings › **features**, which is still being tried. An agent cannot hear a recording, so it can check that the right words were said, but the choosing is yours.
+These come while **sound** is on in settings › **features**, which is still being tried. An agent cannot hear a recording, so it can check that the right words were said, but the choosing is yours.
 
 | Tool           | What it does                                                                  | Kind         |
 | -------------- | ----------------------------------------------------------------------------- | ------------ |

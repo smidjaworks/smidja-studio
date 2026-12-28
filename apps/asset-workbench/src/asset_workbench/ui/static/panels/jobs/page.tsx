@@ -12,10 +12,11 @@ import { useContext, useState } from "../../vendor/hooks.module.js";
 import { t, tn, w } from "../../lib/i18n.js";
 import { joined } from "../../lib/format.js";
 import { defineKeys, firstKeyOf, withKey } from "../../lib/keymap.js";
-import { isPlace, placeHref, setHashParams, useHashParam } from "../../lib/route.js";
+import { setHashParams, useHashParam, type PlaceParams } from "../../lib/route.js";
+import { hasSide, soundHref } from "../../lib/sound_sides.js";
 import { JobContext } from "../../state/progress_context.js";
 import type { PillCounts } from "../../state/jobs_pill.js";
-import { isVoiceWork } from "../../state/progress_model.js";
+import { isEffectWork, isVoiceWork } from "../../state/progress_model.js";
 import type { RenderEntry, RenderLine } from "../../state/progress_model.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconRing } from "../../ui/icons.js";
@@ -68,11 +69,15 @@ function againLineOf(page: PageRow, ways: RowWays): AgainLine | null {
   return again ? { pipeline: again.pipeline ? ways.pipelineOf(again.pipeline) : "", words: again.words, library: again.library } : null;
 }
 
-// Where a voice job's work is heard and picked: its first line, or the character the voices are for.
-function voicesWay(entry: RenderEntry | null): RowButton {
-  const { lines, character_id: who } = (entry?.body ?? {}) as { lines?: string[]; character_id?: string };
-  const isCast = entry?.kind === "cast";
-  return { label: isCast ? t("in voices →") : t("its lines in voices →"), onClick: () => { location.hash = placeHref("voices", isCast ? { voice: who } : { line: lines?.[0] }); } };
+// Where the voice server's work is heard and picked: a recording's first line, the character the
+// voices are for, or the first of the sounds. None while that side is off.
+function soundWay(entry: RenderEntry | null): RowButton[] {
+  const { lines, character_id: who, sounds } = (entry?.body ?? {}) as { lines?: string[]; character_id?: string; sounds?: string[] };
+  const side = isEffectWork(entry) ? "effects" : "voices";
+  if (!hasSide(side)) return [];
+  const [label, params]: [string, PlaceParams] = side === "effects" ? [t("its sounds in effects →"), { sound: sounds?.[0] }]
+    : entry?.kind === "cast" ? [t("in voices →"), { voice: who }] : [t("its lines in voices →"), { line: lines?.[0] }];
+  return [{ label, onClick: () => { location.hash = soundHref(side, params); } }];
 }
 
 // A row with what the page adds: its line entry, and its way back: a render asked again leads to
@@ -82,7 +87,7 @@ function pageRowOf(row: JobRow, entry: RenderEntry | null, ways: RowWays): PageR
   const again = againLineOf(bare, ways);
   const library = again?.library;
   if (again) return { ...bare, again, more: library ? [{ label: t("its picture in assets →"), onClick: () => ways.onOpenAsset(library) }] : [] };
-  if (isVoiceWork(entryOf(bare))) return { ...bare, more: isPlace("voices") ? [voicesWay(entryOf(bare))] : [] };
+  if (isVoiceWork(entryOf(bare))) return { ...bare, more: soundWay(entryOf(bare)) };
   const tab = tabOf(bare);
   return { ...bare, more: tab ? [{ label: t("open in generate →"), onClick: () => ways.onOpenGenerate(tab) }] : [] };
 }

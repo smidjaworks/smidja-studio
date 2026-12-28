@@ -1,18 +1,18 @@
-// The voices place's table (voices canvas 2026-12-27): every line one row of a `DataTable`
+// The voices side's table (voices canvas 2026-12-27): every line one row of a `DataTable`
 // (*LineRow*), by character or by dialog. A row's columns: its state (or where it is on the render
 // line), its words over where they are said, how it is said, its take in use; its mic and ⋯ at its
 // end. A click picks the line for the pane, a tick selects it for the bar.
 
 import type { JSX } from "preact";
-import * as api from "../../lib/api.js";
-import { useScrolledTo } from "../../lib/hooks.js";
-import { t, tc, tn, tx } from "../../lib/i18n.js";
-import { TrackLine } from "../../shared/track_player.js";
-import { Avatar } from "../../shared/catalog_status.js";
-import { DataTable } from "../../ui/data_table.js";
-import type { Column, TableGroup } from "../../ui/data_table.js";
-import { IconButton } from "../../ui/icon_button.js";
-import { IconMic, IconRing } from "../../ui/icons.js";
+import * as api from "../../../lib/api.js";
+import { useScrolledTo } from "../../../lib/hooks.js";
+import { t, tc, tn, tx } from "../../../lib/i18n.js";
+import { TrackLine } from "../../../shared/track_player.js";
+import { Avatar } from "../../../shared/catalog_status.js";
+import { DataTable } from "../../../ui/data_table.js";
+import type { Column, TableGroup } from "../../../ui/data_table.js";
+import { IconButton } from "../../../ui/icon_button.js";
+import { IconMic, IconRing } from "../../../ui/icons.js";
 import type { LineWork } from "./live.js";
 import { isNamed, lookOf, whyOf } from "./model.js";
 import type { Line } from "./model.js";

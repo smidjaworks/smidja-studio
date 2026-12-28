@@ -110,9 +110,11 @@ export const isInLine = (entry: Pick<RenderEntry, "state">): boolean =>
 export const isCutOff = (job: Pick<TrackedJob, "entry">): boolean => job.entry?.state === "interrupted";
 // Work that is no render but waits its turn on the line all the same (a describe, a split, the voice
 // server's): it shows on no stage of its own, and stops at once, with no image to finish first.
-const CALLED: ReadonlyArray<string> = ["describe", "split", "cast", "record"];
-// The voice server's: voices made for a character, or its lines recorded.
-export const isVoiceWork = (entry: Pick<RenderEntry, "kind"> | null | undefined): boolean => entry?.kind === "cast" || entry?.kind === "record";
+const CALLED: ReadonlyArray<string> = ["describe", "split", "cast", "record", "effect"];
+// The voice server's: voices made for a character, its lines recorded, or sound effects made.
+const BY_VOICE_SERVER: ReadonlyArray<string> = ["cast", "record", "effect"];
+export const isVoiceWork = (entry: Pick<RenderEntry, "kind"> | null | undefined): boolean => BY_VOICE_SERVER.includes(entry?.kind ?? "");
+export const isEffectWork = (entry: Pick<RenderEntry, "kind"> | null | undefined): boolean => entry?.kind === "effect";
 // Why an entry failed, in the page's words when the server could say it (`failure`).
 export const whyFailed = (entry: Pick<RenderEntry, "failure" | "error">): string =>
   (entry.failure ? errorText(entry.failure) : entry.error) || t("unknown error");
@@ -130,9 +132,9 @@ export const stepText = (job: TrackedJob | null): string | null =>
 // or before a reload).
 function adoptedJob(entry: RenderEntry, key: string | null, place: number): TrackedJob {
   return {
-    // The voice server's work is the voices place's; other work that is no render shows on no stage
+    // The voice server's work is the sound place's; other work that is no render shows on no stage
     // of its own: the jobs page is where it is followed.
-    ...freshJob(entry.id, entry.label, isVoiceWork(entry) ? "voices" : isCalled(entry) ? null : "generate"), queued: entry.state !== "running",
+    ...freshJob(entry.id, entry.label, isVoiceWork(entry) ? "sound" : isCalled(entry) ? null : "generate"), queued: entry.state !== "running",
     render: true, project: key, adopted: true, entry, place, held: [], stopped_prompts: [], paused: false,
   };
 }

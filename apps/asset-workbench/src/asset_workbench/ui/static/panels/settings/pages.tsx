@@ -76,7 +76,7 @@ function BehaviourPage({ state, section }: PageProps): JSX.Element {
   );
 }
 
-// Sound (TODO canvas 2026-12-19, t12c): the players group (the volume, whether a clip opens muted,
+// Playback (TODO canvas 2026-12-19, t12c; its id is still "sound"): the players group (the volume, whether a clip opens muted,
 // and the players' seek, a knob moved here from behaviour), then the previews group.
 function SoundPage({ state, section }: PageProps): JSX.Element {
   const rows = rowsOf(state, section.id);

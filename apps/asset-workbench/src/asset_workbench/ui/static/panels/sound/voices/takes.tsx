@@ -3,13 +3,13 @@
 // several (the game plays one of them at random), a line of the story one.
 
 import type { JSX } from "preact";
-import * as api from "../../lib/api.js";
-import { classes } from "../../lib/format.js";
-import { t } from "../../lib/i18n.js";
-import { openInAssets } from "../../shared/open_assets.js";
-import { TrackLine } from "../../shared/track_player.js";
-import { IconCheck, IconMore } from "../../ui/icons.js";
-import { MenuButton, tidyMenu } from "../../ui/menus.js";
+import * as api from "../../../lib/api.js";
+import { classes } from "../../../lib/format.js";
+import { t } from "../../../lib/i18n.js";
+import { openInAssets } from "../../../shared/open_assets.js";
+import { TrackLine } from "../../../shared/track_player.js";
+import { IconCheck, IconMore } from "../../../ui/icons.js";
+import { MenuButton, tidyMenu } from "../../../ui/menus.js";
 import { checkOf, directionWords, isNamed, recordedAs } from "./model.js";
 import type { Line, Take } from "./model.js";
 import type { Voices } from "./use_voices.js";

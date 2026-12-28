@@ -123,7 +123,7 @@ GROUPS = [
             ("catalog", "Catalog", "what the game needs, and exporting it to the game"),
             ("level", "Levels", "each area as a level, exported to Godot, Tiled or JSON"),
             ("story", "Story", "acts, quests and their steps, what each owes, and the map"),
-            ("voices", "Voices", "a voice for each character, their lines recorded and picked"),
+            ("sound", "Sound", "a voice for each character, their lines recorded and picked"),
             ("game", "Game", "a game's folder: pipelines, footage sources, tags, licences, Godot"),
             ("disk", "Disk", "what a game takes on disk, and what can be cleared and remade"),
             (

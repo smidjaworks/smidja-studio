@@ -113,7 +113,7 @@ def sentences() -> tuple[dict[str, set[str]], list[str]]:
     # words are read as written).
     for forge in builtin_forges():
         asked.setdefault(forge.description, names(forge.description))
-    # What a built-in speaker sounds like (panels/voices/cast_voices.tsx draws it with tw).
+    # What a built-in speaker sounds like (panels/sound/voices/cast_voices.tsx draws it with tw).
     for speaker in SPEAKERS:
         asked.setdefault(speaker["sounds"], names(speaker["sounds"]))
     # What a "?" says (ui/help_tip.tsx, drawn with tw): the guide's help lines.

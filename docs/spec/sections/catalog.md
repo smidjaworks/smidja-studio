@@ -101,8 +101,8 @@ Tabs:
   story *<base>'s · its own lines later*), shown and not offered, with its standing height under
   them (its own once typed; empty stands as tall as the base). A variation has no *requires*:
   what it needs is said per type in its sheets.
-  While the voices place is on, every character's details, a variation's too, have a **voice** row
-  (`character_voice.tsx`): it to hear, in words, *n lines →* and *in voices →* ([voices](voices.md)).
+  While the sound place is on, every character's details, a variation's too, have a **voice** row
+  (`character_voice.tsx`): it to hear, in words, *n lines →* and *in voices →* ([sound](sound.md)).
   Every character's details hold its **items** (`items_section.tsx`): a `SlotRow` per one of the
   game's slots (an `ItemChip` or *pick an item…*, attached / drawn in, front / behind), each
   change written at once (`POST /catalog/characters/items/save`).
@@ -326,15 +326,15 @@ Tabs:
     reel, the line-up and the player play it as they play a file. Until 2026-10-28 they played
     `anim_ref` only, and a sheet assigned by hand showed under *sheets* but never in the reel.
 - **Sounds** (TODO canvas 2026-11-06, S1 + S2): a character's sounds, each a library track, on
-  one of its animations (from a frame of it, or as it starts) or a voice line of its own (*greet*,
-  *win*). Several on one action and frame are takes the game picks between. In an animation's
+  one of its animations (from a frame of it, or as it starts) or one of its own that the game calls by a name (*laugh*,
+  *growl*). Several on one action and frame are takes the game picks between. In an animation's
   drawer (`cell_sounds.tsx`, S1) the frames are a strip with a tick (`--kind-audio`) where a sound
   starts, and each sound is a row (play, its wave and length, the frame it starts on, its name,
   ×), kept with the drawer's *save*, which sends the character's list with this animation's sounds
   swapped in, so two cells' unsaved sounds never undo each other. The character's *sounds* view (`sounds_view.tsx`, S2) is one
-  row per action (its animations, required or made, then its voice lines), *all* or *missing N*,
-  each with its sounds, where they start and *+ sound*; *a voice line* names a new one with its first
-  sound. A sound picked or removed there is kept at once and a toast says so (*added 1 sound to
+  row per action (its animations, required or made, then those of its own), *all* or *missing N*,
+  each with its sounds, where they start and *+ sound*; *a sound of its own* names a new one with its
+  first file or track. A sound picked or removed there is kept at once and a toast says so (*added 1 sound to
   idle*); it has no save of its own (ok-a4). *all* / *missing* is remembered (`catalog.sounds.show`). *+ sound ▾* (`sound_parts.tsx`) is *choose files…* (`POST
   /library/sounds`: .wav, .ogg, .mp3, .flac into the library as tracks, copied into the game's
   references first; a sound is one by its bytes that the waveform's reader reads, as import

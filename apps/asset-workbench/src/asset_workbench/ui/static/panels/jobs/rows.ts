@@ -113,7 +113,7 @@ function trackedRow(job: TrackedJob, state: JobState, review: RunReview): JobRow
   const { cancel, renders, view, shown } = state;
   const stage = job.stage;
   const isHere = !!stage && stage === shown;
-  // Voice work is in a place, no step of the project: the jobs page has its own way there.
+  // The voice server's work is in a place, no step of the project: the jobs page has its own way there.
   const viewIt: RowButton[] = stage && view && !isHere && !isVoiceWork(job.entry) ? [{ label: t("view"), onClick: () => view(stage) }] : [];
   if (!job.running) return endedRow(job, viewIt, () => state.dismiss(job.id), job.render ? reviewButton([job.id], review) : []);
   const where = job.render || job.queued ? t("render line") : job.phase || "";

@@ -3,14 +3,14 @@
 // *record again*. With several lines selected it directs them all at once.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
-import { t, tc, tn } from "../../lib/i18n.js";
-import { Avatar } from "../../shared/catalog_status.js";
-import { DetailsPane, useDetailsPane } from "../../ui/details_pane.js";
-import { Captioned, TextArea, TextField } from "../../ui/fields.js";
-import { IconMic } from "../../ui/icons.js";
-import { SelectBox } from "../../ui/select.js";
-import { ServiceNotice } from "../../ui/service_notice.js";
+import { useState } from "../../../vendor/hooks.module.js";
+import { t, tc, tn } from "../../../lib/i18n.js";
+import { Avatar } from "../../../shared/catalog_status.js";
+import { DetailsPane, useDetailsPane } from "../../../ui/details_pane.js";
+import { Captioned, TextArea, TextField } from "../../../ui/fields.js";
+import { IconMic } from "../../../ui/icons.js";
+import { SelectBox } from "../../../ui/select.js";
+import { ServiceNotice } from "../../../ui/service_notice.js";
 import { Direction } from "./direction.js";
 import { MOST_NAME, MOST_WORDS, isNamed, languageWord, linesText, whyOf } from "./model.js";
 import type { Line } from "./model.js";
