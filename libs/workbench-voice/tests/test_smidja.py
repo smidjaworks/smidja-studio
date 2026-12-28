@@ -11,13 +11,19 @@ from typing import get_args
 import pytest
 from conftest import CONTRACT, Service
 from workbench_voice import (
+    LEAST_SECONDS,
     MOST_CANDIDATES,
+    MOST_EFFECTS,
     MOST_LINES,
+    MOST_SECONDS,
     MOST_TAKES,
     MOST_WORDS,
     Checks,
     Clip,
     DesignRequest,
+    Effect,
+    EffectsHealth,
+    EffectsRequest,
     Kind,
     Line,
     SmidjaVoice,
@@ -65,6 +71,23 @@ def test_a_built_in_speaker_goes_by_name(job):
     service = Service(job)
     SmidjaVoice(send=service).speak(SpeakRequest(Voice(speaker="ryan"), (BRIDGE,)))
     assert service.sent[0][2]["voice"] == {"speaker": "ryan"}
+
+
+def test_effects_are_asked_for_by_what_is_heard(job, clip):
+    clip.update(line="jump", words="a springy whoosh")
+    for spoken_only in ("likeness", "heard", "words_wrong"):
+        del clip["checks"][spoken_only]
+    service = Service({**job, "kind": "effects", "language": ""})
+    jump = Effect("jump", "a springy whoosh", 1)
+    made = SmidjaVoice(send=service).effects(EffectsRequest((jump,), takes=2))
+    [(_, path, said, _)] = service.sent
+    assert path == "/v1/effects"
+    assert said == {
+        "sounds": [{"id": "jump", "description": "a springy whoosh", "seconds": 1}],
+        "takes": 2,
+        "trim": True,
+    }
+    assert (made.kind, made.language, made.clips[0].line) == ("effects", "", "jump")
 
 
 @pytest.mark.parametrize("voice", [{}, {"sample": b"RIFF", "speaker": "ryan"}])
@@ -159,6 +182,20 @@ def test_the_check_knows_a_service_that_can_speak(health):
     )
 
 
+def test_the_check_knows_whether_effects_can_be_made(health):
+    assert SmidjaVoice(send=Service(health)).check().effects is None
+    lacks = ["OpenMOSS-Team/MOSS-SoundEffect-v2.0"]
+    health["effects"] = {
+        "ready": False,
+        "engine": "moss-soundeffect-v2",
+        "missing": lacks,
+        "longest": 30,
+    }
+    read = SmidjaVoice(send=Service(health)).check()
+    # The effects' model is optional: without it the service speaks as well as with it.
+    assert (read.status, read.effects) == ("ok", EffectsHealth(False, tuple(lacks), 30))
+
+
 def test_the_check_names_the_models_that_are_missing(health):
     health.update(status="degraded", missing=["voice-print.safetensors"])
     read = SmidjaVoice(send=Service(health)).check()
@@ -195,6 +232,11 @@ def test_the_fixed_words_and_limits_are_the_contracts():
     assert speak["takes"]["maximum"] == MOST_TAKES
     assert design["count"]["maximum"] == MOST_CANDIDATES
     assert design["words"]["maxLength"] == MOST_WORDS
+    seconds = schemas["Effect"]["properties"]["seconds"]
+    assert (seconds["minimum"], seconds["maximum"]) == (LEAST_SECONDS, MOST_SECONDS)
+    assert schemas["Effect"]["properties"]["description"]["maxLength"] == MOST_WORDS
+    assert schemas["EffectsRequest"]["properties"]["sounds"]["maxItems"] == MOST_EFFECTS
+    assert schemas["EffectsRequest"]["properties"]["takes"]["maximum"] == MOST_TAKES
 
 
 def test_what_is_said_here_never_goes_through_a_proxy(monkeypatch):

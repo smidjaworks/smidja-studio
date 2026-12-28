@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
-Kind = Literal["design", "speak"]
+Kind = Literal["design", "speak", "effects"]
 State = Literal["waiting", "running", "checking", "done", "failed", "stopped"]
 Status = Literal["ok", "degraded", "down"]
 
@@ -20,6 +20,10 @@ MOST_LINES = 500
 MOST_TAKES = 8
 MOST_CANDIDATES = 8
 MOST_WORDS = 1000
+MOST_EFFECTS = 100
+# How long an effect may be asked for.
+LEAST_SECONDS = 0.5
+MOST_SECONDS = 30.0
 
 
 class VoiceFailed(Exception):
@@ -80,6 +84,27 @@ class SpeakRequest:
 
 
 @dataclass(frozen=True)
+class Effect:
+    """One sound nobody says. ``id`` is the host's own, the clip's ``line``; ``description`` is what
+    is heard, in English or Chinese, without its length."""
+
+    id: str
+    description: str
+    seconds: float = 3.0
+
+
+@dataclass(frozen=True)
+class EffectsRequest:
+    """Sounds, each made ``takes`` times. ``trim`` takes the silence off both ends, so a clip can be
+    shorter than was asked."""
+
+    sounds: tuple[Effect, ...]
+    takes: int = 1
+    seed: int | None = None
+    trim: bool = True
+
+
+@dataclass(frozen=True)
 class Checks:
     """What was measured in a clip. None: not measured (yet), or it says nothing for this clip."""
 
@@ -94,7 +119,8 @@ class Checks:
 
 @dataclass(frozen=True)
 class Clip:
-    """A clip that is made. ``line`` is its line's id, None for a candidate of a design."""
+    """A clip that is made. ``line`` is its line's id or its effect's, None for a candidate of a
+    design; ``words`` is what was said, or the effect's description."""
 
     url: str
     line: str | None
@@ -105,7 +131,8 @@ class Clip:
 
 @dataclass(frozen=True)
 class Job:
-    """A job as it is now. ``over``: nothing more will change; ``failed``: why, once it failed."""
+    """A job as it is now. ``over``: nothing more will change; ``failed``: why, once it failed. The
+    ``language`` of effects is empty."""
 
     id: str
     kind: Kind
@@ -120,9 +147,20 @@ class Job:
 
 
 @dataclass(frozen=True)
+class EffectsHealth:
+    """Whether the service can make effects, whose model is downloaded apart from the voices'
+    (``missing``); ``longest`` is the most seconds of one."""
+
+    is_ready: bool
+    missing: tuple[str, ...] = ()
+    longest: float = MOST_SECONDS
+
+
+@dataclass(frozen=True)
 class Health:
     """Whether the service can speak: ``degraded`` while a model is not downloaded (``missing``),
-    ``down`` when it does not answer; ``detail`` says it in a few words."""
+    ``down`` when it does not answer; ``detail`` says it in a few words. ``effects`` is None for a
+    service that knows none: one from before 0.2.0."""
 
     status: Status
     detail: str = ""
@@ -131,3 +169,4 @@ class Health:
     speakers: tuple[str, ...] = ()
     loaded: str | None = None
     waiting: int = 0
+    effects: EffectsHealth | None = None

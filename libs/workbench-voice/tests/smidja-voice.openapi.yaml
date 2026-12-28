@@ -1,18 +1,20 @@
 openapi: 3.1.0
 info:
   title: smidja-voice
-  version: 0.1.0
-  summary: Made-up voices for characters, and directed lines in them.
+  version: 0.2.0
+  summary: Made-up voices for characters, directed lines in them, and sound effects.
   description: |
     1. **Design** a voice from a description: several candidates, each a different person. Somebody
        listens and keeps one clip. That clip *is* the voice; the service keeps nothing.
     2. **Speak** lines in it: send the kept clip as `voice.sample`, and with each line its words and
        a direction, how it is said and to what end.
+    3. **Effects**: sounds nobody says, each from a description and a length. They are made by a model
+       of their own, which is downloaded apart from the voices'.
 
-    Both answer a job at once. Ask for the job until `over` is true, and take each clip from its
+    Each answers a job at once. Ask for the job until `over` is true, and take each clip from its
     `url` as soon as it is listed. Jobs run one at a time, since they share one graphics card.
 
-    - Clips are WAV: 24 kHz, mono, 16 bit.
+    - Clips are WAV, mono, 16 bit: 24 kHz for voices, 48 kHz for effects.
     - Jobs and their clips are gone after a restart, and the oldest go once 50 are over. Keep your own.
     - The model is loaded for a job and let go when no job waits. It needs about 5 GB of the card's
       memory: free it before asking, or the job fails with `gpu.full`.
@@ -95,6 +97,41 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '422': { $ref: '#/components/responses/Invalid' }
 
+  /v1/effects:
+    post:
+      operationId: effects
+      summary: Make sound effects from descriptions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EffectsRequest' }
+            examples:
+              jump:
+                summary: three takes of one short sound
+                value:
+                  takes: 3
+                  sounds:
+                    - id: jump
+                      description: A light cartoon jump, one quick springy whoosh, close and dry.
+                      seconds: 1
+              rain:
+                summary: two sounds, the longer one with its silence kept
+                value:
+                  trim: false
+                  seed: 7
+                  sounds:
+                    - id: door
+                      description: A heavy wooden door creaks open slowly.
+                      seconds: 3
+                    - id: rain
+                      description: Steady rain on a tin roof, no thunder.
+                      seconds: 20
+      responses:
+        '202': { $ref: '#/components/responses/Job' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
   /v1/jobs/{job}:
     parameters: [{ $ref: '#/components/parameters/job' }]
     get:
@@ -131,7 +168,7 @@ paths:
       summary: One clip's sound
       responses:
         '200':
-          description: 24 kHz, mono, 16 bit.
+          description: Mono, 16 bit; 24 kHz for a voice, 48 kHz for an effect.
           content:
             audio/wav: {}
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -259,6 +296,46 @@ components:
             How it is said and to what end, in English whatever the language of the words. Left out,
             the line is said plainly.
 
+    EffectsRequest:
+      type: object
+      additionalProperties: false
+      required: [sounds]
+      properties:
+        sounds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: Their ids differ from one another.
+          items: { $ref: '#/components/schemas/Effect' }
+        takes: { type: integer, minimum: 1, maximum: 8, default: 1, description: How many times each is made. }
+        seed: { $ref: '#/components/schemas/Seed' }
+        trim:
+          type: boolean
+          default: true
+          description: >-
+            Take the silence off both ends, so a clip can be shorter than was asked. Turn it off for a
+            sound whose length matters.
+
+    Effect:
+      type: object
+      additionalProperties: false
+      required: [id, description]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 200, description: 'Yours; it comes back as the clip''s `line`.' }
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: \S
+          description: What is heard, in English or Chinese. Leave the length out of it.
+        seconds:
+          type: number
+          minimum: 0.5
+          maximum: 30
+          default: 3
+          description: >-
+            How long the clip is. A short sound takes as long to make as a long one.
+
     Language:
       type: string
       default: english
@@ -284,7 +361,7 @@ components:
       required: [id, kind, state, over, ahead, total, language, seed, clips, error]
       properties:
         id: { type: string }
-        kind: { type: string, enum: [design, speak] }
+        kind: { type: string, enum: [design, speak, effects] }
         state:
           type: string
           description: '`checking`: every clip is there, and their words are being checked.'
@@ -292,7 +369,7 @@ components:
         over: { type: boolean, description: 'Nothing more will change: `done`, `failed` or `stopped`.' }
         ahead: { type: integer, minimum: 0, description: How many jobs end before this one starts. }
         total: { type: integer, minimum: 1, description: How many clips it makes. }
-        language: { type: string }
+        language: { type: string, description: 'Empty for effects, which are in none.' }
         seed: { type: integer }
         clips:
           type: array
@@ -310,9 +387,9 @@ components:
       required: [url, line, take, words, checks]
       properties:
         url: { type: string, examples: [/v1/jobs/3f2a9c51d0b7/clips/0.wav] }
-        line: { type: [string, 'null'], description: The line's `id`; null for a designed voice. }
+        line: { type: [string, 'null'], description: The line's `id`; an effect's `id`; null for a designed voice. }
         take: { type: integer, minimum: 0, description: 'From 0: which take of its line, or which candidate.' }
-        words: { type: string }
+        words: { type: string, description: 'What was said; for an effect, its description.' }
         checks: { $ref: '#/components/schemas/Checks' }
 
     Checks:
@@ -362,6 +439,21 @@ components:
         waiting: { type: integer, minimum: 0, description: 'Jobs in the line, without the one that runs.' }
         languages: { type: array, items: { type: string } }
         speakers: { type: array, items: { type: string }, description: The built-in ones. }
+        effects:
+          type: object
+          description: >-
+            Whether it can make effects. Kept apart: `status` and `missing` speak of voices only, since
+            the effects' model is optional. Absent before 0.2.0.
+          additionalProperties: false
+          required: [ready, engine, missing, longest]
+          properties:
+            ready: { type: boolean }
+            engine: { type: string, examples: [moss-soundeffect-v2] }
+            missing:
+              type: array
+              description: Models that `smidja-voice fetch --effects` would download.
+              items: { type: string }
+            longest: { type: number, description: The most `seconds` of one effect. }
 
     Error:
       type: object

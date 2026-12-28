@@ -1,7 +1,8 @@
 # workbench-voice
 
-Voices for characters, and directed lines in them, asked of **smidja-voice**: a service of its own
-project that runs a voice model (Qwen3-TTS) on this computer. Standard library only: the host keeps
+Voices for characters, directed lines in them, and sound effects, asked of **smidja-voice**: a service
+of its own project that runs a voice model (Qwen3-TTS) and one for effects (MOSS-SoundEffect) on this
+computer. Standard library only: the host keeps
 the key and the voices, and says no in its own words.
 
 ```python
@@ -20,11 +21,14 @@ except VoiceFailed as failed:
     print(failed.code, failed.why)  # "unreachable", "the voice service is not running at ..."
 ```
 
-- **`SmidjaVoice(address, key)`**: `design`, `speak`, `job`, `stop` answer a **`Job`**; `sound(clip)`
+- **`SmidjaVoice(address, key)`**: `design`, `speak`, `effects`, `job`, `stop` answer a **`Job`**; `sound(clip)`
   a clip's WAV; `check()` a **`Health`** and never raises. `send` sends the requests (urllib, unless a
   test gives its fake).
 - **`Voice`** is a kept sample's bytes or a built-in speaker's name. The same description twice is
   two people, so the sample is the voice: the host keeps it, the service keeps nothing.
+- **`EffectsRequest`** is sounds nobody says, each an **`Effect`**: what is heard and how long. Their
+  model is optional: `check().effects` says whether it is there, and is None for a service older than
+  0.2.0. A voice's `status` never speaks of it.
 - **`Checks`** is what was measured in a clip: the words that were heard and the share that is wrong,
   the likeness to the sample (under `ALIKE` it may be somebody else; within one language only), the
   length and loudness. How it is acted only a person can say.

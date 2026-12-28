@@ -1,7 +1,7 @@
 [project]
 name = "workbench-voice"
 version = "1.0.0"
-description = "Voices for characters and directed lines in them: the client of smidja-voice"
+description = "Voices for characters, directed lines in them and sound effects: the client of smidja-voice"
 license = "MIT"
 readme = "README.md"
 authors = [

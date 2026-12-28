@@ -1,6 +1,6 @@
 """smidja-voice (its own project, run on this computer) asked over HTTP.
 
-A design or lines answer a ``Job`` at once; the host asks for the job until it is ``over`` and takes
+A design, lines or effects answer a ``Job`` at once; the host asks for the job until it is ``over`` and takes
 each clip as it is listed. The service keeps nothing across a restart, so the clips are the host's
 to keep.
 """
@@ -21,6 +21,8 @@ from .service import (
     Checks,
     Clip,
     DesignRequest,
+    EffectsHealth,
+    EffectsRequest,
     Health,
     Job,
     Kind,
@@ -70,6 +72,11 @@ class SmidjaVoice:
         """Starts saying lines in one voice."""
         return self._job("POST", "/v1/speak", speak_body(request))
 
+    def effects(self, request: EffectsRequest) -> Job:
+        """Starts making sound effects. A service from before 0.2.0 has no such route and answers
+        something else (``unreadable``): ask ``check().effects`` first."""
+        return self._job("POST", "/v1/effects", effects_body(request))
+
     def job(self, job_id: str) -> Job:
         """A job as it is now; ``job.missing`` once the service was restarted."""
         return self._job("GET", f"/v1/jobs/{quote(job_id, safe='')}")
@@ -79,7 +86,7 @@ class SmidjaVoice:
         return self._job("POST", f"/v1/jobs/{quote(job_id, safe='')}/stop")
 
     def sound(self, clip: Clip) -> bytes:
-        """A clip's WAV: 24 kHz, mono, 16 bit."""
+        """A clip's WAV, mono, 16 bit: 24 kHz for a voice, 48 kHz for an effect."""
         return self._ask("GET", clip.url)
 
     def check(self) -> Health:
@@ -146,6 +153,21 @@ def speak_body(request: SpeakRequest) -> dict[str, object]:
             "takes": request.takes,
             "seed": request.seed,
             "check_words": request.check_words,
+        }
+    )
+
+
+def effects_body(request: EffectsRequest) -> dict[str, object]:
+    """Effects in the contract's words, without what was left out."""
+    return without_none(
+        {
+            "sounds": [
+                {"id": sound.id, "description": sound.description, "seconds": sound.seconds}
+                for sound in request.sounds
+            ],
+            "takes": request.takes,
+            "seed": request.seed,
+            "trim": request.trim,
         }
     )
 
@@ -225,9 +247,19 @@ def health_of(said: object, has_key: bool = False) -> Health:
             speakers=texts_of(health["speakers"]),
             loaded=None if health["loaded"] is None else text_of(health["loaded"]),
             waiting=int(number_of(health["waiting"])),
+            effects=effects_of(health["effects"]) if "effects" in health else None,
         )
     except (TypeError, ValueError, KeyError):
         return Health("down", "what answers there is not smidja-voice")
+
+
+def effects_of(said: object) -> EffectsHealth:
+    effects = fields_of(said)
+    return EffectsHealth(
+        is_ready=effects["ready"] is True,
+        missing=texts_of(effects["missing"]),
+        longest=number_of(effects["longest"]),
+    )
 
 
 def error_of(said: object) -> VoiceFailed:
