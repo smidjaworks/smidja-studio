@@ -47,8 +47,8 @@ router = APIRouter()
 
 
 class ProcessingBody(BaseModel):
-    """What is done to a sound once it is made; what is left out or null is as the voice server
-    does it."""
+    """What is done to a sound once it is made. What is left out stays as it is; null is as the
+    voice server does it."""
 
     trim: bool | None = None
     loop: bool | None = None
@@ -66,15 +66,14 @@ class SoundBody(BaseModel):
     name: str = Field("", max_length=MAX_SOUND_NAME * 4)
     description: str = Field("", max_length=MAX_HEARD * 4)
     seconds: float = Field(1.0, ge=LEAST_SECONDS, le=MOST_SECONDS)
-    # Replaced whole; null is none of it chosen.
+    # Null is null for all of it.
     processing: ProcessingBody | None = None
 
     def sent(self) -> SoundSent:
         """What was said of it, and nothing that was not."""
         said = self.model_dump(exclude_unset=True)
-        if "processing" in said:
-            chosen = self.processing
-            said["processing"] = {} if chosen is None else chosen.model_dump(exclude_none=True)
+        if "processing" in said and self.processing is None:
+            said["processing"] = dict.fromkeys(ProcessingBody.model_fields)
         return cast("SoundSent", said)
 
 

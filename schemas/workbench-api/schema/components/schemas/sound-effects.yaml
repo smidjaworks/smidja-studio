@@ -18,11 +18,23 @@ SoundProcessing:
     the voice server does it. It needs no model: another processing makes the takes there are anew
     from their originals, and makes nothing stale.
   properties:
-    trim: {type: [boolean, 'null'], description: 'Take the silence off both ends, so it can be shorter than was asked. The voice server does.'}
-    loop: {type: [boolean, 'null'], description: 'Blend its end into its start, for what goes on, like rain; it is not faded then. The voice server does not.'}
-    fade_in: {type: [number, 'null'], minimum: 0, maximum: 10, description: 'Seconds.'}
-    fade_out: {type: [number, 'null'], minimum: 0, maximum: 10, description: 'Seconds.'}
-    level: {type: [number, 'null'], minimum: -40, maximum: -6, description: 'How loud, in dB, as `level_db` of its checks measures it; -20 is a good middle. A short knock may stay under it. Not chosen: as the model made it.'}
+    trim: {type: boolean, description: 'Take the silence off both ends, so it can be shorter than was asked. The voice server does.'}
+    loop: {type: boolean, description: 'Blend its end into its start, for what goes on, like rain; it is not faded then. The voice server does not.'}
+    fade_in: {type: number, minimum: 0, maximum: 10, description: 'Seconds.'}
+    fade_out: {type: number, minimum: 0, maximum: 10, description: 'Seconds.'}
+    level: {type: number, minimum: -40, maximum: -6, description: 'How loud, in dB, as `level_db` of its checks measures it; -20 is a good middle. A short knock may stay under it. Not chosen: as the model made it.'}
+
+SoundProcessingSent:
+  type: object
+  description: >-
+    A change of a sound's processing. An option left out stays as the sound has it; null puts it back
+    to how the voice server does it.
+  properties:
+    trim: {type: [boolean, 'null']}
+    loop: {type: [boolean, 'null']}
+    fade_in: {type: [number, 'null'], minimum: 0, maximum: 10}
+    fade_out: {type: [number, 'null'], minimum: 0, maximum: 10}
+    level: {type: [number, 'null'], minimum: -40, maximum: -6}
 
 SoundTake:
   type: object
@@ -180,9 +192,9 @@ SoundSent:
     description: {type: string, maxLength: 4000, default: '', description: 'What is heard, without its length; up to 1000 characters.'}
     seconds: {type: number, minimum: 0.5, maximum: 30}
     processing:
-      description: Replaced whole; left out, it stays as it is. Null or empty, none of it is chosen.
+      description: Null is null for each of its options.
       anyOf:
-      - $ref: '#/SoundProcessing'
+      - $ref: '#/SoundProcessingSent'
       - type: 'null'
 
 SoundWriteBody:
@@ -213,12 +225,14 @@ SoundsWritten:
       items: {type: string}
     before:
       type: array
-      description: The sounds whose processing changed, as they were. Sent as `sounds` of another write, all of it is undone.
+      description: >-
+        The sounds whose processing changed, each with the options that did as they were, null for one
+        that was not chosen. Sent as `sounds` of another write, all of it is undone.
       items:
         type: object
         properties:
           id: {type: string}
-          processing: {$ref: '#/SoundProcessing'}
+          processing: {$ref: '#/SoundProcessingSent'}
         required: [id, processing]
   required: [sounds, processed, before]
 

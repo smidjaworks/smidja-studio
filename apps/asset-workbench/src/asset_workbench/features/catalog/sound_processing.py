@@ -18,7 +18,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TypedDict
+from typing import TypedDict, cast
 
 from sqlmodel import Session
 from workbench_voice import Processed, SmidjaVoice, VoiceFailed
@@ -30,7 +30,13 @@ from workbench_fs import write_atomic_bytes
 from ... import clock
 from ...catalog.repository import CatalogRepository
 from ...catalog.repository.library import LibraryRepository
-from ...catalog.repository.sounds import Processing, SoundSent, SoundTakeRow
+from ...catalog.repository.sounds import (
+    Processing,
+    ProcessingSent,
+    SoundSent,
+    SoundTakeRow,
+    processing_after,
+)
 from ...services.catalog_database import CatalogDatabase
 from ...services.file_facts import file_facts
 from ...services.saves import SaveFlow
@@ -46,10 +52,11 @@ _CHANGING = threading.Lock()
 
 
 class ProcessingWas(TypedDict):
-    """How a sound was processed before a change of it: sent as it is, it is undone."""
+    """What a change of a sound's processing changed, as it was (None: not chosen): sent as it is,
+    the change is undone."""
 
     id: str
-    processing: Processing
+    processing: ProcessingSent
 
 
 @dataclass(frozen=True)
@@ -86,19 +93,23 @@ class SoundProcessing:
     def write(self, sounds: Sequence[SoundSent], remove: Sequence[str]) -> Written:
         """Write sounds (``SoundService.write``), their takes made anew where the processing
         changed."""
-        wanted = {
-            each["id"]: each["processing"]
+        asked = [
+            (each["id"], each["processing"])
             for each in sounds
             if "id" in each and "processing" in each and each["id"] not in remove
-        }
+        ]
         with _CHANGING:
             with self._db.reading() as session:
-                was = _sounds(session).processings(wanted)
+                was = _sounds(session).processings([sound_id for sound_id, _ in asked])
+            wanted = dict(was)
+            for sound_id, sent in asked:
+                if sound_id in wanted:  # one that is gone is refused with the writing
+                    wanted[sound_id] = processing_after(wanted[sound_id], sent)
             anew = self._made_anew(wanted)
             with self._in_place(anew) as session:
                 written = SoundService(CatalogRepository(session)).write(sounds, remove)
         before: list[ProcessingWas] = [
-            {"id": sound_id, "processing": processing}
+            {"id": sound_id, "processing": _undoing(processing, wanted[sound_id])}
             for sound_id, processing in was.items()
             if processing != wanted[sound_id]
         ]
@@ -168,6 +179,14 @@ class SoundProcessing:
                 if each.track is not None:
                     facts = {**file_facts(each.track), "edited": clock.now()}
                     library.replace_file(str(each.take["library_id"]), str(each.track), facts)
+
+
+def _undoing(was: Processing, now_is: Processing) -> ProcessingSent:
+    """What puts ``now_is`` back to ``was``."""
+    changed = {
+        name: was.get(name) for name in {**was, **now_is} if was.get(name) != now_is.get(name)
+    }
+    return cast("ProcessingSent", changed)
 
 
 def _sounds(session: Session | None) -> SoundService:

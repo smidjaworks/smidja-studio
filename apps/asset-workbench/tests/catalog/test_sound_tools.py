@@ -129,13 +129,16 @@ def test_an_agent_chooses_what_is_done_to_a_sound_once_it_is_made(workbench, voi
     rain = {**DOOR, "name": "rain", "processing": {"loop": True}}
     door, wet = _call(workbench, "write_sounds", {"sounds": [DOOR, rain]})["sounds"]
     _done(workbench, _call(workbench, "make_sounds", {"sounds": [wet], "takes": 2})["job_id"])
-    levelled = {"id": wet, "processing": {"loop": True, "level": -20}}
+    levelled = {"id": wet, "processing": {"level": -20}}
     wrote = _answer(workbench, "write_sounds", {"sounds": [levelled]})
     assert wrote["result"]["processed"] == 2 and "2 takes processed anew" in wrote["text"]
     rows = {row["id"]: row for row in _call(workbench, "list_sounds", {})["sounds"]}
     assert "processing" not in rows[door]
     assert rows[wet]["processing"] == {"loop": True, "level": -20}
     assert [take["level"] for take in rows[wet]["takes"]] == [-20, -20]
+    _call(workbench, "write_sounds", {"sounds": [{"id": wet, "processing": {"loop": None}}]})
+    rows = {row["id"]: row for row in _call(workbench, "list_sounds", {})["sounds"]}
+    assert rows[wet]["processing"] == {"level": -20}
 
 
 def test_a_call_that_says_too_little_or_wrong_is_refused(workbench, voice):

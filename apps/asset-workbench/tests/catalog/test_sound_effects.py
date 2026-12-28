@@ -419,9 +419,32 @@ def test_another_processing_makes_the_takes_anew_and_nothing_stale(workbench, vo
     assert _process(workbench, sound, level=-20)["processed"] == []
     _write(workbench, {"id": sound, "name": "leap"})
     assert len(voice.processed) == 2 and _sound(workbench, sound)["processing"] == {"level": -20}
-    # Nothing chosen is as the voice server does it.
-    assert len(_process(workbench, sound)["processed"]) == 2
+    # Not chosen any more, it is as the voice server does it.
+    assert len(_process(workbench, sound, level=None)["processed"]) == 2
     assert voice.processed[-1][1] == Processing()
+
+
+def test_an_option_left_out_stays_and_null_unsets_it(workbench, voice):
+    chosen = {"loop": True, "trim": False, "fade_out": 0.5}
+    (rain,) = _write(workbench, {"name": "rain", "description": "rain", "processing": chosen})
+    _made(workbench, rain)
+    wrote = _process(workbench, rain, level=-20)
+    assert _sound(workbench, rain)["processing"] == {**chosen, "level": -20}
+    louder = Processing(trim=False, loop=True, fade_out=0.5, level=-20)
+    assert voice.processed[-1][1] == louder
+    # Only what changed, so that undoing it leaves the rest alone.
+    assert wrote["before"] == [{"id": rain, "processing": {"level": None}}]
+
+    wrote = _process(workbench, rain, loop=None, level=-26)
+    assert _sound(workbench, rain)["processing"] == {"trim": False, "fade_out": 0.5, "level": -26}
+    assert wrote["before"] == [{"id": rain, "processing": {"loop": True, "level": -20}}]
+    _ok(workbench, "/sound-effects/write", {"sounds": wrote["before"]})
+    assert _sound(workbench, rain)["processing"] == {**chosen, "level": -20}
+
+    # Null for all of it, and nothing said of it at all.
+    _ok(workbench, "/sound-effects/write", {"sounds": [{"id": rain, "processing": None}]})
+    assert _sound(workbench, rain)["processing"] == {}
+    assert _process(workbench, rain) == {"sounds": [rain], "processed": [], "before": []}
 
 
 def test_several_sounds_are_processed_at_once_and_as_one_change_undone(workbench, voice):
@@ -433,11 +456,14 @@ def test_several_sounds_are_processed_at_once_and_as_one_change_undone(workbench
     alike = [
         {"id": each, "processing": {"loop": True, "level": -20}} for each in (door, rain, wind)
     ]
-    alike[2]["processing"] = {}
+    alike[2]["processing"] = {"level": None}
     wrote = _ok(workbench, "/sound-effects/write", {"sounds": alike})
     assert len(wrote["processed"]) == 2
     # The wind stays as it was, so there is nothing of it to undo.
-    was = [{"id": door, "processing": {}}, {"id": rain, "processing": quiet["processing"]}]
+    was = [
+        {"id": door, "processing": {"loop": None, "level": None}},
+        {"id": rain, "processing": {"level": -30}},
+    ]
     assert wrote["before"] == was
 
     voice.no_processing = VoiceFailed("unreachable", "it is not running")

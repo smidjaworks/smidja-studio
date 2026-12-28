@@ -211,16 +211,17 @@ track once it was used (`library_id`), and whether it was put aside (`dropped`).
   description: it is named after its animation and described by the model prompt `sound.effect`, which
   leaves out who the character is and how long the sound is, as the audio model can use neither. With
   no length either, it is as long as the animation plays once (0.5 to 30 seconds). A sound given to another character or animation takes the takes it uses along.
-- **Another processing** (`features/catalog/sound_processing.py`) comes with the writing, replaced whole.
-  It makes nothing stale and needs no model: each take of the sound whose own `processing` is another
-  one, those put aside too, is made anew from its original by the voice server (`/v1/effects/process`)
-  within the request, a few milliseconds each, so there is nothing to wait for after it. The answer
-  names them (`processed`) and says how the sounds that changed were processed (`before`): one write
-  sets several sounds, and writing `before` undoes it whole. A take with a track has that track's
-  file replaced under the same id, so what uses it plays the new sound. Everything is asked of the
-  server before anything is written: `voice.server_down`, or `sound.take_gone` for a take whose
-  original is gone (one put aside is passed over), leaves the files and the catalog as they were. A
-  job catches up at its end with a processing chosen while it ran.
+- **Another processing** (`features/catalog/sound_processing.py`) comes with the writing: an option
+  left out stays as the sound has it, null is nobody's choice any more. It makes nothing stale and
+  needs no model: each take of the sound whose own `processing` is another one, those put aside too,
+  is made anew from its original by the voice server (`/v1/effects/process`) within the request, a
+  few milliseconds each, so there is nothing to wait for after it. The answer names them
+  (`processed`) and says what changed of each sound, as it was (`before`, null for what was not
+  chosen): one write sets several sounds, and writing `before` undoes it whole. A take with a track
+  has that track's file replaced under the same id, so what uses it plays the new sound. Everything
+  is asked of the server before anything is written: `voice.server_down`, or `sound.take_gone` for a
+  take whose original is gone (one put aside is passed over), leaves the files and the catalog as
+  they were. A job catches up at its end with a processing chosen while it ran.
 - **Reading** (`GET /sound-effects.json`) answers the sounds and, beside them, every character
   (`characters`), and what characters do that no sound is written for (`actions`,
   `features/catalog/sound_actions.py`): each animation a character has or requires itself, a

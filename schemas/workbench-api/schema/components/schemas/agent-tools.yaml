@@ -4600,16 +4600,26 @@ ListSoundsInput:
 
 EffectProcessing:
   type: object
+  description: What is done to a sound once it is made; only what was chosen.
+  properties:
+    trim: {type: boolean}
+    loop: {type: boolean}
+    fade_in: {type: number}
+    fade_out: {type: number}
+    level: {type: number}
+
+EffectProcessingSent:
+  type: object
   additionalProperties: false
   description: >-
-    What is done to a sound once it is made; only what was chosen. A change is done to the takes there
-    are, at once.
+    What is done to a sound once it is made, and at once to the takes there are. An option left out
+    stays; null is its default.
   properties:
-    trim: {type: boolean, description: 'Take the silence off both ends; done unless this is false.'}
-    loop: {type: boolean, description: 'For what goes on, like rain: its end runs into its start.'}
-    fade_in: {type: number, minimum: 0, maximum: 10, description: Seconds.}
-    fade_out: {type: number, minimum: 0, maximum: 10, description: Seconds.}
-    level: {type: number, minimum: -40, maximum: -6, description: 'How loud, in dB; -20 is a good middle.'}
+    trim: {type: [boolean, 'null'], description: 'Take the silence off both ends; done unless this is false.'}
+    loop: {type: [boolean, 'null'], description: 'For what goes on, like rain: its end runs into its start.'}
+    fade_in: {type: [number, 'null'], minimum: 0, maximum: 10, description: Seconds.}
+    fade_out: {type: [number, 'null'], minimum: 0, maximum: 10, description: Seconds.}
+    level: {type: [number, 'null'], minimum: -40, maximum: -6, description: 'How loud, in dB; -20 is a good middle.'}
 
 EffectTake:
   type: object
@@ -4694,7 +4704,7 @@ WriteSoundsInput:
               How long; left out, as long as its animation plays, else 1. The silence at its ends is
               taken off, so a take may be shorter.
           processing:
-            $ref: '#/EffectProcessing'
+            $ref: '#/EffectProcessingSent'
           character:
             type: string
             maxLength: 200

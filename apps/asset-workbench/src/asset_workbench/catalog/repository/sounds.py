@@ -41,6 +41,22 @@ class Processing(TypedDict, total=False):
     level: float
 
 
+class ProcessingSent(TypedDict, total=False):
+    """A change of it: what is left out stays, and None is nobody's choice any more."""
+
+    trim: bool | None
+    loop: bool | None
+    fade_in: float | None
+    fade_out: float | None
+    level: float | None
+
+
+def processing_after(kept: Processing, sent: ProcessingSent) -> Processing:
+    """``kept`` with the change ``sent`` made to it."""
+    now_chosen = {name: value for name, value in {**kept, **sent}.items() if value is not None}
+    return cast("Processing", now_chosen)
+
+
 class SoundRow(TypedDict):
     id: str
     character_id: str | None
@@ -53,7 +69,7 @@ class SoundRow(TypedDict):
 
 class SoundSent(TypedDict):
     """A sound to make or, by its ``id``, to change, keeping what is left out. With no
-    ``character_id`` it is nobody's. Its ``processing`` is replaced whole."""
+    ``character_id`` it is nobody's."""
 
     id: NotRequired[str]
     character_id: NotRequired[str | None]
@@ -61,7 +77,7 @@ class SoundSent(TypedDict):
     name: NotRequired[str]
     description: NotRequired[str]
     seconds: NotRequired[float]
-    processing: NotRequired[Processing]
+    processing: NotRequired[ProcessingSent]
 
 
 class NewSoundTake(TypedDict):
@@ -143,7 +159,8 @@ class SoundRepository(RepositoryPart):
         sound.name, sound.description = name, said
         sound.seconds = sent.get("seconds", sound.seconds)
         if "processing" in sent:
-            sound.processing = dict(sent["processing"])
+            kept = cast("Processing", sound.processing)
+            sound.processing = dict(processing_after(kept, sent["processing"]))
         sound.updated = now()
         self._s.add(sound)
         self._s.flush()
