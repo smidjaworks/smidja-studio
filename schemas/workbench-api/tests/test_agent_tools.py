@@ -238,6 +238,9 @@ def test_every_tool_is_in_the_groups_an_mcp_client_picks_from():
         "list_lines",
         "write_lines",
         "record_lines",
+        "list_sounds",
+        "write_sounds",
+        "make_sounds",
         "pick_takes",
     }
     assert {"view_picture", "read_palette"} <= {n for n, g in groups.items() if "tags" in g}

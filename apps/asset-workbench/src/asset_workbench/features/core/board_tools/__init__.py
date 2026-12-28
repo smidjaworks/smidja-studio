@@ -15,7 +15,7 @@ a sprite of a frame set, the frames area's, which the routes hand in too (``spri
 tools of ``outside.py`` need the part ``agent``, which only an agent's call over ``/agent/tools``
 carries, so the board's chat is never offered them; the command-line tools of ``commands.py`` need
 it alone, since they act on files and no game. The voice tools (``voices.py``) need the part
-``voices``, given while that feature is on.
+``voices``, given while that feature is on, and the sound effects' (``sounds.py``) ``sounds``.
 """
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ from . import (
     renders,
     routed,
     runs,
+    sounds,
     sprites,
     tools,
     voices,
@@ -49,6 +50,7 @@ from .workbench import (
     RECIPES,
     RENDERS,
     ROUTES,
+    SOUNDS,
     SPRITES,
     VOICES,
     Kept,
@@ -68,6 +70,7 @@ __all__ = [
     "RECIPES",
     "RENDERS",
     "ROUTES",
+    "SOUNDS",
     "SPRITES",
     "TOOLS",
     "VOICES",
@@ -172,6 +175,8 @@ for _handler in (
     voices.pick_takes,
 ):
     TOOLS.register(_handler.__name__, _handler, needs=(AGENT, PART, ROUTES, VOICES))
+for _handler in (sounds.list_sounds, sounds.write_sounds, sounds.make_sounds):
+    TOOLS.register(_handler.__name__, _handler, needs=(AGENT, PART, ROUTES, SOUNDS))
 for _name, _run in commands.HANDLERS.items():
     TOOLS.register(_name, _run, needs=(AGENT,))
 TOOLS.register(web.web_search.__name__, web.web_search, needs=(WEB,))

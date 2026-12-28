@@ -78,6 +78,8 @@ LEAVING = "leaving"
 ROUTES = "routes"
 # The voice tools' part: given only while the voices feature is on.
 VOICES = "voices"
+# The sound effect tools' part, while that one is.
+SOUNDS = "sounds"
 
 
 def caller_on(
@@ -90,14 +92,15 @@ def caller_on(
     keeps: Keeper | None = None,
     routes: Routes | None = None,
     voices: bool = False,
+    sounds: bool = False,
     outside: bool = False,
 ) -> Caller:
     """A caller that reaches ``boards`` (and nothing else), named as their client; ``files`` is
     whether it may name a file on this computer, ``recipes`` whether it reaches the game's
     recipes (the recipes feature is on), ``renders`` what puts a render on the line, ``sprites``
     what makes sprites of frame sets, ``keeps`` what keeps renders in the library, ``routes`` the
-    game's own routes, ``voices`` whether it reaches the voices (that feature is on), ``outside``
-    whether it is an agent from outside, offered the ``mcp_only`` tools."""
+    game's own routes, ``voices`` and ``sounds`` whether it reaches the voices and the sound
+    effects (those features are on), ``outside`` whether it is an agent from outside, offered the ``mcp_only`` tools."""
     parts: dict[str, object] = {PART: boards}
     if recipes:
         parts[RECIPES] = boards
@@ -111,6 +114,8 @@ def caller_on(
         parts[ROUTES] = routes
     if voices:
         parts[VOICES] = None
+    if sounds:
+        parts[SOUNDS] = None
     if outside:
         parts[AGENT] = None
     return Caller(boards.client, parts, frozenset({FILES}) if files else frozenset())

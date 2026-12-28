@@ -23,7 +23,7 @@
 # `groups` are the sets an MCP client may ask for (`workbench-mcp --tools board,tags`): `board`
 # (the boards and what goes on them), `catalog` (characters written), `tags`, `recipes`, `renders`
 # (the render line: a render queued, the line read), `sprites` (frame sets made into sheets),
-# `voices` (characters' voices and spoken lines, while that feature is on) and `web` (the chat's own). A tool is in every
+# `voices` (characters' voices, spoken lines and sound effects, each while its feature is on) and `web` (the chat's own). A tool is in every
 # group it is needed in: the lists a group's tools name their ids from are in it too
 # (`list_characters` in `board`, `catalog`, `tags`, `sprites` and `voices`; `list_pictures` in `board`,
 # `recipes`, `tags`, `renders` and `sprites`), and so are the looks at a picture those ids name
@@ -467,6 +467,36 @@
     - when: character
       say: "record {character}'s lines"
     - say: 'record lines'
+- name: list_sounds
+  groups: [voices]
+  input: ListSoundsInput
+  output: ListSoundsAnswer
+  mcp_only: true
+  reads: true
+  says:
+    - when: character
+      say: "read {character}'s sound effects"
+    - say: 'list the sound effects'
+- name: write_sounds
+  groups: [voices]
+  input: WriteSoundsInput
+  output: WriteSoundsAnswer
+  mcp_only: true
+  destructive: true
+  says:
+    - say: 'write {n} sound effects'
+      one: 'write a sound effect'
+  fills:
+    n: {arg: sounds, as: count}
+- name: make_sounds
+  groups: [voices]
+  input: MakeSoundsInput
+  output: MakeSoundsAnswer
+  mcp_only: true
+  says:
+    - when: character
+      say: "make {character}'s sound effects"
+    - say: 'make sound effects'
 - name: pick_takes
   groups: [voices]
   input: PickTakesInput

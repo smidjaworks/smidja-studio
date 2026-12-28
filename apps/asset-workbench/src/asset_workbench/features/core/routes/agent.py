@@ -25,6 +25,7 @@ from ....agent_tools import Caller
 from ....audit import AgentSessions
 from ....audit.sessions import KINDS
 from ....feature_registry import RECIPES as RECIPES_FEATURE
+from ....feature_registry import SOUND_EFFECTS
 from ....feature_registry import VOICES as VOICES_FEATURE
 from ....services.feature_service import FeatureService
 from ....services.gallery_service import GalleryService
@@ -51,6 +52,7 @@ from ..board_tools import (
     RECIPES,
     RENDERS,
     ROUTES,
+    SOUNDS,
     SPRITES,
     TOOLS,
     VOICES,
@@ -89,14 +91,18 @@ def _voices_on(features: FeatureService) -> bool:
     return VOICES_FEATURE in features.state().enabled()
 
 
+def _sounds_on(features: FeatureService) -> bool:
+    return SOUND_EFFECTS in features.state().enabled()
+
+
 @router.get("/tools")
 def list_tools(
     listed_for: Literal["agent", "chat"] = Query("agent", alias="for"),
     features: FeatureService = Depends(get_features),
 ) -> dict:
     """The tools an agent here reaches, the boards', the render line's and the sprites' (never the
-    chat's web search, and the recipes' and the voices' only while their feature is on); for the chat, every tool,
-    so a row of any call can be worded."""
+    chat's web search, and the recipes', the voices' and the sound effects' only while their feature
+    is on); for the chat, every tool, so a row of any call can be worded."""
     if listed_for == "chat":
         return {"tools": TOOLS.tools()}
     recipes = {RECIPES: None} if _recipes_on(features) else {}
@@ -109,6 +115,7 @@ def list_tools(
         AGENT: None,
         **recipes,
         **({VOICES: None} if _voices_on(features) else {}),
+        **({SOUNDS: None} if _sounds_on(features) else {}),
     }
     return {"tools": TOOLS.tools(Caller("agent", parts))}
 
@@ -143,6 +150,7 @@ async def call_tool(
             keeps=keeps,
             routes=routes,
             voices=_voices_on(features),
+            sounds=_sounds_on(features),
             outside=True,
         )
         return _kept_call(name, args, caller, sessions, project=str(studio.folder))
