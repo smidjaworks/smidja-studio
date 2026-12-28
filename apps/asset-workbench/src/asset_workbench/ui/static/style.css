@@ -4401,6 +4401,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .snd-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .snd-at { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
 .snd-start { width: 76px; flex: none; }
+.snd-start .dd { min-width: 0; }
 .snd-frames { display: grid; gap: 4px; padding-top: 8px; }
 .snd-frame { position: relative; height: 36px; display: flex; align-items: flex-end; padding: 0 0 2px 4px; box-sizing: border-box;
   background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 3px;
