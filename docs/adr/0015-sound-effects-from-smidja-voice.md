@@ -35,7 +35,9 @@ pins its libraries and wants the graphics card.
 
 ## What it costs
 
-- About 11 GB more to download, and the graphics card is given to one model at a time: effects,
+- About 11 GB more to download. A sound takes about 11 seconds, four at a time, after 12 to load the
+  model, and at most 3.6 GB of the card.
+- The graphics card is given to one model at a time: effects,
   voices and ComfyUI's pictures wait for each other on the one line.
 - An older smidja-voice has to be updated before it makes effects. The studio says so.
 - An effect cannot be checked by listening for its words, as a line is. Somebody has to hear it.

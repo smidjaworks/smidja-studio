@@ -314,7 +314,8 @@ components:
           default: true
           description: >-
             Take the silence off both ends, so a clip can be shorter than was asked. Turn it off for a
-            sound whose length matters.
+            sound whose length matters. A few milliseconds are faded at both ends either way, so that a
+            sound that was cut does not click.
 
     Effect:
       type: object
