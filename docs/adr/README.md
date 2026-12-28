@@ -22,4 +22,5 @@ builds on the part that no longer holds.
 | [0011](0011-files-behind-workbench-fs.md)                | What systems differ in about files is one library, `workbench-fs`: a `FileSystem`, an adapter per system      | accepted                        |
 | [0012](0012-open-source-and-free.md)                     | Smidja Studio stays open source and free, so the setup may carry GPL parts (x264, x265) and meets their terms | accepted                        |
 | [0013](0013-a-terminal-program-beside-the-mcp-server.md) | A terminal program, `smidjactl`, made from the agent tools, beside the MCP server and not under it            | accepted                        |
-| [0014](0014-voices-from-smidja-voice.md)                 | Voices are made by `smidja-voice`, a repo of its own; the studio keeps a client held to its contract          | accepted                        |
+| [0014](0014-voices-from-smidja-voice.md)                 | Voices are made by `smidja-voice`, a repo of its own; the studio keeps a client held to its contract          | accepted, amended by 0015       |
+| [0015](0015-sound-effects-from-smidja-voice.md)          | Sound effects are made by `smidja-voice` too: takes until one is used, then a track and a character's sound   | accepted                        |

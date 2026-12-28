@@ -1,6 +1,8 @@
 # ADR 0014: Voices are made by smidja-voice, a repo of its own
 
-- **Status:** accepted (2026-12-27); the client is built, the rest follows with the voices place
+- **Status:** accepted (2026-12-27); the client is built, the rest follows with the voices place;
+  amended by [ADR 0015](0015-sound-effects-from-smidja-voice.md) (2026-12-28): the service makes sound
+  effects too
 - **Deciders:** ppincak
 - **Touches:** `libs/workbench-voice`, `apps/asset-workbench` (settings, checks, the render line),
   the repo `smidja-voice`
