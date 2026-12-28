@@ -1,10 +1,10 @@
 post:
   tags:
   - Sound effects
-  summary: Make sound effects
+  summary: Make sounds
   description: >-
-    Puts a job on the render line that makes `takes` of each sound and answers at once with its entry (`kind` is `effect`); the effects are in `GET /sound-effects/takes.json` as they are made. Refused now while the voice server does not answer (`voice.server_down`), is one from before effects (`sound.server_old`) or has not downloaded their model (`sound.model_missing`).
-  operationId: makeSoundEffects
+    Puts a job on the render line that makes `takes` of each sound and answers at once with its entry (`kind` is `effect`); the takes are in `GET /sound-effects.json` as they are made. Refused now when there is nothing to make (`sound.nothing_named`), and while the voice server does not answer (`voice.server_down`), is one from before effects (`sound.server_old`) or has not downloaded their model (`sound.model_missing`).
+  operationId: makeSounds
   requestBody:
     required: true
     content:
@@ -17,7 +17,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/render-queue.yaml#/RenderAnswer
+            $ref: ../components/schemas/sound-effects.yaml#/SoundsAsked
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '404':

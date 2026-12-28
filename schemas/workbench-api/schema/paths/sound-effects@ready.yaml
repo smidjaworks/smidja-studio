@@ -1,0 +1,16 @@
+get:
+  tags:
+  - Sound effects
+  summary: Whether a sound can be made now
+  description: >-
+    Asks the voice server; the error is the one `POST /sound-effects/make` would refuse with
+    (`voice.server_down`, `sound.server_old`, `sound.model_missing`). Of its own, since a server that
+    does not run takes a couple of seconds to be sure of.
+  operationId: getSoundsReady
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sound-effects.yaml#/SoundsReady

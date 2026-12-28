@@ -253,7 +253,8 @@ class ServerJobs(ABC, Generic[AskedT, GroupT]):
         while True:
             for clip in job.clips:
                 if clip.url not in kept:
-                    kept[clip.url] = self._keep(service, clip, group, job.seed)
+                    seed = job.seed if clip.seed is None else clip.seed
+                    kept[clip.url] = self._keep(service, clip, group, seed)
                     told.made_one(kept[clip.url], self._line_of(clip, group))
             if job.over:
                 break

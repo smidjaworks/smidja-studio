@@ -391,6 +391,13 @@ components:
         line: { type: [string, 'null'], description: The line's `id`; an effect's `id`; null for a designed voice. }
         take: { type: integer, minimum: 0, description: 'From 0: which take of its line, or which candidate.' }
         words: { type: string, description: 'What was said; for an effect, its description.' }
+        seed:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          description: >-
+            An effect's own seed. Ask for that sound alone with it, one take, and it is made again: as it
+            was, or alike at another length. Absent for voices, whose clips are made together.
         checks: { $ref: '#/components/schemas/Checks' }
 
     Checks:

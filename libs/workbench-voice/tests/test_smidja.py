@@ -74,7 +74,7 @@ def test_a_built_in_speaker_goes_by_name(job):
 
 
 def test_effects_are_asked_for_by_what_is_heard(job, clip):
-    clip.update(line="jump", words="a springy whoosh")
+    clip.update(line="jump", words="a springy whoosh", seed=42)
     for spoken_only in ("likeness", "heard", "words_wrong"):
         del clip["checks"][spoken_only]
     service = Service({**job, "kind": "effects", "language": ""})
@@ -88,6 +88,7 @@ def test_effects_are_asked_for_by_what_is_heard(job, clip):
         "trim": True,
     }
     assert (made.kind, made.language, made.clips[0].line) == ("effects", "", "jump")
+    assert made.clips[0].seed == 42
 
 
 @pytest.mark.parametrize("voice", [{}, {"sample": b"RIFF", "speaker": "ryan"}])

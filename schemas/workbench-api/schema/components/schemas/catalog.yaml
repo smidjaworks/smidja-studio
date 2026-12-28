@@ -2468,6 +2468,7 @@ RemovalCount:
         - tile_layers
         - voice_lines
         - recordings
+        - made_sounds
         - sound_takes
         - borrowed_voices
       description: What is counted; the page has the words for each.

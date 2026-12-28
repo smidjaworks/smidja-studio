@@ -1,5 +1,5 @@
 """The game's folders of takes, recordings (``voices/``) and effects (``sound-takes/``), and which of
-them no take names any more: a line, a dialog, an animation or a character taken out leaves its files.
+them no take names any more: a line, a dialog, a sound or a character taken out leaves its files.
 """
 
 from __future__ import annotations

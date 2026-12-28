@@ -74,7 +74,14 @@ class StandInVoice:
         self.asked.append(request)
         name = f"job-{len(self.asked)}"
         todo = [
-            Clip(f"/v1/jobs/{name}/clips/{at}.wav", line, take, words, self.new)
+            Clip(
+                f"/v1/jobs/{name}/clips/{at}.wav",
+                line,
+                take,
+                words,
+                self.new,
+                self._seed(request, at),
+            )
             for at, (line, take, words) in enumerate(clips)
         ]
         job = Job(
@@ -90,6 +97,9 @@ class StandInVoice:
         )
         self._jobs[name] = (job, todo)
         return job
+
+    def _seed(self, request, at: int) -> int | None:
+        return (request.seed or 7) + at if isinstance(request, EffectsRequest) else None
 
     def job(self, job_id: str) -> Job:
         job, todo = self._jobs[job_id]

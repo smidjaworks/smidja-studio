@@ -1,9 +1,9 @@
 post:
   tags:
   - Sound effects
-  summary: Use or put aside effects
+  summary: Use or put aside takes of sounds
   description: >-
-    Has the character make some takes on their actions, puts some aside, or takes either back; answers with those takes. An action may have several in use, and the game varies between them. A take used for the first time becomes a track among the assets, and each one used a sound of its character (`Character.sounds`).
+    Uses some takes, puts some aside, or takes either back; answers with those takes. A sound may have several in use, and the game varies between them; using one that fits lets go those that no longer do. A take used for the first time becomes a track among the assets, and one of a character's sound a sound the character makes (`Character.sounds`).
   operationId: markSoundTakes
   requestBody:
     required: true

@@ -178,7 +178,7 @@ tags:
   - name: Voices
     description: Who speaks with which voice, every line there is to say (the characters' own and the story's), and the takes recorded of them by the voice server.
   - name: Sound effects
-    description: Sounds for a character's actions, made by the voice server from what is heard in them; one that is used is a track and one of the sounds the character makes.
+    description: The game's sounds nobody says, a character's or nobody's, made by the voice server from what is heard in them; a take that is used is a track among the assets.
   - name: Pick
     description: sprite-workbench's pick stage, for the open frame set.
   - name: Sheets
@@ -852,12 +852,14 @@ paths:
     $ref: ./paths/voices@mark.yaml
   /voices/takes/{take_id}.wav:
     $ref: ./paths/voices@takes@{take_id}.wav.yaml
-  /sound-effects/takes.json:
-    $ref: ./paths/sound-effects@takes.json.yaml
+  /sound-effects.json:
+    $ref: ./paths/sound-effects.json.yaml
   /sound-effects/takes/{take_id}.wav:
     $ref: ./paths/sound-effects@takes@{take_id}.wav.yaml
-  /sound-effects/draft:
-    $ref: ./paths/sound-effects@draft.yaml
+  /sound-effects/ready:
+    $ref: ./paths/sound-effects@ready.yaml
+  /sound-effects/write:
+    $ref: ./paths/sound-effects@write.yaml
   /sound-effects/make:
     $ref: ./paths/sound-effects@make.yaml
   /sound-effects/mark:

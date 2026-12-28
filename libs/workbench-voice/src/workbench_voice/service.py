@@ -120,13 +120,15 @@ class Checks:
 @dataclass(frozen=True)
 class Clip:
     """A clip that is made. ``line`` is its line's id or its effect's, None for a candidate of a
-    design; ``words`` is what was said, or the effect's description."""
+    design; ``words`` is what was said, or the effect's description. ``seed`` is an effect's own:
+    asked for alone with it, the same one is made again. None: the service does not say."""
 
     url: str
     line: str | None
     take: int
     words: str
     checks: Checks
+    seed: int | None = None
 
 
 @dataclass(frozen=True)
