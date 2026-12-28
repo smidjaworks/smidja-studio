@@ -228,7 +228,7 @@ PATTERNS = {
         set(),
     ),
     "a format helper of its own (lib/format.ts)": (
-        r"\bfunction (pad|plural|folderName|clamp|playText)\b|\bconst (pad|plural|folderName|clamp|playText) = ",
+        r"\bfunction (pad|plural|folderName|clamp|playText|trackText)\b|\bconst (pad|plural|folderName|clamp|playText|trackText) = ",
         {"app:lib/format.ts"},
     ),
     "a plural of its own (plural)": (

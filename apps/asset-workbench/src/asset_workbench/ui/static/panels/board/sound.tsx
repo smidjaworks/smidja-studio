@@ -10,7 +10,7 @@
 
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
-import { playText } from "../../lib/format.js";
+import { trackText } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import { TrackLine } from "../../shared/track_player.js";
 import { usePeaks } from "../../shared/track_audio.js";
@@ -37,12 +37,12 @@ export function SoundBody({ item }: BodyProps<SoundItem>): JSX.Element {
   );
 }
 
-// "sound · 0:01", the length once the track has been read.
+// "sound · 1.5 s", the length once the track has been read.
 export function SoundBar({ item, ctx }: { item: SoundItem; ctx: KindContext }): JSX.Element {
   const found = usePeaks(srcOf(item), BARS);
   return (
     <>
-      <span class="hint">{t("sound")}{found?.seconds ? ` · ${playText(found.seconds)}` : ""}</span>{ctx.nameField}
+      <span class="hint">{t("sound")}{found?.seconds ? ` · ${trackText(found.seconds)}` : ""}</span>{ctx.nameField}
     </>
   );
 }

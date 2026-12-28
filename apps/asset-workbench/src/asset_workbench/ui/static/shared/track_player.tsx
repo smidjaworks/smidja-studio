@@ -12,7 +12,7 @@
 
 import type { JSX } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";
-import { classes, playText } from "../lib/format.js";
+import { classes, trackText } from "../lib/format.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { defineKnobs, knob } from "../lib/knobs.js";
 import { IconButton } from "../ui/icon_button.js";
@@ -73,7 +73,7 @@ function TilePlay({ label, state, isHeard, onToggle }: TilePlayProps): JSX.Eleme
     <>
       <span class="track-pill" onClick={stop} onDblClick={stop}>
         <PlayButton small name={label} isPlaying={state.isPlaying} onToggle={onToggle} />
-        <span class="track-time">{playText(state.at)}</span>
+        <span class="track-time">{trackText(state.at, state.length)}</span>
       </span>
       <span class="track-foot"><span style={`width: ${done * 100}%`}></span></span>
     </>
@@ -100,7 +100,7 @@ export function TrackTile({ id, src, lyrics, label }: TrackTileProps): JSX.Eleme
       <div class="track-tile-wave" onClick={isHeard ? (event) => { stop(event); audio.seekTo(along(event)); } : undefined}>
         <Bars peaks={found && found.peaks} bars={48} done={done} isLit={isHeard} />
       </div>
-      <span class="track-len">{playText(length)}</span>
+      <span class="track-len">{trackText(length)}</span>
       <span class="track-sung" title={hasSong ? tn(sungLines(lyrics), "{n} line sung", "{n} lines sung") : t("nothing sung")}>{hasSong ? t("sung") : t("instrumental")}</span>
       <TilePlay label={label} state={state} isHeard={isHeard} onToggle={audio.toggle} />
     </div>
@@ -117,7 +117,7 @@ function SeekWave({ audio, peaks }: SeekWaveProps): JSX.Element {
   const [hover, setHover] = useState<number | null>(null);
   return (
     <SeekSlider className="track-wave" label={t("position in the track")} min={0} max={Math.round(state.length) || 0} now={Math.round(state.at)}
-      valueText={t("{at} of {length}", { at: playText(state.at), length: playText(state.length) })}
+      valueText={t("{at} of {length}", { at: trackText(state.at, state.length), length: trackText(state.length) })}
       onKey={(key) => seekKey(key, state.at, state.length, knob<number>("players", "seek"))} onGoFraction={audio.seekTo}
       onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); audio.seekTo(along(event)); }}
       onPointerMove={(event) => { setHover(along(event)); if (event.buttons & 1) audio.seekTo(along(event)); }}
@@ -125,7 +125,7 @@ function SeekWave({ audio, peaks }: SeekWaveProps): JSX.Element {
       <Bars peaks={peaks} bars={200} done={done} isLit={true} />
       <span class="track-head" style={`left: ${done * 100}%`}></span>
       {hover != null && state.length > 0 && <span class="track-hover" style={`left: ${hover * 100}%`}>
-        <span>{playText(hover * state.length)}</span></span>}
+        <span>{trackText(hover * state.length, state.length)}</span></span>}
     </SeekSlider>
   );
 }
@@ -135,10 +135,11 @@ type TrackControlsProps = { audio: Audio; seconds: number | null | undefined };
 // Play, the time, loop, speed and the volume.
 function TrackControls({ audio, seconds }: TrackControlsProps): JSX.Element {
   const { state, loop, setLoop, muted, setMuted, volume, setVolume } = audio;
+  const length = state.length > 0 ? state.length : seconds;
   return (
     <div class="track-controls">
       <PlayButton isPlaying={state.isPlaying} onToggle={audio.toggle} />
-      <span class="track-time">{playText(state.at)} / {playText(state.length > 0 ? state.length : seconds)}</span>
+      <span class="track-time">{trackText(state.at, length)} / {trackText(length)}</span>
       <span class="grow"></span>
       <IconButton icon={IconRepeat} pressed={loop} label={t("loop")} onClick={() => setLoop(!loop)} />
       <SpeedChoice value={audio.speed} onChange={audio.setSpeed} />
@@ -224,7 +225,7 @@ export function TrackLine({ id, src, label, grow = false, bars = 24 }: TrackLine
       <audio ref={audioRef} src={src} preload="none"></audio>
       <PlayButton small name={label} isPlaying={state.isPlaying} onToggle={audio.toggle} />
       <span class="track-line-wave"><Bars peaks={found && found.peaks} bars={bars} done={isHeard && state.length > 0 ? state.at / state.length : 0} isLit={isHeard} /></span>
-      <span class="track-line-len">{playText(length)}</span>
+      <span class="track-line-len">{trackText(length)}</span>
     </span>
   );
 }

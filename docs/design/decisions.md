@@ -1558,6 +1558,13 @@ a language, an effect a length and an animation, so neither side's columns would
 no dialog for making one: what is asked for stays beside what came of it, in the pane. From the catalog
 one goes there and comes back with *← its name*, instead of a second editor in the drawer.
 
+## A short track says tenths of a second (2026-12-28)
+
+A step or a blow lasts well under a second, and a clock said 0:00 of it, so two takes could not be told apart by
+length. Under ten seconds a track's length is now *0.4 s*, from there *0:12* as before: a song needs no tenths.
+It is the player's own, so voices, the catalog's sounds and a board's sound card read alike, and a place in a
+short track is said the same way as its length. Clips keep the clock, with hundredths where a frame is meant.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

@@ -76,13 +76,23 @@ export function sizeText(width: number | null | undefined, height: number | null
   return width && height ? `${width}×${height}` : "";
 }
 
-// "1:05" (with `cents`, "1:05.23"): a place in a clip or a track, given in seconds; "–:––"
-// while it is not known.
+// "1:05" (with `cents`, "1:05.23"): a place in a clip, given in seconds; "–:––" while it is not
+// known. A track's is `trackText`.
 export function playText(seconds: number | null | undefined, { cents = false }: { cents?: boolean } = {}): string {
   if (seconds == null || !(seconds >= 0) || !Number.isFinite(seconds)) return "–:––";
   const whole = Math.floor(seconds);
   const text = `${Math.floor(whole / 60)}:${pad(whole % 60)}`;
   return cents ? `${text}.${pad(Math.floor((seconds - whole) * 100))}` : text;
+}
+
+// The length from which a track is said as a clock: what would round to "10.0 s" is there already.
+const CLOCK_FROM = 9.95;
+
+// A track's length, or a place in one `length` long: "0.4 s" while the track is under ten seconds, where a
+// clock would say 0:00 of a step or a blow; from there up "1:05".
+export function trackText(seconds: number | null | undefined, length: number | null | undefined = seconds): string {
+  if (seconds != null && length && length < CLOCK_FROM) return t("{n} s", { n: seconds.toFixed(1) });
+  return playText(seconds != null && seconds >= CLOCK_FROM ? Math.max(seconds, 10) : seconds);
 }
 
 // "1.2 s" or "340 ms", how long something took; "" for nothing measured.

@@ -110,7 +110,7 @@ it into characters, prompts and palettes).
     started pauses any other track or clip with its sound on ([assets](assets.md),
     `lib/now_playing.ts`). A press on play is the button's alone: it neither selects the card nor
     drags it; the card is taken anywhere else. It moves, resizes, groups, relates, copies and
-    undoes as any thing does. Its bar says *sound · 0:01* (its length, once read) and holds its
+    undoes as any thing does. Its bar says *sound · 1.5 s* (its length, once read) and holds its
     name field; the list names it with a speaker icon and *sound*. Make… reads nothing of it;
   - **characters** (`character`, `panels/board/character.tsx` and `cast.ts`; since 2026-11-14):
     a catalog character's card. Nothing of the character is copied: the board keeps its catalog

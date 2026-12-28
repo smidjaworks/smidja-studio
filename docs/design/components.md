@@ -758,7 +758,7 @@ contract, the name in italics what draws it. *voices n | effects n* is a `Segmen
 | `.take-row` (`.dropped`), `.take-top`, `.take-under` | *TakeRow*, a take: hear it, *use this* or *in use*, ⋯; under it what it was made with, where that is not what is asked for now, and what the check found (`take_parts.tsx`) |
 | `.voice-tile` (`.picked`), `.voice-tile-top` | *VoiceTile*, one of the voices to pick from: its name and *pick this* (`.btn.pick-on` once it is, still the same button) over a `TrackLine` with a tall waveform; also *MakingTile*, those being made, with a stop (`cast_voices.tsx`) |
 | `.listen-bar` on `.bulk-row` | *ListenBar*, lines or sounds heard in order, docked where the selection bar docks: back, pause, on, which one it is, how far (`listen_bar.tsx`) |
-| `.track-line.grow` | a `TrackLine` that fills its row, its waveform taking the width left |
+| `.track-line` (`.grow`), `.track-line-len` | a `TrackLine`: play, its waveform, its length, in tenths under ten seconds (*0.4 s*) and as a clock from there (*0:12*), as in every place a track's time is said (`trackText`); `.grow` fills its row, its waveform taking the width left |
 
 A line's state is an `.st`: *no voice* `.missing`, *to record* `.planned`, *recording* `.wip`, *to pick* `.review`,
 *stale* `.stale`, *ready* `.done`. A sound's is the same: *no sound* `.missing`, *to make* `.planned`, *making* `.wip`.

@@ -4,7 +4,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
-import { playText } from "../../lib/format.js";
+import { trackText } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import { PlayButton } from "../../shared/play_controls.js";
 import { useAudio } from "../../shared/track_audio.js";
@@ -58,7 +58,7 @@ export function ListenBar({ heard, words, onClose, onRow }: ListenBarProps): JSX
       <b>{words.nth(at + 1, heard.length)}</b>
       <span class="hint one-line">{now.words}</span>
       <ProgressBar percent={percent} label={t("how far")} />
-      <span class="hint mono">{playText(past)} / {playText(total)}</span>
+      <span class="hint mono">{trackText(past, total)} / {trackText(total)}</span>
       <IconButton icon={IconX} label={t("stop listening")} onClick={onClose} />
     </div></div>
   );

@@ -45,7 +45,7 @@ def test_a_kept_track_is_put_on_the_board_as_a_sound_and_played_there(workbench,
 
     # Its bar says what it is and how long, and names it.
     bar = page.locator(".bd-bar")
-    expect(bar).to_contain_text("sound · 0:01")
+    expect(bar).to_contain_text("sound · 1.5 s")
     bar.get_by_label("name").fill("growl, low")
     expect(card.locator(".bd-sound-name")).to_have_text("growl, low")
     board_until(workbench.base, lambda b: b["items"][0]["name"] == "growl, low")
