@@ -194,13 +194,14 @@ A sound of the game nobody says, made by the voice server from what is heard in 
 ([ADR 0015](../adr/0015-sound-effects-from-smidja-voice.md)). `sounds` has its `name` (what the game
 calls it by), its `description`, its `seconds` and, only when it is a character's, whose it is
 (`character_id`) and on which animation (`anim_type_id`; none: the game calls for it by its name), and
-its `processing`: as far as somebody chose it, `trim`, `loop`, `fade_in`, `fade_out` and `level`. So a door, rain or a menu click is nobody's. A name is there once per character, and once among nobody's.
+its `processing`: as far as somebody chose it, `trim`, `loop`, `fade_in`, `fade_out` and `level`. So a
+door, rain or a menu click is nobody's. A name is there once per character, and once among nobody's.
 
 `sound_takes` are the times it was made: what each was made from (`description`, `asked_seconds`,
 `seed`), how long it came out (`seconds`, its silence taken off), what was measured in it (`checks`),
-its wav in the game's `sound-takes/` (`file`), the wav as the model made it beside that (`original`),
-what was done to that to make `file` (`processing`), its track once it was used (`library_id`), and whether
-it was put aside (`dropped`). Both go with the character and with the animation type.
+its wav in the game's `sound-takes/` (`file`), the wav as the model made it beside that (`original`,
+and how loud that is, `original_level_db`), what was done to that to make `file` (`processing`), its
+track once it was used (`library_id`), and whether it was put aside (`dropped`). Both go with the character and with the animation type.
 
 - **Its state** is worked out (`features/catalog/sound_states.py`), as a spoken line's is: `to_make`,
   `to_pick` (takes that fit, none of them in use), `ready`, or `stale`, with `why` (`description`,
@@ -213,7 +214,9 @@ it was put aside (`dropped`). Both go with the character and with the animation 
 - **Another processing** (`features/catalog/sound_processing.py`) comes with the writing, replaced whole.
   It makes nothing stale and needs no model: each take of the sound whose own `processing` is another
   one, those put aside too, is made anew from its original by the voice server (`/v1/effects/process`)
-  within the request, and the answer names them (`processed`). A take with a track has that track's
+  within the request, a few milliseconds each, so there is nothing to wait for after it. The answer
+  names them (`processed`) and says how the sounds that changed were processed (`before`): one write
+  sets several sounds, and writing `before` undoes it whole. A take with a track has that track's
   file replaced under the same id, so what uses it plays the new sound. Everything is asked of the
   server before anything is written: `voice.server_down`, or `sound.take_gone` for a take whose
   original is gone (one put aside is passed over), leaves the files and the catalog as they were. A

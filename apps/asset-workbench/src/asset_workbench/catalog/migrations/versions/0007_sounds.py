@@ -62,6 +62,7 @@ def upgrade() -> None:
         sa.Column("seconds", sa.Float(), nullable=False),
         sa.Column("file", sa.Text(), nullable=False),
         sa.Column("original", sa.Text(), nullable=False),
+        sa.Column("original_level_db", sa.Float(), nullable=True),
         sa.Column("processing", sa.JSON(), nullable=False),
         sa.Column("library_id", sa.VARCHAR(length=40), nullable=True),
         sa.Column("picked", sa.Boolean(), nullable=False),

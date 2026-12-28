@@ -405,6 +405,7 @@ def test_another_processing_makes_the_takes_anew_and_nothing_stale(workbench, vo
     assert (row["state"], row["processing"]) == ("ready", {"level": -20})
     for take, was in zip(row["takes"], before, strict=True):
         assert (take["processing"], take["checks"]["level_db"]) == ({"level": -20}, -20)
+        assert take["original_level_db"] == -31.5
         assert take["seconds"] == 0.7
         assert _bytes(workbench, take) != was
         assert _bytes(workbench, take, "original").startswith(ORIGINAL)
@@ -421,6 +422,46 @@ def test_another_processing_makes_the_takes_anew_and_nothing_stale(workbench, vo
     # Nothing chosen is as the voice server does it.
     assert len(_process(workbench, sound)["processed"]) == 2
     assert voice.processed[-1][1] == Processing()
+
+
+def test_several_sounds_are_processed_at_once_and_as_one_change_undone(workbench, voice):
+    quiet = {"name": "rain", "description": "rain", "processing": {"loop": True, "level": -30}}
+    door, rain, wind = _write(workbench, DOOR, quiet, {"name": "wind", "description": "wind"})
+    for each in (door, rain):
+        _made(workbench, each)
+    before = {row["id"]: row["processing"] for row in _heard(workbench)}
+    alike = [
+        {"id": each, "processing": {"loop": True, "level": -20}} for each in (door, rain, wind)
+    ]
+    alike[2]["processing"] = {}
+    wrote = _ok(workbench, "/sound-effects/write", {"sounds": alike})
+    assert len(wrote["processed"]) == 2
+    # The wind stays as it was, so there is nothing of it to undo.
+    was = [{"id": door, "processing": {}}, {"id": rain, "processing": quiet["processing"]}]
+    assert wrote["before"] == was
+
+    voice.no_processing = VoiceFailed("unreachable", "it is not running")
+    assert (
+        _refused(workbench, "/sound-effects/write", {"sounds": was})["code"] == "voice.server_down"
+    )
+    assert _sound(workbench, door)["processing"] == {"loop": True, "level": -20}
+    voice.no_processing = None
+    undone = _ok(workbench, "/sound-effects/write", {"sounds": wrote["before"]})
+    assert sorted(undone["processed"]) == sorted(wrote["processed"])
+    rows = _heard(workbench)
+    assert {row["id"]: row["processing"] for row in rows} == before
+    assert [take["processing"] for row in rows for take in row["takes"]] == [
+        {},
+        quiet["processing"],
+    ]
+
+
+def test_a_take_is_kept_though_its_original_could_not_be_measured(workbench, voice):
+    (door,) = _write(workbench, DOOR)
+    voice.no_processing = VoiceFailed("sound.invalid", "that is no sound")
+    _made(workbench, door)
+    (take,) = _sound(workbench, door)["takes"]
+    assert take["original_level_db"] is None
 
 
 def test_a_processing_that_cannot_be_done_changes_nothing(workbench, voice):

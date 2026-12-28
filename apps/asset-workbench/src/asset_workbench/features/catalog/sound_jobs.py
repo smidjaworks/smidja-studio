@@ -28,6 +28,7 @@ from ...jobs.voice_turn import EFFECT
 from ...stored_paths import to_stored
 from .server_jobs import (
     Begun,
+    Fetched,
     Item,
     ServerJobs,
     TakeKept,
@@ -57,6 +58,18 @@ class _Group:
 
     takes: int
     sounds: Mapping[str, HeardRow]
+
+
+# What leaves a sound as it is.
+_UNTOUCHED = Processing(trim=False, loop=False, fade_in=0, fade_out=0)
+
+
+def _level_of(service: SmidjaVoice, original: bytes) -> float | None:
+    """How loud a sound is as the model made it. A take is not lost for want of that."""
+    try:
+        return service.process(original, _UNTOUCHED).checks.level_db
+    except VoiceFailed:
+        return None
 
 
 class SoundJobs(ServerJobs[EffectJob, _Group]):
@@ -110,8 +123,10 @@ class SoundJobs(ServerJobs[EffectJob, _Group]):
     def _file_of(self, clip: Clip, group: _Group, take_id: str) -> Path:
         return self._folder / EFFECTS / f"{clip.line}-{take_id}.wav"
 
-    def _sounds_of(self, service: SmidjaVoice, clip: Clip, file: Path) -> dict[Path, bytes]:
-        return {file: service.sound(clip), original_of(file): service.original(clip)}
+    def _fetched(self, service: SmidjaVoice, clip: Clip, file: Path) -> Fetched:
+        original = service.original(clip)
+        files = {file: service.sound(clip), original_of(file): original}
+        return Fetched(files, _level_of(service, original))
 
     def _set_down(self, repo: CatalogRepository, clip: Clip, group: _Group, take: TakeKept) -> bool:
         sound = group.sounds[str(clip.line)]
@@ -125,6 +140,7 @@ class SoundJobs(ServerJobs[EffectJob, _Group]):
                 "seconds": clip.checks.seconds,
                 "file": take.file,
                 "original": to_stored(original, self._folder),
+                "original_level_db": take.original_level_db,
                 "processing": sound["processing"],
                 "seed": take.seed,
                 "checks": measured(clip),

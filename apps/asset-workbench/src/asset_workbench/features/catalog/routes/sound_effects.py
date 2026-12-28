@@ -38,7 +38,7 @@ from ....web.deps import (
 )
 from ..server_jobs import SEED_LIMIT
 from ..sound_jobs import MOST_SOUNDS, MOST_TAKES, label_of_sounds
-from ..sound_processing import SoundProcessing
+from ..sound_processing import ProcessingWas, SoundProcessing
 from ..sound_refusals import check_makes_effects
 from ..sound_service import Heard, SoundService, Use
 from ..sound_states import SoundState
@@ -117,6 +117,8 @@ class Written(TypedDict):
     sounds: list[str]
     # The takes made anew from their originals, since their sound's processing changed.
     processed: list[str]
+    # How each sound whose processing changed was processed: sent as ``sounds``, that undoes it.
+    before: list[ProcessingWas]
 
 
 class Takes(TypedDict):
@@ -186,8 +188,8 @@ def write_sounds(
     changed are made anew."""
     processing = SoundProcessing(studio.folder, db, server, save_flow)
     sent = [each.sent() for each in body.sounds]
-    written, processed = processing.write(sent, body.remove)
-    return {"sounds": written, "processed": processed}
+    wrote = processing.write(sent, body.remove)
+    return {"sounds": wrote.sounds, "processed": wrote.processed, "before": wrote.before}
 
 
 @router.post("/sound-effects/make", response_model=None)

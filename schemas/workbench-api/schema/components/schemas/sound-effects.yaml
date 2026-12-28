@@ -35,6 +35,7 @@ SoundTake:
     seconds: {type: number, description: 'How long it is: shorter, when the silence at its ends was taken off.'}
     file: {type: string, description: 'Its wav, from the game''s folder.'}
     original: {type: string, description: 'Its wav as the model made it, before any processing.'}
+    original_level_db: {type: [number, 'null'], description: 'How loud the original is, measured as `level_db` of `checks` is, which is how loud it is now; null when it could not be measured.'}
     processing: {$ref: '#/SoundProcessing'}
     library_id: {type: [string, 'null'], description: 'Its track among the assets, once it was used.'}
     in_use: {type: boolean, description: 'Whether the game plays it. For a character''s sound, whether it is one of those the character makes (`Character.sounds`).'}
@@ -43,7 +44,7 @@ SoundTake:
     seed: {type: [integer, 'null'], description: 'Its own: the sound made alone, once, with it is this take again, or one alike at another length.'}
     checks: {$ref: './voices.yaml#/TakeChecks'}
     created: {type: string, format: date-time}
-  required: [id, sound_id, description, asked_seconds, seconds, file, original, processing, library_id, in_use, frame, dropped, seed, checks, created]
+  required: [id, sound_id, description, asked_seconds, seconds, file, original, original_level_db, processing, library_id, in_use, frame, dropped, seed, checks, created]
 
 Sound:
   type: object
@@ -206,9 +207,20 @@ SoundsWritten:
       items: {type: string}
     processed:
       type: array
-      description: The ids of the takes made anew, since their sound's processing changed.
+      description: >-
+        The ids of the takes made anew, since their sound's processing changed. They are done when this
+        is answered.
       items: {type: string}
-  required: [sounds, processed]
+    before:
+      type: array
+      description: The sounds whose processing changed, as they were. Sent as `sounds` of another write, all of it is undone.
+      items:
+        type: object
+        properties:
+          id: {type: string}
+          processing: {$ref: '#/SoundProcessing'}
+        required: [id, processing]
+  required: [sounds, processed, before]
 
 SoundMakeBody:
   type: object

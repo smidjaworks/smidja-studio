@@ -100,12 +100,23 @@ BodyT = TypeVar("BodyT", bound=BaseModel)
 
 
 @dataclass(frozen=True)
+class Fetched:
+    """What is kept of a clip, by the file each goes in, and how loud it was before any processing,
+    for one that is processed."""
+
+    files: Mapping[Path, bytes]
+    original_level_db: float | None = None
+
+
+@dataclass(frozen=True)
 class TakeKept:
-    """A take whose file is written: its id, the file as ``stored_paths`` keeps it, its seed."""
+    """A take whose file is written: its id, the file as ``stored_paths`` keeps it, its seed, and
+    how loud it was before any processing."""
 
     id: str
     file: str
     seed: int
+    original_level_db: float | None = None
 
 
 def _audited(answer: dict[str, object]) -> str:
@@ -179,9 +190,9 @@ class ServerJobs(ABC, Generic[AskedT, GroupT]):
         self, repo: CatalogRepository, take_id: str, checks: dict[str, object]
     ) -> None: ...
 
-    def _sounds_of(self, service: SmidjaVoice, clip: Clip, file: Path) -> dict[Path, bytes]:
+    def _fetched(self, service: SmidjaVoice, clip: Clip, file: Path) -> Fetched:
         """What is kept of a clip: its sound as ``file``, and what else belongs beside it."""
-        return {file: service.sound(clip)}
+        return Fetched({file: service.sound(clip)})
 
     def _ended(self, asked: AskedT) -> None:
         """What is left to do once every take that will be made is."""
@@ -288,18 +299,19 @@ class ServerJobs(ABC, Generic[AskedT, GroupT]):
         what it is of was taken out meanwhile."""
         take = TakeKept(new_id(), "", seed)
         file = self._file_of(clip, group, take.id)
-        sounds = self._sounds_of(service, clip, file)
+        fetched = self._fetched(service, clip, file)
         file.parent.mkdir(parents=True, exist_ok=True)
-        take = TakeKept(take.id, to_stored(file, self._folder), seed)
+        stored = to_stored(file, self._folder)
+        take = TakeKept(take.id, stored, seed, fetched.original_level_db)
         is_kept = False
         try:
-            for each, sound in sounds.items():
+            for each, sound in fetched.files.items():
                 write_atomic_bytes(each, sound)
             with self._app.catalog_db.for_folder(self._folder).writing() as session:
                 is_kept = self._set_down(CatalogRepository(session), clip, group, take)
         finally:
             if not is_kept:
-                for each in sounds:
+                for each in fetched.files:
                     each.unlink(missing_ok=True)
         return take.id if is_kept else None
 

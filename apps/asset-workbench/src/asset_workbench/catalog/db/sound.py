@@ -85,6 +85,8 @@ class SoundTake(SQLModel, table=True):
     # The wav as the model made it, and what was done to it to make ``file``: another processing
     # begins from there again.
     original: str = Field(sa_column=Column(Text, nullable=False))
+    # How loud that one is, measured as ``checks["level_db"]`` is; None: it was not measured.
+    original_level_db: float | None = Field(default=None, sa_column=Column(Float, nullable=True))
     processing: dict[str, object] = Field(
         default_factory=dict, sa_column=Column(JSON, nullable=False)
     )

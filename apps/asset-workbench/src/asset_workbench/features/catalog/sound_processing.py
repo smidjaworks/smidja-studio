@@ -18,6 +18,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypedDict
 
 from sqlmodel import Session
 from workbench_voice import Processed, SmidjaVoice, VoiceFailed
@@ -44,6 +45,22 @@ log = logging.getLogger(__name__)
 _CHANGING = threading.Lock()
 
 
+class ProcessingWas(TypedDict):
+    """How a sound was processed before a change of it: sent as it is, it is undone."""
+
+    id: str
+    processing: Processing
+
+
+@dataclass(frozen=True)
+class Written:
+    """The ids of the sounds written and of the takes made anew, and what undoes the processing."""
+
+    sounds: list[str]
+    processed: list[str]
+    before: list[ProcessingWas]
+
+
 @dataclass(frozen=True)
 class _Anew:
     """A take made anew, not written yet."""
@@ -66,21 +83,26 @@ class SoundProcessing:
         self._server = server
         self._save_flow = save_flow
 
-    def write(
-        self, sounds: Sequence[SoundSent], remove: Sequence[str]
-    ) -> tuple[list[str], list[str]]:
+    def write(self, sounds: Sequence[SoundSent], remove: Sequence[str]) -> Written:
         """Write sounds (``SoundService.write``), their takes made anew where the processing
-        changed: the ids of the sounds, and of those takes."""
+        changed."""
         wanted = {
             each["id"]: each["processing"]
             for each in sounds
             if "id" in each and "processing" in each and each["id"] not in remove
         }
         with _CHANGING:
+            with self._db.reading() as session:
+                was = _sounds(session).processings(wanted)
             anew = self._made_anew(wanted)
             with self._in_place(anew) as session:
                 written = SoundService(CatalogRepository(session)).write(sounds, remove)
-        return written, [each.take["id"] for each in anew]
+        before: list[ProcessingWas] = [
+            {"id": sound_id, "processing": processing}
+            for sound_id, processing in was.items()
+            if processing != wanted[sound_id]
+        ]
+        return Written(written, [each.take["id"] for each in anew], before)
 
     def catch_up(self, ids: Sequence[str]) -> None:
         """Have the takes of some sounds follow a change that was made while they were made. One

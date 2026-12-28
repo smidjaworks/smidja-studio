@@ -72,6 +72,7 @@ class NewSoundTake(TypedDict):
     seconds: float
     file: str
     original: str
+    original_level_db: float | None
     processing: Processing
     seed: int | None
     checks: dict[str, object]

@@ -55,6 +55,7 @@ class StandInVoice:
         # What it was asked to process anew, and what it says no to that with.
         self.processed: list[tuple[bytes, Processing]] = []
         self.no_processing: VoiceFailed | None = None
+        self.original_level = -31.5
         self._jobs: dict[str, tuple[Job, list[Clip]]] = {}
 
     def check(self) -> Health:
@@ -156,6 +157,8 @@ class StandInVoice:
         """Each time another sound, told by its length from any it made."""
         if self.no_processing is not None:
             raise self.no_processing
+        if processing == Processing(trim=False, loop=False, fade_in=0, fade_out=0):
+            return Processed(sound, replace(self.new, level_db=self.original_level))
         self.processed.append((sound, processing))
         checks = replace(self.new, seconds=0.7, level_db=processing.level)
         return Processed(wav_bytes(5 + 0.1 * len(self.processed)), checks)
