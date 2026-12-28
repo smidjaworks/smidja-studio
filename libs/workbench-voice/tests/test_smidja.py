@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import threading
 import urllib.error
+from dataclasses import fields
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import get_args
 
@@ -12,12 +13,15 @@ import pytest
 from conftest import CONTRACT, Service
 from workbench_voice import (
     LEAST_SECONDS,
+    LONGEST_FADE,
+    LOUDEST,
     MOST_CANDIDATES,
     MOST_EFFECTS,
     MOST_LINES,
     MOST_SECONDS,
     MOST_TAKES,
     MOST_WORDS,
+    QUIETEST,
     Checks,
     Clip,
     DesignRequest,
@@ -26,6 +30,7 @@ from workbench_voice import (
     EffectsRequest,
     Kind,
     Line,
+    Processing,
     SmidjaVoice,
     SpeakRequest,
     State,
@@ -74,21 +79,53 @@ def test_a_built_in_speaker_goes_by_name(job):
 
 
 def test_effects_are_asked_for_by_what_is_heard(job, clip):
-    clip.update(line="jump", words="a springy whoosh", seed=42)
+    original = "/v1/jobs/3f2a/clips/0/original.wav"
+    clip.update(line="jump", words="a springy whoosh", seed=42, original=original)
+    clip["checks"]["level_db"] = -19.5
     for spoken_only in ("likeness", "heard", "words_wrong"):
         del clip["checks"][spoken_only]
     service = Service({**job, "kind": "effects", "language": ""})
     jump = Effect("jump", "a springy whoosh", 1)
-    made = SmidjaVoice(send=service).effects(EffectsRequest((jump,), takes=2))
+    rain = Effect("rain", "steady rain", 20, Processing(loop=True, level=-26))
+    made = SmidjaVoice(send=service).effects(EffectsRequest((jump, rain), takes=2))
     [(_, path, said, _)] = service.sent
     assert path == "/v1/effects"
     assert said == {
-        "sounds": [{"id": "jump", "description": "a springy whoosh", "seconds": 1}],
+        "sounds": [
+            {"id": "jump", "description": "a springy whoosh", "seconds": 1},
+            {
+                "id": "rain",
+                "description": "steady rain",
+                "seconds": 20,
+                "processing": {"loop": True, "level": -26},
+            },
+        ],
         "takes": 2,
-        "trim": True,
     }
     assert (made.kind, made.language, made.clips[0].line) == ("effects", "", "jump")
-    assert made.clips[0].seed == 42
+    [read] = made.clips
+    assert (read.seed, read.original, read.checks.level_db) == (42, original, -19.5)
+
+
+def test_an_effect_is_processed_anew_from_its_original(clip):
+    del clip["checks"]["likeness"]
+    answer = {"sound": base64.b64encode(b"RIFF new").decode(), "checks": clip["checks"]}
+    service = Service(answer)
+    voice = SmidjaVoice(send=service)
+    processed = voice.process(b"RIFF raw", Processing(trim=False, fade_out=0.5))
+    [(method, path, said, _)] = service.sent
+    assert (method, path) == ("POST", "/v1/effects/process")
+    assert base64.b64decode(said["sound"]) == b"RIFF raw"
+    assert said["processing"] == {"trim": False, "fade_out": 0.5}
+    assert (processed.sound, processed.checks.peak_db) == (b"RIFF new", clip["checks"]["peak_db"])
+    voice.process(b"RIFF raw", Processing())
+    assert "processing" not in service.sent[1][2]
+
+
+def test_what_was_processed_into_something_else_is_unreadable():
+    with pytest.raises(VoiceFailed) as failed:
+        SmidjaVoice(send=Service({"sound": "?", "checks": {}})).process(b"RIFF", Processing())
+    assert failed.value.code == "unreadable"
 
 
 @pytest.mark.parametrize("voice", [{}, {"sample": b"RIFF", "speaker": "ryan"}])
@@ -235,6 +272,11 @@ def test_the_fixed_words_and_limits_are_the_contracts():
     assert design["words"]["maxLength"] == MOST_WORDS
     seconds = schemas["Effect"]["properties"]["seconds"]
     assert (seconds["minimum"], seconds["maximum"]) == (LEAST_SECONDS, MOST_SECONDS)
+    processing = schemas["Processing"]["properties"]
+    assert set(processing) == {field.name for field in fields(Processing)}
+    assert {processing[fade]["maximum"] for fade in ("fade_in", "fade_out")} == {LONGEST_FADE}
+    level = processing["level"]
+    assert (level["minimum"], level["maximum"]) == (QUIETEST, LOUDEST)
     assert schemas["Effect"]["properties"]["description"]["maxLength"] == MOST_WORDS
     assert schemas["EffectsRequest"]["properties"]["sounds"]["maxItems"] == MOST_EFFECTS
     assert schemas["EffectsRequest"]["properties"]["takes"]["maximum"] == MOST_TAKES

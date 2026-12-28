@@ -30,6 +30,7 @@ def upgrade() -> None:
         sa.Column("name", sa.VARCHAR(length=48), nullable=False),
         sa.Column("description", sa.Text(), nullable=False),
         sa.Column("seconds", sa.Float(), nullable=False),
+        sa.Column("processing", sa.JSON(), nullable=False),
         sa.Column("created", sa.VARCHAR(length=20), nullable=False),
         sa.Column("updated", sa.VARCHAR(length=20), nullable=False),
         sa.CheckConstraint(
@@ -60,6 +61,8 @@ def upgrade() -> None:
         sa.Column("asked_seconds", sa.Float(), nullable=False),
         sa.Column("seconds", sa.Float(), nullable=False),
         sa.Column("file", sa.Text(), nullable=False),
+        sa.Column("original", sa.Text(), nullable=False),
+        sa.Column("processing", sa.JSON(), nullable=False),
         sa.Column("library_id", sa.VARCHAR(length=40), nullable=True),
         sa.Column("picked", sa.Boolean(), nullable=False),
         sa.Column("dropped", sa.Boolean(), nullable=False),

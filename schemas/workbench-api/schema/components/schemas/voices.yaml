@@ -99,6 +99,7 @@ TakeChecks:
     likeness: {type: number, description: 'How much it sounds like the voice it was spoken from, up to 1.'}
     heard: {type: string, description: 'The words a listening model wrote down.'}
     words_wrong: {type: number, description: 'The share of the words that were heard otherwise.'}
+    level_db: {type: number, description: 'How loud a sound effect is heard to be, whatever its length: what `level` of its processing asks for.'}
 
 VoicedLine:
   type: object

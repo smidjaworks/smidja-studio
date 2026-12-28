@@ -9,8 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 from conftest import get_bytes, get_json, make_character, post_json, until
-from stand_in_voice import StandInVoice, speaking
-from workbench_voice import EffectsHealth, Health, VoiceFailed
+from stand_in_voice import ORIGINAL, StandInVoice, speaking
+from workbench_voice import EffectsHealth, Health, Processing, VoiceFailed
 
 from asset_workbench.catalog.repository.library_uses import catalog_links
 from asset_workbench.features.catalog.sound_jobs import SoundJobs
@@ -233,7 +233,8 @@ def test_several_sounds_are_made_in_one_job(workbench, voice):
         (jump, "a soft leap", 0.8),
         (door, DOOR["description"], 1.0),
     ]
-    assert (asked.takes, asked.seed, asked.trim) == (2, 11, True)
+    assert (asked.takes, asked.seed) == (2, 11)
+    assert [s.processing for s in asked.sounds] == [Processing()] * 2
     assert (ended["kind"], ended["label"], ended["state"]) == ("effect", "2 sounds", "done")
     assert [(i["line"], i["who"], i["status"]) for i in ended["items"]] == [
         (jump, "Fox", "done"),
@@ -363,6 +364,109 @@ def test_a_take_nobody_knows_marks_none(workbench, voice):
     assert gone["code"] == "sound.take_gone"
 
 
+# ---- processing ------------------------------------------------------------------
+
+
+def _process(wb, sound: str, **processing) -> dict:
+    body = {"sounds": [{"id": sound, "processing": processing}]}
+    return _ok(wb, "/sound-effects/write", body)
+
+
+def _bytes(wb, take: dict, of: str = "file") -> bytes:
+    return (wb.project / take[of]).read_bytes()
+
+
+def test_a_sound_is_asked_for_with_the_processing_that_was_chosen(workbench, voice):
+    chosen = {"loop": True, "level": -26, "fade_in": None}
+    (rain,) = _write(workbench, {"name": "rain", "description": "rain", "processing": chosen})
+    assert _sound(workbench, rain)["processing"] == {"loop": True, "level": -26}
+    _made(workbench, rain)
+    assert voice.asked[0].sounds[0].processing == Processing(loop=True, level=-26)
+    (take,) = _sound(workbench, rain)["takes"]
+    assert take["processing"] == {"loop": True, "level": -26}
+    # As the model made it, beside what was made of it.
+    assert _bytes(workbench, take, "original").startswith(ORIGINAL)
+    assert _bytes(workbench, take)[:4] == b"RIFF" and take["original"] != take["file"]
+    assert unnamed_effects(workbench.project) == [] and voice.processed == []
+
+
+def test_another_processing_makes_the_takes_anew_and_nothing_stale(workbench, voice):
+    fox, jump, sound = _jump(workbench)
+    first, second = _made(workbench, sound, takes=2)
+    track = _mark(workbench, use=[{"take": first, "frame": 2}])[0]["library_id"]
+    before = [_bytes(workbench, take) for take in _sound(workbench, sound)["takes"]]
+    old_track = get_bytes(workbench.base, f"/library/image/{track}")[0]
+
+    assert _process(workbench, sound, level=-20)["processed"] == [first, second]
+    assert len(voice.asked) == 1
+    assert [asked for _, asked in voice.processed] == [Processing(level=-20)] * 2
+    assert all(raw.startswith(ORIGINAL) for raw, _ in voice.processed)
+    row = _sound(workbench, sound)
+    assert (row["state"], row["processing"]) == ("ready", {"level": -20})
+    for take, was in zip(row["takes"], before, strict=True):
+        assert (take["processing"], take["checks"]["level_db"]) == ({"level": -20}, -20)
+        assert take["seconds"] == 0.7
+        assert _bytes(workbench, take) != was
+        assert _bytes(workbench, take, "original").startswith(ORIGINAL)
+
+    # The track it is in the assets follows, still the same one where it was used.
+    assert _makes(workbench, fox) == [(jump, None, track, 2)]
+    new_track = get_bytes(workbench.base, f"/library/image/{track}")[0]
+    assert new_track == _bytes(workbench, row["takes"][0]) != old_track
+
+    # The same again does nothing, and neither does a change of something else.
+    assert _process(workbench, sound, level=-20)["processed"] == []
+    _write(workbench, {"id": sound, "name": "leap"})
+    assert len(voice.processed) == 2 and _sound(workbench, sound)["processing"] == {"level": -20}
+    # Nothing chosen is as the voice server does it.
+    assert len(_process(workbench, sound)["processed"]) == 2
+    assert voice.processed[-1][1] == Processing()
+
+
+def test_a_processing_that_cannot_be_done_changes_nothing(workbench, voice):
+    (door, rain) = _write(workbench, DOOR, {"name": "rain", "description": "rain"})
+    _made(workbench, door)
+    before = _sound(workbench, door)
+    sound = _bytes(workbench, before["takes"][0])
+    louder = {"sounds": [{"id": door, "name": "gate", "processing": {"level": -12}}]}
+
+    voice.no_processing = VoiceFailed("unreachable", "it is not running")
+    assert _refused(workbench, "/sound-effects/write", louder)["code"] == "voice.server_down"
+    assert _sound(workbench, door) == before
+    # With no take there is nothing to ask it for.
+    assert _process(workbench, rain, level=-12)["processed"] == []
+
+    # Refused for another reason, after the takes were made anew.
+    voice.no_processing = None
+    louder["sounds"][0]["name"] = "rain"
+    assert _refused(workbench, "/sound-effects/write", louder)["code"] == "sound.refused"
+    assert _sound(workbench, door) == before
+    assert _bytes(workbench, before["takes"][0]) == sound
+
+
+def test_a_take_whose_original_is_gone_stops_it_until_it_is_put_aside(workbench, voice):
+    (door,) = _write(workbench, DOOR)
+    lost, there = _made(workbench, door, takes=2)
+    row = _sound(workbench, door)["takes"][0]
+    (workbench.project / row["original"]).unlink()
+    louder = {"sounds": [{"id": door, "processing": {"level": -12}}]}
+    assert _refused(workbench, "/sound-effects/write", louder)["code"] == "sound.take_gone"
+    _mark(workbench, drop=[lost])
+    assert _process(workbench, door, level=-12)["processed"] == [there]
+
+
+def test_what_is_chosen_while_takes_are_made_is_done_to_them_after(workbench, voice):
+    (door,) = _write(workbench, DOOR)
+    voice.holds_after = 1
+    asked = _ok(workbench, "/sound-effects/make", {"sounds": [door], "takes": 2})
+    until(lambda: _sound(workbench, door)["takes"])
+    assert len(_process(workbench, door, loop=True)["processed"]) == 1
+    voice.go_on.set()
+    assert _ended(workbench, asked["render"]["id"])["state"] == "done"
+    takes = _sound(workbench, door)["takes"]
+    assert [take["processing"] for take in takes] == [{"loop": True}] * 2
+
+
 # ---- when it goes wrong ----------------------------------------------------------
 
 
@@ -408,6 +512,7 @@ def test_a_job_cut_off_by_a_restart_goes_on_with_the_takes_it_had_not_made(workb
         progress=ProgressBoard(),
         voice_server=SimpleNamespace(service=lambda: voice),
         catalog_db=SimpleNamespace(for_folder=for_project),
+        save_flow=None,
     )
     jobs = SoundJobs(app, SimpleNamespace(folder=workbench.project))
     answer = jobs.run("cut-off", "effect", entry["body"], lambda **_: None)
@@ -427,7 +532,8 @@ def test_a_sound_taken_out_is_made_no_more_and_leaves_its_files_to_the_disk_plac
     assert unnamed_effects(workbench.project) == []
     _ok(workbench, "/sound-effects/write", {"remove": [sound]})
     assert (_heard(workbench), _makes(workbench, fox)) == ([], [])
-    assert len(unnamed_effects(workbench.project)) == 2
+    # Each take's file and its original.
+    assert len(unnamed_effects(workbench.project)) == 4
 
 
 def test_removing_a_character_counts_its_sounds_and_their_takes(workbench, voice):

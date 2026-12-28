@@ -39,7 +39,13 @@ pins its libraries and wants the graphics card.
    Whether such a take is in use is read off those rows and never kept beside them. A sound of
    nobody's has no such row, so its takes say it themselves (`picked`).
 6. **Every take keeps its own seed.** The sound asked for alone with it is that take again.
-7. **It is a feature of its own, off at first**, that requires the voices, where the server is set up.
+7. **What is done to a sound once it is made is the voice server's work and the sound's choice**: cut,
+   faded, brought to a level, made to loop. The sound keeps only what somebody chose, and the server
+   has the rest. Each take keeps its original beside the finished file, so another choice is made of
+   it at once, without the model, and makes nothing stale. All of the sound's takes follow. A take
+   that is a track already has the track's file replaced under the same id: a second track would leave
+   the old one in every place that names it.
+8. **It is a feature of its own, off at first**, that requires the voices, where the server is set up.
 
 ## What it costs
 
@@ -48,4 +54,7 @@ pins its libraries and wants the graphics card.
 - The graphics card is given to one model at a time: effects, voices and ComfyUI's pictures wait for
   each other on the one line.
 - An older smidja-voice has to be updated before it makes effects. The studio says so.
+- Every take is two files. The original is what a later change begins from.
+- A change of processing needs the voice server running once there are takes; without it the change is
+  refused and nothing is written.
 - An effect cannot be checked by listening for its words, as a line is. Somebody has to hear it.

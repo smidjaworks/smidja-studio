@@ -4598,6 +4598,19 @@ ListSoundsInput:
       type: integer
       minimum: 0
 
+EffectProcessing:
+  type: object
+  additionalProperties: false
+  description: >-
+    What is done to a sound once it is made; only what was chosen. A change is done to the takes there
+    are, at once.
+  properties:
+    trim: {type: boolean, description: 'Take the silence off both ends; done unless this is false.'}
+    loop: {type: boolean, description: 'For what goes on, like rain: its end runs into its start.'}
+    fade_in: {type: number, minimum: 0, maximum: 10, description: Seconds.}
+    fade_out: {type: number, minimum: 0, maximum: 10, description: Seconds.}
+    level: {type: number, minimum: -40, maximum: -6, description: 'How loud, in dB; -20 is a good middle.'}
+
 EffectTake:
   type: object
   properties:
@@ -4607,6 +4620,7 @@ EffectTake:
     dropped: {type: boolean}
     description: {type: string, description: 'What it was made from.'}
     seconds: {type: number, description: 'How long it is, its silence taken off.'}
+    level: {type: number, description: 'How loud it is, in dB; around -20 is a good middle.'}
     seed: {type: integer, description: 'Its own; its sound made alone with it is this take again.'}
     library_id: {type: string, description: 'Its track in the library, once it was picked.'}
   required: [id, file]
@@ -4625,6 +4639,8 @@ ListSoundsAnswer:
           animation: {type: string, description: 'The animation it is made on.'}
           description: {type: string}
           seconds: {type: number, description: 'How long it is asked to be.'}
+          processing:
+            $ref: '#/EffectProcessing'
           state:
             $ref: '#/EffectState'
           why:
@@ -4677,6 +4693,8 @@ WriteSoundsInput:
             description: >-
               How long; left out, as long as its animation plays, else 1. The silence at its ends is
               taken off, so a take may be shorter.
+          processing:
+            $ref: '#/EffectProcessing'
           character:
             type: string
             maxLength: 200
@@ -4700,7 +4718,8 @@ WriteSoundsAnswer:
       description: The ids of the sounds sent, in order.
       items: {type: string}
     removed: {type: integer}
-  required: [sounds, removed]
+    processed: {type: integer, description: 'How many takes were processed anew.'}
+  required: [sounds, removed, processed]
 
 MakeSoundsInput:
   type: object

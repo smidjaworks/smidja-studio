@@ -11,6 +11,19 @@ SoundWhy:
   enum: [description, seconds]
   description: What of a sound changed since what it has was made.
 
+SoundProcessing:
+  type: object
+  description: >-
+    What is done to a sound once it is made, in this order. What is left out was not chosen, and is as
+    the voice server does it. It needs no model: another processing makes the takes there are anew
+    from their originals, and makes nothing stale.
+  properties:
+    trim: {type: [boolean, 'null'], description: 'Take the silence off both ends, so it can be shorter than was asked. The voice server does.'}
+    loop: {type: [boolean, 'null'], description: 'Blend its end into its start, for what goes on, like rain; it is not faded then. The voice server does not.'}
+    fade_in: {type: [number, 'null'], minimum: 0, maximum: 10, description: 'Seconds.'}
+    fade_out: {type: [number, 'null'], minimum: 0, maximum: 10, description: 'Seconds.'}
+    level: {type: [number, 'null'], minimum: -40, maximum: -6, description: 'How loud, in dB, as `level_db` of its checks measures it; -20 is a good middle. A short knock may stay under it. Not chosen: as the model made it.'}
+
 SoundTake:
   type: object
   description: One time a sound was made, with what it was made from.
@@ -21,6 +34,8 @@ SoundTake:
     asked_seconds: {type: number, description: 'How long it was asked to be.'}
     seconds: {type: number, description: 'How long it is: shorter, when the silence at its ends was taken off.'}
     file: {type: string, description: 'Its wav, from the game''s folder.'}
+    original: {type: string, description: 'Its wav as the model made it, before any processing.'}
+    processing: {$ref: '#/SoundProcessing'}
     library_id: {type: [string, 'null'], description: 'Its track among the assets, once it was used.'}
     in_use: {type: boolean, description: 'Whether the game plays it. For a character''s sound, whether it is one of those the character makes (`Character.sounds`).'}
     frame: {type: [integer, 'null'], description: 'While it is in use, the frame of its animation it starts on; null: as the animation starts.'}
@@ -28,7 +43,7 @@ SoundTake:
     seed: {type: [integer, 'null'], description: 'Its own: the sound made alone, once, with it is this take again, or one alike at another length.'}
     checks: {$ref: './voices.yaml#/TakeChecks'}
     created: {type: string, format: date-time}
-  required: [id, sound_id, description, asked_seconds, seconds, file, library_id, in_use, frame, dropped, seed, checks, created]
+  required: [id, sound_id, description, asked_seconds, seconds, file, original, processing, library_id, in_use, frame, dropped, seed, checks, created]
 
 Sound:
   type: object
@@ -44,6 +59,7 @@ Sound:
     name: {type: string, description: 'What the game calls it by, once per character and once among nobody''s.'}
     description: {type: string, description: 'What is heard in it.'}
     seconds: {type: number, description: 'How long it is asked to be.'}
+    processing: {$ref: '#/SoundProcessing'}
     state: {$ref: '#/SoundState'}
     why:
       type: array
@@ -59,7 +75,7 @@ Sound:
         among the assets. Empty for nobody's.
       items: {$ref: '#/SoundTrack'}
     plays_seconds: {$ref: '#/PlaysSeconds'}
-  required: [id, character_id, character, anim_type_id, animation, name, description, seconds, state, why, takes, tracks, plays_seconds]
+  required: [id, character_id, character, anim_type_id, animation, name, description, seconds, processing, state, why, takes, tracks, plays_seconds]
 
 PlaysSeconds:
   type: [number, 'null']
@@ -162,6 +178,11 @@ SoundSent:
     name: {type: string, maxLength: 192, default: '', description: 'Up to 48 characters.'}
     description: {type: string, maxLength: 4000, default: '', description: 'What is heard, without its length; up to 1000 characters.'}
     seconds: {type: number, minimum: 0.5, maximum: 30}
+    processing:
+      description: Replaced whole; left out, it stays as it is. Null or empty, none of it is chosen.
+      anyOf:
+      - $ref: '#/SoundProcessing'
+      - type: 'null'
 
 SoundWriteBody:
   type: object
@@ -183,7 +204,11 @@ SoundsWritten:
       type: array
       description: The ids of the sounds sent, in order.
       items: {type: string}
-  required: [sounds]
+    processed:
+      type: array
+      description: The ids of the takes made anew, since their sound's processing changed.
+      items: {type: string}
+  required: [sounds, processed]
 
 SoundMakeBody:
   type: object
@@ -202,7 +227,6 @@ SoundMakeBody:
         items: {$ref: '#/SoundState'}
       - type: 'null'
     takes: {type: integer, minimum: 1, maximum: 4, default: 3, description: 'How many of each.'}
-    trim: {type: boolean, default: true, description: 'Take the silence off both ends, so a take can be shorter than was asked.'}
     seed: {type: [integer, 'null'], minimum: 0, maximum: 2147483647, description: 'A take''s own, with its sound alone and one take, makes that take again.'}
     id: {type: [string, 'null'], maxLength: 80, description: 'The page''s own id for the job.'}
 

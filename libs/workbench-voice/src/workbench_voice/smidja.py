@@ -13,7 +13,7 @@ import json
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import cast, get_args
 from urllib.parse import quote, urlsplit
 
@@ -26,6 +26,8 @@ from .service import (
     Health,
     Job,
     Kind,
+    Processed,
+    Processing,
     SpeakRequest,
     State,
     Voice,
@@ -88,6 +90,21 @@ class SmidjaVoice:
     def sound(self, clip: Clip) -> bytes:
         """A clip's WAV, mono, 16 bit: 24 kHz for a voice, 48 kHz for an effect."""
         return self._ask("GET", clip.url)
+
+    def original(self, clip: Clip) -> bytes:
+        """An effect's WAV before it was processed; the clip itself when the service keeps none."""
+        return self._ask("GET", clip.original or clip.url)
+
+    def process(self, sound: bytes, processing: Processing) -> Processed:
+        """An effect's original, processed anew; at once, and without a model. ``sound.invalid``
+        when it is no WAV the service reads."""
+        said = self._read("POST", "/v1/effects/process", process_body(sound, processing))
+        try:
+            answer = fields_of(said)
+            made = base64.b64decode(text_of(answer["sound"]), validate=True)
+            return Processed(made, checks_of(answer["checks"]))
+        except (TypeError, ValueError, KeyError) as unread:
+            raise unreadable(unread) from unread
 
     def check(self) -> Health:
         """Whether the service can speak. It never raises: a service that is not there is down."""
@@ -162,12 +179,32 @@ def effects_body(request: EffectsRequest) -> dict[str, object]:
     return without_none(
         {
             "sounds": [
-                {"id": sound.id, "description": sound.description, "seconds": sound.seconds}
+                without_none(
+                    {
+                        "id": sound.id,
+                        "description": sound.description,
+                        "seconds": sound.seconds,
+                        "processing": processing_body(sound.processing),
+                    }
+                )
                 for sound in request.sounds
             ],
             "takes": request.takes,
             "seed": request.seed,
-            "trim": request.trim,
+        }
+    )
+
+
+def processing_body(processing: Processing) -> dict[str, object] | None:
+    """What is asked of the processing; None when all of it is left to the service."""
+    return without_none(asdict(processing)) or None
+
+
+def process_body(sound: bytes, processing: Processing) -> dict[str, object]:
+    return without_none(
+        {
+            "sound": base64.b64encode(sound).decode(),
+            "processing": processing_body(processing),
         }
     )
 
@@ -204,26 +241,37 @@ def job_of(said: object) -> Job:
 
 def clip_of(said: object) -> Clip:
     clip = fields_of(said)
-    checks = fields_of(clip["checks"])
-    url = text_of(clip["url"])
-    # It is put behind the service's address: it must not be able to name another.
-    if not url.startswith("/v1/"):
-        raise ValueError(f"a clip's address is {url!r}")
     return Clip(
-        url=url,
+        url=address_of(clip["url"]),
         line=None if clip["line"] is None else text_of(clip["line"]),
         take=int(number_of(clip["take"])),
         words=text_of(clip["words"]),
-        checks=Checks(
-            seconds=number_of(checks["seconds"]),
-            peak_db=number_of(checks["peak_db"]),
-            loudness_db=number_of(checks["loudness_db"]),
-            silence=number_of(checks["silence"]),
-            likeness=number_of(checks["likeness"]) if "likeness" in checks else None,
-            heard=text_of(checks["heard"]) if "heard" in checks else None,
-            words_wrong=number_of(checks["words_wrong"]) if "words_wrong" in checks else None,
-        ),
+        checks=checks_of(clip["checks"]),
         seed=int(number_of(clip["seed"])) if clip.get("seed") is not None else None,
+        original=address_of(clip["original"]) if clip.get("original") is not None else None,
+    )
+
+
+def address_of(value: object) -> str:
+    """Where a clip's sound is. It is put behind the service's address, so it must not be able to
+    name another."""
+    url = text_of(value)
+    if not url.startswith("/v1/"):
+        raise ValueError(f"a clip's address is {url!r}")
+    return url
+
+
+def checks_of(said: object) -> Checks:
+    checks = fields_of(said)
+    return Checks(
+        seconds=number_of(checks["seconds"]),
+        peak_db=number_of(checks["peak_db"]),
+        loudness_db=number_of(checks["loudness_db"]),
+        silence=number_of(checks["silence"]),
+        likeness=number_of(checks["likeness"]) if "likeness" in checks else None,
+        heard=text_of(checks["heard"]) if "heard" in checks else None,
+        words_wrong=number_of(checks["words_wrong"]) if "words_wrong" in checks else None,
+        level_db=number_of(checks["level_db"]) if "level_db" in checks else None,
     )
 
 

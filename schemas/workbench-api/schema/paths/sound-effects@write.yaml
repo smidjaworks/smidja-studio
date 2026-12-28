@@ -3,7 +3,7 @@ post:
   - Sound effects
   summary: Write sounds
   description: >-
-    Adds, changes and takes out sounds, all of them or none (`sound.refused`, with a problem per sound in `errors`). A sound that becomes another's, or goes on another animation, takes the takes it uses along.
+    Adds, changes and takes out sounds, all of them or none (`sound.refused`, with a problem per sound in `errors`). A sound that becomes another's, or goes on another animation, takes the takes it uses along. Where a sound's `processing` changed, its takes are made anew by the voice server, the ones put aside too, and a track one of them has among the assets shows the new sound under the same id. When the server does not answer (`voice.server_down`) or a take's original is gone (`sound.take_gone`), nothing of the whole is written.
   operationId: writeSounds
   requestBody:
     required: true

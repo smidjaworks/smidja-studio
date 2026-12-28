@@ -30,6 +30,9 @@ except VoiceFailed as failed:
   model is optional: `check().effects` says whether it is there, and is None for a service older than
   0.2.0. A voice's `status` never speaks of it. An effect's `Clip` has a `seed` of its own: asked for
   alone with it, the same one is made again.
+- **`Processing`** is what is done to an effect once it is made (trimmed, made to loop, faded, brought to
+  a level), each `Effect`'s own; what is left out is the service's to choose. `original(clip)` is the
+  effect before it, and `process(sound, processing)` does it anew at once, without a model.
 - **`Checks`** is what was measured in a clip: the words that were heard and the share that is wrong,
   the likeness to the sample (under `ALIKE` it may be somebody else; within one language only), the
   length and loudness. How it is acted only a person can say.

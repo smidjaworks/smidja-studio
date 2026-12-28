@@ -116,19 +116,42 @@ paths:
                       description: A light cartoon jump, one quick springy whoosh, close and dry.
                       seconds: 1
               rain:
-                summary: two sounds, the longer one with its silence kept
+                summary: a door that dies away, and rain that goes round, both as loud as asked
                 value:
-                  trim: false
                   seed: 7
                   sounds:
                     - id: door
                       description: A heavy wooden door creaks open slowly.
                       seconds: 3
+                      processing: { fade_out: 0.5, level: -20 }
                     - id: rain
                       description: Steady rain on a tin roof, no thunder.
                       seconds: 20
+                      processing: { loop: true, level: -26 }
       responses:
         '202': { $ref: '#/components/responses/Job' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /v1/effects/process:
+    post:
+      operationId: process
+      summary: Process a sound that is there already
+      description: |
+        The same processing `/v1/effects` does, on a sound of yours: to have an effect louder, or
+        going round, without making it again. Send the clip's `original`, since what was cut or
+        blended cannot be undone. It answers at once and needs neither a model nor the graphics card.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProcessRequest' }
+      responses:
+        '200':
+          description: The processed sound.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Processed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '422': { $ref: '#/components/responses/Invalid' }
 
@@ -174,6 +197,25 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/Missing' }
 
+  /v1/jobs/{job}/clips/{clip}/original.wav:
+    parameters:
+      - { $ref: '#/components/parameters/job' }
+      - name: clip
+        in: path
+        required: true
+        description: Take the whole address from the clip's `original`.
+        schema: { type: integer, minimum: 0 }
+    get:
+      operationId: original
+      summary: An effect as the model made it, before any processing
+      responses:
+        '200':
+          description: Mono, 16 bit, 48 kHz.
+          content:
+            audio/wav: {}
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/Missing' }
+
   /openapi.yaml:
     get:
       operationId: contract
@@ -205,7 +247,7 @@ components:
     Invalid:
       description: >-
         The request is wrong (`request.invalid`, `errors` names each field), or names what is not
-        there (`language.unknown`, `speaker.unknown`, `sample.invalid`).
+        there (`language.unknown`, `speaker.unknown`, `sample.invalid`, `sound.invalid`).
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -309,13 +351,6 @@ components:
           items: { $ref: '#/components/schemas/Effect' }
         takes: { type: integer, minimum: 1, maximum: 8, default: 1, description: How many times each is made. }
         seed: { $ref: '#/components/schemas/Seed' }
-        trim:
-          type: boolean
-          default: true
-          description: >-
-            Take the silence off both ends, so a clip can be shorter than was asked. Turn it off for a
-            sound whose length matters. A few milliseconds are faded at both ends either way, so that a
-            sound that was cut does not click.
 
     Effect:
       type: object
@@ -336,6 +371,57 @@ components:
           default: 3
           description: >-
             How long the clip is. A short sound takes as long to make as a long one.
+        processing: { $ref: '#/components/schemas/Processing' }
+
+    Processing:
+      type: object
+      additionalProperties: false
+      description: >-
+        What is done to a sound once it is made, in this order. Left out, it is trimmed and does not
+        click, and is otherwise as the model made it.
+      properties:
+        trim:
+          type: boolean
+          default: true
+          description: >-
+            Take the silence off both ends, so a clip can be shorter than was asked. Turn it off for a
+            sound whose length matters.
+        loop:
+          type: boolean
+          default: false
+          description: >-
+            Blend the end into the start, so that the sound can go round without a seam. For what goes
+            on, as rain does; not for what happens once. The fades are left out then.
+        fade_in: { type: number, minimum: 0, maximum: 10, default: 0.003, description: Seconds. The default only keeps a cut sound from clicking. }
+        fade_out: { type: number, minimum: 0, maximum: 10, default: 0.003, description: Seconds. }
+        level:
+          type: number
+          minimum: -40
+          maximum: -6
+          description: >-
+            How loud the sound is to be, as `checks.level_db` measures it; -20 is a good middle. It is
+            made louder only as far as its peak allows, 1 dB under full, so it never distorts: a short
+            knock can stay under what was asked. Left out, it is as loud as the model made it.
+
+    ProcessRequest:
+      type: object
+      additionalProperties: false
+      required: [sound]
+      properties:
+        sound:
+          type: string
+          contentEncoding: base64
+          maxLength: 8000000
+          description: A WAV of up to 60 seconds. It keeps its rate; several channels become one.
+        processing: { $ref: '#/components/schemas/Processing' }
+
+    Processed:
+      type: object
+      additionalProperties: false
+      required: [sound, checks]
+      properties:
+        sound: { type: string, contentEncoding: base64, description: 'A WAV, mono, 16 bit.' }
+        checks: { $ref: '#/components/schemas/Checks' }
 
     Language:
       type: string
@@ -391,6 +477,12 @@ components:
         line: { type: [string, 'null'], description: The line's `id`; an effect's `id`; null for a designed voice. }
         take: { type: integer, minimum: 0, description: 'From 0: which take of its line, or which candidate.' }
         words: { type: string, description: 'What was said; for an effect, its description.' }
+        original:
+          type: string
+          description: >-
+            An effect as the model made it. Keep it beside the clip to process it anew later, with
+            `/v1/effects/process`. Absent for voices, which are not processed.
+          examples: [/v1/jobs/3f2a9c51d0b7/clips/0/original.wav]
         seed:
           type: integer
           minimum: 0
@@ -410,6 +502,11 @@ components:
         peak_db: { type: number, description: dB of full scale. }
         loudness_db: { type: number, description: 'dB of full scale, the average of the whole clip.' }
         silence: { type: number, description: Seconds of silence at both ends together. }
+        level_db:
+          type: number
+          description: >-
+            dB of full scale, the average of the loudest 0.4 seconds: how loud an effect is heard to be,
+            whatever its length. Absent for voices.
         likeness:
           type: number
           minimum: -1
@@ -493,6 +590,7 @@ components:
         - language.unknown
         - speaker.unknown
         - sample.invalid
+        - sound.invalid
         - job.missing
         - clip.missing
         - model.missing

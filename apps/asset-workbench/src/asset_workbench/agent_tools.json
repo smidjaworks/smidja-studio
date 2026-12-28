@@ -6406,6 +6406,39 @@
                   "type": "number",
                   "description": "How long it is asked to be."
                 },
+                "processing": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "What is done to a sound once it is made; only what was chosen. A change is done to the takes there are, at once.",
+                  "properties": {
+                    "trim": {
+                      "type": "boolean",
+                      "description": "Take the silence off both ends; done unless this is false."
+                    },
+                    "loop": {
+                      "type": "boolean",
+                      "description": "For what goes on, like rain: its end runs into its start."
+                    },
+                    "fade_in": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10,
+                      "description": "Seconds."
+                    },
+                    "fade_out": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10,
+                      "description": "Seconds."
+                    },
+                    "level": {
+                      "type": "number",
+                      "minimum": -40,
+                      "maximum": -6,
+                      "description": "How loud, in dB; -20 is a good middle."
+                    }
+                  }
+                },
                 "state": {
                   "type": "string",
                   "enum": [
@@ -6447,6 +6480,10 @@
                       "seconds": {
                         "type": "number",
                         "description": "How long it is, its silence taken off."
+                      },
+                      "level": {
+                        "type": "number",
+                        "description": "How loud it is, in dB; around -20 is a good middle."
                       },
                       "seed": {
                         "type": "integer",
@@ -6518,7 +6555,7 @@
     },
     {
       "name": "write_sounds",
-      "description": "Write sound effects the game plays: a `name` the game calls each by and a `description` of what is heard, in English, as a sound and not a story: what makes it, on what, how it starts and ends (`a heavy wooden door creaks open, then thuds against stone`). Leave out the length, which is `seconds`, and who the character is: the model that makes it can use neither. Every sound plays once; none loops. With a `character` and an `animation` it is made on that animation, and with neither it is nobody's. By its `id` a sound is changed. All are written or none. Removing a sound takes its takes with it. This makes nothing yet: make_sounds does.",
+      "description": "Write sound effects the game plays: a `name` the game calls each by and a `description` of what is heard, in English, as a sound and not a story: what makes it, on what, how it starts and ends (`a heavy wooden door creaks open, then thuds against stone`). Leave out the length, which is `seconds`, and who the character is: the model that makes it can use neither. What is done to it once it is made is its `processing`, sent whole each time: `loop` for what goes on, like rain, `level` for how loud, fades. With a `character` and an `animation` it is made on that animation, and with neither it is nobody's. By its `id` a sound is changed. All are written or none. Removing a sound takes its takes with it. This makes no takes: make_sounds does. The takes there are follow a changed `processing` at once.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -6554,6 +6591,39 @@
                   "minimum": 0.5,
                   "maximum": 30,
                   "description": "How long; left out, as long as its animation plays, else 1. The silence at its ends is taken off, so a take may be shorter."
+                },
+                "processing": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "What is done to a sound once it is made; only what was chosen. A change is done to the takes there are, at once.",
+                  "properties": {
+                    "trim": {
+                      "type": "boolean",
+                      "description": "Take the silence off both ends; done unless this is false."
+                    },
+                    "loop": {
+                      "type": "boolean",
+                      "description": "For what goes on, like rain: its end runs into its start."
+                    },
+                    "fade_in": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10,
+                      "description": "Seconds."
+                    },
+                    "fade_out": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 10,
+                      "description": "Seconds."
+                    },
+                    "level": {
+                      "type": "number",
+                      "minimum": -40,
+                      "maximum": -6,
+                      "description": "How loud, in dB; -20 is a good middle."
+                    }
+                  }
                 },
                 "character": {
                   "type": "string",
@@ -6593,11 +6663,16 @@
           },
           "removed": {
             "type": "integer"
+          },
+          "processed": {
+            "type": "integer",
+            "description": "How many takes were processed anew."
           }
         },
         "required": [
           "sounds",
-          "removed"
+          "removed",
+          "processed"
         ]
       },
       "annotations": {

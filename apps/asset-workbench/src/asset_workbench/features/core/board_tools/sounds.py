@@ -23,7 +23,17 @@ from .workbench import SOUNDS
 # How many sounds one answer holds unless more are asked for.
 MOST = 50
 # What is said of a sound and of a take beside its ids.
-SOUND = ("id", "name", "character", "animation", "description", "seconds", "state", "why")
+SOUND = (
+    "id",
+    "name",
+    "character",
+    "animation",
+    "description",
+    "seconds",
+    "processing",
+    "state",
+    "why",
+)
 TAKE = ("id", "dropped", "description", "seconds", "library_id", "seed")
 # What pick_takes calls each choice, and what the route does.
 CHOICES = {"unpick": "unuse", "drop": "drop", "undrop": "undrop"}
@@ -34,8 +44,12 @@ def _heard(caller: Caller) -> list[Row]:
 
 
 def _take(take: Row, folder: Path) -> JsonObject:
-    picked: JsonObject = {"picked": True} if take["in_use"] else {}
-    return {**says(take, TAKE), **picked, "file": str(folder / str(take["file"]))}
+    said = says(take, TAKE)
+    if take["in_use"]:
+        said["picked"] = True
+    if (level := cast("Row", take["checks"]).get("level_db")) is not None:
+        said["level"] = level
+    return {**said, "file": str(folder / str(take["file"]))}
 
 
 def list_sounds(args: JsonObject, caller: Caller) -> Answer:
@@ -91,8 +105,14 @@ def write_sounds(args: JsonObject, caller: Caller) -> Answer:
             sound["anim_type_id"] = _animation_id(animations, said) if said else None
     body: JsonObject = {"sounds": sounds, "remove": remove}
     wrote = routes_of(caller).ask("POST", "/sound-effects/write", body)
-    done: JsonObject = {"sounds": wrote["sounds"], "removed": len(remove)}
-    return Answer(done, text=f"{len(sounds)} written, {len(remove)} removed")
+    processed = len(cast("list[str]", wrote["processed"]))
+    done: JsonObject = {
+        "sounds": wrote["sounds"],
+        "removed": len(remove),
+        "processed": processed,
+    }
+    anew = f", {processed} takes processed anew" if processed else ""
+    return Answer(done, text=f"{len(sounds)} written, {len(remove)} removed{anew}")
 
 
 def _animations(caller: Caller) -> dict[str, str]:

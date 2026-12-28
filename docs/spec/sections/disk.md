@@ -54,7 +54,7 @@ keeps `last`). `Target.holds(name)` says which of a set's versions something nam
 | `board-pictures` | way-back | pictures dropped or pasted on a board and since taken off it, held by no board, removed or not ([board](board.md))                         |
 | `board-vectors`  | way-back | drawings' vector files (`vectors/`) no board, removed or not, names: rubbed out, changed or removed ([board](board.md))                    |
 | `voice-recordings` | way-back | wavs in the game's `voices/` that no take names: their line, dialog or character was taken out (`features/catalog/voice_files.py`)          |
-| `sound-takes`    | way-back | wavs in the game's `sound-takes/` that no sound take names: their sound, animation or character was taken out (`features/catalog/voice_files.py`) |
+| `sound-takes`    | way-back | wavs in the game's `sound-takes/` that no sound take names, as its file or its original: their sound, animation or character was taken out (`features/catalog/voice_files.py`) |
 
 Renders, the kept assets (the library) and sets used by a catalog entry are never candidates. What uses a set is
 read from the catalog of each game that reads its folder (its own, or as footage), whichever game
