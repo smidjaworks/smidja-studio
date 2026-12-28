@@ -2,7 +2,7 @@
 // the tab, so the two cannot disagree. Every change goes to the server and the whole catalog is read
 // again, so the matrix, the gap list and the counts on the tabs always show the same numbers.
 
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { useLatest } from "../../lib/hooks.js";
 import { useBanner } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
@@ -108,7 +108,11 @@ export function useCatalog(enabled: boolean, game: string | null): CatalogState 
   const [read, setRead] = useState<CatalogRead>(NOT_READ);
   const [tab, setTabState] = useState(stored);
   const latestGame = useLatest(game);
-  const { data, matrix, failed } = read.game === game ? read : NOT_READ;
+  // Opened again, the last read is not drawn for the moment before it is dropped: what the catalog was
+  // asked to open on (a character, one of its views) would go with it.
+  const wasEnabled = useRef(false);
+  const isReopened = enabled && !wasEnabled.current;
+  const { data, matrix, failed } = read.game === game && !isReopened ? read : NOT_READ;
   // What was read (or why not) of `asked`, dropped when another game was opened meanwhile.
   const take = (asked: string | null, next: Partial<CatalogRead>): void => {
     if (asked === latestGame.current) setRead({ ...NOT_READ, ...next, game: asked });
@@ -121,6 +125,7 @@ export function useCatalog(enabled: boolean, game: string | null): CatalogState 
       .catch((error) => { if (data === null) take(game, { failed: error }); else showBanner.error(error); });
 
   useEffect(() => {
+    wasEnabled.current = enabled;
     if (!enabled) return;
     setRead(NOT_READ);
     api.catalog.withCoverage()
