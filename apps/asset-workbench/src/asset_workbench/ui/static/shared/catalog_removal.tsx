@@ -33,6 +33,7 @@ const SAID: Record<Count["what"], string> = {
   level_sprites: w("its sprites placed in levels"),
   voice_lines: w("lines it says outside dialogs"),
   recordings: w("recordings of its voice and lines"),
+  sound_takes: w("sound effects made for it"),
   borrowed_voices: w("variations that speak with its voice"),
   board_cards: w("its cards on boards"),
 };

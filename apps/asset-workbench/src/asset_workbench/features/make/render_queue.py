@@ -223,7 +223,7 @@ class RenderQueue(Line):
                     "the ComfyUI host it was put in line for is no longer saved",
                 ),
             )
-        if isinstance(error, Refusal) and error.code.startswith("voice."):
+        if isinstance(error, Refusal) and error.code.startswith(("voice.", "sound.")):
             return cast("Failure", error.body())
         # ComfyUI forgot the render it waited on, or never came back: said in the page's words.
         return comfy_failure(error)

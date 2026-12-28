@@ -11,7 +11,7 @@ RenderKind:
 
 LineKind:
   type: string
-  enum: [queue, retry, more, prompts, items, edit, describe, split, cast, record]
+  enum: [queue, retry, more, prompts, items, edit, describe, split, cast, record, effect]
   description: >
     What a job of the render line is: a render (`RenderKind`), or ComfyUI work that is not a
     render and takes its turn on the line all the same, `describe` (a picture read by the
@@ -21,8 +21,9 @@ LineKind:
     `POST /renders`; their `body` says what they read (`picture`, `workflow`, a split's
     `area`). They answer their caller, which waits for them; one still in line when the server
     stops ends `stopped` as it starts again, with `error` *cut off by a restart*. `cast`
-    (`POST /voices/cast`) and `record` (`POST /voices/record`) are the voice server's work, on the
-    same graphics card: they make takes, not images, and go on after a restart as a render does.
+    (`POST /voices/cast`), `record` (`POST /voices/record`) and `effect`
+    (`POST /sound-effects/make`) are the voice server's work, on the same graphics card: they make
+    takes, not images, and go on after a restart as a render does.
 
 RenderEntryItem:
   type: object
@@ -54,15 +55,16 @@ RenderEntryItem:
       type: [string, 'null']
     line:
       type: [string, 'null']
-      description: For a voice job, the line said; null for a voice to choose.
+      description: For a voice job, the line said; null for a voice to choose. For an effect, its sound's place in the body's `sounds`, from 0.
     who:
       type: [string, 'null']
-      description: For a voice job, who says it.
+      description: For a voice job, who says it; for an effect, who makes it.
     words:
       type: [string, 'null']
+      description: For a voice job, what is said; for an effect, what is heard.
     take:
       type: [string, 'null']
-      description: For a voice job, the take it became.
+      description: For a voice job or an effect, the take it became.
 
 RenderEntryResult:
   type: object
@@ -78,8 +80,8 @@ RenderEntryResult:
     takes:
       type: array
       description: >
-        For a voice job, in place of `run_image_ids`: every take it made (`VoiceTake.id`), those
-        from before a restart first.
+        For a voice job or an effect, in place of `run_image_ids`: every take it made
+        (`VoiceTake.id`, `SoundTake.id`), those from before a restart first.
       items:
         type: string
     failed:

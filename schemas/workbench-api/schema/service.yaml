@@ -177,6 +177,8 @@ tags:
     description: The game's story as acts, quests and their steps; what each step still needs from the catalog; the map of how the quests hang together through the flags they give and need; a step's dialog as a screenplay of lines and the flow read from them.
   - name: Voices
     description: Who speaks with which voice, every line there is to say (the characters' own and the story's), and the takes recorded of them by the voice server.
+  - name: Sound effects
+    description: Sounds for a character's actions, made by the voice server from what is heard in them; one that is used is a track and one of the sounds the character makes.
   - name: Pick
     description: sprite-workbench's pick stage, for the open frame set.
   - name: Sheets
@@ -850,6 +852,16 @@ paths:
     $ref: ./paths/voices@mark.yaml
   /voices/takes/{take_id}.wav:
     $ref: ./paths/voices@takes@{take_id}.wav.yaml
+  /sound-effects/takes.json:
+    $ref: ./paths/sound-effects@takes.json.yaml
+  /sound-effects/takes/{take_id}.wav:
+    $ref: ./paths/sound-effects@takes@{take_id}.wav.yaml
+  /sound-effects/draft:
+    $ref: ./paths/sound-effects@draft.yaml
+  /sound-effects/make:
+    $ref: ./paths/sound-effects@make.yaml
+  /sound-effects/mark:
+    $ref: ./paths/sound-effects@mark.yaml
   /story/relations/remove:
     $ref: ./paths/story@relations@remove.yaml
   /build/frames/derive:

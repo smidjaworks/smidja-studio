@@ -188,6 +188,39 @@ are takes the game picks between. A character save's `sounds` replaces the list,
 it out keeps it (`catalog.sound_action`, `sound_no_track`, `sound_not_number`, `sound_frame`,
 `sound_gain_range`). In `TABLES`, so a dump carries them; a track one names is *used:catalog*.
 
+### Sound take
+
+A sound effect made for a character's action by the voice server
+([ADR 0015](../adr/0015-sound-effects-from-smidja-voice.md)), before it is one of its sounds
+(`sound_takes`, cascading with the character and with the animation type). Its action is an
+`anim_type_id` or a `voice`, exactly one (check `one_action`), as a character sound's is. It says what
+it was made from (`description`, `asked_seconds`, `seed`), how long it came out (`seconds`), what was
+measured in it (`checks`), its wav in the game's `sound-takes/` (`file`) and whether it was put aside
+(`dropped`).
+
+- **Used** (`POST /sound-effects/mark`, `use`, each with the frame it starts on), it becomes a track
+  in the library named *Fox · jump* (`library_id`) and a character sound on that action. Several may
+  be in use on one. Used again it only moves to the frame given; one whose track was removed
+  from the assets since gets a new one.
+- **In use** is not a column. It is read off `character_sounds`: a row of the same character, action
+  and track. So a sound removed in the sounds view, or a list saved without it, takes it out of use
+  with nothing to keep in step.
+- `unuse` takes the sound off the character and leaves the track; `drop` does that and puts the take
+  aside; `undrop` and `use` take it back.
+- **Making** (`POST /sound-effects/make`) is a job of the render line, kind `effect`: up to 40 sounds
+  of one character, 1 to 4 takes of each, the action's place in the list being each item's `line`.
+  How it goes, is held, stopped and resumed is `features/catalog/server_jobs.py`'s, shared with the
+  voice jobs. `sound.server_old`, `sound.model_missing` and `voice.server_down` are said before it
+  waits in line, `sound.gpu_full` as it fails. A voice server that is degraded still makes
+  effects: its `status` speaks of the voices.
+- **What it is described as** (`POST /sound-effects/draft`) is the model prompt `sound.effect` with the
+  action's name, and one second. It leaves out who the character is, which the audio model cannot use,
+  and the length, which is sent apart.
+- A character's removal counts them (`sound_takes`) and leaves the files, which *disk*'s rule
+  `sound-takes` offers.
+
+Nothing on the page shows them yet, while the feature `sound-effects` is being designed.
+
 ### Area and background
 
 An area is a level, a biome or a screen. A background belongs to one area: name, type
@@ -459,6 +492,7 @@ Rules:
 - 2026-12-20: catalog `0005` adds the foreign-key and frame-set link indexes that were missing,
   the library's list index (`state, created, position`) and its two search expressions, and
   drops four owner indexes a unique constraint already covered. Indexes only, no table rebuilt.
+- 2026-12-28: catalog `0007` adds `sound_takes` (*Sound take* above).
 
 ### Layout
 

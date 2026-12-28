@@ -133,7 +133,15 @@ def _knight(registry: Registry, tmp_path: Path) -> tuple[str, Path]:
     """A listed game with a file in each folder that moves, its state, its catalog and the home's
     log all naming its folder."""
     folder = (tmp_path / "knight").resolve()
-    for name in ("renders", "frames", "out", "references", "voices", ".asset-workbench"):
+    for name in (
+        "renders",
+        "frames",
+        "out",
+        "references",
+        "voices",
+        "sound-takes",
+        ".asset-workbench",
+    ):
         (folder / name).mkdir(parents=True)
         (folder / name / "kept.json").write_text(f'"{(folder / name).as_posix()}"', "utf-8")
     with for_project(folder).writing():

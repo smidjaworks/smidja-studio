@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Sound effects
+  summary: Use or put aside effects
+  description: >-
+    Has the character make some takes on their actions, puts some aside, or takes either back; answers with those takes. An action may have several in use, and the game varies between them. A take used for the first time becomes a track among the assets, and each one used a sound of its character (`Character.sounds`).
+  operationId: markSoundTakes
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/sound-effects.yaml#/SoundMarkBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sound-effects.yaml#/SoundTakes
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

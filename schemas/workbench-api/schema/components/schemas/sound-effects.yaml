@@ -1,0 +1,116 @@
+SoundTake:
+  type: object
+  description: >-
+    A sound effect made for an action of a character, with what it was made from. The action is one
+    of its animations (`anim_type_id`) or a sound the game calls by a name (`voice`), one of the two.
+  properties:
+    id: {type: string}
+    character_id: {type: string}
+    anim_type_id: {type: [string, 'null']}
+    voice: {type: [string, 'null']}
+    description: {type: string, description: 'What is heard in it, as it was asked for.'}
+    asked_seconds: {type: number, description: 'How long it was asked to be.'}
+    seconds: {type: number, description: 'How long it is: shorter, when the silence at its ends was taken off.'}
+    file: {type: string, description: 'Its wav, from the game''s folder.'}
+    library_id: {type: [string, 'null'], description: 'Its track among the assets, once it was used.'}
+    in_use: {type: boolean, description: 'Whether it is one of the sounds the character makes on that action (`Character.sounds`).'}
+    dropped: {type: boolean}
+    seed: {type: [integer, 'null']}
+    checks: {$ref: './voices.yaml#/TakeChecks'}
+    created: {type: string, format: date-time}
+  required: [id, character_id, anim_type_id, voice, description, asked_seconds, seconds, file, library_id, in_use, dropped, seed, checks, created]
+
+SoundTakes:
+  type: object
+  properties:
+    takes:
+      type: array
+      items: {$ref: '#/SoundTake'}
+  required: [takes]
+
+SoundAction:
+  type: object
+  description: What a sound is for, one of the two.
+  properties:
+    anim_type_id: {type: [string, 'null'], maxLength: 40, description: 'An animation, by its type.'}
+    voice: {type: [string, 'null'], maxLength: 48, description: 'A name the game calls it by, when no animation makes it.'}
+
+SoundDraftBody:
+  type: object
+  properties:
+    character_id: {type: string}
+    actions:
+      type: array
+      minItems: 1
+      maxItems: 40
+      items: {$ref: '#/SoundAction'}
+  required: [character_id, actions]
+
+SoundDraft:
+  type: object
+  description: What an action's sound is described as until somebody writes better.
+  properties:
+    anim_type_id: {type: [string, 'null']}
+    voice: {type: [string, 'null']}
+    action: {type: string, description: 'What the action is called.'}
+    description: {type: string}
+    seconds: {type: number}
+  required: [anim_type_id, voice, action, description, seconds]
+
+SoundDrafts:
+  type: object
+  properties:
+    sounds:
+      type: array
+      description: One of each action asked about, in the same order.
+      items: {$ref: '#/SoundDraft'}
+  required: [sounds]
+
+SoundAsked:
+  type: object
+  description: A sound to make for an action, `anim_type_id` or `voice`.
+  properties:
+    anim_type_id: {type: [string, 'null'], maxLength: 40}
+    voice: {type: [string, 'null'], maxLength: 48}
+    description: {type: string, minLength: 1, maxLength: 1000, description: 'What is heard in it, without its length.'}
+    seconds: {type: number, minimum: 0.5, maximum: 30, default: 1}
+  required: [description]
+
+SoundMakeBody:
+  type: object
+  properties:
+    character_id: {type: string}
+    sounds:
+      type: array
+      minItems: 1
+      maxItems: 40
+      items: {$ref: '#/SoundAsked'}
+    takes: {type: integer, minimum: 1, maximum: 4, default: 3, description: 'How many of each.'}
+    trim: {type: boolean, default: true, description: 'Take the silence off both ends, so a take can be shorter than was asked.'}
+    seed: {type: [integer, 'null'], minimum: 0, maximum: 2147483647}
+    id: {type: [string, 'null'], maxLength: 80, description: 'The page''s own id for the job.'}
+  required: [character_id, sounds]
+
+SoundUse:
+  type: object
+  properties:
+    take: {type: string}
+    frame: {type: [integer, 'null'], minimum: 0, description: 'The animation''s frame it starts on; null: as the animation starts.'}
+  required: [take]
+
+SoundMarkBody:
+  type: object
+  properties:
+    use:
+      type: array
+      items: {$ref: '#/SoundUse'}
+    unuse:
+      type: array
+      items: {type: string}
+    drop:
+      type: array
+      description: To put aside; one in use is not used any more.
+      items: {type: string}
+    undrop:
+      type: array
+      items: {type: string}

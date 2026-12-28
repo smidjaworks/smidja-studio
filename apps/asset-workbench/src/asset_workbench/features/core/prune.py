@@ -55,6 +55,8 @@ class Target:
     holds: Callable[[str], Mapping[int, set_versions.Kept]] = lambda _name: {}
     # The game's recordings of spoken lines that no take names (catalog/voice_files.py).
     recordings: Callable[[], list[Path]] = list
+    # The game's sound effects that no take names (catalog/voice_files.py).
+    effects: Callable[[], list[Path]] = list
 
     def knob(self, rule_id: str) -> int:
         """The value of the knob of the rule ``rule_id``: as sent, else its default."""
@@ -323,6 +325,16 @@ def board_vectors(target: Target) -> list[Candidate]:
 )
 def voice_recordings(target: Target) -> list[Candidate]:
     return [Candidate(p.name, None, (p,), p.stat().st_size) for p in target.recordings()]
+
+
+@rule(
+    "sound-takes",
+    "sound effects of actions taken out",
+    "Made for an animation or a character that is gone: nothing names them any more.",
+    "way-back",
+)
+def sound_takes(target: Target) -> list[Candidate]:
+    return [Candidate(p.name, None, (p,), p.stat().st_size) for p in target.effects()]
 
 
 def scan(target: Target) -> dict[str, list[Candidate]]:

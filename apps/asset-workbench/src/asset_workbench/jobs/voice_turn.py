@@ -1,8 +1,9 @@
 """The voice server's work in its turn on the render line: it is on the same graphics card as
 ComfyUI, so the line is what keeps the two apart.
 
-``cast`` makes voices to choose from for a character, ``record`` records lines. What they do is
-``features/catalog/voice_jobs.py``; the line only has to know that they make takes, not pictures,
+``cast`` makes voices to choose from for a character, ``record`` records lines, ``effect`` makes
+sounds nobody says. What they do is ``features/catalog/voice_jobs.py`` and ``sound_jobs.py``; the
+line only has to know that they make takes, not pictures,
 and :func:`take_left` how one that was cut off goes on.
 """
 
@@ -13,7 +14,8 @@ from typing import Protocol, TypedDict, cast
 
 CAST = "cast"
 RECORD = "record"
-VOICE_KINDS = (CAST, RECORD)
+EFFECT = "effect"
+VOICE_KINDS = (CAST, RECORD, EFFECT)
 # What a voice job's item is, and the take it became.
 TAKE_KEYS = ("line", "who", "words", "take")
 # In a voice job's plan and then its body: the job of the server's it was cut off in.
@@ -21,7 +23,8 @@ LEFT_JOB = "left_job"
 
 
 class MadeTake(TypedDict):
-    """A take a job made: of which line (None: a voice to choose), and its id."""
+    """A take a job made: of which line (None: a voice to choose; for an effect, which of the
+    sounds asked for), and its id."""
 
     line: str | None
     take: str

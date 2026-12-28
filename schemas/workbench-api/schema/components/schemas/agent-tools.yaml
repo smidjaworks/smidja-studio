@@ -2082,7 +2082,7 @@ RendersListed:
               What sort of job: `queue` (a generate tab's prompts), `edit` (an edit, or an again
               of an edit), `items` (exact images: an again, a retry), `retry`, `more`,
               `prompts`, ComfyUI work that is no render (`describe`, `split`), or the voice server's
-              (`cast`: voices to choose from, `record`: lines).
+              (`cast`: voices to choose from, `record`: lines, `effect`: sound effects).
           label:
             type: string
           state:

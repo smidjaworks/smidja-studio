@@ -1,0 +1,21 @@
+get:
+  tags:
+  - Sound effects
+  summary: The effects made
+  description: >-
+    The sound effects made for characters' actions, oldest first: a character's alone when it is named.
+  operationId: getSoundTakes
+  parameters:
+  - name: character_id
+    in: query
+    required: false
+    schema: {type: string}
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sound-effects.yaml#/SoundTakes
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

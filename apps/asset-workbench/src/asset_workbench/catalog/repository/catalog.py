@@ -44,6 +44,7 @@ from ..db import (
     Scene,
     SceneCue,
     SceneLayer,
+    SoundTake,
     StatusLog,
     TagRule,
     Template,
@@ -63,6 +64,7 @@ from .mapper import link_fields, next_position, row
 from .part import one_of
 from .refs import checked_caption, checked_role, ref_key, ref_row
 from .relations import RelationRepository
+from .sound_takes import SoundTakeRepository
 from .story import StoryRepository
 from .tags import CATALOG_KINDS, Owner, OwnerKind, TagRepository
 from .variations import VariationRepository, refused_of_variation
@@ -108,6 +110,7 @@ TABLES: tuple[type[SQLModel], ...] = (
     VoiceLine,
     VoiceTake,
     VoiceSample,
+    SoundTake,
 )
 
 CHARACTER_FIELDS = (
@@ -436,7 +439,12 @@ def _check_slot_fields(data: Sent) -> None:
 
 
 class CatalogRepository(
-    StoryRepository, RelationRepository, ItemRepository, VariationRepository, VoiceRepository
+    StoryRepository,
+    RelationRepository,
+    ItemRepository,
+    VariationRepository,
+    VoiceRepository,
+    SoundTakeRepository,
 ):
     def __init__(self, session: Session) -> None:
         self._s = session
@@ -777,6 +785,42 @@ class CatalogRepository(
                 self._get(AnimType, fields["anim_type_id"], "animation type")
             self._s.add(CharacterSound(character_id=character_id, position=position, **fields))
         self._s.flush()
+
+    def anim_types_by_id(self) -> dict[str, str]:
+        """The animation types' names, by their ids."""
+        return {each.id: each.name for each in self._s.exec(select(AnimType)).all()}
+
+    def add_sound(self, character_id: str, sound: dict[str, object]) -> None:
+        """One more sound after those a character makes; one it makes on that action already only
+        moves to the frame given."""
+        fields = _sound_fields(sound)
+        if fields["anim_type_id"]:
+            self._get(AnimType, fields["anim_type_id"], "animation type")
+        held = self._sounds_like(character_id, fields)
+        if held:
+            held[0].frame = fields["frame"]
+            self._s.add(held[0])
+        else:
+            rows = select(CharacterSound).where(CharacterSound.character_id == character_id)
+            position = next_position(self._s.exec(rows).all())
+            self._s.add(CharacterSound(character_id=character_id, position=position, **fields))
+        self._s.flush()
+
+    def let_go_of_sound(self, character_id: str, sound: dict[str, object]) -> None:
+        """Take a sound off one action of a character; its track stays."""
+        for held in self._sounds_like(character_id, _sound_fields(sound)):
+            self._s.delete(held)
+        self._s.flush()
+
+    def _sounds_like(self, character_id: str, fields: Mapping[str, object]) -> list[CharacterSound]:
+        rows = self._s.exec(
+            select(CharacterSound).where(
+                CharacterSound.character_id == character_id,
+                CharacterSound.track_ref == fields["track_ref"],
+            )
+        ).all()
+        action = (fields["anim_type_id"], fields["voice"])
+        return [row for row in rows if (row.anim_type_id, row.voice) == action]
 
     def _set_boards(self, character_id: str, links: list) -> None:
         """Replace the boards a character came from, kept in the order sent; the same board

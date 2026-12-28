@@ -109,6 +109,7 @@
     {"name": "RMBG-2.0", "match": ["rmbg"], "licence": "non-commercial", "used_for": "cutting out the background", "page": "https://huggingface.co/briaai/RMBG-2.0", "licence_url": "https://huggingface.co/briaai/RMBG-2.0", "support": "works"},
     {"name": "ACE-Step 1.5", "match": ["ace_step", "acestep"], "licence": "mit", "used_for": "songs and music", "page": "https://huggingface.co/ACE-Step/acestep-v15-base", "support": "works"},
     {"name": "Stable Audio", "match": ["stable_audio"], "licence": "stability-community", "used_for": "sound effects", "page": "https://huggingface.co/stabilityai/stable-audio-open-1.0", "support": "works"},
+    {"name": "MOSS-SoundEffect", "match": ["moss-soundeffect", "moss_soundeffect"], "licence": "apache-2.0", "used_for": "sound effects, through smidja-voice", "page": "https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0", "support": "works"},
     {"name": "MMAudio", "match": ["mmaudio"], "licence": "non-commercial", "used_for": "sound for a clip", "page": "https://github.com/hkchengrex/MMAudio", "licence_url": "https://github.com/hkchengrex/MMAudio", "support": "works"},
     {"name": "Kokoro", "match": ["kokoro"], "licence": "apache-2.0", "used_for": "voices", "page": "https://huggingface.co/hexgrad/Kokoro-82M", "support": "works"},
     {"name": "F5-TTS", "match": ["f5_tts", "f5tts"], "licence": "non-commercial", "used_for": "voices", "page": "https://huggingface.co/SWivid/F5-TTS", "licence_url": "https://huggingface.co/SWivid/F5-TTS", "support": "works"},

@@ -274,6 +274,8 @@ export default {
   "ComfyUI host": "hostitel ComfyUI",
   "the address ComfyUI serves on": "adresa, na které ComfyUI běží",
   "Comfy Cloud": "Comfy Cloud",
+  "sound effects": "zvukové efekty",
+  "sounds for a character's actions, made on this computer from what you describe; smidja-voice downloads their model apart": "zvuky k akcím postavy, vyrobené na tomhle počítači podle toho, co popíšeš; jejich model si smidja-voice stahuje zvlášť",
   "renders on Comfy Cloud with a key of yours, as the ComfyUI host; its key goes in settings › ComfyUI": "vykresluje na Comfy Cloud s tvým klíčem, jako hostitel ComfyUI; klíč patří do nastavení › ComfyUI",
   "the address ComfyUI serves on; https://cloud.comfy.org renders on Comfy Cloud": "adresa, na které ComfyUI běží; https://cloud.comfy.org vykresluje na Comfy Cloud",
   "only for a hosted ComfyUI such as Comfy Cloud · kept in the OS keyring, never shown back": "jen pro hostované ComfyUI, třeba Comfy Cloud · drží se v klíčence systému, nikdy se znovu neukáže",

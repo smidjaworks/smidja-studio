@@ -342,7 +342,10 @@ Tabs:
   *generate…* (`POST /catalog/characters/sound-tab`: a new generate tab named *Fox · jump*, holding
   one prompt from the model prompt `sound.action`, the character's name and description and the
   action; the person picks an audio pipeline there and links what is kept afterwards). A sound is a
-  track like any other: no new library kind, no new pipeline kind.
+  track like any other: no new library kind, no new pipeline kind. Sounds made by the voice server
+  are takes until one is used ([sound take](../catalog.md#sound-take),
+  `features/catalog/sound_jobs.py`, `routes/sound_effects.py`); the server does all of it, the page
+  has nothing of it yet.
 - **Line-up** (`lineup.tsx`): does every character stand as tall as it should and move at the same
   pace. The tool row: *one animation / every animation*, the anim type (one animation only), facing
   (a character with only the other side is mirrored, one with neither shows the one it has), order

@@ -444,7 +444,7 @@ def test_a_job_that_fails_here_stops_the_servers_too(workbench, voice, monkeypat
     def full(*_):
         raise OSError("no space left on the disk")
 
-    monkeypatch.setattr("asset_workbench.features.catalog.voice_jobs.write_atomic_bytes", full)
+    monkeypatch.setattr("asset_workbench.features.catalog.server_jobs.write_atomic_bytes", full)
     assert _record(workbench, lines=[line], takes=3)["state"] == "failed"
     assert voice.stopped == [f"job-{len(voice.asked)}"]
 

@@ -407,6 +407,10 @@ ErrorCode:
     - voice.direction_marks
     - voice.speaker_unknown
     - voice.sample_length
+    - sound.gpu_full
+    - sound.model_missing
+    - sound.server_old
+    - sound.take_gone
     - web.search_down
     - web.read_failed
     - web.read_unknown_address

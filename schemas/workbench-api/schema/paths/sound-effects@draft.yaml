@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Sound effects
+  summary: Describe the sounds of actions
+  description: >-
+    What the sound of each action would be described as, and how long it would be, to be changed and sent to `POST /sound-effects/make`. The words are the model prompt `sound.effect`. Makes and keeps nothing.
+  operationId: draftSoundEffects
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/sound-effects.yaml#/SoundDraftBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sound-effects.yaml#/SoundDrafts
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

@@ -46,6 +46,7 @@ from .shared import (  # noqa: F401
     TagPair,
     TagRule,
 )
+from .sound import SoundTake  # noqa: F401
 from .story import (  # noqa: F401
     Act,
     Dialog,

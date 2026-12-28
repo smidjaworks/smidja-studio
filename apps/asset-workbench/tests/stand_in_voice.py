@@ -7,18 +7,35 @@ import threading
 from dataclasses import replace
 
 from conftest import wav_bytes
-from workbench_voice import Checks, Clip, DesignRequest, Health, Job, SpeakRequest, VoiceFailed
+from workbench_voice import (
+    Checks,
+    Clip,
+    DesignRequest,
+    EffectsHealth,
+    EffectsRequest,
+    Health,
+    Job,
+    SpeakRequest,
+    VoiceFailed,
+)
 
 from asset_workbench.services.voice_server import VoiceServer
 
 NEW = Checks(seconds=1.5, peak_db=-3.0, loudness_db=-18.0, silence=0.1)
 HEARD = replace(NEW, likeness=0.91, heard="as asked", words_wrong=0.0)
 
+KINDS = {DesignRequest: "design", SpeakRequest: "speak", EffectsRequest: "effects"}
+
 
 class StandInVoice:
     def __init__(self) -> None:
-        self.asked: list[DesignRequest | SpeakRequest] = []
-        self.health = Health("ok", languages=("english",), speakers=("ryan", "serena"))
+        self.asked: list[DesignRequest | SpeakRequest | EffectsRequest] = []
+        self.health = Health(
+            "ok",
+            languages=("english",),
+            speakers=("ryan", "serena"),
+            effects=EffectsHealth(is_ready=True),
+        )
         # Clips after which the job fails with ``fails``.
         self.fails_after: int | None = None
         self.fails = VoiceFailed("gpu.full", "the card is full")
@@ -29,6 +46,7 @@ class StandInVoice:
         self.stopped: list[str] = []
         # What its clips are measured as.
         self.new = NEW
+        self.effects_sent = 0
         self._jobs: dict[str, tuple[Job, list[Clip]]] = {}
 
     def check(self) -> Health:
@@ -44,6 +62,14 @@ class StandInVoice:
         ]
         return self._new(request, clips)
 
+    def effects(self, request: EffectsRequest) -> Job:
+        clips = [
+            (sound.id, take, sound.description)
+            for sound in request.sounds
+            for take in range(request.takes)
+        ]
+        return self._new(request, clips)
+
     def _new(self, request, clips) -> Job:
         self.asked.append(request)
         name = f"job-{len(self.asked)}"
@@ -53,12 +79,12 @@ class StandInVoice:
         ]
         job = Job(
             id=name,
-            kind="design" if isinstance(request, DesignRequest) else "speak",
+            kind=KINDS[type(request)],
             state="running",
             over=False,
             ahead=0,
             total=len(todo),
-            language=request.language,
+            language="" if isinstance(request, EffectsRequest) else request.language,
             seed=request.seed or 7,
             clips=(),
         )
@@ -74,6 +100,8 @@ class StandInVoice:
             job = replace(job, state="failed", over=True, failed=self.fails)
         elif made < len(todo):
             job = replace(job, clips=(*job.clips, todo[made]))
+        elif job.kind == "effects":
+            job = replace(job, state="done", over=True)
         else:
             heard = tuple(
                 replace(clip, checks=replace(HEARD, seconds=self.new.seconds)) for clip in job.clips
@@ -92,12 +120,16 @@ class StandInVoice:
         return job
 
     def sound(self, clip: Clip) -> bytes:
-        return wav_bytes()
+        """Each effect is a sound of its own, as the library keeps the same one only once."""
+        if self._jobs[clip.url.split("/")[3]][0].kind != "effects":
+            return wav_bytes()
+        self.effects_sent += 1
+        return wav_bytes(0.1 * self.effects_sent)
 
 
 def speaking(monkeypatch, voice: StandInVoice | None = None) -> StandInVoice:
     """The app's voice server is a stand-in (``voice``, or a new one) from now on."""
     voice = voice or StandInVoice()
     monkeypatch.setattr(VoiceServer, "service", lambda self: voice)
-    monkeypatch.setattr("asset_workbench.features.catalog.voice_jobs.LOOK_S", 0.01)
+    monkeypatch.setattr("asset_workbench.features.catalog.server_jobs.LOOK_S", 0.01)
     return voice

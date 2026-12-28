@@ -270,6 +270,7 @@ def _cases(tmp_path: Path) -> dict[str, object]:
         "stage.music_instrumental": _stage_messages(
             tmp_path / "f", **{**stage, "target_model": "music"}, song="instrumental"
         ),
+        "sound.effect": render("sound.effect", action="jump"),
         "voice.direction": voice_lines.direction_of(render, "furious", "wants him gone"),
         "voice.direction.emotion": voice_lines.direction_of(render, "furious", ""),
         "voice.direction.intent": voice_lines.direction_of(render, "", "wants him gone."),

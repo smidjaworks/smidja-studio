@@ -792,6 +792,7 @@ export default {
   "its sprites placed in levels": "její sprity rozmístěné v úrovních",
   "lines it says outside dialogs": "repliky mimo dialogy",
   "recordings of its voice and lines": "nahrávky hlasu a replik",
+  "sound effects made for it": "zvukové efekty vyrobené pro ni",
   "variations that speak with its voice": "variace, které mluví jejím hlasem",
   "its cards on boards": "její karty na nástěnkách",
   "The pictures and sounds in assets stay.": "Obrázky a zvuky v podkladech zůstanou.",

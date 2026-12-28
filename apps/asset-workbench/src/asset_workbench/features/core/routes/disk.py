@@ -22,7 +22,7 @@ from ....services.registry import KnownFolder, Registry
 from ....services.version_holds import holds as held_versions
 from ....web.deps import get_registry
 from ...catalog.catalog_links import known_project, project_sets_of, set_users, with_ids
-from ...catalog.voice_files import unnamed_recordings
+from ...catalog.voice_files import unnamed_effects, unnamed_recordings
 from .. import prune
 
 router = APIRouter(prefix="/disk")
@@ -52,6 +52,7 @@ def _target(
         holds=lambda name: held_versions(game, root, name, ids.get(name)),
         # A game's own, never those of footage it reads.
         recordings=lambda: unnamed_recordings(game) if game == Path(p["path"]) else [],
+        effects=lambda: unnamed_effects(game) if game == Path(p["path"]) else [],
     )
 
 

@@ -18,10 +18,12 @@ SWITCHABLE = {
     "web-search",
     "comfy-cloud",
     "voices",
+    "sound-effects",
 }
 # What starts off: the board chat's web search sends queries to Tavily, so it waits to be asked;
-# Comfy Cloud was never tried against the real cloud; the voices need a voice server of their own.
-STARTS_OFF = {"web-search", "recipes", "comfy-cloud", "voices"}
+# Comfy Cloud was never tried against the real cloud; the voices need a voice server of their own,
+# and the sound effects a model of its.
+STARTS_OFF = {"web-search", "recipes", "comfy-cloud", "voices", "sound-effects"}
 
 
 def rows(answer: dict) -> dict[str, dict]:
@@ -32,7 +34,7 @@ def kept() -> dict:
     return json.loads(settings.default_path().read_text(encoding="utf-8")).get("features")
 
 
-def test_every_feature_but_four_starts_on_and_only_eight_can_be_turned(bare_workbench):
+def test_every_feature_but_five_starts_on_and_only_nine_can_be_turned(bare_workbench):
     answer = get_json(bare_workbench.base, "/features.json")
     assert answer["version"]
     found = rows(answer)
@@ -48,6 +50,7 @@ def test_every_feature_but_four_starts_on_and_only_eight_can_be_turned(bare_work
         "web-search",
         "comfy-cloud",
         "voices",
+        "sound-effects",
     }
     assert found["board-chat"]["kind"] == "part" and found["board-chat"]["parent"] == "board"
     assert found["web-search"]["kind"] == "part" and found["web-search"]["parent"] == "board"

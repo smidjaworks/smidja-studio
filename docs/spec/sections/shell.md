@@ -628,7 +628,8 @@ another branch.
   not where it belongs.
   Voices made or lines recorded ([voices](voices.md)) are jobs of the render line too: a mic where the
   first picture would be, their *kind* and *from* *voices*, their lines and where each stands in the pane
-  (`PaneLines`), *runs on* the voice server, and *its lines in voices →*.
+  (`PaneLines`), *runs on* the voice server, and *its lines in voices →*. A job of sound effects
+  (`effect`, [sound take](../catalog.md#sound-take)) has no words of its own there yet.
   The pane (`DetailsPane`, *job*, 340 px, folds as any; `pane.tsx`): the picked job's dot and title,
   the pictures it has made so far (a line entry's `pictures`, the first seven, and *3/8* while it
   runs with a known count), its bar and count, its facts (*kind*, *from*, *runs on* with the host's address, *line*, *began*, *where it
@@ -1075,7 +1076,9 @@ another branch.
   by default and enabled only with the chat; Comfy Cloud, `comfy-cloud` under generate,
   experimental and off by default, since it was written from the cloud's published API and never
   tried against it; the characters' voices, `voices` under the catalog, which it requires,
-  experimental and off by default while they are being built; all added in 1.0.0), with `libs/workbench-flags`.
+  experimental and off by default while they are being built; the sounds of a character's actions made
+  by the same server, `sound-effects` under the catalog, which requires the catalog and the voices,
+  experimental and off by default; all added in 1.0.0), with `libs/workbench-flags`.
   The levels and the story stand on the catalog (a level is one of its areas, a step is where
   its characters are, what a step owes is made there), so each `requires` it: with the catalog
   off they are not enabled, whatever their own switch, and their rows in settings › features
