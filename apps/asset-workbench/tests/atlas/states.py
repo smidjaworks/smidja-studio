@@ -48,6 +48,7 @@ from atlas.acts import (
     wait,
     writes,
 )
+from atlas.effects import effects_down, makes, model_missing
 from atlas.voices import recording_fails, records, server_down
 
 
@@ -86,7 +87,7 @@ TITLES = {"sound": "playback"}  # a section whose id is not its name
 def _places() -> list[State]:
     states = []
     for place, route in PLACES:
-        if place == "sound":  # it has a scene of its own (VOICES)
+        if place == "sound":  # it has a scene of its own (VOICES, EFFECTS)
             continue
         for scene in ("empty", "filled"):
             states.append(State(f"{place}-{scene}", place, f"{place} · {scene}", route, scene))
@@ -603,6 +604,40 @@ VOICES = [
         lambda page: page.get_by_role("button", name="in voices →").scroll_into_view_if_needed()), page="catalog"),
 ]  # fmt: skip
 
+
+def e(
+    id: str,
+    title: str,
+    route: str = "#/sound?side=effects",
+    act: Act | None = None,
+    page: str = "sound",
+) -> State:
+    return s(id, page, title, route, act, scene="effects")
+
+
+EFFECT_TICKS = chain(*(click(".line-table .dt-row .dt-check input", nth) for nth in (0, 1, 2)))
+EFFECTS = [
+    s("effects-empty", "sound", "effects · none yet", "#/sound?side=effects", scene="effects-empty"),
+    e("effects-filled", "effects · a sound, its takes to pick", "#/sound?side=effects&sound={attack}"),
+    State("effects-light", "themes", "sound › effects · light", "#/sound?side=effects&sound={attack}", "effects", "light"),
+    State("effects-dark", "themes", "sound › effects · dark", "#/sound?side=effects&sound={attack}", "effects", "dark"),
+    e("effects-outside", "effects · a sound outside a character", "#/sound?side=effects&sound={door}"),
+    e("effects-action", "effects · an action with no sound yet", "#/sound?side=effects&sound={walk}"),
+    e("effects-new", "effects · a sound typed in place", act=chain(button("+ sound"), item(re.compile("^outside a character")),
+        lambda page: page.get_by_label("a new sound").fill("cart_wheel (2 s): A wooden cart wheel rolls over wet cobbles."))),
+    e("effects-several", "effects · sounds ticked: the bar, words for those with none", act=EFFECT_TICKS),
+    e("effects-by-action", "effects · by action, heard in order", act=chain(segment("group the sounds", "by action"),
+        button("play", within=".cast-head"), wait(".listen-bar"))),
+    e("effects-arrived", "effects · come from the catalog", "#/sound?side=effects&sound={walk}&back={imp}",
+        segment("group the sounds", "by character")),
+    e("catalog-character-sounds-made", "Moss Imp › sounds, takes to pick", "#/catalog/characters", chain(
+        view("sounds", click('.cat-item:has-text("Moss Imp")')), wait(".btn:has-text('pick →')"), button(re.compile(r"sound$"), within=".snd-view")), page="catalog"),
+    e("effects-making", "effects · while it makes them", act=makes),
+    e("effects-jobs", "sound effects on the jobs page", "#/jobs", click(".jobs-table .dt-row"), page="jobs"),
+    e("effects-model", "effects · the model is not downloaded", act=model_missing),
+    e("effects-down", "effects · the voice server is not reachable", act=effects_down),
+]  # fmt: skip
+
 # After the other places: the last of these renders four edits. The details view is remembered from
 # its own state, so the tiles are chosen again.
 _WRITE = chain(
@@ -705,6 +740,7 @@ STATES: list[State] = [
     *LEVELS,
     *STORY,
     *VOICES,
+    *EFFECTS,
     *GAME,
     *GODOT,
     *GUIDE,

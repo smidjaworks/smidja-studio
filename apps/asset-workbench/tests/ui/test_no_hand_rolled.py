@@ -164,7 +164,7 @@ PATTERNS = {
         r'class="bulk"',
         {
             "app:shared/selection_bar.tsx",
-            "app:panels/sound/voices/listen_bar.tsx",  # ListenBar: nothing is selected, it docks there
+            "app:panels/sound/listen_bar.tsx",  # ListenBar: nothing is selected, it docks there
         },
     ),
     "a viewer scrim (ViewerShell)": (

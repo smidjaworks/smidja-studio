@@ -1,20 +1,33 @@
 # Sound (the place)
 
 ## Purpose
-Who speaks in the open game, and every line they say: characters given a voice, their lines
-written and directed (an emotion, an intent), recorded in that voice, heard and picked. The voices
-are made by smidja-voice on this computer ([ADR 0014](../../adr/0014-voices-from-smidja-voice.md)). Option A of the
-voices canvas of 2026-12-27 (https://claude.ai/artifact/MkYVotGQZ1cpN9eQn4PGns): a place of its own,
-named *sound* since the sound effects came to it.
+Everything heard in the open game, in two sides. **voices**: who speaks, and every line they say:
+characters given a voice, their lines written and directed (an emotion, an intent), recorded in that
+voice, heard and picked. **effects**: the sounds nobody says, a character's step or a door: written,
+made, heard and picked. Both are made by smidja-voice on this computer
+([ADR 0014](../../adr/0014-voices-from-smidja-voice.md), [ADR 0015](../../adr/0015-sound-effects-from-smidja-voice.md)).
+Option A of the voices canvas of 2026-12-27 (https://claude.ai/artifact/MkYVotGQZ1cpN9eQn4PGns): a
+place of its own, named *sound* since the effects came to it (one sound place canvas, 2026-12-28).
 
 The words: a **voice** is a character's, made from a description or one of the model's built-in
 **speakers**; its **sample** is the take every line is spoken from, one per language. A **line** is
 something a character says: a row of a dialog's script ([story](story.md)), or a **named line**, said
 outside one, which the game calls by its name. How it is said is its **direction**: the emotion and
 the intent, in English whatever the line's language, since that is what the model reads best. A
-**take** is one recording; one that is **in use** is the game's.
+**take** is one recording; one that is **in use** is the game's. A **sound** is an effect: a name, what
+is heard, how long; it is a character's, on one of its animations or by a name, or *outside a
+character*. An **action** is what a character does that no sound is written for.
 
-## What the person sees
+## The two sides
+*voices n | effects n* (`SideSwitch`) comes first in the head. The address says the side
+(`?side=voices|effects`), or what it names does (`?line=`, `?voice=`, `?who=` the voices, `?sound=` the
+effects); one that says neither opens the side last seen (`sound.side`). The effects are the feature
+`sound-effects`, under the place's own `voices` and off by default: while it is off there is no switch,
+no way in from the catalog and nothing of the effects (`lib/sound_sides.ts`, the one who asks the flag).
+What both sides do is one part in `panels/sound/`, not two: the groups' heads, the row a new one is typed
+in, the takes, the listen bar, the card while it works, the notices, writing in turn.
+
+## The voices: what the person sees
 - A place on the rail (*sound*, `#/sound`, under story; `#/voices`, its name until 2026-12-28, still opens it),
   off until settings › features turns it on (the feature is `voices`) and only with the catalog. Its head (`PageHead`): how many lines and characters, a search, whose
   lines (`?who=`), *by character* / *by dialog* (remembered), *+ line* for somebody, and *record n
@@ -56,6 +69,39 @@ the intent, in English whatever the line's language, since that is what the mode
   settings…*; writing, directing and picking go on.
 - The catalog's character details have a *voice* row that leads here.
 
+## The effects: what the person sees
+- **The head**: how many sounds and characters, a search, whose sounds (*everything*, *outside a
+  character*, somebody's), *by character* / *by action* (remembered, `effects.by`), *+ sound* for
+  somebody or outside a character, and *make n sounds*: every sound shown that is to make or stale,
+  three takes of each. An action with no sound is not among them: its words are only a start.
+- **Tiles**: *no sound* (the actions), *to make*, *to pick*, *stale*, *ready*.
+- **The table** (`EffectTable`): state, name over how long it was asked to be or its animation plays,
+  what is heard, what the game plays (*+1* where it varies between several), and *make*. By character
+  each group has a *PersonHead* (who it is, what is owed, *+ sound*, ⋯), the sounds outside a character
+  last; by action an *ActionHead* with *play*, everybody's attack one after another in the `ListenBar`.
+  A new sound is typed in place, `cart_wheel (2 s): A wooden cart wheel rolls over wet cobbles.`, the
+  length left out where the animation's or one second will do. An action whose sounds are files is
+  *ready* and says *chosen from files*.
+- **The pane** (`EffectPane`, `?sound=`): the name (typed for a named sound, the action's otherwise),
+  when it plays, *what is heard*, *how long* (0.5 to 30 s), why it is stale, then the takes and *make*,
+  up to four. Several takes may be in use and the game varies between them; the files chosen on the same
+  action are listed with them, their one way *in assets →*. An action starts with words made from it, and nothing is
+  written until they are changed or it is made. `?sound=` names it `<character>:<animation>` (or
+  `<character>:~<name>`) and goes on naming it once its sound is written; a name the catalog has just been
+  given is there too, before anything is.
+- **Several ticked** (`EffectsPane`): the words of those that have none, and *added to each*, put at the
+  end of every one's words once, both written as the bar's *make* is pressed. The bar also takes out
+  the written ones.
+- **What stands in the way**: the voice server not answering, as for the voices; the effects model not
+  downloaded, with its command to copy; a server too old. Writing and picking go on (`GET
+  /sound-effects/ready` is asked apart, so the list never waits for it).
+- **From the catalog and back**: *make a sound effect →* in *+ sound ▾*, and *pick →* beside *n takes to
+  pick* in a character's *sounds*, open the action here with `?back=<character>`; the head then has
+  *← its name*, back to those sounds. The pane's *in the catalog →* goes there too.
+- On the jobs page a job of them is *sound effects*, from *sound*, with *its sounds in effects →*.
+
+A sound's state, its takes and its routes are the catalog's ([sound](../catalog.md#sound)).
+
 ## A line's state
 Read each time, never kept (`features/catalog/voice_lines.py`):
 
@@ -94,15 +140,23 @@ spoken from the voice's sample, never from another line, so a voice does not dri
 The agents' tools do the same through these routes ([agent-tools](../agent-tools.md)).
 
 ## Code map
-- `static/panels/sound/voices/page.tsx` (the place), `page_state.ts` (what is shown and open), `use_voices.ts` (reads
+- `static/panels/sound/place.tsx` (the place: which side), `side_switch.tsx`, and what both sides use:
+  `group_head.tsx`, `new_row.tsx`, `typed.ts` (a field while it is typed), `writes.ts` (written in turn;
+  what is ticked), `work.ts` and `work_card.tsx` (what the render line is doing), `take_parts.tsx`,
+  `listen_bar.tsx`, `notices.tsx`. `static/lib/sound_sides.ts` has the addresses.
+- `static/panels/sound/voices/page.tsx` (`VoicesSide`), `page_state.ts` (what is shown and open), `use_voices.ts` (reads
   and changes), `live.ts` (what the render line is doing for it), `model.ts` (states, groups, checks; pure);
-  `table.tsx`, `heads.tsx`, `groups.tsx`; `line_pane.tsx`, `direction.tsx`, `typed.ts` (a field while it is typed), `takes.tsx`, `voice_pane.tsx`;
-  `cast_dialog.tsx`, `cast_side.tsx`, `cast_voices.tsx`, `cast_model.ts`; `many_lines.tsx`, `listen_bar.tsx`,
-  `recording_card.tsx`. `static/shared/voice_words.ts` is what the catalog says of a voice too.
+  `table.tsx`, `heads.tsx`, `groups.tsx`; `line_pane.tsx`, `direction.tsx`, `takes.tsx`, `voice_pane.tsx`;
+  `cast_dialog.tsx`, `cast_side.tsx`, `cast_voices.tsx`, `cast_model.ts`; `many_lines.tsx`,
+  `nobody_speaks.tsx`. `static/shared/voice_words.ts` is what the catalog says of a voice too.
+- `static/panels/sound/effects/page.tsx` (`EffectsSide`), `page_head.tsx`, `page_state.ts`, `use_effects.ts`,
+  `model.ts` (states, groups, addresses, typed sounds; pure), `table.tsx`, `heads.tsx`, `groups.tsx`,
+  `pane.tsx`, `fields.tsx`, `takes.tsx`, `selection.tsx`, `notices.tsx`.
 - `features/catalog/voice_service.py` (what a person does), `voice_jobs.py` (the jobs), `voice_speakers.py`,
   `voice_files.py`, `catalog/repository/voices.py`, `services/voice_server.py`; `libs/workbench-voice` (the client).
 - Tests: `tests/catalog/test_voices.py`, `test_voice_tools.py`, `tests/e2e/catalog/test_voices_place.py`, `tests/ui/unit/voices_model.test.ts`, with
-  `tests/stand_in_voice.py` in the server's place.
+  `tests/stand_in_voice.py` in the server's place. The effects': `tests/catalog/test_sound_effects.py`,
+  `tests/e2e/catalog/test_effects_side.py`, `tests/ui/unit/effects_model.test.ts`.
 
 ## Decisions and open
 - Not shown: cloning a voice from a recording. A voice of somebody else is not ours to take, so voices are described

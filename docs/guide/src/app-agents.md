@@ -62,7 +62,7 @@ The agent is offered every tool unless you name the groups you want. Fewer tools
 | `recipes` | List your recipes, run one, follow its runs                                             |
 | `renders` | Make a render again with a new prompt or seed, edit a picture, follow the render line   |
 | `sprites` | Turn a clip into a clean, steady sprite sheet and give it to a character                |
-| `voices`  | Give characters voices, write their lines and record them, while sound is on            |
+| `voices`  | Give characters voices, record their lines and make sound effects, while sound is on    |
 | `library` | Find, keep, edit and bring in pictures, and save prompts and palettes                   |
 | `files`   | Cut out, size, pack and animate images in any folder, with no game open                 |
 

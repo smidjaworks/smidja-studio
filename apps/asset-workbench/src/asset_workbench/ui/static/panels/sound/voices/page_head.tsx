@@ -12,6 +12,7 @@ import { MenuButton } from "../../../ui/menus.js";
 import { PageHead } from "../../../ui/page_head.js";
 import { SelectBox } from "../../../ui/select.js";
 import { Segmented } from "../../../ui/toggles.js";
+import { SideSwitch } from "../side_switch.js";
 import { linesText, ofWho } from "./model.js";
 import type { Grouping, Line, Place, Shown } from "./model.js";
 
@@ -53,6 +54,7 @@ export function VoicesHead(props: VoicesHeadProps): JSX.Element {
   const people = (place?.cast ?? []).map((cast) => ({ value: cast.character_id, label: cast.name }));
   return (
     <PageHead title={t("sound")} place={placeItem("sound")} count={place && place.lines.length > 0 && countText(place, shown.who)} hint={t("who speaks in this game, and every line they say")}>
+      <SideSwitch side="voices" count={place && place.lines.length} />
       <TextField bare type="search" className="select text fbar-search sound-search" label={t("find a line")} placeholder={t("find a line")} value={shown.text} onInput={(event) => onShown({ text: event.currentTarget.value })} />
       <SelectBox label={t("whose lines")} value={shown.who ?? EVERYBODY} options={[{ value: EVERYBODY, label: t("everybody") }, ...people]} onChange={(event) => onShown({ who: event.currentTarget.value || null })} />
       <Segmented<Grouping> label={t("group the lines")} value={by} onChange={onBy} options={[["character", t("by character")], ["dialog", t("by dialog")]]} />

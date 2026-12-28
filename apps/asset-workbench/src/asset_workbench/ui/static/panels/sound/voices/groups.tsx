@@ -37,7 +37,7 @@ export function useGroups(ask: GroupsAsk): TableGroup<Row>[] {
       const key = group.id ?? "none";
       const isOpen = !folded.has(key);
       return { key, rows: isOpen ? group.lines.map(rowOfLine) : [],
-        head: <DialogHead group={group} isOpen={isOpen} onFold={fold(key)} onPlay={onPlay} onScript={onScript} /> };
+        head: <DialogHead group={group} isOpen={isOpen} onFold={fold(key)} onPlay={() => onPlay(group.lines)} onScript={onScript} /> };
     });
   }
   const groups = castGroups(place, lines, shown);

@@ -23,6 +23,7 @@ from playwright.sync_api import Page
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from stand_in_voice import speaking
 
+from atlas.effects import fill_effects
 from atlas.seed import fill, fill_cut_outs
 from atlas.states import STATES, State
 from atlas.voices import Speaks, fill_voices, forget_characters
@@ -87,6 +88,17 @@ def test_voices(workbench, page, monkeypatch):
         capture_all(workbench, page, empty)
         forget_characters(workbench.base)
     ids = fill_voices(workbench.base) if states else {}
+    capture_all(workbench, page, states, ids)
+
+
+@pytest.mark.allow_problems
+def test_effects(workbench, page, monkeypatch):
+    empty, states = wanted("effects-empty"), wanted("effects")
+    features_on(workbench.base, "voices", "sound-effects")
+    monkeypatch.setattr("atlas.voices.SERVER", speaking(monkeypatch, Speaks()))
+    if empty:
+        capture_all(workbench, page, empty)
+    ids = fill_effects(workbench.base) if states else {}
     capture_all(workbench, page, states, ids)
 
 

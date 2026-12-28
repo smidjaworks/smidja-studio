@@ -613,7 +613,7 @@ export const checks = {
     sendJson("PUT", `/checks/${encodeURIComponent(id)}`, { every }),
 };
 
-// The voices place: who speaks with which voice, every line there is to say and its takes. Making
+// The voices of the sound place: who speaks with which voice, every line there is to say and its takes. Making
 // voices (`cast`) and recording go on the render line.
 export const voices = {
   place: (): Promise<Answer<"getVoices">> => getJson("/voices.json"),
@@ -624,6 +624,17 @@ export const voices = {
   record: (body: BodyOf<"recordVoiceLines">): Promise<Answer<"recordVoiceLines">> => postJson("/voices/record", body),
   mark: (body: BodyOf<"markVoiceTakes">): Promise<Answer<"markVoiceTakes">> => postJson("/voices/mark", body),
   takeUrl: (id: string): string => addressOf(`/voices/takes/${encodeURIComponent(id)}.wav`),
+};
+
+// The sounds nobody says: each with its takes, and what characters do that has none (`actions`).
+// Making them goes on the render line; `ready` says whether the voice server could now.
+export const soundEffects = {
+  list: (): Promise<Answer<"getSounds">> => getJson("/sound-effects.json"),
+  ready: (): Promise<Answer<"getSoundsReady">> => getJson("/sound-effects/ready"),
+  write: (body: BodyOf<"writeSounds">): Promise<Answer<"writeSounds">> => postJson("/sound-effects/write", body),
+  make: (body: BodyOf<"makeSounds">): Promise<Answer<"makeSounds">> => postJson("/sound-effects/make", body),
+  mark: (body: BodyOf<"markSoundTakes">): Promise<Answer<"markSoundTakes">> => postJson("/sound-effects/mark", body),
+  takeUrl: (id: string): string => addressOf(`/sound-effects/takes/${encodeURIComponent(id)}.wav`),
 };
 
 // The voice server on this computer (settings › voice server); whether it answers is its check's.

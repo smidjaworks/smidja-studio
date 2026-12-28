@@ -143,9 +143,9 @@ These are for an agent only. They do what you would do by hand in the app, and f
 | `import_files`       | Brings pictures and sounds from your computer into your assets                    | changes      |
 | `change_frame_set`   | Copies, mirrors, recolours or renames a frame set                                 | changes      |
 
-## Voices
+## Voices and sound effects
 
-These come while **sound** is on in settings › **features**, which is still being tried. An agent cannot hear a recording, so it can check that the right words were said, but the choosing is yours.
+These come while **sound** is on in settings › **features**, which is still being tried; the three for sounds need **sound effects** on there too. An agent cannot hear a recording, so it can check that the right words were said, but the choosing is yours.
 
 | Tool           | What it does                                                                  | Kind         |
 | -------------- | ----------------------------------------------------------------------------- | ------------ |
@@ -153,7 +153,10 @@ These come while **sound** is on in settings › **features**, which is still be
 | `list_lines`   | Lists the lines characters say, which still need recording, and their takes   | reads        |
 | `write_lines`  | Writes a character's lines, with the emotion and the intent each is said with | changes      |
 | `record_lines` | Records lines, a few takes of each                                            | starts a job |
-| `pick_takes`   | Says which takes a line uses, and puts the bad ones aside                     | changes      |
+| `list_sounds`  | Lists the sound effects, which still need making, and their takes             | reads        |
+| `write_sounds` | Writes sound effects: a name, what is heard and how long                      | changes      |
+| `make_sounds`  | Makes sound effects, a few takes of each                                      | starts a job |
+| `pick_takes`   | Says which takes a line or a sound uses, and puts the bad ones aside          | changes      |
 
 `edit_character` gives a character one of the voices made for it, or the one it had before.
 

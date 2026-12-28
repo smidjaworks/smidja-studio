@@ -1547,6 +1547,17 @@ into `DataTable`, since both now pair a table with a pane. A take whose words, d
 is not read as *to pick*, which is amber and filled. The head of a character's lines holds buttons, so only
 its chevron folds it.
 
+## Voices and effects are one place, two sides (2026-12-28)
+
+Sound effects could have been a place of their own, a tab of the catalog or a dialog. The voices place
+became *sound* instead, with a switch first in its head: a line and an effect are the same work (write,
+make a few, hear, pick), waited for on the same line and made by the same server. So the effects are
+drawn with the voices' own table, pane, takes and bars, moved up a folder to be shared, and nothing new
+was designed for them but the switch. They are not one list: a line has a voice, a direction and
+a language, an effect a length and an animation, so neither side's columns would fit the other. There is
+no dialog for making one: what is asked for stays beside what came of it, in the pane. From the catalog
+one goes there and comes back with *← its name*, instead of a second editor in the drawer.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

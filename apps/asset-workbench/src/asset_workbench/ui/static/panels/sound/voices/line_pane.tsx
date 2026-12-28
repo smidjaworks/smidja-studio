@@ -3,23 +3,20 @@
 // *record again*. With several lines selected it directs them all at once.
 
 import type { JSX } from "preact";
-import { useState } from "../../../vendor/hooks.module.js";
-import { t, tc, tn } from "../../../lib/i18n.js";
+import { t, tc } from "../../../lib/i18n.js";
 import { Avatar } from "../../../shared/catalog_status.js";
 import { DetailsPane, useDetailsPane } from "../../../ui/details_pane.js";
 import { Captioned, TextArea, TextField } from "../../../ui/fields.js";
 import { IconMic } from "../../../ui/icons.js";
-import { SelectBox } from "../../../ui/select.js";
 import { ServiceNotice } from "../../../ui/service_notice.js";
+import { TakesHead } from "../take_parts.js";
+import { useTyped } from "../typed.js";
 import { Direction } from "./direction.js";
 import { MOST_NAME, MOST_WORDS, isNamed, languageWord, linesText, whyOf } from "./model.js";
 import type { Line } from "./model.js";
 import { LineStateCell } from "./table.js";
 import { Takes } from "./takes.js";
-import { useTyped } from "./typed.js";
 import type { Voices } from "./use_voices.js";
-
-export const MOST_TAKES = 4;
 
 type LineChange = { name?: string; words?: string; emotion?: string; intent?: string };
 type NamedFieldsProps = { line: Line; onKeep: (change: LineChange) => Promise<boolean> };
@@ -47,17 +44,11 @@ function StoryWords({ line, onScript }: { line: Line; onScript: ((dialogId: stri
 }
 
 // How many takes, and record: filled while what is there no longer fits the line.
-function TakesHead({ line, voices }: { line: Line; voices: Voices }): JSX.Element {
-  const [count, setCount] = useState(2);
+function RecordHead({ line, voices }: { line: Line; voices: Voices }): JSX.Element {
   const has = line.takes.some((take) => !take.dropped);
   const isHeld = line.state === "none" || voices.down !== null || voices.isAsking || voices.work.lines.has(line.id);
-  return (
-    <div class="row gap-8 takes-head"><span class="dpane-label grow">{has ? t("takes · {n}", { n: line.takes.length }) : tc("voices", "takes")}</span>
-      <SelectBox label={t("how many takes")} value={count} options={Array.from({ length: MOST_TAKES }, (_, at) => ({ value: at + 1, label: tn(at + 1, "{n} take", "{n} takes") }))}
-        onChange={(event) => setCount(Number(event.currentTarget.value))} />
-      <button type="button" class={"btn small " + (line.state === "stale" ? "filled" : "tonal")} disabled={isHeld} title={whyOf(line) || undefined}
-        onClick={() => { void voices.record({ lines: [line.id], takes: count }); }}><IconMic size="sm" /> {has ? t("record again") : t("record")}</button></div>
-  );
+  return <TakesHead takes={has ? line.takes.length : 0} first={2} icon={IconMic} make={has ? t("record again") : t("record")} why={whyOf(line) || undefined} isHeld={isHeld} isNext={line.state === "stale"}
+    onMake={(takes) => { void voices.record({ lines: [line.id], takes }); }} />;
 }
 
 type LinePaneProps = {
@@ -79,7 +70,7 @@ function LineBody({ line, voices, onScript, onLanguage }: LinePaneProps): JSX.El
       {line.why.length > 0 && <ServiceNotice state="untested" compact
         actions={line.why.includes("no_sample") && <button type="button" class="btn text small" onClick={onLanguage}>{t("hear it in {language}…", { language: languageWord(line.language) })}</button>}>{whyOf(line)}</ServiceNotice>}
       {used > 1 && <span class="hint">{t("{n} in use: the game plays one of them at random", { n: used })}</span>}
-      <TakesHead line={line} voices={voices} />
+      <RecordHead line={line} voices={voices} />
       <Takes line={line} voices={voices} />
     </>
   );

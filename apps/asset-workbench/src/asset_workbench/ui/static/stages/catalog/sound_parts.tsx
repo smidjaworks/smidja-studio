@@ -1,6 +1,6 @@
 // The parts a character's sounds are edited with, in an animation's drawer (S1 of the TODO canvas
 // 2026-11-06) and on the character's sounds view (S2): "+ sound ▾" (files from disk into
-// the library, tracks from the library, or generate…, which opens a generate tab with the
+// the library, tracks from the library, a sound effect made in the sound place, or generate…, which opens a generate tab with the
 // action's sound prompt), the library's tracks to tick, and one sound as a row.
 
 import type { ComponentChildren, JSX } from "preact";
@@ -9,6 +9,7 @@ import { useFileInput } from "../../ui/file_input.js";
 import { toggledIn } from "../../lib/collections.js";
 import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
+import { actionKey, hasSide, soundHref } from "../../lib/sound_sides.js";
 import { MenuButton } from "../../ui/menus.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogFoot } from "../../ui/dialog_foot.js";
@@ -26,6 +27,11 @@ import type { Act, OpenSoundTab } from "./state.js";
 // A track's name as the library labels it, else its id.
 const trackName = (byId: LibraryById, id: string): string => byId.get(id)?.label || byId.get(id)?.prompt || id;
 
+// The sound of an action in the sound place, which leads back to the character's sounds.
+export const openEffect = (characterId: string, { anim_type_id: typeId, voice }: SoundAction): void => {
+  location.hash = soundHref("effects", { sound: actionKey(characterId, typeId, voice ?? ""), back: characterId });
+};
+
 type SoundAddProps = {
   action: SoundAction;
   characterId: string;
@@ -35,7 +41,7 @@ type SoundAddProps = {
   label?: ComponentChildren;
 };
 
-// "+ sound ▾": choose files…, choose from assets…, generate….
+// "+ sound ▾": choose files…, choose from assets…, make a sound effect →, generate….
 export function SoundAdd(props: SoundAddProps): JSX.Element {
   const add = useSoundAdd(props);
   return (
@@ -53,6 +59,7 @@ function useSoundAdd({ action, characterId, act, onAdd, onSoundTab }: SoundAddPr
   const items: MenuItem[] = [
     { id: "files", label: t("choose files…") },
     { id: "library", label: t("choose from assets…") },
+    ...(hasSide("effects") ? [{ id: "effect", label: t("make a sound effect →"), desc: t("from words, in sound › effects") }] : []),
     ...(onSoundTab ? [{ id: "generate", label: t("generate…"), desc: t("from the character's description and the action, on an audio pipeline you pick") }] : []),
   ];
   const generate = () => {
@@ -67,6 +74,7 @@ function useSoundAdd({ action, characterId, act, onAdd, onSoundTab }: SoundAddPr
   const pick = (id: string) => {
     if (id === "files") files.choose();
     else if (id === "library") setPicking(true);
+    else if (id === "effect") openEffect(characterId, action);
     else generate();
   };
   return { fileInput: files.input, isPicking, setPicking, items, pick };

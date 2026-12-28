@@ -13,10 +13,11 @@ import { DataTable } from "../../../ui/data_table.js";
 import type { Column, TableGroup } from "../../../ui/data_table.js";
 import { IconButton } from "../../../ui/icon_button.js";
 import { IconMic, IconRing } from "../../../ui/icons.js";
-import type { LineWork } from "./live.js";
-import { isNamed, lookOf, whyOf } from "./model.js";
+import { NewRow } from "../new_row.js";
+import type { NewRowWords } from "../new_row.js";
+import type { RowWork } from "../work.js";
+import { isNamed, lookOf, typedLine, whyOf } from "./model.js";
 import type { Line } from "./model.js";
-import { NewLine } from "./new_line.js";
 
 // A line, or the row a new one is typed in, under the character it is for.
 export type Row = { id: string; line: Line | null; character_id: string };
@@ -26,7 +27,7 @@ export const newRow = (characterId: string): Row => ({ id: "new:" + characterId,
 export type LineTableProps = {
   groups: TableGroup<Row>[];
   nameOf: ((characterId: string) => string) | null;
-  work: ReadonlyMap<string, LineWork>;
+  work: ReadonlyMap<string, RowWork>;
   picked: string | null;
   selected: ReadonlySet<string>;
   onPick: (id: string) => void;
@@ -36,8 +37,8 @@ export type LineTableProps = {
   onLeave: () => void;
 };
 
-export function LineStateCell({ line, work }: { line: Line; work: LineWork | undefined }): JSX.Element {
-  if (work) return <span class={"st " + (work.isRecording ? "wip" : "planned")}>{work.isRecording ? t("recording") : t("in line")}</span>;
+export function LineStateCell({ line, work }: { line: Line; work: RowWork | undefined }): JSX.Element {
+  if (work) return <span class={"st " + (work.isGoing ? "wip" : "planned")}>{work.isGoing ? t("recording") : t("in line")}</span>;
   const look = lookOf(line.state);
   return <span class={"st " + look.row} title={whyOf(line) || undefined}>{look.words()}</span>;
 }
@@ -54,9 +55,9 @@ function HowCell({ line }: { line: Line }): JSX.Element {
   return <div class="line-how stack gap-4">{line.emotion && <span class="chip">{line.emotion}</span>}{line.intent && <span class="hint dt-text" title={line.intent}>{line.intent}</span>}</div>;
 }
 
-function TakeCell({ line, work }: { line: Line; work: LineWork | undefined }): JSX.Element {
+function TakeCell({ line, work }: { line: Line; work: RowWork | undefined }): JSX.Element {
   if (work) {
-    return <span class="hint">{work.isRecording ? <><IconRing spin size="sm" /> {t("take {n} of {count}", { n: work.take, count: work.takes })}</> : t("waits its turn")}</span>;
+    return <span class="hint">{work.isGoing ? <><IconRing spin size="sm" /> {t("take {n} of {count}", { n: work.take, count: work.takes })}</> : t("waits its turn")}</span>;
   }
   const used = line.takes.filter((take) => take.picked && !take.dropped);
   if (used.length) {
@@ -67,6 +68,11 @@ function TakeCell({ line, work }: { line: Line; work: LineWork | undefined }): J
   if (line.state === "to_pick" || live) return <span class="hint">{tn(live, "{n} take to hear", "{n} takes to hear")}</span>;
   return <span class="hint">{line.state === "none" ? t("waits for a voice") : t("no take yet")}</span>;
 }
+
+const newLineWords = (): NewRowWords => ({
+  label: t("a new line"), placeholder: t("hurt (in pain, wants it to stop): Not the ribs again."), hint: t("the name the game calls it, (emotion, intent), a colon, the words"),
+  lacks: (text) => (typedLine(text) ? null : t("it needs a name, a colon and the words")),
+});
 
 function columnsOf({ nameOf, work }: LineTableProps): Column<Row>[] {
   const cell = (draw: (line: Line) => JSX.Element) => ({ line }: Row) => line && draw(line);
@@ -90,6 +96,6 @@ export function LineTable(props: LineTableProps): JSX.Element {
       isSelected={(row) => selected.has(row.id)} onRowClick={(_event, row) => onPick(row.id)} rowClass={(row) => (row.id === picked ? "picked" : "")}
       check={{ label: (row) => t("select “{words}”", { words: row.line?.words ?? "" }), onCheck: (row) => onSelect(row.id) }}
       actionsLabel={t("what you can do")} actions={({ line }) => line && record(line)}
-      replace={(row) => (row.line ? null : <NewLine span={6} onWrite={(text) => onWrite(row.character_id, text)} onLeave={onLeave} />)} />
+      replace={(row) => (row.line ? null : <NewRow span={6} words={newLineWords()} onWrite={(text) => onWrite(row.character_id, text)} onLeave={onLeave} />)} />
   );
 }

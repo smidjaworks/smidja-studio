@@ -12,14 +12,16 @@ import { IconAudio, IconPlus } from "../../ui/icons.js";
 import { DataTable, oneGroup } from "../../ui/data_table.js";
 import type { Column } from "../../ui/data_table.js";
 import { EmptyState } from "../../ui/empty.js";
+import { useAnswer } from "../../lib/hooks.js";
 import { usePref } from "../../lib/prefs.js";
 import { t, tn } from "../../lib/i18n.js";
+import { actionKey, hasSide } from "../../lib/sound_sides.js";
 import { createDrafts, useDraft } from "../../lib/unsaved.js";
 import { Segmented } from "../../ui/toggles.js";
 import { TextField } from "../../ui/fields.js";
 import { useLibrary } from "./portrait.js";
 import type { LibraryById } from "./portrait.js";
-import { SoundAdd, SoundRow } from "./sound_parts.js";
+import { SoundAdd, SoundRow, openEffect } from "./sound_parts.js";
 import { draftOf, isFor, soundsFor, withActionSounds } from "./sounds_model.js";
 import type { SoundAction, SoundDraft } from "./sounds_model.js";
 import type { Act, CatalogData, Character, CoverageMatrix, OpenSoundTab } from "./state.js";
@@ -44,6 +46,13 @@ function useAllSounds(character: Character) {
 }
 type AllSounds = ReturnType<typeof useAllSounds>;
 
+// The takes made in the sound place and waiting to be picked, by the action they are of.
+function useToPick(character: Character): ReadonlyMap<string, number> {
+  const [answer] = useAnswer(() => (hasSide("effects") ? api.soundEffects.list() : Promise.resolve(null)), [character]);
+  const waiting = (answer?.sounds ?? []).filter((sound) => sound.character_id === character.id && sound.state === "to_pick");
+  return new Map(waiting.map((sound) => [actionKey(character.id, sound.anim_type_id, sound.name), sound.takes.filter((take) => !take.dropped).length]));
+}
+
 type SoundsViewProps = { data: CatalogData; matrix: CoverageMatrix; character: Character; act: Act; onSoundTab?: OpenSoundTab };
 
 export function SoundsView({ data, matrix, character, act, onSoundTab }: SoundsViewProps): JSX.Element {
@@ -54,7 +63,7 @@ export function SoundsView({ data, matrix, character, act, onSoundTab }: SoundsV
   const actions = actionsOf(data, matrix, character, sounds.all);
   const missing = actions.filter((row) => !sounds.all.some(isFor(row.action)));
   const shown = show === "missing" ? missing : actions;
-  const rowProps = { character, sounds, byId, act, onSoundTab, keep: useKeepSounds(character, sounds, act) };
+  const rowProps = { character, sounds, byId, act, onSoundTab, toPick: useToPick(character), keep: useKeepSounds(character, sounds, act) };
   return (
     <div class="cat-section snd-view">
       <Segmented label={t("show")} value={show} onChange={setShow} options={[["all", t("all")], ["missing", t("missing {n}", { n: missing.length })]]} />
@@ -67,7 +76,7 @@ export function SoundsView({ data, matrix, character, act, onSoundTab }: SoundsV
 }
 
 type Keep = (update: (now: SoundDraft[]) => SoundDraft[], said: string) => void;
-type RowProps = { character: Character; sounds: AllSounds; byId: LibraryById; act: Act; onSoundTab?: OpenSoundTab; keep: Keep };
+type RowProps = { character: Character; sounds: AllSounds; byId: LibraryById; act: Act; onSoundTab?: OpenSoundTab; toPick: ReadonlyMap<string, number>; keep: Keep };
 
 // A change kept at once, the toast saying what it was.
 function useKeepSounds(character: Character, sounds: AllSounds, act: Act): Keep {
@@ -90,12 +99,15 @@ function soundColumns(props: RowProps): Column<ActionRow>[] {
 const putter = (row: ActionRow, keep: Keep) => (next: SoundDraft[], said: string) => keep((now) => withActionSounds(now, row.action, next), said);
 
 // An action's sounds, each where it starts, with its ×.
-function SoundsCell({ row, sounds, byId, keep }: RowProps & { row: ActionRow }): JSX.Element {
+function SoundsCell({ row, character, sounds, byId, toPick, keep }: RowProps & { row: ActionRow }): JSX.Element {
   const mine = sounds.all.filter(isFor(row.action));
   const put = putter(row, keep);
+  const waiting = toPick.get(actionKey(character.id, row.action.anim_type_id, row.name)) ?? 0;
   return (
     <div class="snd-list">
-      {mine.length === 0 && <span class="hint">{t("no sound yet")}</span>}
+      {waiting > 0 && <div class="row gap-8"><span class="st review grow">{tn(waiting, "{n} take to pick", "{n} takes to pick")}</span>
+        <button type="button" class="btn tonal small" onClick={() => openEffect(character.id, row.action)}>{t("pick →")}</button></div>}
+      {mine.length === 0 && !waiting && <span class="hint">{t("no sound yet")}</span>}
       {mine.map((sound, at) => (
         <SoundRow key={at + sound.track_ref} sound={sound} at={row.key + at} byId={byId} onRemove={() => put(mine.filter((_, i) => i !== at), t("removed a sound from {action}", { action: row.name }))}>
           <span class="snd-at">{startText(sound)}</span>

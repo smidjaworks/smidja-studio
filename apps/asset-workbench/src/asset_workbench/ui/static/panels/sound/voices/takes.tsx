@@ -1,15 +1,14 @@
-// A line's takes, in its pane (voices canvas 2026-12-27): *TakeRow*, one take, heard, used or put
-// aside; under it how it was recorded and what the voice server found in it. A named line may use
+// A line's takes, in its pane (voices canvas 2026-12-27): each heard, used or put aside
+// (../take_parts.tsx); under it how it was recorded and what the voice server found in it. A named line may use
 // several (the game plays one of them at random), a line of the story one.
 
 import type { JSX } from "preact";
 import * as api from "../../../lib/api.js";
-import { classes } from "../../../lib/format.js";
 import { t } from "../../../lib/i18n.js";
 import { openInAssets } from "../../../shared/open_assets.js";
-import { TrackLine } from "../../../shared/track_player.js";
 import { IconCheck, IconMore } from "../../../ui/icons.js";
 import { MenuButton, tidyMenu } from "../../../ui/menus.js";
+import { TakeAct, TakeRow } from "../take_parts.js";
 import { checkOf, directionWords, isNamed, recordedAs } from "./model.js";
 import type { Line, Take } from "./model.js";
 import type { Voices } from "./use_voices.js";
@@ -23,9 +22,9 @@ function CheckMark({ take }: { take: Take }): JSX.Element | null {
     : <span class="chip warn" title={check.title}>{check.words}</span>;
 }
 
-type TakeRowProps = { line: Line; take: Take; voices: Voices };
+type LineTakeProps = { line: Line; take: Take; voices: Voices };
 
-function TakeMenu({ line, take, voices }: TakeRowProps): JSX.Element {
+function TakeMenu({ line, take, voices }: LineTakeProps): JSX.Element {
   const isAsSaid = directionWords(take) === directionWords(line);
   const { library_id: library } = take;
   const ways: Record<string, () => void> = {
@@ -44,19 +43,13 @@ function TakeMenu({ line, take, voices }: TakeRowProps): JSX.Element {
   return <MenuButton label={t("more for this take")} icon={<IconMore size="md" />} items={items} onPick={(id) => ways[id]?.()} />;
 }
 
-export function TakeRow({ line, take, voices }: TakeRowProps): JSX.Element {
+function LineTake({ line, take, voices }: LineTakeProps): JSX.Element {
   const isAnotherVoice = line.why.includes("voice") && take.picked;
-  const act = take.dropped
-    ? <button type="button" class="btn text small" onClick={() => { void voices.mark({ undrop: [take.id] }); }}>{t("take it back")}</button>
-    : take.picked ? <span class="chip ok">{t("in use")}</span>
-    : <button type="button" class="btn tonal small" title={isNamed(line) ? t("the game plays one of the takes in use at random") : undefined}
-        onClick={() => { void voices.mark({ pick: [take.id] }); }}>{t("use this")}</button>;
   return (
-    <div class={classes("take-row stack gap-4", take.dropped && "dropped")}>
-      <div class="take-top"><TrackLine id={"take:" + take.id} src={api.voices.takeUrl(take.id)} label={t("this take")} grow />{act}
-        {!take.dropped && <TakeMenu line={line} take={take} voices={voices} />}</div>
-      <div class="take-under"><span>{recordedAs(take, line)}{isAnotherVoice && ` · ${t("the voice before")}`}</span><CheckMark take={take} /></div>
-    </div>
+    <TakeRow id={"take:" + take.id} src={api.voices.takeUrl(take.id)} isDropped={take.dropped} menu={!take.dropped && <TakeMenu line={line} take={take} voices={voices} />}
+      act={<TakeAct isDropped={take.dropped} isUsed={take.picked} title={isNamed(line) ? t("the game plays one of the takes in use at random") : undefined}
+        onUse={() => { void voices.mark({ pick: [take.id] }); }} onRestore={() => { void voices.mark({ undrop: [take.id] }); }} />}>
+      <span>{recordedAs(take, line)}{isAnotherVoice && ` · ${t("the voice before")}`}</span><CheckMark take={take} /></TakeRow>
   );
 }
 
@@ -64,5 +57,5 @@ export function TakeRow({ line, take, voices }: TakeRowProps): JSX.Element {
 export function Takes({ line, voices }: { line: Line; voices: Voices }): JSX.Element {
   const kept = line.takes.filter((take) => !take.dropped);
   const dropped = line.takes.filter((take) => take.dropped);
-  return <div>{[...kept, ...dropped].map((take) => <TakeRow key={take.id} line={line} take={take} voices={voices} />)}</div>;
+  return <div>{[...kept, ...dropped].map((take) => <LineTake key={take.id} line={line} take={take} voices={voices} />)}</div>;
 }

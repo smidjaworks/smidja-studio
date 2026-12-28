@@ -5,7 +5,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mostSpoken, outcomeOf, ownLine, speakerTake } from "../../../src/asset_workbench/ui/static/panels/sound/voices/cast_model.js";
-import { linesIn, voiceWork } from "../../../src/asset_workbench/ui/static/panels/sound/voices/live.js";
+import { voiceWork } from "../../../src/asset_workbench/ui/static/panels/sound/voices/live.js";
+import { rowsIn } from "../../../src/asset_workbench/ui/static/panels/sound/work.js";
 import { castGroups, refusalOf, typedLine } from "../../../src/asset_workbench/ui/static/panels/sound/voices/model.js";
 import type { CastRow, Line, Place, Take } from "../../../src/asset_workbench/ui/static/panels/sound/voices/model.js";
 import type { RenderEntry, RenderLine } from "../../../src/asset_workbench/ui/static/state/progress_model.js";
@@ -20,14 +21,14 @@ const recording = (items: ReturnType<typeof item>[], more: Partial<RenderEntry> 
 test("a line is in line until its takes are made, and one passed over does not hold the next", () => {
   const entry = recording([item("a", "done", "t1"), item("a", "skipped"), item("b", "queued"), item("b", "queued")]);
   const { lines } = voiceWork(lineOf([entry]), controls);
-  assert.deepEqual([...lines], [["b", { isRecording: true, take: 1, takes: 2 }]]); // c was done before the job was cut off
+  assert.deepEqual([...lines], [["b", { isGoing: true, take: 1, takes: 2 }]]); // c was done before the job was cut off
 });
 
 test("a paused line records nothing, and a job not begun counts what it was asked", () => {
   const paused = voiceWork(lineOf([recording([item("a", "queued")])], { paused: true }), controls);
-  assert.equal(paused.lines.get("a")?.isRecording, false);
+  assert.equal(paused.lines.get("a")?.isGoing, false);
   const waiting = recording([], { state: "waiting" });
-  assert.equal(linesIn(waiting, []), 3);
+  assert.equal(rowsIn(waiting, []), 3);
   assert.equal(voiceWork(lineOf([waiting]), controls).lines.size, 3);
 });
 

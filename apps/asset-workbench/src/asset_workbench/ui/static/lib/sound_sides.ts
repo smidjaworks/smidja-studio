@@ -22,6 +22,10 @@ export const hasSide = (id: SideId): boolean => soundSides().some((side) => side
 // The place's address on a side, opened on what `params` ask.
 export const soundHref = (side: SideId, params: PlaceParams = {}): string => placeHref("sound", { side, ...params });
 
+// What a character does, as an address names it (`?sound=`): by the animation, or by the name the game
+// calls the sound by.
+export const actionKey = (characterId: string, animTypeId: string | null | undefined, name: string): string => `${characterId}:${animTypeId ?? "~" + name}`;
+
 type Asked = { side: string | null; line: string | null; voice: string | null; who: string | null };
 
 // The side an address opens: the one it names while there is one; with a line, a voice or somebody

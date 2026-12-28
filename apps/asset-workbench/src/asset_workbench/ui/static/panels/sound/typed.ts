@@ -1,7 +1,7 @@
 // A field's text while it is typed, kept as the field is left. What the server answers with takes its
 // place, but never over something typed since.
 
-import { useEffect, useRef, useState } from "../../../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 
 type Keep = (text: string) => Promise<boolean>;
 export type Typing = { text: string; type: (text: string) => void; leave: (text?: string) => void };

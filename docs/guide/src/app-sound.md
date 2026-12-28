@@ -1,10 +1,10 @@
 # Sound
 
-The sound place is where your characters get a voice, and where every line they say is recorded. You describe how somebody sounds, hear a few voices and keep the one you like. Then you write what they say and how they say it, record a few takes of each line and pick the best. Come here once you know who speaks in the game.
+The sound place holds everything that is heard in your game, in two sides. **voices** is where your characters get a voice and where every line they say is recorded. **effects** is for the sounds nobody says: a step, a sword blow, a door, rain. On both you write what you want to hear, let the app make a few takes and pick the best. Come here once you know who speaks in the game, or once your characters move and it is too quiet.
 
-The voices are made on your own computer by a second program, smidja-voice, which needs a graphics card. Set it up once in settings › **voice server** (see [Shell and settings](app-shell.md)). Nothing your characters say leaves your computer.
+The voices and the sounds are made on your own computer by a second program, smidja-voice, which needs a graphics card. Set it up once in settings › **voice server** (see [Shell and settings](app-shell.md)). Nothing you write here leaves your computer.
 
-The place is experimental and off until you turn **sound** on in settings › **features**. It stands on the [Catalog](app-catalog.md), where the characters are, so it goes when the catalog is turned off.
+The place is experimental and off until you turn **sound** on in settings › **features**. The effects have a switch of their own under it, **sound effects**. With both on, **voices** and **effects** stand side by side at the top of the place, each with how much it holds. It stands on the [Catalog](app-catalog.md), where the characters are, so it goes when the catalog is turned off.
 
 ## The words
 
@@ -12,6 +12,7 @@ The place is experimental and off until you turn **sound** on in settings › **
 - A **line** is something a character says. It is either a row of a dialog in your [Story](app-story.md), or a **named line**: something said outside a dialog, such as a cry or a greeting, which your game calls by its name.
 - A **direction** is how a line is said: an **emotion**, such as *whispering*, and an **intent**, what the speaker wants from whoever listens.
 - A **take** is one recording of a line. A take that is **in use** is the one your game gets.
+- A **sound** is an effect: a name, what is heard and how long it lasts. It belongs to one of your characters, or to nobody.
 
 ![the sound place: tiles counting the lines by state, two characters with their voices and lines in a table, and at the right one line with its emotion, its intent and three takes to choose from](../figures/place-sound.png)
 
@@ -73,6 +74,40 @@ To hear a scene as it will play, choose **by dialog** in the head and press **pl
 
 The voices speak English, Japanese and Chinese. A voice is heard once in each language before its lines in that language can be recorded: open the casting dialog, choose **new language**, make a few and pick one. It stays the same character in another tongue.
 
+## Making sound effects
+
+Switch to **effects** at the top. The list already has something in it once your [Catalog](app-catalog.md) has characters: everything they do, such as *walk* or *attack*, is there with **no sound** beside it until it gets one. The sounds that belong to nobody are at the end, under **outside a character**.
+
+The effects need a model of their own, about 11 GB, downloaded once. If it is missing, a yellow bar gives you the command to run in the smidja-voice folder and a button that copies it. Press **check again** when it is done.
+
+### For something a character does
+
+Click the action. At the right, **what is heard** already has a few words, made from the action's name. You can press **make** at once, but better words make a better sound. Say what makes the noise and on what: *Sharp claws tear through wet moss, one quick swipe* works better than *a scary attack*. Write in English, and leave out who the character is, since the model does not know them.
+
+**how long** starts as long as the animation plays. It can be from half a second to 30 seconds. A short sound takes as long to make as a long one.
+
+### For anything else
+
+Press **+ sound**, choose **outside a character** and type the sound in the row that opens:
+
+`cart_wheel (2 s): A wooden cart wheel rolls over wet cobbles, creaking once.`
+
+First comes the name your game calls it by, then its length in brackets, a colon and what is heard. The length may be left out. **Enter** keeps the sound and lets you type the next. A character can have sounds of its own this way too, such as a laugh.
+
+### Hearing and picking
+
+**make** makes three takes unless you choose another number, and waits its turn on the same line as your renders. Play the takes and press **use this** on the ones you like. Use several and the game plays one of them at random, so twenty steps in a row do not all sound the same. A take you never want to hear again goes away with **drop** in its **⋯**.
+
+If you change the words or the length afterwards, the sound turns **stale**: what you have still plays, but it was made from something else. Its **⋯** can also go the other way, with **ask for it as this take was**.
+
+### Many at once
+
+**make** in the head makes every sound in the list that is written and still has no takes, or is stale. An action you have written nothing for is left alone.
+
+To make a few of your choice, tick them. At the right you can write the words of those that have none, and under **added to each** a sentence that goes to the end of every one, such as *Close and dry, no voice, no music.* It helps them sound like one game. Then press **make** in the bar at the foot.
+
+To compare, choose **by action** in the head. Everybody's *attack* is then in one group, and **play** plays them one after another.
+
 ## What is not here yet
 
-The recorded lines do not go into the exported game by themselves yet. Until then, the takes in use are tracks among your assets.
+The recorded lines do not go into the exported game by themselves yet, and neither do the sounds. Until then, the takes in use are tracks among your assets.

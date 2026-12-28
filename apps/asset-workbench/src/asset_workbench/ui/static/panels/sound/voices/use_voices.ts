@@ -1,16 +1,17 @@
 // What the voices side reads and does: its answer, read again whenever a take was made; writing,
 // picking and recording lines, each followed by a fresh read; and whether the voice server is there.
 
-import { useRef, useState } from "../../../vendor/hooks.module.js";
+import { useState } from "../../../vendor/hooks.module.js";
 import * as api from "../../../lib/api.js";
 import { useAnswer } from "../../../lib/hooks.js";
 import type { AnswerState } from "../../../lib/hooks.js";
 import { t, tn } from "../../../lib/i18n.js";
-import { useChecks } from "../../../state/checks.js";
 import type { CheckState } from "../../../state/checks.js";
 import { useJob } from "../../../state/progress.js";
 import { useAction } from "../../../ui/action.js";
 import { useBanner } from "../../../ui/banner.js";
+import { useServerDown } from "../notices.js";
+import { MOST_WRITTEN, inParts, useWrites } from "../writes.js";
 import { useVoiceWork } from "./live.js";
 import type { VoiceWork } from "./live.js";
 import type { Place, Typed } from "./model.js";
@@ -38,35 +39,8 @@ export type Voices = {
   reload: () => void;
 };
 
-// The voice server, once it was asked and did not answer.
-export function useServerDown(): CheckState | null {
-  const check = useChecks().checks.find((each) => each.id === "voice_server");
-  return check?.last && !check.last.ok ? check : null;
-}
-
-// The most lines one request writes, and records.
-const MOST_WRITTEN = 100;
+// The most lines one request records.
 const MOST_RECORDED = 400;
-
-// `ask` for so many of `all` at a time, in their order.
-async function inParts<T, Answer>(all: ReadonlyArray<T>, most: number, ask: (part: T[]) => Promise<Answer>): Promise<Answer[]> {
-  const answers: Answer[] = [];
-  for (let at = 0; at < all.length; at += most) answers.push(await ask(all.slice(at, at + most)));
-  return answers;
-}
-
-// Writes, each after the one before: a field left on the way to a button is written, then what the
-// button does, and neither is dropped because the other still runs.
-function useWrites() {
-  const { busy, run } = useAction();
-  const last = useRef<Promise<unknown>>(Promise.resolve());
-  const write: typeof run = (task, options) => {
-    const turn = last.current.then(() => run(task, options));
-    last.current = turn;
-    return turn;
-  };
-  return { busy, write, settled: (): Promise<unknown> => last.current };
-}
 
 // `version` changes when something else of the game did (a dialog written in the story).
 export function useVoices(version: number, onChanged: () => void): Voices {

@@ -8,7 +8,7 @@ import { RemoveDialog } from "../../../shared/remove_dialog.js";
 import { RemoveSelected, SelectionBar } from "../../../shared/selection_bar.js";
 import { IconMic } from "../../../ui/icons.js";
 import { SelectBox } from "../../../ui/select.js";
-import { MOST_TAKES } from "./line_pane.js";
+import { MOST_TAKES } from "../take_parts.js";
 import { isNamed, linesText } from "./model.js";
 import type { Line } from "./model.js";
 import type { Voices } from "./use_voices.js";

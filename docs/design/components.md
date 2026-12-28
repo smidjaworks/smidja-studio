@@ -746,20 +746,22 @@ and a place's own selector (`.x .y`) still wins over them.
 
 ## Sound
 
-The voices side of the sound place (`panels/sound/voices/`): the class is the contract, the name in italics what draws it.
+The sound place (`panels/sound/`), its voices and its effects drawn with the same parts: the class is the
+contract, the name in italics what draws it. *voices n | effects n* is a `Segmented` first in the head
+(*SideSwitch*, `side_switch.tsx`).
 
 | classes | what it is |
 | --- | --- |
-| `.line-table`, `.line-said`, `.line-how` | *LineRow*, a line of dialogue as a `DataTable` row: its `.st`, its words over where they are said, its emotion as a chip over its intent, its take as a `TrackLine` (`table.tsx`) |
-| `.cast-head` on `.cat-group-head` | *CastHead*, a group's head: the avatar, the name, the voice in words, the voice to hear, what is owed, ⋯; only its chevron folds. Grouped by dialog it is the dialog's name with *play* (`heads.tsx`) |
-| `.line-pane` on `.dpane` | *LinePane*, a line's one pane on every screen: who and its state, the words, emotion and intent, then the takes with *record again* (`line_pane.tsx`); a voice's pane is `voice_pane.tsx` |
-| `.take-row` (`.dropped`), `.take-top`, `.take-under` | *TakeRow*, a take: hear it, *use this* or *in use*, ⋯; under it the direction it was recorded with and what the check found (`takes.tsx`) |
+| `.line-table`, `.line-said`, `.line-how` | *LineRow*, a line of dialogue as a `DataTable` row: its `.st`, its words over where they are said, its emotion as a chip over its intent, its take as a `TrackLine` (`voices/table.tsx`); *EffectRow*, a sound: its name over its length, what is heard (`.effect-heard`), what the game plays (`effects/table.tsx`) |
+| `.cast-head` on `.cat-group-head` | *CastHead*, a group's head: the avatar, the name, the voice in words, the voice to hear, what is owed, ⋯; only its chevron folds. Grouped by dialog it is the dialog's name with *play*; of effects, a character, *outside a character* or an action (*GroupHead*, `group_head.tsx`, drawn by each side's `heads.tsx`) |
+| `.line-pane` on `.dpane` | *LinePane*, a line's one pane on every screen: who and its state, the words, emotion and intent, then the takes with *record again* (`voices/line_pane.tsx`); a voice's pane is `voice_pane.tsx`, a sound's `effects/pane.tsx` |
+| `.take-row` (`.dropped`), `.take-top`, `.take-under` | *TakeRow*, a take: hear it, *use this* or *in use*, ⋯; under it what it was made with, where that is not what is asked for now, and what the check found (`take_parts.tsx`) |
 | `.voice-tile` (`.picked`), `.voice-tile-top` | *VoiceTile*, one of the voices to pick from: its name and *pick this* (`.btn.pick-on` once it is, still the same button) over a `TrackLine` with a tall waveform; also *MakingTile*, those being made, with a stop (`cast_voices.tsx`) |
-| `.listen-bar` on `.bulk-row` | *ListenBar*, lines heard in order, docked where the selection bar docks: back, pause, on, which line it is, how far (`listen_bar.tsx`) |
+| `.listen-bar` on `.bulk-row` | *ListenBar*, lines or sounds heard in order, docked where the selection bar docks: back, pause, on, which one it is, how far (`listen_bar.tsx`) |
 | `.track-line.grow` | a `TrackLine` that fills its row, its waveform taking the width left |
 
 A line's state is an `.st`: *no voice* `.missing`, *to record* `.planned`, *recording* `.wip`, *to pick* `.review`,
-*stale* `.stale`, *ready* `.done`.
+*stale* `.stale`, *ready* `.done`. A sound's is the same: *no sound* `.missing`, *to make* `.planned`, *making* `.wip`.
 
 ## Section namespaces
 

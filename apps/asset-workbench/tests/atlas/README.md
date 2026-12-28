@@ -14,6 +14,7 @@ a folder, and `affected-tests.py` never runs it.
 | `states.py`     | the inventory: each state's id, canvas page, route, scene, theme and what to do there first            |
 | `seed.py`       | the filled scene: the fox girl's frames as renders, a frame set, sheet, animation, board, quest, level |
 | `voices.py`     | the voices scene: two voices, a dialog, named lines in every state, clips shaped like speech           |
+| `effects.py`    | the effects scene, on the voices scene's server: sounds in every state, actions with none yet          |
 | `acts.py`       | the steps a state takes before it is frozen: click a button, a menu item, a tab, right-click, keys     |
 | `freeze.js`     | in the page: canvases and video frames become pictures, field values become attributes, scripts go     |
 | `test_atlas.py` | one test per scene (landing, empty, filled, voices, …), each state into `$AW_ATLAS_OUT/<id>/`    |

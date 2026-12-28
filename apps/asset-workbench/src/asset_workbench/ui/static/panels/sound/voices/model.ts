@@ -1,10 +1,12 @@
 // The voices side of the sound place read from its answer (`GET /voices.json`): which lines are shown, in which
 // groups, what each state is called and what a take is said to be. Pure.
 
+import { voices } from "../../../lib/api.js";
 import { joined } from "../../../lib/format.js";
 import { t, tc, tn } from "../../../lib/i18n.js";
 import type { CastRow, Voice, VoicesAnswer } from "../../../shared/voice_words.js";
 import type { StatTile } from "../../../ui/stat_tiles.js";
+import type { Heard } from "../listen_bar.js";
 
 export { languageWord, sampleOf, speakerName, voiceWords } from "../../../shared/voice_words.js";
 export type { CastRow, Voice };
@@ -35,6 +37,12 @@ export const isOwed = (line: Line): boolean => line.state === "to_record" || lin
 // Recorded, in the voice it is said in now.
 export const isRecordedLine = (line: Line): boolean => line.state === "ready" || line.state === "to_pick";
 export const isNamed = (line: Line): boolean => line.dialog_id === null;
+
+// The lines with a take in use, each to be heard with the first of them.
+export const heardIn = (lines: ReadonlyArray<Line>, nameOf: (characterId: string) => string): Heard[] => lines.flatMap((line) => {
+  const take = line.takes.find((each) => each.picked && !each.dropped);
+  return take ? [{ row: line.id, key: take.id, src: voices.takeUrl(take.id), seconds: take.seconds, words: joined(nameOf(line.character_id), line.words) }] : [];
+});
 
 // Why a line cannot be said, or what changed since it was recorded.
 const WHY_WORDS: Record<Line["why"][number], () => string> = {
