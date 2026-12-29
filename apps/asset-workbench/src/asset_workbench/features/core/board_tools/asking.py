@@ -36,7 +36,9 @@ def rows_of(held: Mapping[str, object], name: str) -> list[Row]:
 def says(row: Row, fields: Sequence[str]) -> JsonObject:
     """Those of ``fields`` that say something; a 0 does (no word was wrong)."""
     held = {name: row.get(name) for name in fields}
-    return {n: v for n, v in held.items() if v is not None and v is not False and v not in ("", [])}
+    return {
+        n: v for n, v in held.items() if v is not None and v is not False and v not in ("", [], {})
+    }
 
 
 def character_id(caller: Caller, said: object) -> str:

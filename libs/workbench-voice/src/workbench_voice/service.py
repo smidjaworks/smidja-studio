@@ -24,6 +24,10 @@ MOST_EFFECTS = 100
 # How long an effect may be asked for.
 LEAST_SECONDS = 0.5
 MOST_SECONDS = 30.0
+# What an effect's processing takes: seconds of a fade, and dB of its level.
+LONGEST_FADE = 10.0
+QUIETEST = -40.0
+LOUDEST = -6.0
 
 
 class VoiceFailed(Exception):
@@ -84,6 +88,19 @@ class SpeakRequest:
 
 
 @dataclass(frozen=True)
+class Processing:
+    """What is done to an effect once it is made; what is None is left to the service. ``trim`` takes
+    the silence off both ends, ``loop`` blends the end into the start, the fades are seconds, and
+    ``level`` is how loud it is to be, in dB (``Checks.level_db``)."""
+
+    trim: bool | None = None
+    loop: bool | None = None
+    fade_in: float | None = None
+    fade_out: float | None = None
+    level: float | None = None
+
+
+@dataclass(frozen=True)
 class Effect:
     """One sound nobody says. ``id`` is the host's own, the clip's ``line``; ``description`` is what
     is heard, in English or Chinese, without its length."""
@@ -91,17 +108,16 @@ class Effect:
     id: str
     description: str
     seconds: float = 3.0
+    processing: Processing = Processing()
 
 
 @dataclass(frozen=True)
 class EffectsRequest:
-    """Sounds, each made ``takes`` times. ``trim`` takes the silence off both ends, so a clip can be
-    shorter than was asked."""
+    """Sounds, each made ``takes`` times."""
 
     sounds: tuple[Effect, ...]
     takes: int = 1
     seed: int | None = None
-    trim: bool = True
 
 
 @dataclass(frozen=True)
@@ -115,13 +131,24 @@ class Checks:
     likeness: float | None = None
     heard: str | None = None
     words_wrong: float | None = None
+    # How loud an effect is heard to be, whatever its length: ``Processing.level`` as measured.
+    level_db: float | None = None
+
+
+@dataclass(frozen=True)
+class Processed:
+    """A sound processed anew: its WAV, and what was measured in it."""
+
+    sound: bytes = field(repr=False)
+    checks: Checks
 
 
 @dataclass(frozen=True)
 class Clip:
     """A clip that is made. ``line`` is its line's id or its effect's, None for a candidate of a
     design; ``words`` is what was said, or the effect's description. ``seed`` is an effect's own:
-    asked for alone with it, the same one is made again. None: the service does not say."""
+    asked for alone with it, the same one is made again. ``original`` is where an effect is as the
+    model made it, before any processing. None: the service does not say."""
 
     url: str
     line: str | None
@@ -129,6 +156,7 @@ class Clip:
     words: str
     checks: Checks
     seed: int | None = None
+    original: str | None = None
 
 
 @dataclass(frozen=True)

@@ -232,7 +232,7 @@ class SaveFlow:
         root = self._settings.library_root()
         stored = _land(
             stored,
-            stored if root is None else root / f"{self._landing_stem(studio)}{stored.name}",
+            stored if root is None else root / f"{self._landing_stem(studio.folder)}{stored.name}",
             free=lambda file: library.shown_by(file.resolve()) is None,
         )
         before = _before_entry(entry, before_file)
@@ -246,6 +246,23 @@ class SaveFlow:
         one there already is not added again. Each is copied into the project's references
         first, as a board picture is; its entry is labelled with the name it came by."""
         return self._kept_files(studio, _stored(studio, uploads, AUDIO_SUFFIXES), "audio")
+
+    def track_file(self, folder: Path, entry_id: str, data: bytes) -> Path | None:
+        """A file for the track ``entry_id`` of the game in ``folder`` to show from now on, holding
+        ``data`` (a WAV): kept in the project's references, and in the library folder when there
+        is one, as a sound handed in is. The entry is not changed here. None when it is gone."""
+        library = self._gallery.pinned(folder)
+        if library.entry(entry_id) is None:
+            return None
+
+        def free(file: Path) -> bool:
+            return library.shown_by(file.resolve()) in (None, entry_id)
+
+        name = store_reference(folder, data, ".wav", AUDIO_SUFFIXES)
+        stored = resolve_reference(folder, name)
+        root = self._settings.library_root()
+        landed = stored if root is None else root / f"{self._landing_stem(folder)}{stored.name}"
+        return _land(stored, landed, free=free).resolve()
 
     def imported_files(
         self, studio: Studio, uploads: list[DiskFile], tags: list[str]
@@ -338,7 +355,7 @@ class SaveFlow:
         return (
             root is not None
             and here.is_relative_to(root.resolve())
-            and here.name.startswith(self._landing_stem(studio))
+            and here.name.startswith(self._landing_stem(studio.folder))
         )
 
     def _point_at_copy(self, studio: Studio, entry: Entry, stored: Path) -> None:
@@ -348,7 +365,7 @@ class SaveFlow:
         if root is not None:
             stored = _land(
                 stored,
-                root / f"{self._landing_stem(studio)}{stored.name}",
+                root / f"{self._landing_stem(studio.folder)}{stored.name}",
                 free=lambda file: library.shown_by(file.resolve()) is None,
             )
         manifest = _manifest_beside(entry, stored) if entry.get("manifest_file") else None
@@ -371,12 +388,12 @@ class SaveFlow:
     def _landing(self, studio: Studio) -> Callable[[Path], str]:
         """Where ``_copy_in`` puts a stored file's entry: its copy in the library folder, or itself."""
         root = self._settings.library_root()
-        stem = self._landing_stem(studio)
+        stem = self._landing_stem(studio.folder)
         return lambda picture: norm_file((root / f"{stem}{picture.name}") if root else picture)
 
-    def _landing_stem(self, studio: Studio) -> str:
+    def _landing_stem(self, folder: Path) -> str:
         """What a file copied into the library folder is named with first: ``<project label>-``."""
-        _, label = self._registry.project_identity(studio.folder.name)
+        _, label = self._registry.project_identity(folder.name)
         return portable_part(label) + "-"
 
     def _kept_files(

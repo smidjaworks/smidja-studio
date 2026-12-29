@@ -150,7 +150,10 @@ flowchart TB
   and marks the lines' first, where an id nobody knows is refused before anything is changed, then the
   sounds'. An animation is named by its type; one the game has not is refused with those it has. The
   words say what the model that makes sounds can use: what is heard, in English, with no length and no
-  biography. `add_sound` is another thing, a kept track laid on a board, and each says so of the other.
+  biography. `write_sounds` takes what is done to a sound once it is made (`processing`, where an
+  option left out stays and null is its default) and says how many takes it was done to anew;
+  `list_sounds` answers what was chosen, and each take's `level`. `add_sound` is another thing, a
+  kept track laid on a board, and each says so of the other.
 - **A list of pictures in one call** (2026-12-26, `files_cut_list`, sprite-workbench's `cut-list`):
   what a game's script did picture by picture with four calls each, from one JSON file
   ([sprite-workbench](../../libs/sprite-workbench/README.md#a-list-of-pictures-cut-list)). The answer

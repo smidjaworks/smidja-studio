@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlmodel import Session
-from workbench_voice import LEAST_SECONDS, MOST_SECONDS
+from workbench_voice import LEAST_SECONDS, LONGEST_FADE, LOUDEST, MOST_SECONDS, QUIETEST
 
 from sprite_workbench.web.errors import Gone, Invalid, Refusal
 
@@ -35,14 +35,26 @@ from ....web.deps import (
     get_save_flow,
     get_studio,
     get_voice_server,
-    get_write_session,
 )
 from ..server_jobs import SEED_LIMIT
-from ..sound_jobs import MOST_SOUNDS, MOST_TAKES, check_makes_effects, label_of_sounds
+from ..sound_jobs import MOST_SOUNDS, MOST_TAKES, label_of_sounds
+from ..sound_processing import ProcessingWas, SoundProcessing
+from ..sound_refusals import check_makes_effects
 from ..sound_service import Heard, SoundService, Use
 from ..sound_states import SoundState
 
 router = APIRouter()
+
+
+class ProcessingBody(BaseModel):
+    """What is done to a sound once it is made. What is left out stays as it is; null is as the
+    voice server does it."""
+
+    trim: bool | None = None
+    loop: bool | None = None
+    fade_in: float | None = Field(None, ge=0, le=LONGEST_FADE)
+    fade_out: float | None = Field(None, ge=0, le=LONGEST_FADE)
+    level: float | None = Field(None, ge=QUIETEST, le=LOUDEST)
 
 
 class SoundBody(BaseModel):
@@ -54,6 +66,15 @@ class SoundBody(BaseModel):
     name: str = Field("", max_length=MAX_SOUND_NAME * 4)
     description: str = Field("", max_length=MAX_HEARD * 4)
     seconds: float = Field(1.0, ge=LEAST_SECONDS, le=MOST_SECONDS)
+    # Null is null for all of it.
+    processing: ProcessingBody | None = None
+
+    def sent(self) -> SoundSent:
+        """What was said of it, and nothing that was not."""
+        said = self.model_dump(exclude_unset=True)
+        if "processing" in said and self.processing is None:
+            said["processing"] = dict.fromkeys(ProcessingBody.model_fields)
+        return cast("SoundSent", said)
 
 
 class WriteBody(BaseModel):
@@ -68,7 +89,6 @@ class MakeBody(BaseModel):
     character_id: str | None = Field(None, min_length=1, max_length=40)
     states: list[SoundState] | None = Field(None, min_length=1)
     takes: int = Field(3, ge=1, le=MOST_TAKES)
-    trim: bool = True
     seed: int | None = Field(None, ge=0, lt=SEED_LIMIT)
     # The page's own id for the job, so it can follow it before the answer arrives.
     id: str | None = Field(None, min_length=1, max_length=80)
@@ -94,6 +114,10 @@ class Ready(TypedDict):
 
 class Written(TypedDict):
     sounds: list[str]
+    # The takes made anew from their originals, since their sound's processing changed.
+    processed: list[str]
+    # How each sound whose processing changed was processed: sent as ``sounds``, that undoes it.
+    before: list[ProcessingWas]
 
 
 class Takes(TypedDict):
@@ -147,16 +171,24 @@ def take_sound(
     file = from_stored(_sounds(session).take(take_id)["file"], studio.folder)
     if not file.is_file():
         raise _gone()
-    return FileResponse(file, media_type="audio/wav")
+    # Asked again each time it is played: another processing replaces the file under the same name.
+    return FileResponse(file, media_type="audio/wav", headers={"Cache-Control": "no-cache"})
 
 
 @router.post("/sound-effects/write", response_model=None)
 def write_sounds(
-    body: WriteBody, session: Session = Depends(get_write_session, scope="function")
+    body: WriteBody,
+    studio: Studio = Depends(get_studio),
+    db: CatalogDatabase = Depends(get_catalog_db),
+    server: VoiceServer = Depends(get_voice_server),
+    save_flow: SaveFlow = Depends(get_save_flow),
 ) -> Written:
-    """Add, change and take out sounds, all of them or none."""
-    sent = [cast("SoundSent", each.model_dump(exclude_unset=True)) for each in body.sounds]
-    return {"sounds": _sounds(session).write(sent, body.remove)}
+    """Add, change and take out sounds, all of them or none; the takes of one whose processing
+    changed are made anew."""
+    processing = SoundProcessing(studio.folder, db, server, save_flow)
+    sent = [each.sent() for each in body.sounds]
+    wrote = processing.write(sent, body.remove)
+    return {"sounds": wrote.sounds, "processed": wrote.processed, "before": wrote.before}
 
 
 @router.post("/sound-effects/make", response_model=None)
@@ -180,7 +212,7 @@ def make(
         label = label_of_sounds(service.to_make(ids))
     # Before the job is put in line, since the line is held while it takes one.
     check_makes_effects(server.health())
-    asked: dict[str, object] = {"sounds": ids, "takes": body.takes, "trim": body.trim}
+    asked: dict[str, object] = {"sounds": ids, "takes": body.takes}
     if body.seed is not None:
         asked["seed"] = body.seed
     return {

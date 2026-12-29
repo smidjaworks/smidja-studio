@@ -52,6 +52,11 @@ class Sound(SQLModel, table=True):
     # What is heard, and how long it is asked to be.
     description: str = Field(sa_column=Column(Text, nullable=False))
     seconds: float = Field(sa_column=Column(Float, nullable=False))
+    # What is done to it once it is made (``Processing``), only what somebody chose: the rest is the
+    # voice server's to say.
+    processing: dict[str, object] = Field(
+        default_factory=dict, sa_column=Column(JSON, nullable=False)
+    )
     created: str = Field(default_factory=now, sa_column=Column(VARCHAR(20), nullable=False))
     updated: str = Field(default_factory=now, sa_column=Column(VARCHAR(20), nullable=False))
 
@@ -77,6 +82,14 @@ class SoundTake(SQLModel, table=True):
     seconds: float = Field(default=0.0, sa_column=Column(Float, nullable=False))
     # The wav, kept as ``stored_paths`` keeps a path: relative to the game's folder.
     file: str = Field(sa_column=Column(Text, nullable=False))
+    # The wav as the model made it, and what was done to it to make ``file``: another processing
+    # begins from there again.
+    original: str = Field(sa_column=Column(Text, nullable=False))
+    # How loud that one is, measured as ``checks["level_db"]`` is; None: it was not measured.
+    original_level_db: float | None = Field(default=None, sa_column=Column(Float, nullable=True))
+    processing: dict[str, object] = Field(
+        default_factory=dict, sa_column=Column(JSON, nullable=False)
+    )
     # Its track in the assets, once it was used.
     library_id: str | None = Field(default=None, sa_column=Column(VARCHAR(40), nullable=True))
     picked: bool = Field(default=False, sa_column=Column(Boolean, nullable=False))

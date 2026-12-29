@@ -15,7 +15,7 @@ from workbench_voice import (
     Clip,
     Effect,
     EffectsRequest,
-    Health,
+    Processing,
     SmidjaVoice,
     VoiceFailed,
 )
@@ -25,17 +25,20 @@ from sprite_workbench.web.errors import Invalid
 
 from ...catalog.repository import CatalogRepository
 from ...jobs.voice_turn import EFFECT
+from ...stored_paths import to_stored
 from .server_jobs import (
     Begun,
+    Fetched,
     Item,
     ServerJobs,
     TakeKept,
     measured,
     parsed_as,
-    refused,
 )
+from .sound_processing import SoundProcessing
+from .sound_refusals import refused_effect
 from .sound_service import HeardRow, SoundService
-from .voice_files import EFFECTS
+from .voice_files import EFFECTS, original_of
 
 # What the voice server takes in one request.
 MOST_SOUNDS = MOST_EFFECTS
@@ -47,8 +50,6 @@ class EffectJob(Begun):
 
     sounds: list[str] = Field(min_length=1, max_length=MOST_SOUNDS)
     takes: int = Field(3, ge=1, le=MOST_TAKES)
-    # Take the silence off both ends, so a take can be shorter than was asked.
-    trim: bool = True
 
 
 @dataclass(frozen=True)
@@ -56,39 +57,19 @@ class _Group:
     """What one request to the server makes: some sounds, by their ids, so many times."""
 
     takes: int
-    trim: bool
     sounds: Mapping[str, HeardRow]
 
 
-def refused_effect(failed: VoiceFailed) -> Invalid:
-    """What the voice server said no to effects with, in the workbench's codes."""
-    match failed.code:
-        case "gpu.full":
-            return Invalid(
-                "sound.gpu_full",
-                "the sound effects model does not fit on the graphics card beside what is on it",
-            )
-        case "model.missing":
-            return Invalid(
-                "sound.model_missing",
-                "the voice server has not downloaded its sound effects model: run smidja-voice"
-                " fetch --effects there",
-            )
-        case _:
-            return refused(failed)
+# What leaves a sound as it is.
+_UNTOUCHED = Processing(trim=False, loop=False, fade_in=0, fade_out=0)
 
 
-def check_makes_effects(health: Health) -> None:
-    """Refuse when the voice server, as it is now, would make no effect."""
-    if health.status == "down":
-        raise refused(VoiceFailed("unreachable", health.detail or "it is not running"))
-    if health.effects is None:
-        raise Invalid(
-            "sound.server_old",
-            "this voice server is too old to make sound effects: update smidja-voice",
-        )
-    if not health.effects.is_ready:
-        raise refused_effect(VoiceFailed("model.missing", ", ".join(health.effects.missing)))
+def _level_of(service: SmidjaVoice, original: bytes) -> float | None:
+    """How loud a sound is as the model made it. A take is not lost for want of that."""
+    try:
+        return service.process(original, _UNTOUCHED).checks.level_db
+    except VoiceFailed:
+        return None
 
 
 class SoundJobs(ServerJobs[EffectJob, _Group]):
@@ -109,7 +90,7 @@ class SoundJobs(ServerJobs[EffectJob, _Group]):
         for sound in sounds:
             if (takes := asked.takes - made.count(sound["id"])) > 0:
                 left.setdefault(takes, {})[sound["id"]] = sound
-        return [_Group(takes, asked.trim, some) for takes, some in left.items()]
+        return [_Group(takes, some) for takes, some in left.items()]
 
     def _items(self, group: _Group) -> list[Item]:
         return [
@@ -126,10 +107,15 @@ class SoundJobs(ServerJobs[EffectJob, _Group]):
 
     def _ask(self, service: SmidjaVoice, group: _Group, seed: int | None) -> VoiceJob:
         sounds = tuple(
-            Effect(sound["id"], sound["description"], sound["seconds"])
+            Effect(
+                sound["id"],
+                sound["description"],
+                sound["seconds"],
+                Processing(**sound["processing"]),
+            )
             for sound in group.sounds.values()
         )
-        return service.effects(EffectsRequest(sounds, group.takes, seed, group.trim))
+        return service.effects(EffectsRequest(sounds, group.takes, seed))
 
     def _line_of(self, clip: Clip, group: _Group) -> str | None:
         return clip.line
@@ -137,8 +123,14 @@ class SoundJobs(ServerJobs[EffectJob, _Group]):
     def _file_of(self, clip: Clip, group: _Group, take_id: str) -> Path:
         return self._folder / EFFECTS / f"{clip.line}-{take_id}.wav"
 
+    def _fetched(self, service: SmidjaVoice, clip: Clip, file: Path) -> Fetched:
+        original = service.original(clip)
+        files = {file: service.sound(clip), original_of(file): original}
+        return Fetched(files, _level_of(service, original))
+
     def _set_down(self, repo: CatalogRepository, clip: Clip, group: _Group, take: TakeKept) -> bool:
         sound = group.sounds[str(clip.line)]
+        original = original_of(self._file_of(clip, group, take.id))
         return repo.add_sound_take(
             {
                 "id": take.id,
@@ -147,6 +139,9 @@ class SoundJobs(ServerJobs[EffectJob, _Group]):
                 "asked_seconds": sound["seconds"],
                 "seconds": clip.checks.seconds,
                 "file": take.file,
+                "original": to_stored(original, self._folder),
+                "original_level_db": take.original_level_db,
+                "processing": sound["processing"],
                 "seed": take.seed,
                 "checks": measured(clip),
             }
@@ -154,6 +149,12 @@ class SoundJobs(ServerJobs[EffectJob, _Group]):
 
     def _measured(self, repo: CatalogRepository, take_id: str, checks: dict[str, object]) -> None:
         """An effect is measured whole as it is made: nobody listens to it for words afterwards."""
+
+    def _ended(self, asked: EffectJob) -> None:
+        """Somebody may have chosen another processing while the takes were made."""
+        db = self._app.catalog_db.for_folder(self._folder)
+        app = self._app
+        SoundProcessing(self._folder, db, app.voice_server, app.save_flow).catch_up(asked.sounds)
 
     def _refused(self, failed: VoiceFailed) -> Invalid:
         return refused_effect(failed)

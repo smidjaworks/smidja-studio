@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import ClassVar, Generic, Literal, Protocol, TypedDict, TypeVar, cast
 
 from pydantic import BaseModel, Field, ValidationError
-from workbench_voice import Clip, SmidjaVoice, VoiceFailed
+from workbench_voice import Checks, Clip, SmidjaVoice, VoiceFailed
 from workbench_voice import Job as VoiceJob
 
 from sprite_workbench.web.errors import Invalid
@@ -35,6 +35,7 @@ from ...jobs.voice_turn import LEFT_JOB
 from ...services.catalog_database import GameDatabase
 from ...services.comfy_service import ComfyService
 from ...services.progress import Job, ProgressBoard
+from ...services.saves import SaveFlow
 from ...services.voice_server import VoiceServer
 from ...stored_paths import to_stored
 
@@ -74,6 +75,7 @@ class _App(Protocol):
     progress: ProgressBoard
     voice_server: VoiceServer
     catalog_db: GameDatabase
+    save_flow: SaveFlow
 
 
 class _Game(Protocol):
@@ -98,12 +100,23 @@ BodyT = TypeVar("BodyT", bound=BaseModel)
 
 
 @dataclass(frozen=True)
+class Fetched:
+    """What is kept of a clip, by the file each goes in, and how loud it was before any processing,
+    for one that is processed."""
+
+    files: Mapping[Path, bytes]
+    original_level_db: float | None = None
+
+
+@dataclass(frozen=True)
 class TakeKept:
-    """A take whose file is written: its id, the file as ``stored_paths`` keeps it, its seed."""
+    """A take whose file is written: its id, the file as ``stored_paths`` keeps it, its seed, and
+    how loud it was before any processing."""
 
     id: str
     file: str
     seed: int
+    original_level_db: float | None = None
 
 
 def _audited(answer: dict[str, object]) -> str:
@@ -177,6 +190,13 @@ class ServerJobs(ABC, Generic[AskedT, GroupT]):
         self, repo: CatalogRepository, take_id: str, checks: dict[str, object]
     ) -> None: ...
 
+    def _fetched(self, service: SmidjaVoice, clip: Clip, file: Path) -> Fetched:
+        """What is kept of a clip: its sound as ``file``, and what else belongs beside it."""
+        return Fetched({file: service.sound(clip)})
+
+    def _ended(self, asked: AskedT) -> None:
+        """What is left to do once every take that will be made is."""
+
     def _refused(self, failed: VoiceFailed) -> Invalid:
         return refused(failed)
 
@@ -217,6 +237,7 @@ class ServerJobs(ABC, Generic[AskedT, GroupT]):
                     if told.may_go_on():
                         groups = self._groups(left)
             told.leave_the_rest()
+            self._ended(asked)
         return {"takes": [one.take for one in told.made], "stopped": ended != "done"}
 
     def _did_all(self, groups: Sequence[GroupT], seed: int | None, told: Told) -> Ended:
@@ -278,17 +299,20 @@ class ServerJobs(ABC, Generic[AskedT, GroupT]):
         what it is of was taken out meanwhile."""
         take = TakeKept(new_id(), "", seed)
         file = self._file_of(clip, group, take.id)
-        sound = service.sound(clip)
+        fetched = self._fetched(service, clip, file)
         file.parent.mkdir(parents=True, exist_ok=True)
-        write_atomic_bytes(file, sound)
-        take = TakeKept(take.id, to_stored(file, self._folder), seed)
+        stored = to_stored(file, self._folder)
+        take = TakeKept(take.id, stored, seed, fetched.original_level_db)
         is_kept = False
         try:
+            for each, sound in fetched.files.items():
+                write_atomic_bytes(each, sound)
             with self._app.catalog_db.for_folder(self._folder).writing() as session:
                 is_kept = self._set_down(CatalogRepository(session), clip, group, take)
         finally:
             if not is_kept:
-                file.unlink(missing_ok=True)
+                for each in fetched.files:
+                    each.unlink(missing_ok=True)
         return take.id if is_kept else None
 
     def _measure(self, clips: Iterable[Clip], kept: dict[str, str | None]) -> None:
@@ -372,4 +396,9 @@ def _stop_quietly(service: SmidjaVoice, job_id: str) -> None:
 
 
 def measured(clip: Clip) -> dict[str, object]:
-    return {name: value for name, value in asdict(clip.checks).items() if value is not None}
+    return checks_said(clip.checks)
+
+
+def checks_said(checks: Checks) -> dict[str, object]:
+    """What was measured, as a take's row keeps it."""
+    return {name: value for name, value in asdict(checks).items() if value is not None}

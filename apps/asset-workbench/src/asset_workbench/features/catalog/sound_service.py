@@ -12,7 +12,7 @@ from sprite_workbench.web.errors import Invalid, Missing
 
 from ...catalog import family
 from ...catalog.repository import CatalogRepository
-from ...catalog.repository.sounds import SoundRow, SoundSent, SoundTakeRow
+from ...catalog.repository.sounds import Processing, SoundRow, SoundSent, SoundTakeRow
 from ...catalog.rows import Snapshot
 from .all_or_none import why_none, written_each
 from .sound_actions import (
@@ -208,6 +208,24 @@ class SoundService:
         if not found:
             raise Missing("catalog.missing", "no such {what}", what="sound")
         return found
+
+    # ---- processing ------------------------------------------------------------------
+
+    def behind(self, wanted: Mapping[str, Processing]) -> list[tuple[SoundTakeRow, Processing]]:
+        """The takes of the sounds in ``wanted`` that were not processed as it says, each with how
+        it is to be."""
+        if self._repo is None or not wanted:
+            return []
+        return [
+            (take, wanted[take["sound_id"]])
+            for take in self._repo.sound_takes()
+            if wanted.get(take["sound_id"], take["processing"]) != take["processing"]
+        ]
+
+    def processings(self, ids: Collection[str]) -> dict[str, Processing]:
+        """How some sounds are to be processed, by their ids; one that is gone is left out."""
+        rows = [] if self._repo is None else self._repo.sounds()
+        return {row["id"]: row["processing"] for row in rows if row["id"] in ids}
 
     # ---- takes -----------------------------------------------------------------------
 

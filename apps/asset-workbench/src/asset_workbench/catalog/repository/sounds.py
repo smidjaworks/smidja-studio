@@ -30,6 +30,33 @@ MAX_HEARD = 1000
 MAX_SOUNDS = 2000
 
 
+class Processing(TypedDict, total=False):
+    """What is done to a sound once it is made (``workbench_voice.Processing``), as far as somebody
+    chose it."""
+
+    trim: bool
+    loop: bool
+    fade_in: float
+    fade_out: float
+    level: float
+
+
+class ProcessingSent(TypedDict, total=False):
+    """A change of it: what is left out stays, and None is nobody's choice any more."""
+
+    trim: bool | None
+    loop: bool | None
+    fade_in: float | None
+    fade_out: float | None
+    level: float | None
+
+
+def processing_after(kept: Processing, sent: ProcessingSent) -> Processing:
+    """``kept`` with the change ``sent`` made to it."""
+    now_chosen = {name: value for name, value in {**kept, **sent}.items() if value is not None}
+    return cast("Processing", now_chosen)
+
+
 class SoundRow(TypedDict):
     id: str
     character_id: str | None
@@ -37,6 +64,7 @@ class SoundRow(TypedDict):
     name: str
     description: str
     seconds: float
+    processing: Processing
 
 
 class SoundSent(TypedDict):
@@ -49,6 +77,7 @@ class SoundSent(TypedDict):
     name: NotRequired[str]
     description: NotRequired[str]
     seconds: NotRequired[float]
+    processing: NotRequired[ProcessingSent]
 
 
 class NewSoundTake(TypedDict):
@@ -58,6 +87,9 @@ class NewSoundTake(TypedDict):
     asked_seconds: float
     seconds: float
     file: str
+    original: str
+    original_level_db: float | None
+    processing: Processing
     seed: int | None
     checks: dict[str, object]
 
@@ -101,6 +133,7 @@ class SoundRepository(RepositoryPart):
                 "name": sound.name,
                 "description": sound.description,
                 "seconds": sound.seconds,
+                "processing": cast("Processing", sound.processing),
             }
             for sound in self._s.exec(query).all()
         ]
@@ -125,6 +158,9 @@ class SoundRepository(RepositoryPart):
         sound.character_id, sound.anim_type_id = character_id, anim_type_id
         sound.name, sound.description = name, said
         sound.seconds = sent.get("seconds", sound.seconds)
+        if "processing" in sent:
+            kept = cast("Processing", sound.processing)
+            sound.processing = dict(processing_after(kept, sent["processing"]))
         sound.updated = now()
         self._s.add(sound)
         self._s.flush()
@@ -203,9 +239,21 @@ class SoundRepository(RepositoryPart):
         """Set a take down; False when its sound was taken out meanwhile."""
         if self._s.get(Sound, new["sound_id"]) is None:
             return False
-        self._s.add(SoundTake(**new))
+        self._s.add(SoundTake(**{**new, "processing": dict(new["processing"])}))
         self._s.flush()
         return True
+
+    def process_sound_take(
+        self, take_id: str, processing: Processing, checks: Mapping[str, object]
+    ) -> None:
+        """Note that a take's file was made anew from its original; one that is gone is no error."""
+        take = self._s.get(SoundTake, take_id)
+        if take is None:
+            return
+        take.processing, take.checks = dict(processing), dict(checks)
+        take.seconds = cast("float", checks["seconds"])
+        self._s.add(take)
+        self._s.flush()
 
     def keep_sound_take(self, take_id: str, library_id: str) -> None:
         """Note the track a take is among the assets, instead of one that was removed there."""
