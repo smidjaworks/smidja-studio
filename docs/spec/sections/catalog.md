@@ -669,6 +669,10 @@ status, `set_gone`, `height_off`, `id_taken`, `changed_in_game` ...) and the val
 is built from; the page words them (`shared/game_words.ts`) and says a key it does not know
 in the server's English.
 
+The export can write the sounds in use too, with a `sounds.json` (`sounds` in the body of both
+routes, `only_sounds` for the ticks; [what goes and what it is called](../catalog.md#export)). The
+dialog does not ask for them yet, so an export from the page is as it was.
+
 ## Auto-tag rules
 `prompt contains fox -> tag fox`, on prompt, label, project, kind or size. A rule runs when a render
 is kept to the library; *run on kept assets* runs them again over what is there. Tags are only ever
@@ -844,8 +848,7 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `refs
   an animation's drawer, cued on frames) and S2 (the character's sounds view) built together, S2
   as a sixth view of the character rather than the canvas's drawer tab (a character is a page
   here, not a drawer). A sound is a library track; the canvas's "sfx pipeline kind" was dropped
-  (any audio pipeline makes tracks). The game export does not write sounds yet
-  (`docs/next-steps.md`).
+  (any audio pipeline makes tracks).
 - 2026-11-15, make from canvas (1C, 4A): the portrait's *make ▾* is the make list (*other views…*
   reads *change view…*, *moves…* reads *make moves…*, *edit with a pipeline…* is new here), shown
   disabled with the reason for a portrait that is not in assets instead of hidden. The list has

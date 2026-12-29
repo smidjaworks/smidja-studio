@@ -993,6 +993,34 @@ the cell has none). A base with variations keeps its animations under its name a
 standing height (or the set's median) when its type loops, an id another row has. A gone set or an empty one cannot be
 ticked.
 
+**Sounds** go along when the body says `sounds` (off unless asked; no page asks yet).
+`features/catalog/exports/sounds.py` plans and packs them, and they are written in the same
+`GameFolder` write as the sheets, so a file changed in the game stops both. Only what is in use goes:
+what a character makes (`character_sounds`) and the used takes of nobody's sounds; `to_pick` counts
+the sounds that have takes and use none.
+
+| In the game's folder                              | What it is                                               |
+| ------------------------------------------------- | -------------------------------------------------------- |
+| `sounds/characters/fox/jump_1.wav`, `jump_2.wav`  | the takes on one animation, numbered even when it is one |
+| `sounds/characters/fox/jump.tres`                 | Godot's file of them, which the game loads               |
+| `sounds/characters/fox/walk_at_6...`              | takes of `walk` that start on another frame than its first ones |
+| `sounds/characters/fox/fire/jump...`              | a variation's own; the base has no folder of its own here |
+| `sounds/game/door_creak...`                       | nobody's                                                 |
+| `sounds.json`                                     | which sound is on which action, from which frame ([export-model](../../libs/export-model/README.md#a-sound)) |
+
+Unity and `plain` have no file of their own for a sound: the takes and `sounds.json` are all. A wav,
+ogg or mp3 is copied and any other track goes as a wav. A sound one of whose takes was made to loop
+is a loop, and its wavs get loop points as they are written; a file in the assets is never changed.
+All takes of a sound play at the `gain_db` of its first. `sounds.json` is kept as the catalog is: a
+sound of the characters exported that the catalog has no more is taken off it (left on, a sound moved
+to another frame would play twice), one not ticked stays as it was written, and so do the variations
+when only the bases are exported. The files stay, as an export deletes nothing in a game.
+
+A sound is held back when all its files are gone (`sound_gone`) or its id is another's. It goes with
+a word (`warnings`) when it starts past the end of its animation, was made from what is not asked
+for any more, or lacks some of its takes. Its licence holds nothing back. Not written yet: spoken
+lines, dialogs and music; the Godot tab's sync and the licence check do not know of sounds.
+
 Markdown, grouped by character, is the hand-off to an artist:
 
 ```markdown

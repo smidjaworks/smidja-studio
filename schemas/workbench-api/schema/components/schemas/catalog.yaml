@@ -1100,6 +1100,19 @@ GameExportBody:
       description: The animations ticked, by id. Left out, the plan's own ticks.
       items:
         type: string
+    sounds:
+      type: boolean
+      default: false
+      description: >-
+        Write the sounds in use too, the characters' and nobody's: each one's takes under
+        `sounds/`, the engine's file that plays them (`.tres` for Godot, none for the others), and
+        a `sounds.json` saying which action each is on and from which frame. `variations` holds
+        for them as for the sheets; `which` does not.
+    only_sounds:
+      type: [array, 'null']
+      description: The sounds ticked, by the `id` of their rows. Left out, the plan's own ticks.
+      items:
+        type: string
 
 GameExportSaid:
   type: object
@@ -1322,7 +1335,108 @@ GameExportPlan:
       description: The ticked rows' files by state (all zero without a folder).
     which_counts:
       $ref: '#/GameExportWhichCounts'
-  required: [rows, manifest, engine, counts, which_counts]
+    sounds:
+      description: The sounds it would write; null when `sounds` did not ask for them.
+      oneOf:
+      - $ref: '#/GameSoundsPlan'
+      - type: 'null'
+  required: [rows, manifest, engine, counts, which_counts, sounds]
+
+GameSoundsPlan:
+  type: object
+  properties:
+    rows:
+      type: array
+      items:
+        $ref: '#/GameSoundRow'
+    manifest:
+      type: string
+      description: >-
+        The `sounds.json` text the ticked sounds would give, by itself. Its shape is export-model's
+        `sounds.schema.json`.
+    to_pick:
+      type: integer
+      minimum: 0
+      description: How many sounds have takes and use none, so are not among the rows.
+  required: [rows, manifest, to_pick]
+
+GameSoundRow:
+  type: object
+  description: >-
+    One sound: the takes in use that start on one frame of one action, which the game picks
+    between. Takes that start on another frame are another sound (`walk_at_6`).
+  properties:
+    id:
+      type: string
+      description: >-
+        Its path under the folder without an ending, `sounds/characters/fox/jump`,
+        `sounds/characters/fox/fire/jump` for a variation's own or `sounds/game/door_creak`.
+    owner:
+      type: string
+      description: The character it is of, a variation's full name; empty for nobody's.
+    variation:
+      type: [string, 'null']
+      description: The variation's folder; null for a base's and nobody's.
+    name:
+      type: string
+      description: What its file is called.
+    frame:
+      type: [integer, 'null']
+      minimum: 0
+      description: The frame of its animation it starts on, 0 the first; null for one on no animation.
+    loop: {type: boolean, description: 'It was made to loop: its wavs carry their loop points.'}
+    gain_db: {type: number}
+    takes:
+      type: array
+      description: The tracks that are there, and the file each is in the game.
+      items:
+        type: object
+        properties:
+          track: {type: string, description: The track's id in the assets.}
+          path: {type: string, description: 'Under the folder, with forward slashes.'}
+        required: [track, path]
+    file:
+      type: string
+      description: The engine's file, which plays one of the takes; absent for an engine with none.
+    sheets:
+      type: array
+      description: The ids of its animation's sheets.
+      items: {type: string}
+    warnings:
+      type: array
+      description: >-
+        What there is to say of a sound that goes all the same: it starts past the end of its
+        animation (`params` have `frame` and `frames`), some of its takes in use were made from
+        another description or for another length, or some are gone from the assets (`gone`).
+      items:
+        type: string
+        enum: [frame_past_end, stale, takes_gone]
+    state:
+      type: string
+      description: >-
+        What the row says about itself (ready, its file is gone, id taken, changed in game, not
+        written here).
+    tone: {type: string, enum: [ok, warn]}
+    note:
+      type: string
+      description: The warnings in words, or what the folder has instead.
+    said:
+      description: The same as keys; a state's ready, sound_gone, id_taken, changed_in_game or not_written_here.
+      $ref: '#/GameExportSaid'
+    on: {type: boolean, description: Ticked by default.}
+    exportable:
+      type: boolean
+      description: False when every one of its files is gone, or its id is taken by another sound.
+    paths:
+      type: array
+      description: Its files as the game's folder has them, as a sheet's.
+      items:
+        $ref: './common.yaml#/ExportFile'
+    write:
+      type: string
+      enum: [new, update, changed]
+      description: Its worst file's state.
+  required: [id, owner, variation, name, frame, loop, gain_db, takes, sheets, warnings, state, tone, said, on, exportable]
 
 GameExportWhichCounts:
   type: object
@@ -1583,6 +1697,11 @@ GameExported:
     manifest:
       type: [string, 'null']
       description: The path of the `assets.json` written; null when none was.
+    sounds:
+      description: The same of the sounds; null when `sounds` did not ask for them.
+      oneOf:
+      - $ref: '#/GameSoundsExported'
+      - type: 'null'
     stopped:
       type: boolean
       description: True when a changed file stopped the export (`conflicts` ask); nothing was written.
@@ -1598,7 +1717,34 @@ GameExported:
           required: [size]
     counts:
       $ref: './common.yaml#/ExportCounts'
-  required: [written, skipped, manifest, stopped, rows, counts]
+  required: [written, skipped, manifest, stopped, rows, counts, sounds]
+
+GameSoundsExported:
+  type: object
+  properties:
+    written:
+      type: array
+      description: The sounds with a file written, and only the files written.
+      items:
+        type: object
+        properties:
+          id: {type: string}
+          files:
+            type: array
+            items: {type: string}
+        required: [id, files]
+    skipped:
+      type: array
+      items:
+        type: object
+        properties:
+          id: {type: string}
+          why: {type: string}
+        required: [id, why]
+    manifest:
+      type: [string, 'null']
+      description: The path of the `sounds.json` written; null when none was.
+  required: [written, skipped, manifest]
 
 PortraitHeight:
   type: object

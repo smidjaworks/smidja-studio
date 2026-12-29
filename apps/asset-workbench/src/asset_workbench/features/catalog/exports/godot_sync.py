@@ -40,7 +40,7 @@ from ....services.registry import Registry
 from ....studio import Studio
 from . import game as game_export
 from . import level as level_export
-from . import made_by, marks
+from . import made_by, marks, told
 
 
 class GodotGame(TypedDict):
@@ -76,7 +76,7 @@ class Held(TypedDict):
 
     name: str
     why: str
-    said: NotRequired[game_export.Said]
+    said: NotRequired[told.Said]
 
 
 class SyncPlan(TypedDict):

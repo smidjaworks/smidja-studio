@@ -35,6 +35,8 @@ the bases are written. A variation's own animations are written as its own; the 
 are the base's, written again under its folder with ``write_followed``, else only named in the
 manifest; the ones it does not need are not written.
 
+The sounds go along when they are asked for (``sounds.py``), into the same folder by the same rules.
+
 Nothing outside the game folder is written: an id is made of ``a-z 0-9 _ -`` parts, so a pattern
 cannot climb out of it, and the target holds back a path that would.
 """
@@ -48,7 +50,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterator, Mapping
 from functools import cache
 from pathlib import Path
-from typing import Literal, NotRequired, TypedDict, cast
+from typing import NotRequired, TypedDict, cast
 
 from export_model import whole_sheet
 from sprite_workbench import anchors
@@ -67,9 +69,8 @@ from workbench_export.target import Row
 from workbench_fs import current
 
 from .... import frameset
-from ....catalog import coverage, family
+from ....catalog import family
 from ....catalog.repository.items import ItemRow
-from ....catalog.repository.mapper import LinkRow
 from ....catalog.rows import AnimationRow, AnimTypeRow, CharacterRow, Snapshot, find_character
 from ....frameset import ListedSet
 from ....services import picture_file, sheets
@@ -80,6 +81,19 @@ from ..catalog_links import linked_set, version_folder
 from ..character_sizes import measures
 from . import check_conflicts, game_root, marks
 from .engines import ENGINES, PLAIN, sheet_engines, sheet_suffixes
+from .families import Place, families
+from .sounds import SheetSeen, SoundExport, SoundsExported, SoundSource, SoundsPlanned
+from .told import (
+    Skipped,
+    ToldRow,
+    WrittenFiles,
+    claim_id,
+    counted,
+    hold_back,
+    plan_files,
+    say,
+    written_of,
+)
 
 # The tokens a sheet's id is made of (the export's id pattern, settings in its dialog). A
 # variation's sheets go in a folder of their own under the character's; a character with no
@@ -136,20 +150,6 @@ class Options(TypedDict):
     conflicts: str
 
 
-class Place(TypedDict):
-    """A character's place in its family (``families``): a base's ``followers``, a variation's
-    ``base_id``, ``follows`` and ``not_needed``."""
-
-    character: str
-    variation: str
-    is_variation: bool
-    portrait: LinkRow | None
-    followers: NotRequired[dict[str, list[str]]]
-    base_id: NotRequired[str]
-    follows: NotRequired[list[str]]
-    not_needed: NotRequired[list[str]]
-
-
 class Played(TypedDict):
     """A slot's named animation on its sheet, its frames as file stems; ``folder`` when they are
     another set's that joined the sheet."""
@@ -169,32 +169,15 @@ class Unplayable(TypedDict):
     mixed: NotRequired[bool]
 
 
-class PathState(TypedDict):
-    path: str
-    state: str
-    recorded: bool
-
-
 class Follower(TypedDict):
     variation: str
     portrait: str | None
 
 
-class Said(TypedDict):
-    """What a row's ``state`` and ``note`` say, for the page to put in its own words: a stable
-    key each (a slot's status, or why the row is held back or warned of) and the values their
-    English is built from."""
-
-    state: str
-    note: NotRequired[str]
-    params: dict[str, str | int]
-
-
-class ExportRow(TypedDict):
+class ExportRow(ToldRow):
     """One sheet of a plan: its id and files, how it is said, whether it is ticked and why not."""
 
     animation_id: str
-    id: str
     owner: str
     character: str
     variation: str | None
@@ -206,10 +189,6 @@ class ExportRow(TypedDict):
     files: list[str]
     size: str
     frames: int
-    state: str
-    tone: str
-    on: bool
-    exportable: bool
     drift: int
     folder: str | None
     fps: int
@@ -217,10 +196,6 @@ class ExportRow(TypedDict):
     sheet_animation: NotRequired[Played]
     frames_played: NotRequired[int]
     cell: NotRequired[list[int]]
-    note: NotRequired[str]
-    said: Said
-    paths: NotRequired[list[PathState]]
-    write: NotRequired[str]
     followed_by: NotRequired[list[Follower]]
 
 
@@ -238,25 +213,19 @@ class Planned(TypedDict):
     engine: str
     counts: dict[str, int]
     which_counts: WhichCounts
-
-
-class Skipped(TypedDict):
-    id: str
-    why: str
-
-
-class WrittenSheet(TypedDict):
-    id: str
-    files: list[str]
+    # Only when they were asked for.
+    sounds: SoundsPlanned | None
 
 
 class Exported(TypedDict):
     rows: list[Row]
     counts: dict[str, int]
     stopped: bool
-    written: list[WrittenSheet]
+    written: list[WrittenFiles]
     skipped: list[Skipped]
     manifest: str | None
+    # Only when they were asked for.
+    sounds: SoundsExported | None
 
 
 def _options(body: ExportSent) -> Options:
@@ -321,10 +290,6 @@ def _conflicts(body: ExportSent) -> str:
     return check_conflicts(body.get("conflicts") or ("replace" if body.get("replace") else "ask"))
 
 
-# How bad a file's state is for its row: the row says its worst file's.
-_WORST = ("new", "unchanged", "update", "changed")
-
-
 AtlasOf = Callable[[str], Mapping[str, object] | None]
 
 
@@ -379,59 +344,6 @@ def _owner(snapshot: Snapshot, animation: AnimationRow) -> tuple[str, Owner | No
     else:
         found = next((a for a in snapshot["assets"] if a["id"] == animation.get("asset_id")), None)
     return (found["name"] if found else ""), found
-
-
-def _own_label(variation: CharacterRow, base: CharacterRow) -> str:
-    """A variation's name in its family: its own, without a "<base> · " it was named with."""
-    return variation["name"].removeprefix(base["name"] + family.SEPARATOR)
-
-
-def families(snapshot: Snapshot) -> dict[str, Place]:
-    """Each character's place in its family, by id: ``character`` (the base's name, what the id
-    starts with), ``variation`` (its folder's name; empty for a character with no variations),
-    ``is_variation``, ``portrait``, and for a variation ``base_id``, ``follows`` (the types it
-    follows) and ``not_needed`` (the types it does not need); for a base ``followers`` (the
-    variations following each type, by type)."""
-    characters = {c["id"]: c for c in snapshot["characters"]}
-    templates = {t["id"]: t for t in snapshot["templates"]}
-    own: dict[str, set[str]] = defaultdict(set)
-    for animation in snapshot["animations"]:
-        if character_id := animation.get("character_id"):
-            own[character_id].add(animation["anim_type_id"])
-    kin: dict[str, list[CharacterRow]] = defaultdict(list)
-    for character in characters.values():
-        kin[family.base_of(character, characters) or ""].append(character)
-    followers: dict[str, dict[str, list[str]]] = {}
-    found: dict[str, Place] = {
-        base["id"]: {
-            "character": base["name"],
-            "variation": family.label_of(base) if kin.get(base["id"]) else "",
-            "is_variation": False,
-            "portrait": base.get("portrait"),
-            "followers": followers.setdefault(base["id"], defaultdict(list)),
-        }
-        for base in kin.pop("", [])
-    }
-    for base_id, variations in kin.items():
-        if base_id not in found:
-            continue  # a variation of a variation, from before they were refused
-        base = characters[base_id]
-        base_required = coverage.required_types(base, templates)
-        for variation in variations:
-            required = coverage.required_of(variation, base, templates)
-            follows = sorted(required & base_required - own[variation["id"]])
-            found[variation["id"]] = {
-                "character": base["name"],
-                "variation": _own_label(variation, base),
-                "is_variation": True,
-                "portrait": variation.get("portrait"),
-                "base_id": base_id,
-                "follows": follows,
-                "not_needed": sorted(base_required - required),
-            }
-            for type_id in follows:
-                followers[base_id][type_id].append(variation["id"])
-    return found
 
 
 def _joined_parts(atlas: dict, name: str) -> dict | None:
@@ -502,8 +414,10 @@ def plan(
     only: list[str] | None = None,
     *,
     atlas_of=None,
+    sounds: SoundSource | None = None,
 ) -> Planned:
-    """What an export with these options would write: a row per sheet, and the ``assets.json`` text.
+    """What an export with these options would write: a row per sheet, and the ``assets.json`` text;
+    with ``sounds``, a row per sound and the ``sounds.json`` text too.
 
     A row: ``animation_id``, ``id``, ``files``, ``size`` ("6 × 96 px"), ``state`` with its ``tone``
     ("ok" or "warn"), ``on`` (ticked by default) and ``exportable`` (false when there is nothing to
@@ -534,9 +448,9 @@ def plan(
             row["follows"] = True
         if _fill(row, animation, registry, atlas_of):
             _check_height(row, animation, kind, entity, opts)
-            _claim_id(row, taken, f"{owner} {row['animation']} {row['direction']}".strip())
+            claim_id(row, taken, f"{owner} {row['animation']} {row['direction']}".strip())
             if game is not None and row["exportable"]:
-                _plan_files(game, row)
+                plan_files(game, row, _files_of(row))
         rows.append(row)
         return row
 
@@ -551,19 +465,49 @@ def plan(
                 row.setdefault("followed_by", []).append(_variation_node(follower))
     rows.sort(key=lambda r: r["id"])
     chosen = [r for r in rows if (r["on"] if only is None else r["animation_id"] in only)]
-    counts = {
-        s: sum(
-            1 for r in chosen if r["exportable"] for f in r.get("paths") or [] if f["state"] == s
-        )
-        for s in _WORST
-    }
+    told: list[ToldRow] = [*chosen]
+    heard = None if sounds is None else _sound_export(snapshot, kin, sounds, rows, opts, game)
+    if heard is not None:
+        told += heard.ticked()
     return {
         "rows": rows,
         "manifest": manifest_text(_manifest({}, chosen, opts)),
         "engine": opts["engine"],
-        "counts": counts,
+        "counts": counted(told),
         "which_counts": _which_counts(snapshot, opts, kin),
+        "sounds": heard.planned() if heard is not None else None,
     }
+
+
+def _sound_export(
+    snapshot: Snapshot,
+    kin: dict[str, Place],
+    sounds: SoundSource,
+    rows: list[ExportRow],
+    opts: Options,
+    game: GameFolder | None,
+) -> SoundExport:
+    """The sounds an export with these options writes, beside the sheets of ``rows``."""
+    base_only = opts["variations"] == "base_only"
+    whose = {k: p for k, p in kin.items() if not (base_only and p["is_variation"])}
+    sheets = _sheets_by_action(snapshot, rows)
+    return SoundExport(snapshot, whose, sounds, sheets, opts["engine"], game)
+
+
+def _sheets_by_action(
+    snapshot: Snapshot, rows: list[ExportRow]
+) -> dict[tuple[str, str], list[SheetSeen]]:
+    """The sheets that can be written of each character's animation, a followed one's copy under
+    the variation it is written for."""
+    slots = {a["id"]: a for a in snapshot["animations"]}
+    found: dict[tuple[str, str], list[SheetSeen]] = defaultdict(list)
+    for row in rows:
+        slot = slots[slot_id(row)]
+        whose = row["animation_id"].partition(":")[2] or slot.get("character_id")
+        if whose and row["exportable"]:
+            frames = row.get("frames_played") or row["frames"]
+            found[whose, slot["anim_type_id"]].append(SheetSeen(row["id"], frames))
+    return found
 
 
 def slot_id(row: ExportRow) -> str:
@@ -697,19 +641,6 @@ def _row(
     }
 
 
-def _held_back(row: ExportRow, key: str, state: str, **params: str | int) -> None:
-    row.update({"state": state, "tone": "warn", "on": False, "exportable": False})
-    _say(row, "state", key, params)
-
-
-def _say(
-    row: ExportRow, part: Literal["state", "note"], key: str, params: dict[str, str | int]
-) -> None:
-    """Which of the page's sentences the row's ``state`` or ``note`` is, and its values."""
-    row["said"][part] = key
-    row["said"]["params"].update(params)
-
-
 def _fill(
     row: ExportRow,
     animation: AnimationRow,
@@ -727,7 +658,7 @@ def _fill(
         return False
     frames = _frames(folder)
     if not frames:
-        _held_back(row, "no_frames", "no frames")
+        hold_back(row, "no_frames", "no frames")
         return False
     if found is not None and _all_there(found, frames):
         _play(row, found)
@@ -744,10 +675,10 @@ def _fill(
 def _hold_unplayable(row: ExportRow, found: Unplayable) -> None:
     """Held back: a flip or a mixed animation, the two that have no stems."""
     if found.get("mixed"):
-        _held_back(row, "mixed", "plays frames of several sets")
+        hold_back(row, "mixed", "plays frames of several sets")
         return
     flip_of = str(found.get("flip_of"))
-    _held_back(
+    hold_back(
         row,
         "flip",
         f"a flip of {flip_of}: give the slot that, the game mirrors it",
@@ -781,8 +712,8 @@ def _hold_unfound(row: ExportRow, name: str) -> None:
             "ticked, every frame is written",
         }
     )
-    _say(row, "state", "animation_gone", {"name": name})
-    _say(row, "note", "animation_gone", {})
+    say(row, "state", "animation_gone", {"name": name})
+    say(row, "note", "animation_gone", {})
 
 
 def _check_height(
@@ -803,10 +734,10 @@ def _check_height(
     if not row["on"]:  # held back already, and says why
         return
     row["note"] = f"frames stand up to {percent}% off {target} px"
-    _say(row, "note", "drift", {"percent": percent, "target": target})
+    say(row, "note", "drift", {"percent": percent, "target": target})
     if opts["hold_drift"]:
         row.update({"state": f"height off {percent}%", "tone": "warn", "on": False})
-        _say(row, "state", "height_off", {})
+        say(row, "state", "height_off", {})
 
 
 def _frames_folder(
@@ -823,7 +754,7 @@ def _frames_folder(
     source = animation["source"]
     linked = linked_set(registry, source) if source is not None else None
     if source is None or linked is None:
-        _held_back(row, "set_gone", "set gone")
+        hold_back(row, "set_gone", "set gone")
         return None
     if named is not None and (joined := named.get("folder")):
         return Path(joined)
@@ -833,7 +764,7 @@ def _frames_folder(
     try:
         return version_folder(project, held, version)
     except Missing:
-        _held_back(row, "version_gone", f"v{version} of its set is gone", version=version or 0)
+        hold_back(row, "version_gone", f"v{version} of its set is gone", version=version or 0)
         return None
 
 
@@ -845,49 +776,6 @@ def _packed_version(held: ListedSet, atlas: Mapping[str, object]) -> int | None:
     if isinstance(folder, str) and folder and same_path(folder, held["path"]):
         return 1
     return sheets.packed_version(Path(held["path"]), atlas, held["name"])
-
-
-def _claim_id(row: ExportRow, taken: dict[str, str], label: str) -> None:
-    """The row's id, unless an earlier row has it: then this one is held back."""
-    if row["id"] in taken:
-        row.update(
-            {
-                "state": "id taken",
-                "tone": "warn",
-                "on": False,
-                "exportable": False,
-                "note": f"{taken[row['id']]} already has this id",
-            }
-        )
-        _say(row, "state", "id_taken", {"owner": taken[row["id"]]})
-        _say(row, "note", "id_taken", {})
-    else:
-        taken[row["id"]] = label
-
-
-def _plan_files(target: GameFolder, row: ExportRow) -> None:
-    """Each of the row's files as the game's folder has it, and a ticked row's state from its worst: planned
-    without packing, so a file that is there is an update or changed, never unchanged."""
-    planned = target.plan(FileSet(files=dict.fromkeys(_files_of(row), b"")), compare=False)
-    row["paths"] = [
-        {"path": r["path"], "state": r["state"], "recorded": r["recorded"]} for r in planned["rows"]
-    ]
-    worst = max((r["state"] for r in planned["rows"]), key=_WORST.index, default="new")
-    row["write"] = worst
-    if worst == "changed" and row["on"]:  # a row held back keeps saying why it is
-        foreign = not all(r["recorded"] for r in planned["rows"] if r["state"] == "changed")
-        row.update(
-            {
-                "state": "not written here" if foreign else "changed in game",
-                "tone": "warn",
-                "note": "already in the game's folder, not written by the workbench"
-                if foreign
-                else "changed in the game's folder since it was exported",
-            }
-        )
-        key = "not_written_here" if foreign else "changed_in_game"
-        _say(row, "state", key, {})
-        _say(row, "note", key, {})
 
 
 def _first_marks(folder: str) -> dict:
@@ -996,11 +884,12 @@ def _animations(row: ExportRow, paths: list[Path]) -> list[dict]:
 
 class Packed(TypedDict):
     """The chosen sheets packed (``pack``): each file's bytes by its path under the game's folder,
-    the row each file is of, the rows packed, the chosen ones skipped, the ones the plan held back
-    when it chose (``only`` None), and the options read."""
+    the row each file is of, every row of the plan, the rows packed, the chosen ones skipped, the
+    ones the plan held back when it chose (``only`` None), and the options read."""
 
     files: dict[str, bytes]
     owner: dict[str, ExportRow]
+    rows: list[ExportRow]
     packed: list[ExportRow]
     skipped: list[Skipped]
     held: list[ExportRow]
@@ -1038,6 +927,7 @@ def pack(
     return {
         "files": files,
         "owner": owner,
+        "rows": rows,
         "packed": packed,
         "skipped": skipped,
         "held": [r for r in rows if not r["on"]] if only is None else [],
@@ -1081,15 +971,18 @@ def export(
     atlas_of: Callable[[str], dict[str, object] | None] | None = None,
     sheet_path: Callable[[str], str] | None = None,
     game: str | None = None,
+    sounds: SoundSource | None = None,
 ) -> Exported:
-    """Write the sheets. ``only`` names the animations ticked (the plan's own ticks when None);
-    ``sheet_path`` and ``game`` as ``pack`` takes them.
+    """Write the sheets, and the ``sounds`` when they are given. ``only`` names the animations ticked
+    (the plan's own ticks when None); ``sheet_path`` and ``game`` as ``pack`` takes them.
 
     Returns ``written`` (id, the files written), ``skipped`` (id, why), the manifest's path, the
     target's file ``rows`` and ``counts``, and ``stopped`` when a file changed in the game stopped
-    the write (``conflicts`` ask): then nothing is written. Invalid for a folder that is not there."""
+    the write (``conflicts`` ask): then nothing is written, no sound either. ``sounds`` says the
+    first three of the sounds. Invalid for a folder that is not there."""
     opts = _options(body)
     target = GameFolder(game_root(opts["folder"]))
+    heard: SoundExport | None = None
     with tempfile.TemporaryDirectory(prefix="game-export-") as staging:
         made = pack(
             snapshot,
@@ -1101,18 +994,18 @@ def export(
             sheet_path=sheet_path,
             game=game,
         )
-        files, owner, packed, skipped = (
-            made["files"],
-            made["owner"],
-            made["packed"],
-            made["skipped"],
-        )
+        files: dict[str, bytes | Path] = {**made["files"]}
+        if sounds is not None:
+            kin = families(snapshot)
+            heard = _sound_export(snapshot, kin, sounds, made["rows"], opts, target)
+            files |= heard.pack(sheet_path, game)
         # Nothing to pack leaves the folder as it is, ledger and all.
         done: Wrote = (
             target.write(FileSet(files=files), opts["conflicts"])
             if files
             else {**target.plan(FileSet()), "written": [], "stopped": False}
         )
+    packed, skipped = made["packed"], made["skipped"]
     answer: Exported = {
         "rows": done["rows"],
         "counts": done["counts"],
@@ -1120,14 +1013,14 @@ def export(
         "written": [],
         "skipped": skipped,
         "manifest": None,
+        "sounds": heard.exported(target, done) if heard is not None else None,
     }
     if done["stopped"]:
         return answer
-    written = _written_by_sheet(done, owner, packed, skipped)
-    answer["written"] = [{"id": i, "files": f} for i, f in written.items()]
-    answer["manifest"] = (
-        _write_manifest(target, packed, opts) if opts["manifest"] and packed else None
-    )
+    owners = {path: row["id"] for path, row in made["owner"].items()}
+    answer["written"] = written_of(done, owners, skipped)
+    if opts["manifest"] and packed:
+        answer["manifest"] = _write_manifest(target, packed, opts)
     return answer
 
 
@@ -1169,27 +1062,6 @@ def _without_source(atlas: bytes) -> bytes:
     held = cast("dict[str, object]", json.loads(atlas))
     kept = {key: value for key, value in held.items() if key != "source"}
     return json.dumps(kept, indent=2).encode("utf-8")
-
-
-def _written_by_sheet(
-    done: Wrote, owner: dict[str, ExportRow], packed: list[ExportRow], skipped: list[Skipped]
-) -> dict[str, list[str]]:
-    """The files written, by sheet id; a sheet the game folder held back, or that wrote nothing,
-    is said in ``skipped``."""
-    for held in done["held"]:
-        if held["name"] in owner:
-            skipped.append({"id": owner[held["name"]]["id"], "why": held["why"]})
-    written: dict[str, list[str]] = {}
-    for rel in done["written"]:
-        written.setdefault(owner[rel]["id"], []).append(rel)
-    states = {r["path"]: r["state"] for r in done["rows"]}
-    for row in packed:
-        mine = [f for f, r in owner.items() if r is row]
-        if row["id"] in written or not mine:
-            continue
-        kept = [f for f in mine if states.get(f) == "changed"]
-        skipped.append({"id": row["id"], "why": "kept the game's copy" if kept else "unchanged"})
-    return written
 
 
 def _write_manifest(target: GameFolder, packed: list[ExportRow], opts: Options) -> str:

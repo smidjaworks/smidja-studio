@@ -16,6 +16,7 @@ from ...catalog.removal import Removal, checked_kind
 from ...catalog.repository import CatalogRepository
 from ...catalog.repository.items import HeldRow, HeldSent, ItemSlotRow, ItemSlotSent
 from ...catalog.repository.relations import RelationRow
+from ...catalog.repository.sounds import SoundRow, SoundTakeRow
 from ...catalog.repository.variations import NewVariation, VariationSent
 from ...catalog.rows import AreaRow, Snapshot
 from ...exports import handoff
@@ -111,6 +112,12 @@ class CatalogService:
     def rows(self) -> Snapshot:
         """The tables of the snapshot that coverage reads, as their rows."""
         return cast(Snapshot, self.snapshot())
+
+    def sounds(self) -> tuple[list[SoundRow], list[SoundTakeRow]]:
+        """The game's sounds nobody says, and their takes."""
+        if self._repo is None:
+            return [], []
+        return self._repo.sounds(), self._repo.sound_takes()
 
     def coverage(self) -> coverage.Coverage:
         return coverage.coverage(self.rows())

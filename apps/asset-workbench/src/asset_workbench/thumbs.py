@@ -9,6 +9,7 @@ PyAV (``av``) decodes both; it comes with frame-extractor, which the build half 
 
 from __future__ import annotations
 
+import wave
 from array import array
 from io import BytesIO
 from pathlib import Path
@@ -135,6 +136,30 @@ def _samples(path: Path) -> array:
     except (av.error.FFmpegError, IndexError, OSError) as exc:
         raise UnidentifiedImageError(f"cannot read the audio {Path(path).name}") from exc
     return samples
+
+
+def as_wav(path: Path) -> bytes:
+    """A track as a 16-bit wav at its own rate, for a game that reads no track of its kind."""
+    import av
+    from av.error import FFmpegError
+
+    held = BytesIO()
+    try:
+        with av.open(str(path)) as container:
+            stream = container.streams.audio[0]
+            channels = min(stream.channels, 2)
+            layout = "stereo" if channels == 2 else "mono"
+            resampler = av.AudioResampler(format="s16", layout=layout, rate=stream.rate)
+            with wave.open(held, "wb") as made:
+                made.setnchannels(channels)
+                made.setsampwidth(2)
+                made.setframerate(stream.rate)
+                for frame in container.decode(stream):
+                    for out in resampler.resample(frame):
+                        made.writeframes(bytes(out.planes[0])[: out.samples * 2 * channels])
+    except (FFmpegError, IndexError, OSError) as exc:
+        raise UnidentifiedImageError(f"cannot read the audio {Path(path).name}") from exc
+    return held.getvalue()
 
 
 def reads_as_sound(data: bytes) -> bool:

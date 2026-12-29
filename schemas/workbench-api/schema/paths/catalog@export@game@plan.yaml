@@ -8,6 +8,7 @@ post:
     frames' height drifts past 10% of the character's is held back, as is one whose id is taken)
     and whether it can be written at all. With a folder that is there, each row's files as the
     folder has them (`paths`) and the ticked files' `counts`. Also the `assets.json` it would keep.
+    With `sounds`, the same of the sounds in use, whose ticked files are in the `counts` too.
     Writes nothing, and the folder may be left empty.
   operationId: planGameExport
   requestBody:

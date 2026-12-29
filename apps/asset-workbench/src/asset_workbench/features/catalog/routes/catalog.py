@@ -99,6 +99,7 @@ from ..character_sizes import character_sizes, portrait_height, standing_for
 from ..exports import game as game_export
 from ..exports import godot_sync
 from ..exports import licences as game_licences
+from ..exports.sounds import SoundSource
 
 router = APIRouter()
 
@@ -302,11 +303,35 @@ class GameExportBody(BaseModel):
     replace: bool = False
     # The animations ticked in the dialog; left out, the sheets the plan ticks by itself.
     only: list[str] | None = None
+    # The characters' sounds and nobody's too, in the folder's sounds/, and a sounds.json of them.
+    sounds: bool = False
+    # The sounds ticked, by id; left out, those the plan ticks by itself.
+    only_sounds: list[str] | None = None
+
+
+# What the body says apart from the export's options.
+_CHOSEN = {"only", "sounds", "only_sounds"}
 
 
 def _atlas_of(gallery: GalleryService):
     """A library sheet's atlas by its entry id, for the slots that name one of its animations."""
     return catalog_assign.atlas_reader(gallery)
+
+
+def _sounds_of(
+    body: GameExportBody, service: CatalogService, gallery: GalleryService
+) -> SoundSource | None:
+    """The sounds to export, when they were asked for."""
+    if not body.sounds:
+        return None
+
+    def file_of(track: str) -> Path | None:
+        entry = gallery.entry(track)
+        file = Path(str(entry["file"])) if entry else None
+        return file if file is not None and file.is_file() else None
+
+    rows, takes = service.sounds()
+    return SoundSource(rows, takes, file_of, body.only_sounds)
 
 
 @router.post("/catalog/export/game/plan", response_model=None)
@@ -317,15 +342,16 @@ def game_export_plan(
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
 ) -> game_export.Planned:
-    """The sheets an export would write, one row each, and the assets.json it would keep. Writes
-    nothing, but the open Godot game's art folder is made when it is the folder and not there."""
+    """The sheets an export would write, one row each, and the assets.json it would keep; with
+    ``sounds``, the same of the sounds. Writes nothing, but the open Godot game's art folder is made when it is the folder and not there."""
     godot_sync.make_art(request_studio(request), body.folder)
     return game_export.plan(
         service.rows(),
         registry,
-        cast(game_export.ExportSent, body.model_dump(exclude={"only"})),
+        cast(game_export.ExportSent, body.model_dump(exclude=_CHOSEN)),
         body.only,
         atlas_of=_atlas_of(gallery),
+        sounds=_sounds_of(body, service, gallery),
     )
 
 
@@ -344,7 +370,7 @@ def game_licences_check(
         service.rows(),
         registry,
         comfy,
-        cast(game_export.ExportSent, body.model_dump(exclude={"only"})),
+        cast(game_export.ExportSent, body.model_dump(exclude=_CHOSEN)),
         model_licences.studio_region(settings.get()),
         atlas_of=_atlas_of(gallery),
     )
@@ -367,11 +393,12 @@ def game_export_write(
     return game_export.export(
         service.rows(),
         registry,
-        cast(game_export.ExportSent, body.model_dump(exclude={"only"})),
+        cast(game_export.ExportSent, body.model_dump(exclude=_CHOSEN)),
         body.only,
         atlas_of=_atlas_of(gallery),
         sheet_path=godot_sync.sheet_path_for(studio, body.folder, body.engine),
         game=godot_sync.game_id(studio),
+        sounds=_sounds_of(body, service, gallery),
     )
 
 

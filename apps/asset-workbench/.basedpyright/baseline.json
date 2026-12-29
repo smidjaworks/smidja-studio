@@ -5976,14 +5976,6 @@
                     "endColumn": 12,
                     "lineCount": 1
                 }
-            },
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 39,
-                    "endColumn": 44,
-                    "lineCount": 1
-                }
             }
         ],
         "./src/asset_workbench/features/catalog/exports/level.py": [

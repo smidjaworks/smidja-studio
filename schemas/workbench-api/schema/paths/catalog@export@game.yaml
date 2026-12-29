@@ -10,6 +10,9 @@ post:
     same bytes is not written again, and a file changed in the folder since the workbench wrote it
     (or never written by it) stops the export (`conflicts` ask, `stopped`), is left (keep) or is
     written over (replace). Nothing outside the folder is written.
+    With `sounds`, the ticked sounds (`only_sounds`, or what the plan ticks) go in the same write,
+    stopped with it, and are merged into `<folder>/sounds.json`. A track that is no wav, ogg or mp3
+    goes as a wav; the files in the assets stay as they are.
     A missing folder, an unknown engine or which, or a pattern with no token or an unknown one is
     a 400.
   operationId: exportGameAssets
