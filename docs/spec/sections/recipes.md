@@ -101,6 +101,7 @@ chosen step's form below, the planner a band at the foot).
   `shared/agent_log.tsx`): a line (*say what to make, or change a step…*, Enter sends as in the
   chat, shift+Enter a new line; *plan it*, the start page's verb too) goes to `POST /recipes/plan`
   with what the run is made on and the plan as it is (the draft, else the chosen recipe's steps);
+  a board or a group there is not is refused before the model is asked;
   a plan that answers after another recipe was chosen is told in the band but not made the
   draft. The model, offered the steps as tools in plan mode
   (`recipes/planner.py`: a call is written down as a step and answered with its id and what it

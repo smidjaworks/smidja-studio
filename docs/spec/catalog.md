@@ -70,7 +70,9 @@ table, `character_refs`, and go with the character when it is removed; the files
 at are never touched. A save that sends `references` replaces the list, one that leaves them
 out keeps it. `POST /catalog/characters/from-images` makes a character from renders: it keeps
 each render in the library first (one already kept there is reused, found by its `render_id`),
-then links the library entries as the references and one of them as the portrait. Library
+then links the library entries as the references and one of them as the portrait. The save is tried first and taken back, so one that is
+refused (a name taken) keeps no picture; making an asset or a background from a picture and
+`add-references` work the same way. Library
 entries and board pictures (`board_pictures`, kept in the library by way of the project's
 `references/`) can be among them. The
 `description` holds what it looks like, for the prompts that will draw it.
@@ -657,8 +659,9 @@ alone, so restoring a catalog never takes the images its links point at. `Galler
   entry for a file already held updates that entry in place, keeping its id, place, star and tags:
   a sheet packed again to the same name. The save flow skips a kept render already held before that.
 - The service is the app's, not a request's: each call opens its own session. Writers go one at a
-  time, so a route that keeps images in the library (`characters/from-images`) opens its catalog
-  session only after the library has written.
+  time, so a route that keeps images in the library (`characters/from-images`) opens the catalog
+  session it saves in only after the library has written, having tried the save in one before and
+  rolled it back (`_kept_then_saved`).
 - `library.json` of earlier versions was imported once (ids, dates and order kept) and is no longer
   read.
 - Search is SQL: `catalog/library_query.py` reads the library's search text (the prompt library's

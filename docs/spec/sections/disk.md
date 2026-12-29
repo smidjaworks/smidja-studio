@@ -71,7 +71,8 @@ sheet with its sheet); the project's sets and output root are the frame sets'
 open game and its sources, `registry.known()`), `prune-plan` (same narrowing, a rule's knob by its id, `?keep=`;
 rules that found something and every rule with a knob, with their items), `POST prune {items: [{project, rule, key}], knobs}`. Nothing but those three comes from the
 request: the server scans again and deletes only candidates the rule finds under that key, and
-`prune.prune` refuses a path outside the project's folder or output root. A whole set goes through
+`prune.prune` refuses a path outside the project's folder or output root. A project or a rule there is not
+refuses the whole request before anything is deleted. A whole set goes through
 `set_admin.remove_in` (the open project's studio, else the folder). A prune logs one `pruned` event
 per project (`freed`, `rules`) and drops the open project's cached stages for the sets it touched
 (`Studio.forget_bench`). Contract: `schemas/workbench-api/schema/` (`disk.yaml`).

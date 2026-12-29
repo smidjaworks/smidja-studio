@@ -26,6 +26,8 @@ post:
             $ref: ../components/schemas/recipes.yaml#/PlanAnswer
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
     '409':
       $ref: ../components/responses/errors.yaml#/NoProject
     '502':

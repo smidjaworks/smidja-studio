@@ -4,7 +4,9 @@ post:
   summary: Make an asset from a picture
   description: >-
     Keeps the chosen picture in the library, then makes an asset whose source is that library entry. A picture no longer held is a 404; nothing chosen or a source outside the
-    choice is a 400, and nothing changes.
+    choice is a 400, and so is what
+    the save itself refuses (a name taken, a type or an area there is not). A refusal leaves nothing behind:
+    no picture is kept in the library.
   operationId: assetFromImages
   requestBody:
     required: true

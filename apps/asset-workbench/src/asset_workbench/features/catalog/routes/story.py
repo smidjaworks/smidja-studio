@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request
 
+from sprite_workbench.web.errors import Missing
+
 from .... import model_prompts
 from ....catalog.models import (
     ActBody,
@@ -191,9 +193,11 @@ async def steps_from_writing(
 def _steps_from_writing(body: StorySentenceBody, service: CatalogService, llm: LlmService) -> dict:
     snapshot = service.snapshot()
     quest = next((q for q in snapshot["quests"] if q["id"] == body.quest_id), None)
+    if quest is None:
+        raise Missing("catalog.missing", "no such {what}", what="quest")
     context = {
-        "quest": quest["name"] if quest else "",
-        "steps": [st["goal"] for st in (quest or {}).get("steps", []) if st["goal"]],
+        "quest": quest["name"],
+        "steps": [st["goal"] for st in quest.get("steps", []) if st["goal"]],
         "characters": [c["name"] for c in snapshot["characters"]],
         "areas": [a["name"] for a in snapshot["areas"]],
         "flags": story.flags(snapshot),

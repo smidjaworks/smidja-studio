@@ -89,7 +89,15 @@ class _Overwriting:
     ) -> dict:
         return self._flow.edit(workbench, frames, size, anchors, made=made, replace=replace)
 
-    def pack(self, workbench: Workbench, knobs: dict, *, layers=None) -> dict:
+    # ``overwrite`` is taken for a caller that says it itself (a recolour's pack); it is on anyway.
+    def pack(
+        self,
+        workbench: Workbench,
+        knobs: dict[str, object],
+        *,
+        overwrite: bool = True,
+        layers: object = None,
+    ) -> dict[str, object]:
         return self._flow.pack(workbench, knobs, overwrite=True, layers=layers)
 
     # Frames taken out make the set's next version, which is never refused either.

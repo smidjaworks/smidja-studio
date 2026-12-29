@@ -5,7 +5,9 @@ post:
   description: >-
     Keeps the chosen renders and board pictures in the library (library entries are used as they
     are), then makes a character whose portrait and references are those library entries. A render no longer held is a 404; nothing chosen, or
-    a portrait outside the choice, is a 400, and nothing changes.
+    a portrait outside the choice, is a 400, and so is what
+    the save itself refuses (a name taken, a type or an area there is not). A refusal leaves nothing behind:
+    no picture is kept in the library.
   operationId: characterFromImages
   requestBody:
     required: true

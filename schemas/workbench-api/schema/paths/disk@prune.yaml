@@ -5,7 +5,7 @@ post:
   description: >-
     Deletes the items named by project, rule and key, and logs one `pruned` event in each project.
     Nothing but those three is taken from the request: a key its rule no longer finds is left alone,
-    and a rule can only delete inside the project. A set that was pruned whole goes through the same
+    a project or a rule there is not is a 404 before anything is deleted, and a rule can only delete inside the project. A set that was pruned whole goes through the same
     remove as `DELETE /framesets`.
   operationId: pruneIntermediates
   requestBody:

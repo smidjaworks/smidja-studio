@@ -8,6 +8,7 @@ catalog (``catalog.sqlite3`` in its ``.asset-workbench/``), made on the first wr
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import cast
 
@@ -20,7 +21,6 @@ from sprite_workbench.web.errors import Invalid, Missing
 from .... import frameset, model_licences, model_prompts
 from ....board_shapes import Item
 from ....catalog.coverage import Coverage, Listing
-from ....catalog.db import Character
 from ....catalog.models import (
     AnimationBody,
     AnimTypeBody,
@@ -474,17 +474,11 @@ def save_character(
     return service.save_character(data)
 
 
-def _kept(
-    body: PicturesBody,
-    gallery: GalleryService,
-    studio: Studio,
-    flow: SaveFlow,
-    *,
-    only_portrait: bool = False,
-) -> list[str]:
-    """The library ids of the pictures a thing is made from, in the body's order: renders and
-    board pictures are kept in the library on the way. ``only_portrait`` keeps just that one
-    (an asset or a background links a single picture)."""
+def _picked(
+    body: PicturesBody, gallery: GalleryService, *, only_portrait: bool = False
+) -> list[Pick]:
+    """The pictures a thing is made from, in the body's order. ``only_portrait`` is just that
+    one (an asset or a background links a single picture)."""
     picked: list[Pick] = [
         *(("render", ref) for ref in body.render_ids),
         *(("library", ref) for ref in body.library_ids),
@@ -499,7 +493,31 @@ def _kept(
     for kind, ref in picked:
         if kind == "library":
             gallery.require(ref)
-    return flow.into_library(studio, picked)  # a board picture gone: KeyError
+    return picked
+
+
+# What a picture that is not in the library yet is linked as while the save is tried.
+NOT_KEPT_YET = "0" * 8
+
+
+def _kept_then_saved(
+    db: CatalogDatabase,
+    flow: SaveFlow,
+    studio: Studio,
+    picked: list[Pick],
+    save: Callable[[CatalogService, list[str]], dict[str, object]],
+) -> dict[str, object]:
+    """``save`` with the library ids of ``picked``, in order: renders and board pictures are kept
+    in the library on the way. The library writes through the same file, one writer at a time, so
+    they are kept before the catalog's session opens; the save is tried first and taken back, so
+    what it refuses is refused before any picture is kept."""
+    tried = [ref if kind == "library" else NOT_KEPT_YET for kind, ref in picked]
+    with db.writing() as session:
+        save(CatalogService(CatalogRepository(session)), tried)
+        session.rollback()
+    ids = flow.into_library(studio, picked)  # a board picture gone: KeyError
+    with db.writing() as session:
+        return save(CatalogService(CatalogRepository(session)), ids)
 
 
 def _given(body: BaseModel, *keys: str) -> dict:
@@ -552,21 +570,20 @@ def character_from_images(
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
     """Make a character out of generated images: the library keeps them, the catalog links them."""
-    ids = _kept(body, gallery, studio, flow)
-    data = {
-        "name": body.name,
-        "portrait": {"kind": "library", "ref": ids[body.portrait]},
-        "references": [{"kind": "library", "ref": library_id} for library_id in ids],
-        **_given(body, "role", "description", "tags"),
-    }
+    given = _given(body, "role", "description", "tags")
     if body.board is not None:
-        data["boards"] = [
+        given["boards"] = [
             {**body.board.model_dump(), "project": body.board.project or str(studio.folder)}
         ]
-    # The library writes through the same file, one writer at a time: its entries are kept
-    # first, and only then is the catalog's session opened for the character.
-    with db.writing() as session:
-        return CatalogService(CatalogRepository(session)).save_character(data)
+
+    def save(service: CatalogService, ids: list[str]) -> dict[str, object]:
+        links = [{"kind": "library", "ref": library_id} for library_id in ids]
+        portrait = links[body.portrait]
+        return service.save_character(
+            {"name": body.name, "portrait": portrait, "references": links, **given}
+        )
+
+    return _kept_then_saved(db, flow, studio, _picked(body, gallery), save)
 
 
 @router.post("/catalog/assets/from-images")
@@ -578,14 +595,13 @@ def asset_from_images(
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
     """Make an asset out of a picture: the library keeps it, the asset links it as its source."""
-    (source,) = _kept(body, gallery, studio, flow, only_portrait=True)
-    data = {
-        "name": body.name,
-        "source": {"kind": "library", "ref": source},
-        **_given(body, "type_id", "priority", "w", "h", "notes", "tags"),
-    }
-    with db.writing() as session:
-        return CatalogService(CatalogRepository(session)).save_asset(data)
+    given = _given(body, "type_id", "priority", "w", "h", "notes", "tags")
+
+    def save(service: CatalogService, ids: list[str]) -> dict[str, object]:
+        source = {"kind": "library", "ref": ids[0]}
+        return service.save_asset({"name": body.name, "source": source, **given})
+
+    return _kept_then_saved(db, flow, studio, _picked(body, gallery, only_portrait=True), save)
 
 
 @router.post("/catalog/backgrounds/from-images")
@@ -599,17 +615,17 @@ def background_from_images(
     """Make a background out of a picture, in an area there is or a new one."""
     if not body.area_id and not (body.area_name or "").strip():
         raise Invalid("catalog.background_owner", "a background belongs to an area")
-    (source,) = _kept(body, gallery, studio, flow, only_portrait=True)
-    data = {
-        "name": body.name,
-        "source": {"kind": "library", "ref": source},
-        **_given(body, "area_id", "type", "tileable", "priority", "w", "h", "notes", "tags"),
-    }
-    with db.writing() as session:
-        service = CatalogService(CatalogRepository(session))
-        if not body.area_id:
-            data["area_id"] = service.save_area({"name": body.area_name.strip()})["id"]
-        return {**service.save_background(data), "area_id": data["area_id"]}
+    given = _given(body, "type", "tileable", "priority", "w", "h", "notes", "tags")
+
+    def save(service: CatalogService, ids: list[str]) -> dict[str, object]:
+        area_id = body.area_id or service.save_area({"name": (body.area_name or "").strip()})["id"]
+        source = {"kind": "library", "ref": ids[0]}
+        made = service.save_background(
+            {"name": body.name, "source": source, "area_id": area_id, **given}
+        )
+        return {**made, "area_id": area_id}
+
+    return _kept_then_saved(db, flow, studio, _picked(body, gallery, only_portrait=True), save)
 
 
 # What the references picker can send: the picture kinds, a frame set linked as it is.
@@ -643,31 +659,29 @@ def add_character_references(
     """More pictures a character is drawn from (rotate's views, the references picker): renders
     and board pictures are kept in the library, the character links them after the ones it has."""
     _check_references(body, gallery)
-    with db.reading() as session:
-        if session is None or session.get(Character, body.id) is None:
-            raise Missing("catalog.missing", "no such {what}", what="character")
     picks: list[Pick] = [("render", ref) for ref in body.render_ids]
     for picture in body.pictures:
         if picture.kind == "render":
             picks.append(("render", picture.ref))
         elif picture.kind == "board":
             picks.append(("board", picture.ref))
-    ids = iter(flow.into_library(studio, picks))  # a board picture gone: KeyError
-    links = [{"kind": "library", "ref": next(ids)} for _ in body.render_ids]
-    picked = [
-        {"kind": "library", "ref": next(ids)}
-        if picture.kind in ("render", "board")
-        else picture.model_dump(exclude_none=True)
-        for picture in body.pictures
-    ]
     role = {"role": body.role} if body.role else {}
-    # As above: the library first, then the catalog's session.
-    with db.writing() as session:
-        service = CatalogService(CatalogRepository(session))
+
+    def save(service: CatalogService, kept: list[str]) -> dict[str, object]:
+        ids = iter(kept)
+        links = [{"kind": "library", "ref": next(ids)} for _ in body.render_ids]
+        picked = [
+            {"kind": "library", "ref": next(ids)}
+            if picture.kind in ("render", "board")
+            else picture.model_dump(exclude_none=True)
+            for picture in body.pictures
+        ]
         added = service.add_references(body.id, [{**link, **role} for link in links + picked])
         if body.portrait is not None:
             service.save_character({"id": body.id, "portrait": picked[body.portrait]})
-    return {"id": body.id, "added": added}
+        return {"id": body.id, "added": added}
+
+    return _kept_then_saved(db, flow, studio, picks, save)
 
 
 @router.post("/catalog/characters/refs/update")

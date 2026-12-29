@@ -417,6 +417,18 @@ def test_the_route_writes_steps_for_a_quest_and_saves_nothing(workbench):
     assert _overview(workbench)["counts"]["steps"] == 1
 
 
+def test_steps_for_a_quest_there_is_not_never_reach_the_model(workbench):
+    answers = Answers(_reply([]))
+    workbench.fakes.llm = lambda: answers
+    status, answer = post_json(
+        workbench.base,
+        "/story/steps/from-sentence",
+        {"quest_id": "nope", "sentence": "She climbs to the loft."},
+    )
+    assert (status, answer["code"]) == (404, "catalog.missing")
+    assert not getattr(answers, "messages", None)
+
+
 # ---- the rules, without a file ----------------------------------------------------------------
 
 

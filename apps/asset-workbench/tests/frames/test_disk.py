@@ -305,6 +305,19 @@ def test_a_set_a_game_links_to_is_never_offered_with_no_game_open(bare_workbench
     assert used["raw"] == ["character Fox (portrait)"] and used["walk"] == []
 
 
+def test_a_prune_naming_an_unknown_rule_or_project_deletes_nothing(bare_workbench, tmp_path):
+    folder = opened(bare_workbench, tmp_path)
+    known = {"project": folder, "rule": "built-versions", "key": "walk"}
+    plan = get_json(bare_workbench.base, "/disk/prune-plan")
+    for wrong, code in (
+        ({**known, "rule": "nope"}, "prune.rule_missing"),
+        ({**known, "project": str(tmp_path / "nowhere")}, "project.unknown"),
+    ):
+        status, answer = post_json(bare_workbench.base, "/disk/prune", {"items": [known, wrong]})
+        assert (status, answer["code"]) == (404, code)
+        assert get_json(bare_workbench.base, "/disk/prune-plan") == plan
+
+
 def test_a_prune_that_finds_nothing_logs_nothing(bare_workbench, tmp_path):
     folder = opened(bare_workbench, tmp_path)
     before = get_json(bare_workbench.base, "/events.json")["events"]

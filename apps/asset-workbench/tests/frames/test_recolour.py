@@ -333,6 +333,22 @@ def test_pack_after_replays_the_source_sheet_and_its_animations(workbench, tmp_p
     assert is_green(sheet.getpixel((3, 3)))
 
 
+def test_pack_after_replaces_without_asking_when_told_to(workbench, tmp_path):
+    import_set(workbench, tmp_path, "fox")
+    grid = {"mode": "grid", "columns": 3, "padding": 1}
+    assert post_json(workbench.base, "/build/pack/save", grid)[0] == 200
+    assert save_animation(workbench.base, name="walk")[0] == 200
+    body = {"look": green_look(found_table(workbench)), "sets": ["fox"], "pack": True}
+
+    status, made = post_json(
+        workbench.base, "/build/recolour/sets", body, headers={"X-Overwrite": "1"}
+    )
+
+    assert status == 200, made
+    assert made["sets"][0]["sheet"].endswith("fox-green.png")
+    assert made["sets"][0]["animations"] == ["walk"]
+
+
 def test_pack_after_leaves_a_set_without_a_sheet_unpacked(workbench, tmp_path):
     import_set(workbench, tmp_path, "fox")
     look = green_look(found_table(workbench))

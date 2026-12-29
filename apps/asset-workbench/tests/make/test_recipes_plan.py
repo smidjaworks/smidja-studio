@@ -35,6 +35,21 @@ def test_the_steps_are_offered_as_tools_with_links_and_a_stop(workbench):
     assert "stop" not in tools["keep"]["inputSchema"]["properties"]  # it stops anyway
 
 
+def test_a_plan_on_a_board_or_group_there_is_not_never_reaches_the_model(workbench):
+    model = ScriptedModel(PLAN, Reply("Planned."))
+    workbench.fakes.chat = lambda: model
+    board = get_json(workbench.base, "/board/boards")["active"]
+    for on, code in (
+        ({"board": "nope"}, "board.missing"),
+        ({"board": board, "group": "nope"}, "recipe.no_group"),
+    ):
+        status, answer = post_json(
+            workbench.base, "/recipes/plan", {"text": "two pictures of the fox", "on": on}
+        )
+        assert (status, answer["code"]) == (404, code), answer
+    assert model.sent == []
+
+
 def test_a_turn_writes_the_plan_and_the_plan_runs(workbench):
     model = ScriptedModel(PLAN, Reply("Two prompts from the board, rendered; you keep what fits."))
     workbench.fakes.chat = lambda: model

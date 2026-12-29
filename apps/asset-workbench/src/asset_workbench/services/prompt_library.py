@@ -65,8 +65,21 @@ class PromptLibrary:
     def set_parent(self, entry_id: str, parent_id: str | None) -> dict:
         return self._writer.set_parent(entry_id, parent_id)
 
-    def edit(self, entry_id: str, prompt: str, label: str | None = None) -> dict:
-        return self._writer.edit(entry_id, prompt, label)
+    def edit(
+        self,
+        entry_id: str,
+        prompt: str,
+        label: str | None = None,
+        *,
+        add_tags: list[str] | None = None,
+        parent_id: str | None = None,
+    ) -> dict[str, object]:
+        """Change a saved prompt's text (and label), put tags on it and make it a variation of
+        ``parent_id``, each when given: all of it or, when one is refused, none of it."""
+        self._writer.edit(entry_id, prompt, label)
+        if parent_id is not None:
+            self._writer.set_parent(entry_id, parent_id)
+        return self.tag(entry_id, add=add_tags)
 
     def versions(self, entry_id: str) -> list[dict]:
         def nothing():

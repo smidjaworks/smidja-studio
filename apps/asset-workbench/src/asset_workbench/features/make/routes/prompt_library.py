@@ -81,8 +81,11 @@ def set_parent(
 
 @router.post("/prompt-library/edit")
 def edit(body: EditBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
-    """Change a saved prompt's text (and label); the text it had is kept as a version."""
-    return library.edit(body.id, body.prompt, body.label)
+    """Change a saved prompt's text (and label); the text it had is kept as a version. Tags and
+    a parent sent with it land with the text, or nothing does."""
+    return library.edit(
+        body.id, body.prompt, body.label, add_tags=body.add_tags, parent_id=body.parent_id
+    )
 
 
 @router.get("/prompt-library/versions")

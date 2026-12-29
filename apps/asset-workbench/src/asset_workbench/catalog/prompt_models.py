@@ -29,6 +29,9 @@ class EditBody(BaseModel):
     id: str
     prompt: str
     label: str | None = None
+    # Put on it with the new text, and the prompt it becomes a variation of; as they are when left out.
+    add_tags: list[str] | None = None
+    parent_id: str | None = None
 
 
 class RestoreBody(BaseModel):

@@ -360,15 +360,21 @@ def _inside(target: Target, path: Path) -> bool:
     return resolved not in roots and any(resolved.is_relative_to(root) for root in roots)
 
 
+def rule_named(rule_id: str) -> Rule:
+    """The rule ``rule_id``; refused (``prune.rule_missing``) when there is none."""
+    chosen = next((r for r in RULES if r.id == rule_id), None)
+    if chosen is None:
+        raise Missing("prune.rule_missing", "no clean-up rule {id}", id=rule_id)
+    return chosen
+
+
 def prune(
     target: Target, rule_id: str, keys: list[str], remove_set: Callable[[str], object]
 ) -> list[dict]:
     """Delete the candidates of one rule that carry these keys; a key the rule no longer finds
     is left alone. ``remove_set`` is the host's remove, for a candidate that is a whole set.
     Answers what went, one row per candidate."""
-    chosen = next((r for r in RULES if r.id == rule_id), None)
-    if chosen is None:
-        raise Missing("prune.rule_missing", "no clean-up rule {id}", id=rule_id)
+    chosen = rule_named(rule_id)
     wanted = set(keys)
     gone = []
     for c in chosen.scan(target):

@@ -14,7 +14,7 @@ from starlette.concurrency import run_in_threadpool
 from ....agent_tools import Tools
 from ....board import name_of
 from ....recipes import planner
-from ....recipes.recipes import group_named, start_run
+from ....recipes.recipes import check_target, group_named, start_run
 from ....recipes.steps import listed
 from ....services.llm_service import LlmService, refuses_tools
 from ....services.progress import ProgressBoard
@@ -102,6 +102,8 @@ async def plan_recipe(
     ``recipes/planner.py``). Nothing runs; the plan comes back with its problems, if any, for the
     person to run, change or save. A page that leaves cancels the turn."""
     on = body.on.model_dump(exclude_none=True)
+    # Refused before the model is asked, as a run on it would be.
+    await run_in_threadpool(check_target, studio.boards, on)
     on_text = await run_in_threadpool(_on_text, studio, body.on)
     model = llm.model(use="recipes.plan")
     with llm.explaining(), board.job(watch, "planning the recipe"):

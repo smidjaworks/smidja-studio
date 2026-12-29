@@ -910,6 +910,28 @@ def test_an_asset_or_a_background_from_images_refuses_before_keeping_anything(wo
     assert get_json(workbench.base, "/library.json")["entries"] == []
 
 
+def test_a_from_images_save_that_is_refused_keeps_no_picture(workbench):
+    one = {"render_ids": [render(workbench, save=False)[0]["id"]]}
+    assert post_json(workbench.base, "/catalog/characters/save", {"name": "Mira"})[0] == 200
+    nowhere = {"name": "Wall", **one, "area_id": "nope"}
+    # The area is made before the background is refused, and goes with it.
+    bad_type = {"name": "Wall", **one, "area_name": "Cellar", "type": "nope"}
+    cases = [
+        ("characters", {"name": "mira", **one}, "catalog.name_taken"),
+        ("characters", {"name": "Fox", **one, "tags": ["x" * 25]}, "tag.too_long"),
+        ("assets", {"name": "Block", **one, "type_id": "nope"}, "catalog.missing"),
+        ("backgrounds", nowhere, "catalog.missing"),
+        ("backgrounds", bad_type, "catalog.not_one_of"),
+    ]
+    for route, body, code in cases:
+        _, answer = post_json(workbench.base, f"/catalog/{route}/from-images", body)
+        assert answer["code"] == code, (route, body, answer)
+    assert get_json(workbench.base, "/library.json")["entries"] == []
+    held = get_json(workbench.base, "/catalog.json")
+    assert [row["name"] for row in held["characters"]] == ["Mira"]
+    assert held["areas"] == held["assets"] == held["backgrounds"] == []
+
+
 # ---- a character's standing height -------------------------------------------------------
 
 

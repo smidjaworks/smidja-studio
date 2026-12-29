@@ -197,14 +197,17 @@ def prune_items(
     registry: Registry = Depends(get_registry),
 ) -> dict:
     """Delete what the plan listed, by project, rule and key. Nothing is taken from the request
-    but those three: a key the rule does not find any more is left alone."""
+    but those three: a key the rule does not find any more is left alone. A project or a rule
+    there is not is refused before anything is deleted."""
     users = set_users(registry)
     by_project: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
     for item in body.items:
         by_project[item.project][item.rule].append(item.key)
+    for item in body.items:
+        prune.rule_named(item.rule)
+    chosen = [(known_project(registry, path), rules) for path, rules in by_project.items()]
     gone: list[dict] = []
-    for path, rules in by_project.items():
-        p = known_project(registry, path)
+    for p, rules in chosen:
         target = _target(registry, users, p, body.knobs)
         done: list[dict] = []
         for rule_id, keys in rules.items():

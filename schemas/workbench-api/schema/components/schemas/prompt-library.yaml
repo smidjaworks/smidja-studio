@@ -264,6 +264,14 @@ EditPromptBody:
     label:
       type: [string, 'null']
       description: The new label; left as it is when null or left out.
+    add_tags:
+      type: [array, 'null']
+      items:
+        type: string
+      description: Put on it with the new text; a tag that is refused leaves the text as it was.
+    parent_id:
+      type: [string, 'null']
+      description: The saved prompt it becomes a variation of; as it is when null or left out.
   required:
     - id
     - prompt
