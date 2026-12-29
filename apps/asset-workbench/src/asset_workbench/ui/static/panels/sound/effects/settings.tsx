@@ -12,7 +12,7 @@ import { MoreFold } from "../../../ui/fold_section.js";
 import { Switch, checkedOf } from "../../../ui/toggles.js";
 import { useTyped } from "../typed.js";
 import type { Effect } from "./model.js";
-import { LOUDEST, MIDDLE, MOST_FADE, QUIETEST, areCut, areLooped, commonOf, isRestSet, levelOfAll, loudGiven, loudNote, loudnessOf, restText } from "./processing.js";
+import { LOUDEST, MOST_FADE, QUIETEST, areCut, areLooped, commonOf, isRestSet, loudGiven, loudNote, loudnessOf, restText, stepsFrom } from "./processing.js";
 import type { ProcessingChange } from "./processing.js";
 
 // The steps are pressed several times over; the last of them is what is kept.
@@ -48,7 +48,7 @@ function ChosenNumber({ label, title, held, placeholder, min, max, step, unit, f
 
 export function LoudField({ effects, isHeld, onKeep }: SettingsProps): JSX.Element {
   return <ChosenNumber label={t("how loud")} title={t("{least} to {most}; empty: as loud as it was made", { least: QUIETEST, most: LOUDEST })} held={commonOf(effects, "level") ?? null} placeholder={loudGiven(effects)}
-    min={QUIETEST} max={LOUDEST} step={1} unit="dB" from={levelOfAll(effects) ?? MIDDLE} stepper isHeld={isHeld} onKeep={(level) => onKeep({ level })} />;
+    min={QUIETEST} max={LOUDEST} step={1} unit="dB" from={stepsFrom(effects)} stepper isHeld={isHeld} onKeep={(level) => onKeep({ level })} />;
 }
 
 // What there is to know once it is set, and the way back; `children` while it is not.

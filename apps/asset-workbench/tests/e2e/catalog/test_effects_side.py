@@ -130,18 +130,18 @@ def test_how_loud_steps_from_how_loud_it_is_and_goes_back(workbench, voice, page
     door = _door(workbench, takes=1)
     _open(page, workbench, f"?side=effects&sound={door}")
     pane = page.locator(".line-pane")
-    loud = pane.get_by_label("how loud")
+    loud = pane.get_by_label("how loud", exact=True)
     expect(loud).to_have_value("")
-    expect(loud).to_have_attribute("placeholder", "\u221232 as made")
+    expect(loud).to_have_attribute("placeholder", "\u221231 as made")
     heard = pane.locator(".take-row audio")
     before = heard.get_attribute("src")
     # Pressed twice over, it is asked for once.
     for _ in range(2):
         pane.get_by_role("button", name="increase").click()
-    until(lambda: _processing(workbench, "door") == {"level": -30})
-    expect(loud).to_have_value("-30")
-    expect(pane).to_contain_text("made at about \u221232 dB")
-    assert [asked.level for _, asked in voice.processed] == [-30]
+    until(lambda: _processing(workbench, "door") == {"level": -29})
+    expect(loud).to_have_value("-29")
+    expect(pane).to_contain_text("made at about \u221231 dB")
+    assert [asked.level for _, asked in voice.processed] == [-29]
     # The take done anew is another sound at another address, so the player reads it again.
     expect(heard).not_to_have_attribute("src", before)
     expect(_row(page, "door")).to_contain_text("to pick")
@@ -188,8 +188,8 @@ def test_ticked_sounds_are_brought_to_one_level_and_back(workbench, voice, page)
     pane = page.locator(".line-pane")
     expect(pane).to_contain_text("the same for all 2")
     levels = pane.get_by_role("list", name="how loud each is").get_by_role("listitem")
-    expect(levels).to_have_text(["door\u221232 dB", "coinno take yet"])
-    loud = pane.get_by_label("how loud")
+    expect(levels).to_have_text(["door\u221231 dB", "coinno take yet"])
+    loud = pane.get_by_label("how loud", exact=True)
     loud.fill("-20")
     loud.press("Tab")
     done = page.locator(".toast.done")
@@ -200,7 +200,7 @@ def test_ticked_sounds_are_brought_to_one_level_and_back(workbench, voice, page)
     done.get_by_role("button", name="undo").click()
     until(lambda: _processing(workbench, "door") == {})
     assert _processing(workbench, "coin") == {"level": -25}
-    expect(levels.first).to_have_text("door\u221232 dB")
+    expect(levels.first).to_have_text("door\u221231 dB")
 
 
 def test_without_the_server_only_a_sound_with_takes_waits_to_be_set(workbench, voice, page):
@@ -210,7 +210,7 @@ def test_without_the_server_only_a_sound_with_takes_waits_to_be_set(workbench, v
     post_json(workbench.base, "/checks/voice_server/run", {})
     _open(page, workbench, f"?side=effects&sound={door}")
     expect(page.locator(".service-notice")).to_contain_text("so does changing how loud they are")
-    loud = page.locator(".line-pane").get_by_label("how loud")
+    loud = page.locator(".line-pane").get_by_label("how loud", exact=True)
     expect(loud).to_be_disabled()
     _row(page, "coin").click()
     expect(loud).to_be_enabled()

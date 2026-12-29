@@ -13,7 +13,7 @@ export const QUIETEST = -40;
 export const LOUDEST = -6;
 export const MOST_FADE = 10;
 // Where the first step starts while nobody knows how loud a sound is: a good middle.
-export const MIDDLE = -20;
+const MIDDLE = -20;
 // This much under what was asked, in dB, a take has stopped short of it.
 const SHORT_BY = 1;
 
@@ -30,7 +30,7 @@ const nowAt = (take: Take): number | null => take.checks.level_db ?? take.origin
 // How loud a sound's takes were made and are now, about; null while none was measured.
 export const madeLevel = (effect: Effect): number | null => mean(keptOf(effect).flatMap((take) => take.original_level_db ?? []));
 export const levelNow = (effect: Effect): number | null => mean(keptOf(effect).flatMap((take) => nowAt(take) ?? []));
-export const levelOfAll = (effects: Sounds): number | null => mean(effects.flatMap((effect) => levelNow(effect) ?? []));
+const levelOfAll = (effects: Sounds): number | null => mean(effects.flatMap((effect) => levelNow(effect) ?? []));
 
 // How loud a take is, when it could not be brought as loud as its sound is asked to be; else null.
 export function stopsAt(take: Take, { processing: { level } }: Effect): number | null {
@@ -59,6 +59,9 @@ export function loudGiven(effects: Sounds): string {
   const made = rangeOf(effects.flatMap((effect) => madeLevel(effect) ?? []));
   return made === null ? t("as made") : t("{levels} as made", { levels: made });
 }
+
+// Where the first step of the empty field starts: at what it says.
+export const stepsFrom = (effects: Sounds): number => Math.round(levelOfAll(effects) ?? MIDDLE);
 
 // Under it once it is set: that takes stop short of it, or how loud they were made.
 export function loudNote(effects: Sounds): string {

@@ -87,7 +87,7 @@ def redoes(page: Page) -> None:
     """The sounds outside a character with takes, brought to one level."""
     for name in ("door_open", "coin", "rain", "door_knock"):
         page.get_by_role("checkbox", name=f"select {name}").check()
-    loud = page.locator(".line-pane").get_by_label("how loud")
+    loud = page.locator(".line-pane").get_by_label("how loud", exact=True)
     loud.fill("-20")
     loud.press("Tab")
     page.locator(".toast.done").wait_for()

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Effect, Take } from "../../../src/asset_workbench/ui/static/panels/sound/effects/model.js";
-import { commonOf, isRestSet, isShort, levelNow, loudGiven, loudNote, loudnessOf, redoneText, restText, stopsAt } from "../../../src/asset_workbench/ui/static/panels/sound/effects/processing.js";
+import { commonOf, isRestSet, isShort, levelNow, loudGiven, loudNote, loudnessOf, redoneText, restText, stepsFrom, stopsAt } from "../../../src/asset_workbench/ui/static/panels/sound/effects/processing.js";
 import type { Processing } from "../../../src/asset_workbench/ui/static/panels/sound/effects/processing.js";
 
 // Takes as they were made and as they are now, in dB.
@@ -14,6 +14,8 @@ const effect = (name: string, processing: Processing, ...takes: Take[]): Effect 
 test("nothing set says how loud the takes were made, about, without those put aside", () => {
   assert.equal(loudGiven([effect("door", {}, take(-30.6), take(-33.2), take(-10, undefined, true))]), "\u221232 as made");
   assert.equal(loudGiven([effect("door", {})]), "as made");
+  // The first step is one off what the field says, whatever was measured.
+  assert.equal(stepsFrom([effect("door", {}, take(-31.5))]), -31);
   assert.equal(loudGiven([effect("door", {}, take(-32)), effect("coin", {}, take(-19))]), "\u221232 to \u221219 as made");
 });
 
