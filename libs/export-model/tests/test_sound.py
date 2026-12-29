@@ -23,7 +23,12 @@ def _sound(path: str, **more) -> dict:
     }
 
 
+_SAID = {"words": "Who goes there?", "language": "english"}
+
+
 def _sounds() -> dict:
+    who = _sound("voices/dialogs/at_the_gate/9f3e77a1", line="9f3e77a1", speaker="fox/fire")
+    who |= _SAID
     jump = _sound("sounds/characters/fox/jump", frame=4, sheets=["fox/base/jump_left"])
     fire = _sound("sounds/characters/fox/fire/walk", frame=0, sheets=[])
     return {
@@ -32,12 +37,19 @@ def _sounds() -> dict:
             "fox": {
                 "actions": {"jump": [jump]},
                 "named": {"yelp": _sound("sounds/characters/fox/yelp")},
+                "lines": {"greet": {**_sound("voices/lines/fox/greet"), **_SAID}},
                 "variations": {
-                    "fire": {"actions": {"walk": [fire]}, "named": {}, "follows": ["jump"]}
+                    "fire": {
+                        "actions": {"walk": [fire]},
+                        "named": {},
+                        "lines": {},
+                        "follows": ["jump"],
+                    }
                 },
             }
         },
         "game": {"door_creak": _sound("sounds/game/door_creak", loop=True)},
+        "dialogs": {"at_the_gate": {"id": "5b1c22d0", "name": "At the gate", "lines": [who]}},
     }
 
 
@@ -74,6 +86,8 @@ def _jump(sounds: dict) -> dict:
         lambda s: _jump(s).update(id="../jump"),
         lambda s: s["characters"]["fox"]["variations"]["fire"].pop("named"),
         lambda s: s["characters"].update({"Snow Fox": s["characters"]["fox"]}),
+        lambda s: s["dialogs"]["at_the_gate"]["lines"][0].pop("speaker"),
+        lambda s: s["characters"]["fox"]["lines"]["greet"].pop("words"),
     ],
     ids=[
         "another version",
@@ -85,6 +99,8 @@ def _jump(sounds: dict) -> dict:
         "out of the folder",
         "half a variation",
         "a name no folder has",
+        "nobody says it",
+        "no words",
     ],
 )
 def test_a_list_that_is_not_one_is_refused(spoil):

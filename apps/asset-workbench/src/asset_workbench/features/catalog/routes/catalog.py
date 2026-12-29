@@ -99,7 +99,7 @@ from ..character_sizes import character_sizes, portrait_height, standing_for
 from ..exports import game as game_export
 from ..exports import godot_sync
 from ..exports import licences as game_licences
-from ..exports.sounds import SoundSource
+from ..exports.sounds_found import SoundSource
 
 router = APIRouter()
 
@@ -303,7 +303,8 @@ class GameExportBody(BaseModel):
     replace: bool = False
     # The animations ticked in the dialog; left out, the sheets the plan ticks by itself.
     only: list[str] | None = None
-    # The characters' sounds and nobody's too, in the folder's sounds/, and a sounds.json of them.
+    # The characters' sounds, nobody's and the recorded lines too, in the folder's sounds/ and
+    # voices/, and a sounds.json of them.
     sounds: bool = False
     # The sounds ticked, by id; left out, those the plan ticks by itself.
     only_sounds: list[str] | None = None
@@ -330,8 +331,8 @@ def _sounds_of(
         file = Path(str(entry["file"])) if entry else None
         return file if file is not None and file.is_file() else None
 
-    rows, takes = service.sounds()
-    return SoundSource(rows, takes, file_of, body.only_sounds)
+    rows, takes, lines = service.sounds()
+    return SoundSource(rows, takes, file_of, body.only_sounds, lines)
 
 
 @router.post("/catalog/export/game/plan", response_model=None)

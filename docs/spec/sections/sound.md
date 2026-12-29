@@ -181,5 +181,6 @@ The agents' tools do the same through these routes ([agent-tools](../agent-tools
 - English first, then Japanese and Chinese; a line's language is read off its letters.
 - Hearing a whole dialog is here, by dialog; in the story's own script (canvas, row 6) it is not built, nor is the
   line's pane there.
-- Unbuilt: the export of lines and their files with the game; a *steadier voice* trained from the picked takes
+- The game export can write the sounds in use and the recorded lines ([what goes](../catalog.md#export)); its
+  dialog on the page does not ask for them yet. Unbuilt: a *steadier voice* trained from the picked takes
   (canvas, *Steps*; [next steps](../../next-steps.md)).

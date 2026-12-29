@@ -994,10 +994,10 @@ standing height (or the set's median) when its type loops, an id another row has
 ticked.
 
 **Sounds** go along when the body says `sounds` (off unless asked; no page asks yet).
-`features/catalog/exports/sounds.py` plans and packs them, and they are written in the same
+`features/catalog/exports/sounds.py` plans and packs what `sounds_found.py` finds, and they are written in the same
 `GameFolder` write as the sheets, so a file changed in the game stops both. Only what is in use goes:
-what a character makes (`character_sounds`) and the used takes of nobody's sounds; `to_pick` counts
-the sounds that have takes and use none.
+what a character makes (`character_sounds`), the used takes of nobody's sounds and the picked takes of
+spoken lines; `to_pick` counts the sounds and lines that have takes and use none.
 
 | In the game's folder                              | What it is                                               |
 | ------------------------------------------------- | -------------------------------------------------------- |
@@ -1006,7 +1006,9 @@ the sounds that have takes and use none.
 | `sounds/characters/fox/walk_at_6...`              | takes of `walk` that start on another frame than its first ones |
 | `sounds/characters/fox/fire/jump...`              | a variation's own; the base has no folder of its own here |
 | `sounds/game/door_creak...`                       | nobody's                                                 |
-| `sounds.json`                                     | which sound is on which action, from which frame ([export-model](../../libs/export-model/README.md#a-sound)) |
+| `voices/lines/fox/greet...`                       | a character's line outside dialogs, by its name; a variation's in `fox/fire/` |
+| `voices/dialogs/at_the_gate/9f3e77a1...`          | a dialog's line, by its id in the script; a second dialog of that name has its id behind it |
+| `sounds.json`                                     | which sound is on which action, from which frame, and which recording is which line ([export-model](../../libs/export-model/README.md#a-sound)) |
 
 Unity and `plain` have no file of their own for a sound: the takes and `sounds.json` are all. A wav,
 ogg or mp3 is copied and any other track goes as a wav. A sound one of whose takes was made to loop
@@ -1018,8 +1020,13 @@ when only the bases are exported. The files stay, as an export deletes nothing i
 
 A sound is held back when all its files are gone (`sound_gone`) or its id is another's. It goes with
 a word (`warnings`) when it starts past the end of its animation, was made from what is not asked
-for any more, or lacks some of its takes. Its licence holds nothing back. Not written yet: spoken
-lines, dialogs and music; the Godot tab's sync and the licence check do not know of sounds.
+for any more, or lacks some of its takes. Its licence holds nothing back.
+
+A line whose words, direction or voice changed since it was recorded (`stale`) is not ticked, as the
+game would say what the script does not; the person can tick it, and `sounds.json` then has the
+words that are heard. A dialog goes whole, a variation's lines in it too when only the bases are
+exported, with its lines in the script's order and who says each. A line nothing is picked of is not
+in it. Not written yet: music; the Godot tab's sync and the licence check do not know of sounds.
 
 Markdown, grouped by character, is the hand-off to an artist:
 

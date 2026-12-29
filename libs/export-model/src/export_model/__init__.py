@@ -40,10 +40,13 @@ from .sound import (
     SOUNDS_VERSION,
     CharacterSounds,
     Cue,
+    DialogLine,
+    GameDialog,
     GameSound,
     GameSounds,
     MemberSounds,
     Sound,
+    SpokenLine,
 )
 
 # What has a JSON Schema: each kind an adapter describes, and the list of a game's sounds.
@@ -68,7 +71,9 @@ __all__ = [
     "Animation",
     "CharacterSounds",
     "Cue",
+    "DialogLine",
     "Frame",
+    "GameDialog",
     "GameSound",
     "GameSounds",
     "Layer",
@@ -87,6 +92,7 @@ __all__ = [
     "Sound",
     "SoundWriter",
     "SourceFrame",
+    "SpokenLine",
     "Sprite",
     "TileLayer",
     "by_path",

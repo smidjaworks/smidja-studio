@@ -1104,10 +1104,11 @@ GameExportBody:
       type: boolean
       default: false
       description: >-
-        Write the sounds in use too, the characters' and nobody's: each one's takes under
-        `sounds/`, the engine's file that plays them (`.tres` for Godot, none for the others), and
-        a `sounds.json` saying which action each is on and from which frame. `variations` holds
-        for them as for the sheets; `which` does not.
+        Write the sounds in use and the recorded lines too: each sound's takes under `sounds/`,
+        the characters' and nobody's, each line's under `voices/`, the engine's file that plays
+        them (`.tres` for Godot, none for the others), and a `sounds.json` saying which action each
+        sound is on and from which frame, and which recording is which line. `variations` holds for
+        them as for the sheets, but a dialog goes whole; `which` does not.
     only_sounds:
       type: [array, 'null']
       description: The sounds ticked, by the `id` of their rows. Left out, the plan's own ticks.
@@ -1357,20 +1358,28 @@ GameSoundsPlan:
     to_pick:
       type: integer
       minimum: 0
-      description: How many sounds have takes and use none, so are not among the rows.
+      description: How many sounds and lines have takes and use none, so are not among the rows.
   required: [rows, manifest, to_pick]
 
 GameSoundRow:
   type: object
   description: >-
     One sound: the takes in use that start on one frame of one action, which the game picks
-    between. Takes that start on another frame are another sound (`walk_at_6`).
+    between. Takes that start on another frame are another sound (`walk_at_6`). A line somebody says
+    is one too, with its picked takes.
   properties:
     id:
       type: string
       description: >-
         Its path under the folder without an ending, `sounds/characters/fox/jump`,
-        `sounds/characters/fox/fire/jump` for a variation's own or `sounds/game/door_creak`.
+        `sounds/characters/fox/fire/jump` for a variation's own, `sounds/game/door_creak`,
+        `voices/lines/fox/greet` or, by the script line's id, `voices/dialogs/at_the_gate/9f3e77a1`.
+    shelf:
+      type: string
+      enum: [actions, named, lines, game, dialogs]
+      description: >-
+        The part of `sounds.json` it is in: a character's on an animation, called for by name or
+        said, nobody's, or a dialog's.
     owner:
       type: string
       description: The character it is of, a variation's full name; empty for nobody's.
@@ -1402,26 +1411,31 @@ GameSoundRow:
       type: array
       description: The ids of its animation's sheets.
       items: {type: string}
+    words: {type: string, description: What is heard in a line; absent for what nobody says.}
+    language: {type: string, description: The language a line was recorded in.}
+    dialog: {type: string, description: The name of the dialog a line is of; absent for one outside dialogs.}
     warnings:
       type: array
       description: >-
         What there is to say of a sound that goes all the same: it starts past the end of its
         animation (`params` have `frame` and `frames`), some of its takes in use were made from
-        another description or for another length, or some are gone from the assets (`gone`).
+        another description or for another length, or some are gone from the assets (`gone`). A
+        line is `stale` when its words, direction or voice changed since it was recorded (`changed`,
+        which of them); it is then not ticked, and can be.
       items:
         type: string
         enum: [frame_past_end, stale, takes_gone]
     state:
       type: string
       description: >-
-        What the row says about itself (ready, its file is gone, id taken, changed in game, not
-        written here).
+        What the row says about itself (ready, recorded before a change, its file is gone, id
+        taken, changed in game, not written here).
     tone: {type: string, enum: [ok, warn]}
     note:
       type: string
       description: The warnings in words, or what the folder has instead.
     said:
-      description: The same as keys; a state's ready, sound_gone, id_taken, changed_in_game or not_written_here.
+      description: The same as keys; a state's ready, stale, sound_gone, id_taken, changed_in_game or not_written_here.
       $ref: '#/GameExportSaid'
     on: {type: boolean, description: Ticked by default.}
     exportable:
@@ -1436,7 +1450,7 @@ GameSoundRow:
       type: string
       enum: [new, update, changed]
       description: Its worst file's state.
-  required: [id, owner, variation, name, frame, loop, gain_db, takes, sheets, warnings, state, tone, said, on, exportable]
+  required: [id, shelf, owner, variation, name, frame, loop, gain_db, takes, sheets, warnings, state, tone, said, on, exportable]
 
 GameExportWhichCounts:
   type: object

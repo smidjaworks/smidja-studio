@@ -669,7 +669,7 @@ status, `set_gone`, `height_off`, `id_taken`, `changed_in_game` ...) and the val
 is built from; the page words them (`shared/game_words.ts`) and says a key it does not know
 in the server's English.
 
-The export can write the sounds in use too, with a `sounds.json` (`sounds` in the body of both
+The export can write the sounds in use and the lines recorded too, with a `sounds.json` (`sounds` in the body of both
 routes, `only_sounds` for the ticks; [what goes and what it is called](../catalog.md#export)). The
 dialog does not ask for them yet, so an export from the page is as it was.
 

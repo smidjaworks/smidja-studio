@@ -4,7 +4,8 @@ A :class:`Sound` is what an adapter describes: the takes the game picks between 
 Its schema is ``schema/sound.schema.json``.
 
 :class:`GameSounds` is the file a host leaves in the game (``sounds.json``), the same for every
-engine: which sound goes with which action of whom, and from which frame. No adapter reads it; its
+engine: which sound goes with which action of whom, and from which frame, and which recording is which
+line. No adapter reads it; its
 schema is ``schema/sounds.schema.json`` (:data:`SOUNDS_VERSION`). Every path in it is a ``/`` path
 under the folder the file is in.
 """
@@ -45,12 +46,37 @@ class Cue(GameSound):
     sheets: list[str]
 
 
+class SpokenLine(GameSound):
+    """A line somebody says: the ``words`` heard in it and their ``language``."""
+
+    words: str
+    language: str
+
+
+class DialogLine(SpokenLine):
+    """A line of a dialog: the ``line`` of the script it is, by its id, and who says it, by their
+    folder (``fox``, ``fox/fire``)."""
+
+    line: str
+    speaker: str
+
+
+class GameDialog(TypedDict):
+    """A dialog's recorded lines, in the script's order."""
+
+    id: str
+    name: str
+    lines: list[DialogLine]
+
+
 class MemberSounds(TypedDict):
-    """What one character makes: on its ``actions``, by the animation's name, and those the game
-    calls for by name. ``follows`` are the actions a variation makes as its base does."""
+    """What one character makes: on its ``actions``, by the animation's name, those the game calls
+    for by name, and the ``lines`` it says outside dialogs, by theirs. ``follows`` are the actions a
+    variation makes as its base does."""
 
     actions: dict[str, list[Cue]]
     named: dict[str, GameSound]
+    lines: dict[str, SpokenLine]
     follows: NotRequired[list[str]]
 
 
@@ -61,8 +87,9 @@ class CharacterSounds(MemberSounds):
 
 
 class GameSounds(TypedDict):
-    """The game's sounds: its characters', and nobody's by name."""
+    """The game's sounds: its characters', nobody's by name, and its dialogs'."""
 
     version: int
     characters: dict[str, CharacterSounds]
     game: dict[str, GameSound]
+    dialogs: dict[str, GameDialog]

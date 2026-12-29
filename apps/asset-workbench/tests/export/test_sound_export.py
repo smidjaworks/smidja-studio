@@ -1,5 +1,5 @@
-"""The sounds of a game export: which go, what they are called, sounds.json and what is kept of one
-there already. Most over a catalog written down here; the last ones ask the server."""
+"""The sounds and the recorded lines of a game export: which go, what they are called, sounds.json
+and what is kept of one there already. Most over a catalog written down here; the last ones ask the server."""
 
 from __future__ import annotations
 
@@ -18,7 +18,8 @@ from stand_in_voice import speaking
 from asset_workbench.features.catalog.exports.families import families
 from asset_workbench.features.catalog.exports.game import export, plan
 from asset_workbench.features.catalog.exports.marks import of_data
-from asset_workbench.features.catalog.exports.sounds import SheetSeen, SoundExport, SoundSource
+from asset_workbench.features.catalog.exports.sounds import SoundExport
+from asset_workbench.features.catalog.exports.sounds_found import SheetSeen, SoundSource
 from export_model import schema_text
 from workbench_export import GameFolder
 
@@ -104,6 +105,23 @@ def _take(track: str, sound: str, *, used=True, loop=False, said="a thud") -> di
     }
 
 
+def _line(line_id: str, who: str, *tracks: str, name="", dialog="", **more) -> dict:
+    """A line with these takes in use, a named one or one of ``dialog``."""
+    return {
+        "id": line_id,
+        "character_id": who,
+        "name": name,
+        "dialog_id": dialog.lower() or None,
+        "dialog": dialog,
+        "words": "Who goes there?",
+        "language": "english",
+        "tracks": list(tracks),
+        "changed": [],
+        "to_pick": False,
+        **more,
+    }
+
+
 @pytest.fixture
 def tracks(tmp_path) -> dict[str, Path]:
     folder = tmp_path / "assets"
@@ -118,8 +136,8 @@ def game(tmp_path) -> Path:
     return folder
 
 
-def _source(tracks, rows=(), takes=(), only=None) -> SoundSource:
-    return SoundSource(list(rows), list(takes), tracks.get, only)
+def _source(tracks, rows=(), takes=(), only=None, lines=()) -> SoundSource:
+    return SoundSource(list(rows), list(takes), tracks.get, only, list(lines))
 
 
 def _planned(snapshot: dict, source: SoundSource, sheets=None, engine="godot") -> dict:
@@ -318,6 +336,95 @@ def test_an_export_of_the_same_sounds_writes_nothing(tracks, game):
     assert "sounds.json" in GameFolder(game).recorded()
 
 
+# ---- the lines ---------------------------------------------------------------------
+
+
+def _speaking() -> dict:
+    return _snapshot(_character("Fox"), _character("Fire", of="fox"))
+
+
+def test_a_line_goes_by_its_name_and_a_dialogs_by_its_id_in_the_scripts_order(tracks, game):
+    lines = [
+        _line("l1", "fox", "a", "b", name="Greet!"),
+        _line("l2", "fire", "c", name="greet"),
+        _line("z9", "fox", "a", dialog="Gate"),
+        _line("a1", "fire", "hum", dialog="Gate", words="Me."),
+    ]
+    source = _source(tracks, lines=lines)
+    rows = _planned(_speaking(), source)["rows"]
+    assert [row["id"] for row in rows] == [
+        "voices/dialogs/gate/z9",
+        "voices/dialogs/gate/a1",
+        "voices/lines/fox/fire/greet",
+        "voices/lines/fox/greet",
+    ]
+    assert (rows[1]["dialog"], rows[1]["words"], rows[1]["shelf"]) == ("Gate", "Me.", "dialogs")
+    _write(game, _speaking(), source)
+    listed = _listed(game)
+    fox = listed["characters"]["fox"]
+    assert fox["lines"]["greet"]["takes"] == [f"voices/lines/fox/greet_{n}.wav" for n in (1, 2)]
+    assert fox["variations"]["fire"]["lines"]["greet"]["words"] == "Who goes there?"
+    said = [(line["line"], line["speaker"]) for line in listed["dialogs"]["gate"]["lines"]]
+    assert said == [("z9", "fox"), ("a1", "fox/fire")]
+    marks = of_data("z9.tres", (game / "voices/dialogs/gate/z9.tres").read_bytes())
+    assert marks == {
+        "game": "a1b2",
+        "kind": "line",
+        "character": "fox",
+        "line": "z9",
+        "dialog": "gate",
+    }
+
+
+def test_a_line_changed_since_it_was_recorded_goes_only_when_it_is_ticked(tracks, game):
+    old = _line("l1", "fox", "a", name="greet", changed=["words", "voice"])
+    waits = _line("l2", "fox", name="hurt", to_pick=True)
+    never = _line("l3", "fox", name="bye")
+    lines = [old, waits, never]
+    planned = _planned(_speaking(), _source(tracks, lines=lines))
+    (row,) = planned["rows"]
+    assert (row["on"], row["exportable"], row["warnings"]) == (False, True, ["stale"])
+    assert row["said"] == {
+        "state": "stale",
+        "note": "stale",
+        "params": {"changed": "words, voice"},
+    }
+    assert planned["to_pick"] == 1
+    assert _write(game, _speaking(), _source(tracks, lines=lines))["sounds"]["written"] == []
+    done = _write(game, _speaking(), _source(tracks, lines=lines, only=[row["id"]]))
+    assert [each["id"] for each in done["sounds"]["written"]] == ["voices/lines/fox/greet"]
+
+
+def test_a_dialog_goes_whole_when_only_the_bases_are_exported(tracks, game):
+    lines = [
+        _line("l1", "fire", "a", name="greet"),
+        _line("d1", "fire", "b", dialog="Gate"),
+        _line("d2", "fox", "c", dialog="Gate"),
+    ]
+    _write(game, _speaking(), _source(tracks, lines=lines), variations="base_only")
+    listed = _listed(game)
+    assert [line["line"] for line in listed["dialogs"]["gate"]["lines"]] == ["d1", "d2"]
+    assert listed["characters"] == {}
+
+
+def test_two_dialogs_of_one_name_have_a_folder_each(tracks):
+    lines = [
+        _line("d1", "fox", "a", dialog="Gate", dialog_id="q1"),
+        _line("d2", "fox", "b", dialog="Gate", dialog_id="q2"),
+    ]
+    rows = _planned(_speaking(), _source(tracks, lines=lines))["rows"]
+    assert [row["id"] for row in rows] == ["voices/dialogs/gate/d1", "voices/dialogs/gate_q2/d2"]
+
+
+def test_a_line_taken_out_of_the_script_leaves_the_list_and_one_not_ticked_stays(tracks, game):
+    first, second = (_line(each, "fox", "a", dialog="Gate") for each in ("d1", "d2"))
+    _write(game, _speaking(), _source(tracks, lines=[first, second]))
+    changed = {**second, "changed": ["words"], "words": "Halt."}
+    _write(game, _speaking(), _source(tracks, lines=[changed]))
+    (line,) = _listed(game)["dialogs"]["gate"]["lines"]
+    assert (line["line"], line["words"]) == ("d2", "Who goes there?")
+
+
 # ---- over HTTP ---------------------------------------------------------------------
 
 
@@ -357,3 +464,39 @@ def test_the_server_writes_sounds_only_when_it_is_asked_to(workbench, monkeypatc
 
     _, none = post_json(workbench.base, "/catalog/export/game", {**body, "only_sounds": []})
     assert none["sounds"]["written"] == []
+
+
+def test_the_server_writes_a_picked_line_and_not_one_whose_words_changed(
+    workbench, monkeypatch, game
+):
+    speaking(monkeypatch)
+    fox = make_character(workbench.base, "Fox")["id"]
+
+    def ok(path: str, body: dict) -> dict:
+        status, answer = post_json(workbench.base, path, body)
+        assert status == 200, answer
+        return answer
+
+    ok("/voices/choose", {"character_id": fox, "speaker": "ryan"})
+    said = {"character_id": fox, "name": "greet", "words": "Who goes there?"}
+    (line,) = ok("/voices/lines", {"lines": [said]})["lines"]
+    job = ok("/voices/record", {"lines": [line], "takes": 1})["render"]["id"]
+
+    def recorded() -> list[str] | None:
+        renders = get_json(workbench.base, "/renders")["entries"]
+        ended = next(each for each in renders if each["id"] == job)
+        return ended["result"]["takes"] if ended["state"] == "done" else None
+
+    (take,) = until(recorded)
+    body = {"engine": "godot", "folder": str(game), "sounds": True}
+    waits = ok("/catalog/export/game/plan", body)["sounds"]
+    assert (waits["rows"], waits["to_pick"]) == ([], 1)
+
+    ok("/voices/mark", {"pick": [take]})
+    done = ok("/catalog/export/game", body)["sounds"]
+    assert [each["id"] for each in done["written"]] == ["voices/lines/fox/greet"]
+    assert _listed(game)["characters"]["fox"]["lines"]["greet"]["words"] == "Who goes there?"
+
+    ok("/voices/lines", {"lines": [{"id": line, "words": "Halt."}]})
+    (row,) = ok("/catalog/export/game/plan", body)["sounds"]["rows"]
+    assert (row["on"], row["said"]["state"]) == (False, "stale")

@@ -17,7 +17,7 @@ file changed in the game) stays the host's; writing into a game's folder is work
 | ---------------------------- | --------------------------------------------------------------------------- |
 | `sheet.py`                   | `Sheet`, `Frame`, `Animation` (TypedDicts), `played`, `whole_sheet`, `sheet_of` (an atlas cut to what the model describes), `DEFAULT_FPS` |
 | `level.py`                   | `Level`, `Layer`, `TileLayer`, `LevelSheet`, `Sprite`, `Prop`, `Marker` (TypedDicts), `LEVEL_VERSION` |
-| `sound.py`                   | `Sound`, and the list of a game's sounds: `GameSounds`, `CharacterSounds`, `MemberSounds`, `Cue`, `GameSound` (TypedDicts), `SOUNDS_VERSION` |
+| `sound.py`                   | `Sound`, and the list of a game's sounds: `GameSounds`, `CharacterSounds`, `MemberSounds`, `Cue`, `GameSound`, `SpokenLine`, `GameDialog`, `DialogLine` (TypedDicts), `SOUNDS_VERSION` |
 | `adapter.py`                 | `Adapter(name, label, sheet, level, sound, recognises, marks)`, `SheetWriter(file_of, render)`, `LevelWriter(pictures, render, reference=by_path)`, `LevelFiles`, `SoundWriter(file_of, render)`, `MarkWriter(write, read)` (what the host says of a file, kept in it), `Registry`, `level_path(folder, ending)` (a level's own file, named after its folder) |
 | `schema/sheet.schema.json`   | the sheet's JSON Schema (draft 2020-12), version `SCHEMA_VERSION`           |
 | `schema/level.schema.json`   | the level's, version `LEVEL_VERSION`; its sheets `$ref` the sheet's         |
@@ -50,8 +50,8 @@ whether it loops. Where a take's format can carry the loop it does (a wav's loop
 workbench-export's `with_loop`); an adapter whose engine keeps it elsewhere reads `loop`.
 
 `GameSounds` is a file of the host's own, `sounds.json`, the same for every engine and read by the
-game, not by an adapter: which sound goes with which action of whom, from which frame, and the
-sounds that are nobody's by name. Its paths are under the folder it is in.
+game, not by an adapter: which sound goes with which action of whom, from which frame, the sounds
+that are nobody's by name, and the recorded lines, a character's by name and a dialog's in order. Its paths are under the folder it is in.
 
 ```json
 {
@@ -71,10 +71,30 @@ sounds that are nobody's by name. Its paths are under the folder it is in.
           }
         ]
       },
-      "named": {}
+      "named": {},
+      "lines": {}
     }
   },
-  "game": {}
+  "game": {},
+  "dialogs": {
+    "at_the_gate": {
+      "id": "5b1c22d0",
+      "name": "At the gate",
+      "lines": [
+        {
+          "id": "voices/dialogs/at_the_gate/9f3e77a1",
+          "file": "voices/dialogs/at_the_gate/9f3e77a1.tres",
+          "takes": ["voices/dialogs/at_the_gate/9f3e77a1_1.wav"],
+          "loop": false,
+          "gain_db": 0.0,
+          "words": "Who goes there?",
+          "language": "english",
+          "line": "9f3e77a1",
+          "speaker": "fox"
+        }
+      ]
+    }
+  }
 }
 ```
 

@@ -34,6 +34,7 @@ from .voice_lines import (
     speaks,
     spoken_by,
     state_of,
+    words_of,
 )
 from .voice_speakers import known_speaker
 
@@ -110,6 +111,25 @@ class ToSay(TypedDict):
     who: str
     spoken_by: str
     language: str
+
+
+class RecordedLine(TypedDict):
+    """A line with its takes in use, for an export: a named one or, with a ``dialog_id``, a script
+    row. ``words`` and ``language`` are what is heard in them."""
+
+    id: str
+    character_id: str
+    name: str
+    dialog_id: str | None
+    dialog: str
+    words: str
+    language: str
+    # The tracks of the takes in use; none while there is nothing to export.
+    tracks: list[str]
+    # What of the line changed since any of them was recorded.
+    changed: list[Why]
+    # It has takes to pick from, and uses none.
+    to_pick: bool
 
 
 def _no_lines() -> Counts:
@@ -198,6 +218,35 @@ class VoiceService:
             "voices": read.loose,
             "states": _counted(line["state"] for line in lines),
         }
+
+    def recorded(self) -> list[RecordedLine]:
+        """Every line, in the place's order, with what the game would play of it."""
+        if self._repo is None:
+            return []
+        read = _Read(self._repo)
+        found: list[RecordedLine] = []
+        for line in read.lines:
+            live = [take for take in read.takes.get(line["id"], []) if not take["dropped"]]
+            used = [take for take in live if take["picked"] and take["library_id"]]
+            stands = read.stands(line)
+            says = stands["spoken_by"]
+            found.append(
+                {
+                    "id": line["id"],
+                    "character_id": line["character_id"],
+                    "name": line["name"],
+                    "dialog_id": line["dialog_id"],
+                    "dialog": line["dialog"],
+                    "words": words_of((used[0] if used else line)["words"]),
+                    "language": used[0]["language"] if used else stands["language"],
+                    "tracks": [str(take["library_id"]) for take in used],
+                    "changed": list(
+                        dict.fromkeys(why for take in used for why in changed(line, says, take))
+                    ),
+                    "to_pick": bool(live) and not used,
+                }
+            )
+        return found
 
     def _cast_row(self, read: _Read, character: Character, lines: Sequence[LineRow]) -> CastRow:
         with_whose = speaks(character.id, read.bases, read.voices)

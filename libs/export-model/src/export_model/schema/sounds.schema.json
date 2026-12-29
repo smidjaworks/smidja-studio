@@ -2,9 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://smidja.studio/schema/export-model/1/sounds.schema.json",
   "title": "GameSounds",
-  "description": "sounds.json, the list of a game's sounds, the same for every engine: which sound goes with which action of whom, and from which frame. Every path is under the folder the file is in.",
+  "description": "sounds.json, the list of a game's sounds, the same for every engine: which sound goes with which action of whom, and from which frame, and which recording is which line. Every path is under the folder the file is in.",
   "type": "object",
-  "required": ["version", "characters", "game"],
+  "required": ["version", "characters", "game", "dialogs"],
   "properties": {
     "version": { "const": 1 },
     "characters": {
@@ -27,6 +27,12 @@
       "description": "The sounds that are nobody's, by name.",
       "propertyNames": { "$ref": "#/$defs/key" },
       "additionalProperties": { "$ref": "#/$defs/sound" }
+    },
+    "dialogs": {
+      "type": "object",
+      "description": "By the dialog's folder.",
+      "propertyNames": { "$ref": "#/$defs/key" },
+      "additionalProperties": { "$ref": "#/$defs/dialog" }
     }
   },
   "$defs": {
@@ -34,7 +40,7 @@
     "path": { "type": "string", "pattern": "^[a-z0-9_-][^/\\\\:]*(/[^/\\\\:]+)*$" },
     "member": {
       "type": "object",
-      "required": ["actions", "named"],
+      "required": ["actions", "named", "lines"],
       "properties": {
         "actions": {
           "type": "object",
@@ -51,6 +57,12 @@
           "description": "The sounds the game calls for by name.",
           "propertyNames": { "$ref": "#/$defs/key" },
           "additionalProperties": { "$ref": "#/$defs/sound" }
+        },
+        "lines": {
+          "type": "object",
+          "description": "The lines it says outside dialogs, by name.",
+          "propertyNames": { "$ref": "#/$defs/key" },
+          "additionalProperties": { "$ref": "#/$defs/spoken" }
         },
         "follows": {
           "type": "array",
@@ -71,6 +83,38 @@
         "takes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/path" } },
         "loop": { "type": "boolean", "description": "It plays until it is stopped." },
         "gain_db": { "type": "number", "description": "How much louder it plays than its files are." }
+      }
+    },
+    "spoken": {
+      "allOf": [{ "$ref": "#/$defs/sound" }],
+      "required": ["words", "language"],
+      "properties": {
+        "words": { "type": "string", "minLength": 1, "description": "What is heard in it." },
+        "language": { "type": "string", "minLength": 1 }
+      }
+    },
+    "dialog": {
+      "type": "object",
+      "required": ["id", "name", "lines"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Its recorded lines, in the script's order.",
+          "items": {
+            "allOf": [{ "$ref": "#/$defs/spoken" }],
+            "required": ["line", "speaker"],
+            "properties": {
+              "line": { "type": "string", "minLength": 1, "description": "The script line's id." },
+              "speaker": {
+                "$ref": "#/$defs/path",
+                "description": "Who says it, by their folder; a variation's under its base's (fox/fire)."
+              }
+            }
+          }
+        }
       }
     },
     "cue": {

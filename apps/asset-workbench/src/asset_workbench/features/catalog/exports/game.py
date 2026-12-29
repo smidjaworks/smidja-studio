@@ -82,7 +82,8 @@ from ..character_sizes import measures
 from . import check_conflicts, game_root, marks
 from .engines import ENGINES, PLAIN, sheet_engines, sheet_suffixes
 from .families import Place, families
-from .sounds import SheetSeen, SoundExport, SoundsExported, SoundSource, SoundsPlanned
+from .sounds import SoundExport, SoundsExported, SoundsPlanned
+from .sounds_found import SheetSeen, SoundSource
 from .told import (
     Skipped,
     ToldRow,
@@ -488,10 +489,9 @@ def _sound_export(
     game: GameFolder | None,
 ) -> SoundExport:
     """The sounds an export with these options writes, beside the sheets of ``rows``."""
-    base_only = opts["variations"] == "base_only"
-    whose = {k: p for k, p in kin.items() if not (base_only and p["is_variation"])}
     sheets = _sheets_by_action(snapshot, rows)
-    return SoundExport(snapshot, whose, sounds, sheets, opts["engine"], game)
+    bases_only = opts["variations"] == "base_only"
+    return SoundExport(snapshot, kin, sounds, sheets, opts["engine"], game, bases_only=bases_only)
 
 
 def _sheets_by_action(

@@ -20,6 +20,7 @@ from ...catalog.repository.sounds import SoundRow, SoundTakeRow
 from ...catalog.repository.variations import NewVariation, VariationSent
 from ...catalog.rows import AreaRow, Snapshot
 from ...exports import handoff
+from .voice_service import RecordedLine, VoiceService
 
 # Does this link still point at something? link -> bool; the route knows the library and the frame sets.
 # A slot as the catalog answers it: many keys of many kinds, read with .get.
@@ -113,11 +114,12 @@ class CatalogService:
         """The tables of the snapshot that coverage reads, as their rows."""
         return cast(Snapshot, self.snapshot())
 
-    def sounds(self) -> tuple[list[SoundRow], list[SoundTakeRow]]:
-        """The game's sounds nobody says, and their takes."""
+    def sounds(self) -> tuple[list[SoundRow], list[SoundTakeRow], list[RecordedLine]]:
+        """The game's sounds nobody says and their takes, and every line somebody does."""
         if self._repo is None:
-            return [], []
-        return self._repo.sounds(), self._repo.sound_takes()
+            return [], [], []
+        lines = VoiceService(self._repo).recorded()
+        return self._repo.sounds(), self._repo.sound_takes(), lines
 
     def coverage(self) -> coverage.Coverage:
         return coverage.coverage(self.rows())

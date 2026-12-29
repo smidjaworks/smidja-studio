@@ -1,5 +1,5 @@
 """The game's sounds, written into its folder beside the sheets: what its characters make on their
-actions, and nobody's sounds by name.
+actions, nobody's sounds by name, and the lines recorded.
 
 Only what is in use goes. A sound is a folder's worth of takes the game picks between, always
 numbered, and the engine's file of them where it has one:
@@ -7,6 +7,8 @@ numbered, and the engine's file of them where it has one:
     sounds/characters/fox/jump.tres, jump_1.wav, jump_2.wav     on an animation, or by its name
     sounds/characters/fox/fire/jump...                          a variation's own
     sounds/game/door_creak...                                   nobody's
+    voices/lines/fox/greet...                                   a line by its name
+    voices/dialogs/at_the_gate/9f3e77a1...                      a dialog's, by the script line's id
 
 So the game loads ``jump.tres``, and another take changes nothing it says. Takes that start on
 another frame of the same animation are another sound, ``walk_at_6``.
@@ -16,46 +18,48 @@ on, from which frame, with which sheets. It is kept as the catalog is: a sound o
 the catalog no longer has is taken off it, one that was not ticked stays as it was written. No file
 is taken out of the game.
 
+A line recorded from other words, another direction or another voice than it has now is not ticked:
+the game would say what the script does not. It can be ticked all the same.
+
 A take that loops carries its loop points in its wav (``workbench_export.with_loop``); the track in
 the assets is not touched. A track no engine imports goes as a wav.
 """
 
 from __future__ import annotations
 
-from collections import defaultdict
-from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path, PurePosixPath
 from typing import Literal, NamedTuple, NotRequired, TypedDict, cast
 
 from PIL import UnidentifiedImageError
 
-from export_model import (
-    Cue,
-    GameSound,
-    GameSounds,
-    SoundWriter,
-)
+from export_model import Cue, DialogLine, GameSound, GameSounds, SoundWriter, SpokenLine
 from workbench_core.jsonstore import read_json
-from workbench_export import FileSet, GameFolder, Wrote, slug, with_loop
+from workbench_export import FileSet, GameFolder, Wrote, with_loop
 
 from .... import thumbs
-from ....catalog import family
-from ....catalog.repository.sounds import SoundRow, SoundTakeRow
-from ....catalog.rows import CharacterRow, Snapshot
+from ....catalog.rows import Snapshot
 from ..sound_states import sound_changed
 from . import marks
 from .engines import ENGINES, PLAIN
 from .families import Place
-from .sounds_json import NOBODY, SOUNDS, Entry, Member, filed, follow, read_sounds, sounds_text
+from .sounds_found import (
+    Finding,
+    FoundSound,
+    Sheets,
+    SoundSource,
+    action_name,
+    member_of,
+)
+from .sounds_json import NOBODY, SOUNDS, Entry, Shelf, filed, read_sounds, sounds_text
 from .told import Skipped, ToldRow, WrittenFiles, claim_id, hold_back, plan_files, written_of
 
-FOLDER = "sounds"
 # What Godot and Unity both import as it is.
 COPIED = (".wav", ".ogg", ".mp3")
 
 # What a sound is written with a word about: it starts past the end of its animation, was made from
-# another description or for another length, or some of its takes are gone from the assets.
+# another description or for another length (a line: it changed since it was recorded, and is not
+# ticked), or some of its takes are gone from the assets.
 SoundWarning = Literal["frame_past_end", "stale", "takes_gone"]
 
 
@@ -67,9 +71,11 @@ class ExportedTake(TypedDict):
 
 
 class SoundExportRow(ToldRow):
-    """One sound of a plan. ``frame`` is None for one on no animation; ``sheets`` are the ids of
-    its animation's sheets."""
+    """One sound of a plan, in one part of the list (``shelf``). ``frame`` is None for one on no
+    animation; ``sheets`` are the ids of its animation's sheets; ``words`` and ``language`` are a
+    line's, and ``dialog`` the name of the one it is of."""
 
+    shelf: Shelf
     owner: str
     variation: str | None
     name: str
@@ -79,6 +85,9 @@ class SoundExportRow(ToldRow):
     takes: list[ExportedTake]
     file: NotRequired[str]
     sheets: list[str]
+    words: NotRequired[str]
+    language: NotRequired[str]
+    dialog: NotRequired[str]
     warnings: list[SoundWarning]
 
 
@@ -86,7 +95,7 @@ class SoundsPlanned(TypedDict):
     rows: list[SoundExportRow]
     # The ``sounds.json`` text the ticked rows would give.
     manifest: str
-    # How many sounds have takes and use none, so are not among the rows.
+    # How many sounds and lines have takes and use none, so are not among the rows.
     to_pick: int
 
 
@@ -95,55 +104,6 @@ class SoundsExported(TypedDict):
     skipped: list[Skipped]
     # The path of the ``sounds.json`` written.
     manifest: str | None
-
-
-@dataclass(frozen=True)
-class SoundSource:
-    """What the catalog holds of sounds, where a track's file is (None: it is gone), and the ids
-    ticked; ``only`` None takes the plan's own ticks."""
-
-    rows: list[SoundRow]
-    takes: list[SoundTakeRow]
-    file_of: Callable[[str], Path | None]
-    only: Collection[str] | None = None
-
-
-class SheetSeen(NamedTuple):
-    """A sheet of an animation, and how many frames it plays."""
-
-    id: str
-    frames: int
-
-
-class _Made(TypedDict):
-    """A row of ``character_sounds`` as the snapshot holds it."""
-
-    anim_type_id: str | None
-    voice: str | None
-    track_ref: str
-    frame: int | None
-    gain_db: float
-
-
-@dataclass(frozen=True)
-class _Sound:
-    """One sound to write: whose, on which action (or, with none, called for by ``name``)."""
-
-    member: Member
-    name: str
-    action: str | None
-    owner: str
-    tracks: list[str]
-    frame: int | None
-    gain_db: float
-    sheets: list[SheetSeen]
-    says: marks.Marks
-
-    @property
-    def id(self) -> str:
-        if self.member == NOBODY:
-            return f"{FOLDER}/game/{self.name}"
-        return "/".join(filter(None, (FOLDER, "characters", *self.member, self.name)))
 
 
 class _Tracks:
@@ -166,80 +126,52 @@ class _Tracks:
 
 class _Planned(NamedTuple):
     row: SoundExportRow
-    sound: _Sound
+    sound: FoundSound
     files: list[Path]
 
 
 class SoundExport:
     """The sounds an export writes: planned as it is made, then packed and said to be written.
 
-    ``places`` are the characters whose sounds go (``families``), ``sheets`` the sheets of each
-    one's animations, ``game`` the game's folder where there is one to plan against."""
+    ``kin`` are the characters (``families``), of whom ``bases_only`` takes no variation; ``sheets``
+    the sheets of each one's animations, ``game`` the game's folder where there is one to plan
+    against."""
 
     def __init__(
         self,
         snapshot: Snapshot,
-        places: Mapping[str, Place],
+        kin: Mapping[str, Place],
         source: SoundSource,
-        sheets: Mapping[tuple[str, str], list[SheetSeen]],
+        sheets: Sheets,
         engine: str,
         game: GameFolder | None,
+        *,
+        bases_only: bool = False,
     ) -> None:
         self._engine = engine
         self._only = source.only
         self._names = {each["id"]: each["name"] for each in snapshot["anim_types"]}
-        self._places = places
-        self._to_pick = _to_pick(source, places)
+        self._places = {k: p for k, p in kin.items() if not (bases_only and p["is_variation"])}
+        self._finding = Finding(snapshot, kin, self._places, source, sheets)
         self._skipped: list[Skipped] = []
         self._packed: list[_Planned] = []
         self._owners: dict[str, str] = {}
         tracks = _Tracks(source)
         taken: dict[str, str] = {}
         self._planned: list[_Planned] = []
-        for sound in (*self._characters(snapshot, sheets), *_nobodys(source)):
+        for sound in self._finding.all():
             planned = _plan(sound, tracks, self._writer)
             claim_id(planned.row, taken, f"{sound.owner} {sound.name}".strip())
             if game is not None and planned.row["exportable"]:
                 plan_files(game, planned.row, _paths(planned.row))
             self._planned.append(planned)
-        self._planned.sort(key=lambda each: each.row["id"])
+        # A dialog's lines in the script's order, which is the one they were found in.
+        self._order = {each.row["id"]: at for at, each in enumerate(self._planned)}
+        self._planned.sort(key=lambda each: _place_of(each, self._order))
 
     @property
     def _writer(self) -> SoundWriter | None:
         return None if self._engine == PLAIN else ENGINES[self._engine].sound
-
-    def _characters(
-        self, snapshot: Snapshot, sheets: Mapping[tuple[str, str], list[SheetSeen]]
-    ) -> Iterator[_Sound]:
-        for character in snapshot["characters"]:
-            if (place := self._places.get(character["id"])) is None:
-                continue
-            for type_id, made in _by_action(character).items():
-                if type_id not in place.get("not_needed", []):
-                    whose = place.get("base_id") if type_id in place.get("follows", []) else None
-                    seen = sheets.get((character["id"], type_id)) or []
-                    seen = seen or sheets.get((whose or "", type_id)) or []
-                    yield from self._on_action(character, place, type_id, made, seen)
-            yield from _named(character, place)
-
-    def _on_action(
-        self,
-        character: CharacterRow,
-        place: Place,
-        type_id: str,
-        made: list[_Made],
-        sheets: list[SheetSeen],
-    ) -> Iterator[_Sound]:
-        """A character's sounds on one animation: one for each frame they start on, the first of
-        them named as the animation is."""
-        action = slug(self._names.get(type_id, ""), "sound")
-        by_frame: dict[int, list[_Made]] = defaultdict(list)
-        for each in made:
-            by_frame[each["frame"] or 0].append(each)
-        first = min(by_frame)
-        for frame, takes in sorted(by_frame.items()):
-            name = action if frame == first else f"{action}_at_{frame}"
-            yield _of_character(character, place, takes, name, action, type_id, frame, sheets)
 
     # ---- the plan --------------------------------------------------------------------
 
@@ -257,7 +189,7 @@ class SoundExport:
         return {
             "rows": [each.row for each in self._planned],
             "manifest": sounds_text(self._document({}, ticked)),
-            "to_pick": self._to_pick,
+            "to_pick": self._finding.to_pick(),
         }
 
     # ---- the write -------------------------------------------------------------------
@@ -288,7 +220,8 @@ class SoundExport:
                         "loop": row["loop"],
                     }
                 )
-                says = marks.made("sound", game, **each.sound.says)
+                kind = "sound" if each.sound.line is None else "line"
+                says = marks.made(kind, game, **each.sound.says)
                 mine[path] = marks.marked(path, text.encode("utf-8"), says, self._engine)
             files |= mine
             self._owners |= dict.fromkeys(mine, row["id"])
@@ -315,128 +248,42 @@ class SoundExport:
     def _document(self, existing: Mapping[str, object], going: Iterable[_Planned]) -> GameSounds:
         """``existing`` with the sounds ``going`` in it, without those of these characters the
         catalog has no more."""
-        mine = {_member(place) for place in self._places.values()} | {NOBODY}
+        mine = {member_of(place) for place in self._places.values()} | {NOBODY}
         new = [_entry(each) for each in going]
         written = {entry.said["id"] for entry in new}
         known = {each.row["id"] for each in self._planned} - written
-        held, followed = read_sounds(existing)
-        kept = [e for e in held if e.member not in mine or e.said["id"] in known]
-        document = filed([*kept, *new])
+        listed = read_sounds(existing)
+        kept = [e for e in listed.entries if e.member not in mine or e.said["id"] in known]
+        listed.entries = [*kept, *new]
+        for each in self._planned:
+            if (line := each.sound.line) and (dialog_id := line["dialog_id"]):
+                listed.dialogs[each.sound.group] = (dialog_id, line["dialog"])
         for place in self._places.values():
-            followed.pop(_member(place), None)
+            listed.follows.pop(member_of(place), None)
             if place["is_variation"]:
-                names = [self._names.get(each, "") for each in place.get("follows", [])]
-                followed[_member(place)] = [slug(name, "sound") for name in names]
-        for member, actions in followed.items():
-            follow(document, member, actions)
-        return document
+                follows = [action_name(self._names, each) for each in place.get("follows", [])]
+                listed.follows[member_of(place)] = follows
+        return filed(listed, self._order)
 
 
-def _member(place: Place) -> Member:
-    return (
-        slug(place["character"], "owner"),
-        slug(place["variation"], "variation") if place["is_variation"] else "",
-    )
-
-
-def _to_pick(source: SoundSource, places: Mapping[str, Place]) -> int:
-    """How many of these characters' and nobody's sounds have takes to pick from, and use none."""
-    live, used = set[str](), set[str]()
-    for take in source.takes:
-        if not take["dropped"]:
-            live.add(take["sound_id"])
-        if take["in_use"]:
-            used.add(take["sound_id"])
-    return sum(
-        1
-        for sound in source.rows
-        if sound["id"] in live - used
-        and (sound["character_id"] is None or sound["character_id"] in places)
-    )
-
-
-# ---- which sounds there are ----
-
-
-def _made_by(character: CharacterRow) -> list[_Made]:
-    return cast("list[_Made]", character["sounds"])
-
-
-def _by_action(character: CharacterRow) -> dict[str, list[_Made]]:
-    found: dict[str, list[_Made]] = defaultdict(list)
-    for made in _made_by(character):
-        if made["anim_type_id"]:
-            found[made["anim_type_id"]].append(made)
-    return found
-
-
-def _named(character: CharacterRow, place: Place) -> Iterator[_Sound]:
-    """What the game calls for by name, on no animation."""
-    found: dict[str, list[_Made]] = defaultdict(list)
-    for made in _made_by(character):
-        if made["voice"]:
-            found[made["voice"]].append(made)
-    for name, takes in found.items():
-        yield _of_character(character, place, takes, slug(name, "sound"), None, None, None, [])
-
-
-def _of_character(
-    character: CharacterRow,
-    place: Place,
-    takes: list[_Made],
-    name: str,
-    action: str | None,
-    type_id: str | None,
-    frame: int | None,
-    sheets: list[SheetSeen],
-) -> _Sound:
-    owner = character["name"]
-    if place["is_variation"]:
-        owner = family.full_name(owner, place["character"])
-    says = {"character": character["id"], **({"action": type_id} if type_id else {})}
-    return _Sound(
-        member=_member(place),
-        name=name,
-        action=action,
-        owner=owner,
-        tracks=list(dict.fromkeys(each["track_ref"] for each in takes)),
-        frame=frame,
-        # One file plays them all, so they are as loud as the first of them.
-        gain_db=takes[0]["gain_db"],
-        sheets=sheets,
-        says=says,
-    )
-
-
-def _nobodys(source: SoundSource) -> Iterator[_Sound]:
-    used: dict[str, list[str]] = defaultdict(list)
-    for take in source.takes:
-        if take["in_use"] and take["library_id"]:
-            used[take["sound_id"]].append(take["library_id"])
-    for sound in source.rows:
-        if sound["character_id"] is None and sound["id"] in used:
-            yield _Sound(
-                member=NOBODY,
-                name=slug(sound["name"], "sound"),
-                action=None,
-                owner="",
-                tracks=list(dict.fromkeys(used[sound["id"]])),
-                frame=None,
-                gain_db=0.0,
-                sheets=[],
-                says={"sound": sound["id"]},
-            )
+def _place_of(planned: _Planned, order: Mapping[str, int]) -> tuple[str, int, str]:
+    """Where a sound is in the list: by its id, a dialog's line by where it is said."""
+    sound, row_id = planned.sound, planned.row["id"]
+    if sound.shelf == "dialogs":
+        return (row_id.rpartition("/")[0] + "/", order[row_id], "")
+    return (row_id, 0, "")
 
 
 # ---- a sound's row and files ----
 
 
-def _plan(sound: _Sound, tracks: _Tracks, writer: SoundWriter | None) -> _Planned:
+def _plan(sound: FoundSound, tracks: _Tracks, writer: SoundWriter | None) -> _Planned:
     """The sound's row, and the files of the takes that are there."""
     there = [(track, file) for track in sound.tracks if (file := tracks.file(track))]
     endings = [_ending(file) for _track, file in there]
     row: SoundExportRow = {
         "id": sound.id,
+        "shelf": sound.shelf,
         "owner": sound.owner,
         "variation": sound.member[1] or None,
         "name": sound.name,
@@ -459,6 +306,10 @@ def _plan(sound: _Sound, tracks: _Tracks, writer: SoundWriter | None) -> _Planne
     if writer is not None:
         folder, _, name = sound.id.rpartition("/")
         row["file"] = f"{folder}/{writer.file_of(name)}"
+    if sound.line is not None:
+        row["words"], row["language"] = sound.line["words"], sound.line["language"]
+        if sound.line["dialog_id"]:
+            row["dialog"] = sound.line["dialog"]
     if there:
         _warn(row, sound, tracks, len(sound.tracks) - len(there))
     else:
@@ -466,7 +317,11 @@ def _plan(sound: _Sound, tracks: _Tracks, writer: SoundWriter | None) -> _Planne
     return _Planned(row, sound, [file for _track, file in there])
 
 
-def _warn(row: SoundExportRow, sound: _Sound, tracks: _Tracks, gone: int) -> None:
+# What of a line changed since it was recorded.
+_CHANGED = {"words": "its words", "direction": "how it is said", "voice": "its voice"}
+
+
+def _warn(row: SoundExportRow, sound: FoundSound, tracks: _Tracks, gone: int) -> None:
     """What there is to say of a sound that goes all the same."""
     shortest = min((sheet.frames for sheet in sound.sheets), default=None)
     notes: list[str] = []
@@ -478,6 +333,12 @@ def _warn(row: SoundExportRow, sound: _Sound, tracks: _Tracks, gone: int) -> Non
     if any(tracks.stale(take["track"]) for take in row["takes"]):
         row["warnings"].append("stale")
         notes.append("made from another description, or for another length")
+    if sound.line is not None and sound.line["changed"]:
+        row["warnings"].append("stale")
+        changed = " and ".join(_CHANGED.get(each, each) for each in sound.line["changed"])
+        notes.append(f"{changed} changed since it was recorded")
+        row["on"], row["state"], row["said"]["state"] = False, "recorded before a change", "stale"
+        params["changed"] = ", ".join(sound.line["changed"])
     if gone:
         row["warnings"].append("takes_gone")
         notes.append(f"{gone} of its takes are gone from the assets")
@@ -529,6 +390,10 @@ def _entry(planned: _Planned) -> Entry:
     }
     if not said.get("file"):
         said.pop("file", None)
-    if sound.action is not None:
+    if sound.shelf == "actions":
         said = cast("Cue", {**said, "frame": sound.frame or 0, "sheets": row["sheets"]})
-    return Entry(sound.member, sound.action, sound.name, said)
+    if (line := sound.line) is not None:
+        said = cast("SpokenLine", {**said, "words": line["words"], "language": line["language"]})
+        if sound.shelf == "dialogs":
+            said = cast("DialogLine", {**said, "line": line["id"], "speaker": sound.speaker})
+    return Entry(sound.shelf, sound.member, sound.group, sound.name, said)
