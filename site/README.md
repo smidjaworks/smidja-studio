@@ -31,19 +31,24 @@ The page's pictures are copies; replace one when its source changes.
 
 | file                      | source                                                                                 |
 | ------------------------- | -------------------------------------------------------------------------------------- |
-| `assets/idol.webp`        | the idol dancing: `build-animation` over her sized frames, `idol-cream.webp`           |
-| `assets/idol-still.png`   | the first frame of `idol.webp`, shown to whoever asked for less motion                 |
-| `assets/idol-sheet.png`   | her frames through `pack-sprites` (`idol-cream.png`): the cover's backdrop, stage 4    |
-| `assets/stage-frame.png`  | `frames/frame_000027_t1.125s.png`, as `extract-frames` wrote it                        |
-| `assets/stage-cutout.png` | the same frame in `cutouts/`, through `remove-background -m halo --grid auto -t 10`    |
-| `assets/stage-sized.png`  | the same frame in `sized/`, through `size-frames --to art` (177x153, art pixel 4)      |
-| `assets/maker.png`        | her first sized frame, beside the maker's note                                         |
+| `assets/idol.webp`        | the idol dancing: `build-animation --fps 24` over her sheet, `idol-dance.webp`         |
+| `assets/idol-still.png`   | the frame the stages show, for whoever asked for less motion                           |
+| `assets/idol-sheet.png`   | her 24 frames through `pack-sprites` (`idol-dance.png`): the cover's backdrop, stage 4 |
+| `assets/stage-frame.png`  | `picked/frame_102.png`, as the clip was decoded                                        |
+| `assets/stage-cutout.png` | the same frame in `clean/`, cut out and the green taken from its edge                  |
+| `assets/stage-sized.png`  | the same frame through `size-frames --to art` (245x279, art pixel 2), off the sheet    |
+| `assets/maker.png`        | her first frame off the sheet, beside the maker's note                                 |
 | `assets/logo.svg`         | `apps/asset-workbench/branding/smidja-studio/smidja-studio-logo.svg`                   |
 
-The idol is clip `eb18568b`, the fox idol dancing, cut with this repository's sprite
-tools in `J:\smidja-demo\kpop-idol`: `extract-frames`, then `remove-background -m halo --grid
-auto -t 10`, `size-frames --to art`, `pack-sprites` and `build-animation`. Its frame 27 is the
-one the five stages show. Cut it again with the same steps when the tools change what they write.
+The idol was animated by MiniMax H3 on green (`#2abd40`): it is nowhere in her, and neither her
+white ears and tail nor her plum shorts come near it. The clip is not in the repository. Everything
+made of it is in `J:\smidja-demo\idol-dance-green`: `frames/` (the clip, 24 frames a second),
+`picked/` (94 to 117, one round of the dance, whose last frame runs into its first), `cutouts/`
+(`remove-background -m pixel --everywhere -t 60` with the green), `clean/`
+(`green-out-of-edges.py`: no pixel greener than its red or blue, and specks dropped), `sized/`
+(`size-frames --to art`), then `pack-sprites --columns 6 --colors 64` and `build-animation --fps 24`
+over the sheet. The shared palette is what keeps the loop small. `game/` is the demo game the
+guide's sheet, animation and layers pictures (`docs/guide/figures/place-*.png`) were taken in.
 
 `assets/places/<place>.jpg` are the pages of the instruction booklet, one for each of six
 places of the app's rail (board, generate, edit, layers, assets, catalog): the running app in plum

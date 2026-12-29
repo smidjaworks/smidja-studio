@@ -40,10 +40,10 @@
         <div class="box-face box-front" id="box-front">
           <div class="stripes box-band"><span class="px">for windows · from source</span><img src="assets/logo.svg" alt="" width="26" height="26"></div>
           <div class="cover">
-            <img class="cover-sheet" src="assets/idol-sheet.png" alt="" width="1062" height="918">
+            <img class="cover-sheet" src="assets/idol-sheet.png" alt="" width="1470" height="1116">
             <picture>
               <source srcset="assets/idol-still.png" media="(prefers-reduced-motion: reduce)">
-              <img class="cover-star" src="assets/idol.webp" alt="the fox idol, singing and dancing" width="177" height="153">
+              <img class="cover-star" src="assets/idol.webp" alt="the fox idol, singing and dancing" width="245" height="279">
             </picture>
             <div class="cover-title">
               <div class="jy cover-name">SMIDJA<br>STUDIO</div>
@@ -263,24 +263,24 @@
     <p>One frame of the idol's dance clip at every step, from the mp4 to the loop on the box. Each stage writes a folder the next one reads; most add a manifest of what they did.</p>
     <ol class="paper stages">
       <li class="stage">
-        <div class="stage-pic"><span class="jy">1</span><img src="assets/stage-frame.png" alt="a frame of the idol dance clip, on white" width="736" height="736" loading="lazy"></div>
-        <div class="stage-text"><span class="px">frames/</span><span class="mono stage-cmd">extract-frames</span><span class="mono">frame_000027_t1.125s.png</span></div>
+        <div class="stage-pic"><span class="jy">1</span><img src="assets/stage-frame.png" alt="a frame of the idol dance clip, on green" width="736" height="736" loading="lazy"></div>
+        <div class="stage-text"><span class="px">frames/</span><span class="mono stage-cmd">extract-frames</span><span class="mono">frame_102.png</span></div>
       </li>
       <li class="stage">
-        <div class="stage-pic"><span class="jy">2</span><img src="assets/stage-cutout.png" alt="the same frame with its background removed" width="736" height="736" loading="lazy"></div>
-        <div class="stage-text"><span class="px">cutouts/</span><span class="mono stage-cmd">remove-background -m halo</span><span class="mono">white keyed out, no pale rim</span></div>
+        <div class="stage-pic"><span class="jy">2</span><img src="assets/stage-cutout.png" alt="the same frame with its background removed" width="495" height="562" loading="lazy"></div>
+        <div class="stage-text"><span class="px">cutouts/</span><span class="mono stage-cmd">remove-background -m pixel</span><span class="mono">green keyed out, between the hair too</span></div>
       </li>
       <li class="stage">
-        <div class="stage-pic"><span class="jy">3</span><img src="assets/stage-sized.png" alt="the same frame at its painted size" width="177" height="153" loading="lazy"></div>
-        <div class="stage-text"><span class="px">sized/</span><span class="mono stage-cmd">size-frames --to art</span><span class="mono">177x153, art pixel 4</span></div>
+        <div class="stage-pic"><span class="jy">3</span><img src="assets/stage-sized.png" alt="the same frame at its painted size" width="245" height="279" loading="lazy"></div>
+        <div class="stage-text"><span class="px">sized/</span><span class="mono stage-cmd">size-frames --to art</span><span class="mono">245x279, art pixel 2</span></div>
       </li>
       <li class="stage">
-        <div class="stage-pic"><span class="jy">4</span><img src="assets/idol-sheet.png" alt="the packed idol sprite sheet" width="1062" height="918" loading="lazy"></div>
-        <div class="stage-text"><span class="px">sheets/</span><span class="mono stage-cmd">pack-sprites</span><span class="mono">idol-cream.png + .json</span></div>
+        <div class="stage-pic"><span class="jy">4</span><img src="assets/idol-sheet.png" alt="the packed idol sprite sheet" width="1470" height="1116" loading="lazy"></div>
+        <div class="stage-text"><span class="px">sheets/</span><span class="mono stage-cmd">pack-sprites</span><span class="mono">idol-dance.png + .json</span></div>
       </li>
       <li class="stage">
-        <div class="stage-pic"><span class="jy">5</span><picture><source srcset="assets/idol-still.png" media="(prefers-reduced-motion: reduce)"><img src="assets/idol.webp" alt="the idol dancing" width="177" height="153" loading="lazy"></picture></div>
-        <div class="stage-text"><span class="px">anims/</span><span class="mono stage-cmd">build-animation</span><span class="mono">idol-cream.webp</span></div>
+        <div class="stage-pic"><span class="jy">5</span><picture><source srcset="assets/idol-still.png" media="(prefers-reduced-motion: reduce)"><img src="assets/idol.webp" alt="the idol dancing" width="245" height="279" loading="lazy"></picture></div>
+        <div class="stage-text"><span class="px">anims/</span><span class="mono stage-cmd">build-animation</span><span class="mono">idol-dance.webp</span></div>
       </li>
     </ol>
   </section>
@@ -339,7 +339,7 @@
         <p>A free, open-source hobby project, mostly vibe-coded. It is for developers who want to learn to make games but have no time for art, and for quick prototypes: a playable version of an idea before anyone draws a thing.</p>
         <p>It is in no way meant to replace artists or the way games are usually made. What it makes is a stand-in; a game that grows past its prototype deserves an artist.</p>
       </div>
-      <img class="why-pic" src="assets/maker.png" alt="" width="177" height="153" loading="lazy">
+      <img class="why-pic" src="assets/maker.png" alt="" width="245" height="279" loading="lazy">
     </div>
   </section>
 
