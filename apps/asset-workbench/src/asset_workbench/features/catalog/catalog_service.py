@@ -7,7 +7,7 @@ over the repository a request was given.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import Any, cast
+from typing import Any, NamedTuple, cast
 
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 
@@ -80,6 +80,14 @@ def _mark_slot(slot: Slot, check: LinkCheck) -> None:
             stages["animation"] = slot["anim_name_ok"]
 
 
+class SoundsRead(NamedTuple):
+    """What the catalog holds of what is heard: the sounds nobody says, their takes, and the lines."""
+
+    rows: list[SoundRow]
+    takes: list[SoundTakeRow]
+    lines: list[RecordedLine]
+
+
 class CatalogService:
     """The catalog over one repository, which is over the request's session.
 
@@ -114,12 +122,12 @@ class CatalogService:
         """The tables of the snapshot that coverage reads, as their rows."""
         return cast(Snapshot, self.snapshot())
 
-    def sounds(self) -> tuple[list[SoundRow], list[SoundTakeRow], list[RecordedLine]]:
+    def sounds(self) -> SoundsRead:
         """The game's sounds nobody says and their takes, and every line somebody does."""
         if self._repo is None:
-            return [], [], []
+            return SoundsRead([], [], [])
         lines = VoiceService(self._repo).recorded()
-        return self._repo.sounds(), self._repo.sound_takes(), lines
+        return SoundsRead(self._repo.sounds(), self._repo.sound_takes(), lines)
 
     def coverage(self) -> coverage.Coverage:
         return coverage.coverage(self.rows())

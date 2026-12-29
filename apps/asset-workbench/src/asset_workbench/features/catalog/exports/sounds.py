@@ -156,6 +156,8 @@ class SoundExport:
         self._skipped: list[Skipped] = []
         self._packed: list[_Planned] = []
         self._owners: dict[str, str] = {}
+        # What each packed file is of (``marks.py``), the takes too, which cannot say it themselves.
+        self.origins: dict[str, marks.Marks] = {}
         tracks = _Tracks(source)
         taken: dict[str, str] = {}
         self._planned: list[_Planned] = []
@@ -184,6 +186,10 @@ class SoundExport:
     def ticked(self) -> list[SoundExportRow]:
         return [each.row for each in self._chosen()]
 
+    def held(self) -> list[SoundExportRow]:
+        """What the plan does not tick by itself."""
+        return [each.row for each in self._planned if not each.row["on"]]
+
     def planned(self) -> SoundsPlanned:
         ticked = [each for each in self._chosen() if each.row["exportable"]]
         return {
@@ -211,6 +217,11 @@ class SoundExport:
             except (OSError, UnidentifiedImageError):
                 self._skipped.append({"id": row["id"], "why": "its file cannot be read"})
                 continue
+            kind = "sound" if each.sound.line is None else "line"
+            for take in row["takes"]:
+                self.origins[take["path"]] = marks.made(
+                    kind, game, **each.sound.says, asset=take["track"]
+                )
             if self._writer is not None and (path := row.get("file")):
                 takes = [take["path"] for take in row["takes"]]
                 text = self._writer.render(
@@ -220,8 +231,7 @@ class SoundExport:
                         "loop": row["loop"],
                     }
                 )
-                kind = "sound" if each.sound.line is None else "line"
-                says = marks.made(kind, game, **each.sound.says)
+                says = self.origins[path] = marks.made(kind, game, **each.sound.says)
                 mine[path] = marks.marked(path, text.encode("utf-8"), says, self._engine)
             files |= mine
             self._owners |= dict.fromkeys(mine, row["id"])
@@ -234,14 +244,22 @@ class SoundExport:
         if done["stopped"]:
             return {"written": [], "skipped": self._skipped, "manifest": None}
         written = written_of(done, self._owners, self._skipped)
-        path = target.root / SOUNDS
-        if not self._packed and not path.is_file():
+        listed = self.listed(target.root)
+        if listed is None:
             return {"written": written, "skipped": self._skipped, "manifest": None}
         # Written over even when the game changed it, as assets.json is: what this export does not
         # make is kept.
-        text = sounds_text(self._document(read_json(path), self._packed))
-        target.write(FileSet(files={SOUNDS: text.encode("utf-8")}, primary=SOUNDS), "replace")
-        return {"written": written, "skipped": self._skipped, "manifest": str(path)}
+        target.write(FileSet(files={SOUNDS: listed}, primary=SOUNDS), "replace")
+        manifest = str(target.root / SOUNDS)
+        return {"written": written, "skipped": self._skipped, "manifest": manifest}
+
+    def listed(self, root: Path) -> bytes | None:
+        """``sounds.json`` as a write of what is packed into ``root`` leaves it; None for a game
+        with no sounds and no list of them."""
+        path = root / SOUNDS
+        if not self._packed and not path.is_file():
+            return None
+        return sounds_text(self._document(read_json(path), self._packed)).encode("utf-8")
 
     # ---- sounds.json -----------------------------------------------------------------
 

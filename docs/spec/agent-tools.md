@@ -190,6 +190,8 @@ flowchart TB
   with those of `only` ticked when it is given (`agent.bad_args` for an id the plan has not: the
   route itself passes over one, since the page may send a tick for a sheet gone since);
   `left_out` counts what `which` leaves out by status, since approving a sheet is the person's.
+  With `sounds`, or `only_sounds` (the plan's sound `id`s), the answer has `sounds`: the sounds and
+  recorded lines planned, how many wait to be picked (`to_pick`), and what was written of them.
 - **Calls at once.** The calls run on threads of their own, 16 at once and 8 commands on files, the
   rest waiting (`routes/agent.py`): a tool that asks a route waits for the server's own threads, which
   the calls must therefore never hold.

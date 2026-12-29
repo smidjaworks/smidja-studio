@@ -318,6 +318,7 @@ def take_back(args: JsonObject, caller: Caller) -> Answer:
 
 
 PLANNED = ("animation_id", "id", "state", "frames", "size", "on", "exportable", "files", "note")
+PLANNED_SOUND = ("id", "state", "on", "exportable", "words", "dialog", "note")
 
 
 def _left_out(plan: Mapping[str, object], args: JsonObject) -> tuple[int, str]:
@@ -367,23 +368,71 @@ def _exported(done: Mapping[str, object], folder: str) -> tuple[JsonObject, str]
     return {"wrote": True, **said}, f"{len(written)} sheets written into {folder}"
 
 
+def _planned_sounds(planned: Mapping[str, object], args: JsonObject) -> tuple[JsonObject, str]:
+    """The plan's sounds and lines, those of ``only_sounds`` ticked when it is given, and that in
+    words."""
+    rows = [_only(row, PLANNED_SOUND) for row in _rows(planned, "rows")]
+    if "only_sounds" in args:
+        only = cast("list[str]", args["only_sounds"])
+        if unknown := set(only) - {str(row["id"]) for row in rows}:
+            named = ", ".join(sorted(unknown))
+            why = f"the plan has no sound {named}; `only_sounds` takes the id of its sounds"
+            raise _bad("export_game", why)
+        rows = [{**row, "on": bool(row["exportable"]) and row["id"] in only} for row in rows]
+    lines = [
+        f"{'+' if row['on'] else '-'} {row['id']} {row['state']} {row.get('note', '')}".rstrip()
+        for row in rows
+    ]
+    ticked = sum(1 for row in rows if row["on"])
+    text = "\n".join([f"{ticked} of {len(rows)} sounds and lines would be written", *lines])
+    waiting = cast("int", planned["to_pick"])
+    if waiting:
+        text += f"\n{waiting} more wait for a take to be picked"
+    return {"rows": rows, "to_pick": waiting}, text
+
+
+def _with_sounds(
+    plan: Mapping[str, object], wrote: Mapping[str, object] | None, args: JsonObject
+) -> tuple[JsonObject, str]:
+    """The answer's ``sounds`` and its words, of the ``plan`` or of what was written; nothing when
+    they were not asked for."""
+    planned = cast("Mapping[str, object] | None", plan["sounds"])
+    if planned is None:
+        return {}, ""
+    said, text = _planned_sounds(planned, args)
+    if wrote is None:
+        return {"sounds": said}, f"\n{text}"
+    if wrote.get("stopped"):
+        return {"sounds": said}, ""
+    done = cast("Mapping[str, object]", wrote["sounds"])
+    said |= {name: done[name] for name in ("written", "skipped", "manifest")}
+    count = len(cast("list[object]", done["written"]))
+    return {"sounds": said}, f"\n{count} sounds and lines written"
+
+
 def export_game(args: JsonObject, caller: Caller) -> Answer:
     """What an export would write; written only with ``write``."""
     routes = _routes(caller)
     sent = {name: value for name, value in args.items() if name != "write"}
+    if "only_sounds" in sent:
+        sent["sounds"] = True
     plan = routes.ask("POST", "/catalog/export/game/plan", sent)
     rows = [_only(row, PLANNED) for row in _rows(plan, "rows")]
     if "only" in args:
         rows = _ticked(rows, cast("list[str]", args["only"]))
+    # Refuses an `only_sounds` the plan has not, so before anything is written.
+    sounds, heard = _with_sounds(plan, None, args)
     done: JsonObject = {"wrote": False}
     text = _planned_text(rows)
     if args.get("write"):
         wrote = routes.ask("POST", "/catalog/export/game", sent)
         done, text = _exported(wrote, str(args["folder"]))
+        sounds, heard = _with_sounds(plan, wrote, args)
+    text += heard
     left_out, why = _left_out(plan, args)
     if left_out:
         text += f"\n{why}"
-    return Answer({**done, "sheets": rows, "left_out": left_out}, text=text)
+    return Answer({**done, "sheets": rows, "left_out": left_out, **sounds}, text=text)
 
 
 # ---- prompts, palettes, boards ---------------------------------------------------------------

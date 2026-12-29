@@ -1,4 +1,5 @@
-"""Sync a game that lives in a Godot project into it: the sheets and every level, in one go.
+"""Sync a game that lives in a Godot project into it: the sheets, the sounds and every level, in one
+go.
 
 A game opened on a Godot project keeps its work in ``smidja/`` (ADR 0006, ``godot_project.py``);
 what the game loads goes to the project's art folder (``art/`` by default, kept per game in
@@ -10,11 +11,14 @@ place plans the same files:
                                              naming its png as ``res://<art>/<id>.png``
     <project>/<art>/assets.json             their manifest, merged into what is there
     <project>/<art>/.workbench.json         the sheets' ledger
+    <project>/<art>/sounds/, voices/         the sounds and the lines (``sounds.py``), a .tres
+                                             naming its takes by their ``res://`` paths
+    <project>/<art>/sounds.json             their list, merged into what is there
     <project>/<art>/levels/<level>/...      each saved level (``level.py``), its ledger beside it
 
 The sheets are written with the options the game export was last run with in this game (its
-``export.game`` preference: pattern, which, variations, whether a height that drifts is held back;
-never its folder or engine). A sheet left out is said in ``held``, with why. A file
+``export.game`` preference: pattern, which, variations, whether a height that drifts is held back,
+whether the sounds go; never its folder or engine). A sheet or a sound left out is said in ``held``, with why. A file
 changed in Godot since it was synced is kept, and said; nothing is ever written outside the
 project's art folder. The plan packs the sheets as sync would, so a file whose bytes are the
 same is *unchanged*, and reads nothing it would not write.
@@ -23,8 +27,8 @@ same is *unchanged*, and reads nothing it would not write.
 from __future__ import annotations
 
 import tempfile
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NotRequired, TypedDict, cast
 
@@ -38,9 +42,13 @@ from ....catalog.rows import Snapshot
 from ....projectdir import project_file
 from ....services.registry import Registry
 from ....studio import Studio
+from ..catalog_service import SoundsRead
 from . import game as game_export
 from . import level as level_export
 from . import made_by, marks, told
+from .families import families
+from .sounds_found import VOICE_FOLDER, source_of
+from .sounds_json import SOUNDS
 
 
 class GodotGame(TypedDict):
@@ -71,8 +79,8 @@ class SyncRow(TypedDict):
 
 
 class Held(TypedDict):
-    """A sheet, or a level's picture, that does not go, and why; ``said`` is a sheet's reason as
-    its export row says it, for the page's own words."""
+    """A sheet, a sound or a level's picture that does not go, and why; ``said`` is a sheet's or a
+    sound's reason as its export row says it, for the page's own words."""
 
     name: str
     why: str
@@ -103,8 +111,8 @@ Found = dict[str, object]
 @dataclass(frozen=True)
 class Catalog:
     """What sync reads of the game: the catalog's rows (the sheets), its snapshot, each saved
-    level by its area, and how a link's picture, a library entry and a library sheet's atlas are
-    found."""
+    level by its area, how a link's picture, a library entry and a library sheet's atlas are
+    found, and the sounds and lines, read when they go or a file is asked about."""
 
     rows: Snapshot
     snapshot: Found
@@ -113,10 +121,11 @@ class Catalog:
     picture_of: Callable[[Found | None], Path | None]
     entry_of: Callable[[str], Found | None]
     atlas_of: Callable[[str], Found | None]
+    sounds: Callable[[], SoundsRead]
 
     def names(self) -> made_by.Names:
         """What a file's marks are looked up in."""
-        return made_by.Names(self.snapshot, self.entry_of, self.registry)
+        return made_by.Names(self.snapshot, self.entry_of, self.registry, self.sounds)
 
     def level_areas(self) -> list[str]:
         """The areas whose level was saved, in the catalog's order."""
@@ -128,13 +137,15 @@ class Catalog:
 @dataclass
 class _Part:
     """One GameFolder's share of a sync: its root, ledger, files, the root's path under the
-    project, and whether a file changed there is written over (the merged manifest)."""
+    project, whether a file changed there is written over (a merged manifest), and what each file
+    is of where the file cannot say it (a sound's take)."""
 
     root: Path
     ledger: str
     files: FileSet
     under: str
     replace: bool = False
+    origins: Mapping[str, marks.Marks] = field(default_factory=dict[str, marks.Marks])
 
 
 # The game export's options a sync takes from the last export run by hand.
@@ -213,10 +224,15 @@ def save_art(studio: Studio, art: str) -> GodotGame:
     return info(studio)
 
 
+def _last_export(studio: Studio) -> dict[str, object]:
+    """The options the game export was last run with in this game."""
+    stored = studio.preferences.get().get("export.game")
+    return cast("dict[str, object]", stored) if isinstance(stored, dict) else {}
+
+
 def sheet_body(studio: Studio, art_folder: Path) -> game_export.ExportSent:
     """The game export's options for a sync: the last export's in this game, into the art folder."""
-    stored = studio.preferences.get().get("export.game")
-    held = cast("dict[str, object]", stored) if isinstance(stored, dict) else {}
+    held = _last_export(studio)
     body = {key: held[key] for key in _CARRIED if key in held}
     return cast(
         game_export.ExportSent,
@@ -229,10 +245,11 @@ def sheet_reference(art: str) -> Callable[[str], str]:
     return lambda png: godot_project.reference(f"{art}/{png}")
 
 
-def _sheets(
+def _exported(
     studio: Studio, catalog: Catalog, art: str, staged: Path
-) -> tuple[_Part, _Part, list[Held]]:
-    """The game export's sheets, packed into ``staged``, and their manifest, as two parts."""
+) -> tuple[list[_Part], list[Held]]:
+    """What the game export writes: its sheets, packed into ``staged``, and their manifest, then the
+    sounds and theirs when the last export had them."""
     folder = studio.game_folder / art
     made = game_export.pack(
         catalog.rows,
@@ -250,15 +267,41 @@ def _sheets(
         manifest[game_export.MANIFEST] = game_export.manifest_bytes(
             folder, made["packed"], made["opts"]
         )
-    held: list[Held] = [
-        {"name": row["id"], "why": row.get("note") or row["state"], "said": row["said"]}
-        for row in made["held"]
-    ]
-    return (
+    parts = [
         _Part(folder, LEDGER, FileSet(files=sheets), art),
         _Part(folder, LEDGER, FileSet(files=manifest), art, replace=True),
-        held,
+    ]
+    held = [_held(row) for row in made["held"]]
+    if _last_export(studio).get("sounds") is True:
+        heard, kept_back = _sounds(studio, catalog, art, made)
+        return [*parts, *heard], [*held, *kept_back]
+    return parts, held
+
+
+def _held(row: told.ToldRow) -> Held:
+    return {"name": row["id"], "why": row.get("note") or row["state"], "said": row["said"]}
+
+
+def _sounds(
+    studio: Studio, catalog: Catalog, art: str, made: game_export.Packed
+) -> tuple[list[_Part], list[Held]]:
+    """The sounds beside the sheets ``made``, and their list."""
+    folder = studio.game_folder / art
+    export = game_export.sound_export(
+        catalog.rows,
+        families(catalog.rows),
+        source_of(catalog.sounds(), catalog.entry_of),
+        made["rows"],
+        made["opts"],
+        None,
     )
+    files = export.pack(sheet_reference(art), game_id(studio))
+    listed = export.listed(folder)
+    manifest: dict[str, bytes | Path] = {} if listed is None else {SOUNDS: listed}
+    return [
+        _Part(folder, LEDGER, FileSet(files=files), art, origins=export.origins),
+        _Part(folder, LEDGER, FileSet(files=manifest), art, replace=True),
+    ], [_held(row) for row in export.held()]
 
 
 def _levels(studio: Studio, catalog: Catalog, art: str) -> list[_Part]:
@@ -279,10 +322,15 @@ def _levels(studio: Studio, catalog: Catalog, art: str) -> list[_Part]:
     return parts
 
 
-def _what(path: str) -> str:
-    """What a file of the sync is, by its path: a word the tab shows."""
+def _what(part: _Part, path: str) -> str:
+    """What a file of a part is, by its path: a word the tab shows."""
+    if path in part.origins:
+        if not path.endswith(".tres"):
+            return "take"
+        return "line" if path.startswith(f"{VOICE_FOLDER}/") else "sound"
+    path = f"{part.under}/{path}" if part.under else path
     name = path.rsplit("/", 1)[-1]
-    if name == game_export.MANIFEST:
+    if name in (game_export.MANIFEST, SOUNDS):
         return "manifest"
     if "/levels/" in f"/{path}":
         if name.endswith(".tscn"):
@@ -317,6 +365,8 @@ def _reference(part: _Part, path: str) -> str:
 
 
 def _said(part: _Part, path: str) -> marks.Marks:
+    if path in part.origins:
+        return part.origins[path]
     return marks.of_data(path, data_of(part.files.files[path]))
 
 
@@ -328,7 +378,7 @@ def _row(part: _Part, row: Row, names: made_by.Names) -> SyncRow:
         state = "update"
     return {
         "path": godot_project.reference(rel),
-        "what": _what(rel),
+        "what": _what(part, row["path"]),
         "state": state,
         "recorded": row["recorded"],
         "made_by": names.main(_said(part, row["path"])),
@@ -337,8 +387,8 @@ def _row(part: _Part, row: Row, names: made_by.Names) -> SyncRow:
 
 def _parts(studio: Studio, catalog: Catalog, staged: Path) -> tuple[list[_Part], list[Held]]:
     art = art_of(studio)
-    sheets, manifest, held = _sheets(studio, catalog, art, staged)
-    return [sheets, manifest, *_levels(studio, catalog, art)], held
+    parts, held = _exported(studio, catalog, art, staged)
+    return [*parts, *_levels(studio, catalog, art)], held
 
 
 def _answer(
@@ -373,7 +423,7 @@ def plan(studio: Studio, catalog: Catalog) -> SyncPlan:
 
 
 def sync(studio: Studio, catalog: Catalog) -> Synced:
-    """Write the sheets and every level into the project's art folder. A file changed in Godot
+    """Write the sheets, the sounds and every level into the project's art folder. A file changed in Godot
     since the last sync is kept as it is and said in ``kept``; the time of the sync is kept."""
     project = require(studio)
     with tempfile.TemporaryDirectory(prefix="godot-sync-") as staging:

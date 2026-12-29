@@ -39,6 +39,7 @@ def _catalog(
         picture_of=level_export.picture_files(registry, gallery),
         entry_of=gallery.entry,
         atlas_of=atlas_reader(gallery),
+        sounds=service.sounds,
     )
 
 
@@ -76,6 +77,7 @@ def sync(
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
 ) -> godot_sync.Synced:
-    """Write the sheets and every level into the project's art folder; a file changed in Godot
+    """Write the sheets, the sounds the last export had and every level into the project's art
+    folder; a file changed in Godot
     since the last sync is kept as it is and said in ``kept``."""
     return godot_sync.sync(studio, _catalog(service, registry, gallery))

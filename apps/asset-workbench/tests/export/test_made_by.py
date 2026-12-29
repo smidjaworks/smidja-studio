@@ -8,9 +8,13 @@ import shutil
 from urllib.parse import quote
 
 from conftest import get_json, post_json
+from stand_in_voice import speaking
 
+from asset_workbench.features.catalog.catalog_service import SoundsRead
 from asset_workbench.features.catalog.exports import marks
+from asset_workbench.features.catalog.exports.made_by import Names
 from export.test_godot_sync import _approved_idle, _godot, _open, _rows
+from export.test_sound_export import _used_door
 
 
 def _synced(wb, tmp_path):
@@ -107,3 +111,59 @@ def test_a_file_of_another_game_answers_that_game(bare_workbench, tmp_path):
 
     (hit,) = _asked(bare_workbench, "res://crate.png")["hits"]
     assert hit["kind"] == "project" and hit["label"] == "knight-quest"
+
+
+def test_a_sync_writes_the_sounds_the_last_export_had_and_each_file_is_found(
+    bare_workbench, tmp_path, monkeypatch
+):
+    speaking(monkeypatch)
+    folder = _godot(tmp_path)
+    _open(bare_workbench, folder)
+    _used_door(bare_workbench)
+    plan = "/catalog/export/godot/plan"
+    assert post_json(bare_workbench.base, plan, {})[1]["rows"] == []
+
+    # What the export dialog remembers of itself.
+    kept = {"values": {"export.game": {"sounds": True}}}
+    post_json(bare_workbench.base, "/preferences", kept)
+    _, done = post_json(bare_workbench.base, "/catalog/export/godot", {})
+    creak = "res://art/sounds/game/door_creak"
+    rows = _rows(done)
+    assert {path: row["what"] for path, row in rows.items()} == {
+        "res://art/sounds.json": "manifest",
+        f"{creak}.tres": "sound",
+        f"{creak}_1.wav": "take",
+    }
+    text = (folder / "art/sounds/game/door_creak.tres").read_text(encoding="utf-8")
+    assert f'path="{creak}_1.wav"' in text
+
+    hit = rows[f"{creak}.tres"]["made_by"]
+    assert (hit["kind"], hit["label"]) == ("library", "door creak")
+    assert rows[f"{creak}_1.wav"]["made_by"] == hit
+    # The take cannot say it itself: the path the sync wrote it at does.
+    assert _asked(bare_workbench, f"{creak}_1.wav")["hits"][0] == hit
+    _, again = post_json(bare_workbench.base, plan, {})
+    assert again["counts"] == {"new": 0, "update": 0, "unchanged": 3, "changed": 0}
+
+
+def _names(lines=()) -> Names:
+    snapshot = {
+        "characters": [{"id": "fox", "name": "Fox"}],
+        "anim_types": [{"id": "t-jump", "name": "jump"}],
+    }
+    return Names(snapshot, lambda _id: None, None, lambda: SoundsRead([], [], list(lines)))
+
+
+def test_a_sound_and_a_line_are_their_characters():
+    line = {"id": "l1", "name": "greet", "dialog": ""}
+    said = {"id": "d1", "name": "", "dialog": "At the gate"}
+    names = _names([line, said])
+    own = {"game": "a1b2", "character": "fox"}
+    jump = names.main({**own, "kind": "sound", "action": "t-jump"})
+    assert (jump["kind"], jump["id"], jump["label"]) == ("character", "fox", "Fox · jump")
+    greet = names.main({**own, "kind": "line", "line": "l1"})
+    assert (greet["label"], greet["detail"]) == ("Fox · greet", "spoken line")
+    assert names.main({**own, "kind": "line", "line": "d1"})["label"] == "Fox · At the gate"
+    # A line taken out since is still the character's; one gone with its sound is nothing's.
+    assert names.main({**own, "kind": "line", "line": "x"})["label"] == "Fox"
+    assert names.main({"game": "a1b2", "kind": "sound", "sound": "gone"}) is None

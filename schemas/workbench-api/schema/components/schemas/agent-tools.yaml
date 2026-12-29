@@ -4962,6 +4962,20 @@ ExportGameInput:
         minLength: 1
         maxLength: 200
       description: Only these sheets, by the plan's `animation_id`; one the plan has not is refused.
+    sounds:
+      type: boolean
+      description: Export the sound effects in use and the recorded lines too.
+    only_sounds:
+      type: array
+      minItems: 1
+      maxItems: 500
+      items:
+        type: string
+        minLength: 1
+        maxLength: 200
+      description: >-
+        Only these sounds and lines, by the plan's `id`; asks for them by itself. A line changed
+        since it was recorded goes only when it is named here.
     conflicts:
       type: string
       enum:
@@ -4990,6 +5004,36 @@ ExportGameAnswer:
     left_out:
       type: integer
       description: How many sheets have a status `which` leaves out.
+    sounds:
+      type: object
+      description: The sounds and lines; absent when they were not asked for.
+      properties:
+        rows:
+          type: array
+          description: Each sound and line as it was planned before anything was written.
+          items:
+            type: object
+            additionalProperties: true
+        to_pick:
+          type: integer
+          description: How many sounds and lines have takes and use none, so are not among the rows.
+        written:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        skipped:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        manifest:
+          type:
+            - string
+            - 'null'
+      required:
+        - rows
+        - to_pick
     refused:
       type: array
       description: >-

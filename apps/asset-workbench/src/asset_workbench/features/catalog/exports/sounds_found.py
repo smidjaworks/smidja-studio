@@ -14,6 +14,7 @@ from workbench_export import slug
 from ....catalog import family
 from ....catalog.repository.sounds import SoundRow, SoundTakeRow
 from ....catalog.rows import CharacterRow, Snapshot
+from ..catalog_service import SoundsRead
 from ..voice_service import RecordedLine
 from . import marks
 from .families import Place
@@ -33,6 +34,22 @@ class SoundSource:
     only: Collection[str] | None = None
     # Every line there is, in the story's order, those with nothing recorded too.
     lines: list[RecordedLine] = field(default_factory=list[RecordedLine])
+
+
+def source_of(
+    read: SoundsRead,
+    entry_of: Callable[[str], Mapping[str, object] | None],
+    only: Collection[str] | None = None,
+) -> SoundSource:
+    """What an export takes of the sounds and lines ``read``, each track's file by its entry in the
+    assets."""
+
+    def file_of(track: str) -> Path | None:
+        entry = entry_of(track)
+        file = Path(str(entry["file"])) if entry and entry.get("file") else None
+        return file if file is not None and file.is_file() else None
+
+    return SoundSource(read.rows, read.takes, file_of, only, read.lines)
 
 
 class SheetSeen(NamedTuple):

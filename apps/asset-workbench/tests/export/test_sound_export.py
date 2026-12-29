@@ -500,3 +500,33 @@ def test_the_server_writes_a_picked_line_and_not_one_whose_words_changed(
     ok("/voices/lines", {"lines": [{"id": line, "words": "Halt."}]})
     (row,) = ok("/catalog/export/game/plan", body)["sounds"]["rows"]
     assert (row["on"], row["said"]["state"]) == (False, "stale")
+
+
+def test_an_agent_is_told_of_the_sounds_only_when_it_asks(workbench, monkeypatch, game):
+    speaking(monkeypatch)
+    _used_door(workbench)
+    make_character(workbench.base, "Fox")
+
+    def export_game(**asked) -> tuple[int, dict]:
+        body = {"folder": str(game), **asked}
+        return post_json(workbench.base, "/agent/tools/export_game", body)
+
+    assert export_game()[1]["result"] == {"wrote": False, "sheets": [], "left_out": 0}
+    _, planned = export_game(sounds=True)
+    assert planned["result"]["sounds"] == {
+        "rows": [
+            {"id": "sounds/game/door_creak", "state": "ready", "on": True, "exportable": True}
+        ],
+        "to_pick": 0,
+    }
+    assert "1 of 1 sounds and lines" in planned["text"]
+    status, refused = export_game(only_sounds=["door creak"], write=True)
+    assert (status, refused["code"]) == (400, "agent.bad_args")
+    assert list(game.iterdir()) == []
+    # Naming one asks for them.
+    _, done = export_game(only_sounds=["sounds/game/door_creak"], write=True)
+    assert [each["id"] for each in done["result"]["sounds"]["written"]] == [
+        "sounds/game/door_creak"
+    ]
+    assert done["result"]["sounds"]["manifest"].endswith("sounds.json")
+    assert "1 sounds and lines written" in done["text"]

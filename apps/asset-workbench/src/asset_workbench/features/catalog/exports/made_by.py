@@ -2,11 +2,13 @@
 
 A file found in Godot is traced two ways: by what it says of itself, wherever it was moved to, and,
 when it says nothing (written before files carried marks, or saved by a program that dropped
-them), by the path the last syncs wrote it at (``godot-origins.json``, kept by ``keep``).
+them), by the path the last syncs wrote it at (``godot-origins.json``, kept by ``keep``). A sound's takes
+have no place to say it, so they are found by their path alone.
 
 Each answer is a hit as the search gives one (``/search.json``), so the page opens it the same way:
 the catalog's slot (its character or asset), level or background first, then the frame set and the
-picture in the assets it was made from. What was removed since has no hit. A file of another
+picture in the assets it was made from. A sound or a line is its character's; nobody's sound is the
+track in the assets it plays. What was removed since has no hit. A file of another
 listed game answers that game alone, for only its own window can open what is in it.
 """
 
@@ -24,6 +26,7 @@ from ....projectdir import project_file
 from ....services.registry import Registry
 from ....set_rows import SetRows
 from ....studio import Studio
+from ..catalog_service import SoundsRead
 from . import marks
 
 Row = Mapping[str, object]
@@ -62,22 +65,26 @@ class MadeBy(TypedDict):
 
 @dataclass(frozen=True)
 class Names:
-    """What the ids are looked up in: the catalog, the assets, the frame sets and the games."""
+    """What the ids are looked up in: the catalog, the assets, the frame sets and the games, and
+    the game's sounds and lines, read when a file is one."""
 
     snapshot: Row
     entry_of: Callable[[str], Row | None]
     registry: Registry
+    sounds: Callable[[], SoundsRead]
 
     def _row(self, table: str, row_id: object) -> Row | None:
         rows = cast("list[Row]", self.snapshot.get(table) or [])
         return next((row for row in rows if row["id"] == row_id), None) if row_id else None
 
     def main(self, said: marks.Marks) -> Hit | None:
-        """The one thing a file is of: its slot, level or background, else its picture."""
+        """The one thing a file is of: its slot, level or background, whose sound it is, else its
+        picture or track."""
         found = (
             self._slot(said.get("animation"))
             or self._named("areas", "level", said.get("level"), "levels")
             or self._named("backgrounds", "background", said.get("background"), "catalog")
+            or self._heard(said)
         )
         return found or self._picture(said.get("asset"))
 
@@ -114,6 +121,33 @@ class Names:
             ),
             "feature": "catalog",
         }
+
+    def _heard(self, said: marks.Marks) -> Hit | None:
+        """Whose sound or line it is, or for nobody's the first track it plays."""
+        if sound_id := said.get("sound"):
+            return self._nobodys(sound_id)
+        character = self._row("characters", said.get("character"))
+        if character is None:
+            return None
+        action = self._row("anim_types", said.get("action"))
+        name, detail = str(action["name"]) if action else "", "sound"
+        if line_id := said.get("line"):
+            line = next((each for each in self.sounds().lines if each["id"] == line_id), None)
+            name, detail = (line["name"] or line["dialog"]) if line else "", "spoken line"
+        return {
+            "kind": "character",
+            "id": str(character["id"]),
+            "label": " · ".join(part for part in (str(character["name"]), name) if part),
+            "detail": detail,
+            "feature": "catalog",
+        }
+
+    def _nobodys(self, sound_id: str) -> Hit | None:
+        read = self.sounds()
+        sound = next((row for row in read.rows if row["id"] == sound_id), None)
+        tracks = [t["library_id"] for t in read.takes if t["sound_id"] == sound_id and t["in_use"]]
+        hit = next((hit for track in tracks if (hit := self._picture(track))), None)
+        return {**hit, "label": sound["name"]} if hit and sound else None
 
     def _named(self, table: str, kind: str, row_id: str | None, feature: str) -> Hit | None:
         row = self._row(table, row_id)

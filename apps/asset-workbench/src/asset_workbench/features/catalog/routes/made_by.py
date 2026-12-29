@@ -28,7 +28,7 @@ def _names(
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
 ) -> made_by.Names:
-    return made_by.Names(service.snapshot(), gallery.entry, registry)
+    return made_by.Names(service.snapshot(), gallery.entry, registry, service.sounds)
 
 
 @router.get("/catalog/made-by.json", response_model=None)

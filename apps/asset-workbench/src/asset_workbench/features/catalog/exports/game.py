@@ -467,7 +467,7 @@ def plan(
     rows.sort(key=lambda r: r["id"])
     chosen = [r for r in rows if (r["on"] if only is None else r["animation_id"] in only)]
     told: list[ToldRow] = [*chosen]
-    heard = None if sounds is None else _sound_export(snapshot, kin, sounds, rows, opts, game)
+    heard = None if sounds is None else sound_export(snapshot, kin, sounds, rows, opts, game)
     if heard is not None:
         told += heard.ticked()
     return {
@@ -480,7 +480,7 @@ def plan(
     }
 
 
-def _sound_export(
+def sound_export(
     snapshot: Snapshot,
     kin: dict[str, Place],
     sounds: SoundSource,
@@ -997,7 +997,7 @@ def export(
         files: dict[str, bytes | Path] = {**made["files"]}
         if sounds is not None:
             kin = families(snapshot)
-            heard = _sound_export(snapshot, kin, sounds, made["rows"], opts, target)
+            heard = sound_export(snapshot, kin, sounds, made["rows"], opts, target)
             files |= heard.pack(sheet_path, game)
         # Nothing to pack leaves the folder as it is, ledger and all.
         done: Wrote = (

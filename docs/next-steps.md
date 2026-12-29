@@ -226,8 +226,9 @@ exporting only the selection, every board at once, and the board as one picture 
 needs the server first (`GET /board/boards/{id}/export` takes one board and three formats).
 
 The game export writes the sounds and the recorded lines when it is asked to (`sounds` in the body),
-with a `sounds.json`; left to build: the Godot tab's sync and `export_game`, the dialog's own part of
-the page, and the licence check knowing of them. *generate…* on a sound has only been tried against the fake ComfyUI.
+and so do `export_game` and, once an export had them, the Godot tab's sync; left to build: the dialog's
+own part of the page (with the tab's words for a sound, a line and a take), and the licence check
+knowing of them. *generate…* on a sound has only been tried against the fake ComfyUI.
 
 Sound effects by the voice server ([ADR 0015](adr/0015-sound-effects-from-smidja-voice.md)): a loop is played by the browser's own `<audio>`, which may leave a gap of its own at the seam
 that the file does not have.

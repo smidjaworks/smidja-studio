@@ -6918,7 +6918,7 @@
     },
     {
       "name": "export_game",
-      "description": "Export the characters' sprite sheets into a game's folder, with an assets.json. Call it without `write` first: it answers what would be written and why a sheet is held back. Show the person that before writing. `left_out` counts the sheets the person has not approved yet, which `which` can still take. A write that finds files there not as an export left them writes nothing, and names them in `refused`.",
+      "description": "Export the characters' sprite sheets into a game's folder, with an assets.json, and with `sounds` the sound effects in use and the spoken lines recorded, with a sounds.json. Call it without `write` first: it answers what would be written and why a sheet or a sound is held back. Show the person that before writing. `left_out` counts the sheets the person has not approved yet, which `which` can still take; `sounds.to_pick` counts the sounds and lines whose takes nobody picked from yet. A write that finds files there not as an export left them writes nothing, and names them in `refused`.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -6959,6 +6959,21 @@
             },
             "description": "Only these sheets, by the plan's `animation_id`; one the plan has not is refused."
           },
+          "sounds": {
+            "type": "boolean",
+            "description": "Export the sound effects in use and the recorded lines too."
+          },
+          "only_sounds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": "Only these sounds and lines, by the plan's `id`; asks for them by itself. A line changed since it was recorded goes only when it is named here."
+          },
           "conflicts": {
             "type": "string",
             "enum": [
@@ -6994,6 +7009,48 @@
           "left_out": {
             "type": "integer",
             "description": "How many sheets have a status `which` leaves out."
+          },
+          "sounds": {
+            "type": "object",
+            "description": "The sounds and lines; absent when they were not asked for.",
+            "properties": {
+              "rows": {
+                "type": "array",
+                "description": "Each sound and line as it was planned before anything was written.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "to_pick": {
+                "type": "integer",
+                "description": "How many sounds and lines have takes and use none, so are not among the rows."
+              },
+              "written": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "skipped": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "manifest": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "rows",
+              "to_pick"
+            ]
           },
           "refused": {
             "type": "array",

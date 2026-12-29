@@ -162,18 +162,20 @@ programs, the look, the log) stays in the title bar's settings.
 
   The sync (`POST /catalog/export/godot`) is the game export, with its last options
   (`export.game`, *hold back sets whose height drifts* among them; a sheet ticked by hand there is
-  not remembered), into the art folder, plus every saved level under `<art>/levels/<slug>/`,
+  not remembered), into the art folder, with the sounds and the recorded lines when that export had
+  them (`sounds`; the dialog does not ask for them yet, so nothing on the page turns it on, and the
+  table has no words of its own for a *sound*, a *line* and a *take*), plus every saved level under `<art>/levels/<slug>/`,
   through `GameFolder` with conflicts `keep`. Two levels of one slug stop it, naming both
   (`level.folder_shared`), and what was synced under a name's old spelling stays
-  ([catalog](../catalog.md#export)). The merged `assets.json` is replaced. A file changed
+  ([catalog](../catalog.md#export)). The merged `assets.json` and `sounds.json` are replaced. A file changed
   in Godot is never written over. Each file says what it was made from, by id
   (`features/catalog/exports/marks.py`: the game, the slot, the frame set, the picture in the
   assets, the level or background): XMP in a picture, `metadata/smidja` in a `.tres` or `.tscn`, a
   `smidja` key in an atlas, so a file moved in Godot can still be traced. The game and level
   exports write the same. `exports/made_by.py` turns the ids back into hits, for a path pasted in the
-  palette ([shell](shell.md)) and a dropped file: the slot, level or background, the frame set, the
-  picture; for another listed game's file, that game. A file that lost its ids is found by the path a
-  sync wrote it at, kept in `godot-origins.json`. A path outside the project is read only when it is
+  palette ([shell](shell.md)) and a dropped file: the slot, level or background, whose sound or line
+  it is (nobody's: the track it plays), the frame set, the picture; for another listed game's file, that game. A file that lost its ids is found by the path a
+  sync wrote it at, kept in `godot-origins.json`; so is a sound's take, a wav having no place for ids. A path outside the project is read only when it is
   whole and on this computer. Done, a toast says *synced 5 files to Knight Quest* (*; 2 not going* when some are left out), and the
   game's `godot.json` keeps `synced` and what was written.
   - **In the status panel** (`shared/godot_status.ts`, [shell](shell.md)): a *Godot* row

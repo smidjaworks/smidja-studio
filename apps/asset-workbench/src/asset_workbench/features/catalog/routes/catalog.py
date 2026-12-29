@@ -99,7 +99,7 @@ from ..character_sizes import character_sizes, portrait_height, standing_for
 from ..exports import game as game_export
 from ..exports import godot_sync
 from ..exports import licences as game_licences
-from ..exports.sounds_found import SoundSource
+from ..exports.sounds_found import SoundSource, source_of
 
 router = APIRouter()
 
@@ -325,14 +325,7 @@ def _sounds_of(
     """The sounds to export, when they were asked for."""
     if not body.sounds:
         return None
-
-    def file_of(track: str) -> Path | None:
-        entry = gallery.entry(track)
-        file = Path(str(entry["file"])) if entry else None
-        return file if file is not None and file.is_file() else None
-
-    rows, takes, lines = service.sounds()
-    return SoundSource(rows, takes, file_of, body.only_sounds, lines)
+    return source_of(service.sounds(), gallery.entry, body.only_sounds)
 
 
 @router.post("/catalog/export/game/plan", response_model=None)

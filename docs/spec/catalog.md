@@ -1026,7 +1026,9 @@ A line whose words, direction or voice changed since it was recorded (`stale`) i
 game would say what the script does not; the person can tick it, and `sounds.json` then has the
 words that are heard. A dialog goes whole, a variation's lines in it too when only the bases are
 exported, with its lines in the script's order and who says each. A line nothing is picked of is not
-in it. Not written yet: music; the Godot tab's sync and the licence check do not know of sounds.
+in it. The Godot tab's sync writes them too once the game's last export did (`sounds` in its
+`export.game` preference), and `export_game` when it is asked to. Not written yet: music; the licence
+check does not know of sounds.
 
 Markdown, grouped by character, is the hand-off to an artist:
 
