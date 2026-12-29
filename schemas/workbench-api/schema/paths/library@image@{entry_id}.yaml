@@ -16,7 +16,9 @@ get:
       description: >-
         The file, by its own type; one that is not a picture, clip or track (an `.html` a
         pipeline wrote, say) comes as a download (`application/octet-stream`, `Content-Disposition:
-        attachment`).
+        attachment`). A track is sent `no-cache` with an `ETag`, and is a bodiless 304 for the one
+        `If-None-Match` names: a sound effect processed anew has another file under the same id. The
+        browser may keep anything else for an hour.
       content:
         image/*:
           schema:
