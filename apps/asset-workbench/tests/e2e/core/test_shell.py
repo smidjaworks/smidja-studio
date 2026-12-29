@@ -364,7 +364,7 @@ def test_an_address_that_moves_again_at_once_opens_the_last_one(workbench, page)
 
 def test_settings_closed_while_the_browser_is_slow_to_step_back_stays_closed(workbench, page):
     page.goto(f"{workbench.base}/#/board")
-    dialog = open_settings(page, "sound")
+    dialog = open_settings(page, "playback")
     page.wait_for_function("location.hash.startsWith('#/settings/sound')")
     # Slower than the page waits for it (BACK_MS, app/settings_dialog.ts).
     page.evaluate(

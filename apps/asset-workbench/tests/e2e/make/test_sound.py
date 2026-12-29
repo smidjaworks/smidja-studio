@@ -141,7 +141,7 @@ def test_one_volume_is_set_in_a_player_and_shown_in_settings(workbench, page):
         "(audio) => Math.abs(audio.volume - 0.4) < 0.01", arg=tile_audio.element_handle()
     )
 
-    dialog = open_settings(page, "sound")
+    dialog = open_settings(page, "playback")
     players = dialog.get_by_role("group", name="players")
     expect(players.get_by_label("volume")).to_have_value("40")
     players.get_by_role("button", name="mute", exact=True).click()
@@ -153,7 +153,7 @@ def test_a_clip_opens_muted_and_unmuting_it_does_not_carry(workbench, page, play
     open_assets(page, workbench)
     # Settings over a place not yet loaded has it start in its own order: the first tile is the last.
     expect(page.locator(".gallery-tile").first).to_be_visible()
-    dialog = open_settings(page, "sound")
+    dialog = open_settings(page, "playback")
     _switch(dialog, "a clip opens muted")
     eventually(lambda: _global_prefs(workbench).get("sound.clip_opens_muted") is True)
     page.keyboard.press("Escape")
@@ -182,7 +182,7 @@ def test_hover_previews_are_silent_until_settings_let_them_play_sound(
     page.mouse.move(0, 0)
     expect(hover).to_have_count(0)
 
-    dialog = open_settings(page, "sound")
+    dialog = open_settings(page, "playback")
     _switch(dialog, "hover previews play sound")
     eventually(lambda: _global_prefs(workbench).get("sound.hover_sound") is True)
     page.keyboard.press("Escape")
@@ -197,7 +197,7 @@ def test_a_hover_preview_stays_silent_while_a_track_plays(workbench, page, playa
     _render(workbench, MediaComfyClient)
     _render(workbench, TrackComfyClient)
     open_assets(page, workbench)
-    dialog = open_settings(page, "sound")
+    dialog = open_settings(page, "playback")
     _switch(dialog, "hover previews play sound")
     page.keyboard.press("Escape")
     track = page.locator(".gallery-tile", has=page.locator(".track-tile")).first
@@ -213,11 +213,11 @@ def test_a_hover_preview_stays_silent_while_a_track_plays(workbench, page, playa
     expect(track.get_by_role("button", name=re.compile("^pause "))).to_be_visible()
 
 
-def test_the_players_seek_is_under_sound_not_behaviour(workbench, page):
+def test_the_players_seek_is_under_playback_not_behaviour(workbench, page):
     page.goto(workbench.base + "/#/board")
     dialog = open_settings(page, "behaviour")
     expect(dialog.get_by_role("group", name="players")).to_have_count(0)
-    dialog.get_by_role("tab", name="sound").click()
+    dialog.get_by_role("tab", name="playback").click()
     players = dialog.get_by_role("group", name="players")
     expect(players.get_by_label("seek")).to_have_value("5")
     expect(dialog.get_by_role("group", name="previews")).to_be_visible()
