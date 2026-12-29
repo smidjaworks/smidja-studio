@@ -153,7 +153,7 @@ programs, the look, the log) stays in the title bar's settings.
     `warn`. Files that differ show the one to look at first and how many (*1 · changed in Godot ·
     kept*). A `TreeFold` unfolds a source to a row per file, each with its own badge; the one in the
     head unfolds or folds them all. `assets.json` is *every sheet*; what was removed since, *no longer
-    in the game*. Under the table, *not going* (`NotGoing`, `shared/not_going.tsx`, the level
+    in the game*. Under the table, *not going* (a line held back has its words, its speaker and its dialog; `NotGoing`, `shared/not_going.tsx`, the level
     export's too) lists what the sync leaves out and why, the plan's `held`: a sheet held back
     for any reason in the game export's own words, and what a level leaves out.
   - a file dropped on the tab (`shared/godot_find.ts`, C1; a `DropVeil`, *drop to find what made it*)
@@ -162,9 +162,9 @@ programs, the look, the log) stays in the title bar's settings.
 
   The sync (`POST /catalog/export/godot`) is the game export, with its last options
   (`export.game`, *hold back sets whose height drifts* among them; a sheet ticked by hand there is
-  not remembered), into the art folder, with the sounds and the recorded lines when that export had
-  them (`sounds`; the dialog does not ask for them yet, so nothing on the page turns it on, and the
-  table has no words of its own for a *sound*, a *line* and a *take*), plus every saved level under `<art>/levels/<slug>/`,
+  not remembered), into the art folder, with the sounds and the recorded lines unless the
+  game's kept options leave them out (`sounds`: a missing one is on, as `GET /catalog/export/godot.json`
+  answers it; `POST /preferences` keeps it, for the tab as for the dialog), plus every saved level under `<art>/levels/<slug>/`,
   through `GameFolder` with conflicts `keep`. Two levels of one slug stop it, naming both
   (`level.folder_shared`), and what was synced under a name's old spelling stays
   ([catalog](../catalog.md#export)). The merged `assets.json` and `sounds.json` are replaced. A file changed

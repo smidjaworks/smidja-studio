@@ -18,7 +18,7 @@ place plans the same files:
 
 The sheets are written with the options the game export was last run with in this game (its
 ``export.game`` preference: pattern, which, variations, whether a height that drifts is held back,
-whether the sounds go; never its folder or engine). A sheet or a sound left out is said in ``held``, with why. A file
+whether the sounds go, which they do until it says no; never its folder or engine). A sheet or a sound left out is said in ``held``, with why. A file
 changed in Godot since it was synced is kept, and said; nothing is ever written outside the
 project's art folder. The plan packs the sheets as sync would, so a file whose bytes are the
 same is *unchanged*, and reads nothing it would not write.
@@ -47,6 +47,7 @@ from . import game as game_export
 from . import level as level_export
 from . import made_by, marks, told
 from .families import families
+from .sounds import SoundExportRow
 from .sounds_found import VOICE_FOLDER, source_of
 from .sounds_json import SOUNDS
 
@@ -65,6 +66,8 @@ class GodotGame(TypedDict):
     work_ref: str
     synced: str | None
     written: int | None
+    # The sounds and the lines go with a sync.
+    sounds: bool
 
 
 class SyncRow(TypedDict):
@@ -80,11 +83,15 @@ class SyncRow(TypedDict):
 
 class Held(TypedDict):
     """A sheet, a sound or a level's picture that does not go, and why; ``said`` is a sheet's or a
-    sound's reason as its export row says it, for the page's own words."""
+    sound's reason as its export row says it, for the page's own words. A line has its ``words``,
+    who says it (``speaker``, a full name) and the name of its ``dialog``."""
 
     name: str
     why: str
     said: NotRequired[told.Said]
+    words: NotRequired[str]
+    speaker: NotRequired[str]
+    dialog: NotRequired[str]
 
 
 class SyncPlan(TypedDict):
@@ -207,6 +214,7 @@ def info(studio: Studio) -> GodotGame:
         "work_ref": godot_project.reference(godot_project.WORK_DIR + "/"),
         "synced": synced if isinstance(synced, str) else None,
         "written": written if isinstance(written, int) else None,
+        "sounds": sounds_go(studio),
     }
 
 
@@ -230,6 +238,11 @@ def _last_export(studio: Studio) -> dict[str, object]:
     return cast("dict[str, object]", stored) if isinstance(stored, dict) else {}
 
 
+def sounds_go(studio: Studio) -> bool:
+    """Whether a sync writes the sounds and the lines: unless the game's kept choice says no."""
+    return _last_export(studio).get("sounds") is not False
+
+
 def sheet_body(studio: Studio, art_folder: Path) -> game_export.ExportSent:
     """The game export's options for a sync: the last export's in this game, into the art folder."""
     held = _last_export(studio)
@@ -249,7 +262,7 @@ def _exported(
     studio: Studio, catalog: Catalog, art: str, staged: Path
 ) -> tuple[list[_Part], list[Held]]:
     """What the game export writes: its sheets, packed into ``staged``, and their manifest, then the
-    sounds and theirs when the last export had them."""
+    sounds and theirs unless the game leaves them out."""
     folder = studio.game_folder / art
     made = game_export.pack(
         catalog.rows,
@@ -272,7 +285,7 @@ def _exported(
         _Part(folder, LEDGER, FileSet(files=manifest), art, replace=True),
     ]
     held = [_held(row) for row in made["held"]]
-    if _last_export(studio).get("sounds") is True:
+    if sounds_go(studio):
         heard, kept_back = _sounds(studio, catalog, art, made)
         return [*parts, *heard], [*held, *kept_back]
     return parts, held
@@ -280,6 +293,15 @@ def _exported(
 
 def _held(row: told.ToldRow) -> Held:
     return {"name": row["id"], "why": row.get("note") or row["state"], "said": row["said"]}
+
+
+def held_sound(row: SoundExportRow) -> Held:
+    held = _held(row)
+    if "words" in row:
+        held["words"], held["speaker"] = row["words"], row["owner"]
+    if "dialog" in row:
+        held["dialog"] = row["dialog"]
+    return held
 
 
 def _sounds(
@@ -301,7 +323,7 @@ def _sounds(
     return [
         _Part(folder, LEDGER, FileSet(files=files), art, origins=export.origins),
         _Part(folder, LEDGER, FileSet(files=manifest), art, replace=True),
-    ], [_held(row) for row in export.held()]
+    ], [held_sound(row) for row in export.held()]
 
 
 def _levels(studio: Studio, catalog: Catalog, art: str) -> list[_Part]:

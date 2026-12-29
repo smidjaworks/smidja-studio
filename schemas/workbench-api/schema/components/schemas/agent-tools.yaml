@@ -5015,8 +5015,17 @@ ExportGameAnswer:
             type: object
             additionalProperties: true
         to_pick:
-          type: integer
-          description: How many sounds and lines have takes and use none, so are not among the rows.
+          type: object
+          description: >-
+            How many sounds, and how many lines, have takes and use none, so are not among the rows.
+          properties:
+            sounds:
+              type: integer
+            lines:
+              type: integer
+          required:
+            - sounds
+            - lines
         written:
           type: array
           items:

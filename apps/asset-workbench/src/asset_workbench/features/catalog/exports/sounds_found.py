@@ -52,6 +52,13 @@ def source_of(
     return SoundSource(read.rows, read.takes, file_of, only, read.lines)
 
 
+class ToPick(TypedDict):
+    """How many sounds, and how many lines, have takes to pick from and use none."""
+
+    sounds: int
+    lines: int
+
+
 class SheetSeen(NamedTuple):
     """A sheet of an animation, and how many frames it plays."""
 
@@ -147,14 +154,13 @@ class Finding:
         yield from self._nobodys()
         yield from self._lines()
 
-    def to_pick(self) -> int:
-        """How many sounds and lines have takes to pick from, and use none."""
+    def to_pick(self) -> ToPick:
         live = {take["sound_id"] for take in self._source.takes if not take["dropped"]}
         used = {take["sound_id"] for take in self._source.takes if take["in_use"]}
         whose = [row["character_id"] for row in self._source.rows if row["id"] in live - used]
         sounds = sum(1 for each in whose if each is None or each in self._places)
         lines = [line for line in self._source.lines if line["to_pick"]]
-        return sounds + sum(1 for line in lines if self._goes(line))
+        return {"sounds": sounds, "lines": sum(1 for line in lines if self._goes(line))}
 
     # ---- what a character makes ------------------------------------------------------
 

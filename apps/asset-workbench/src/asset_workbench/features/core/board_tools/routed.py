@@ -385,9 +385,10 @@ def _planned_sounds(planned: Mapping[str, object], args: JsonObject) -> tuple[Js
     ]
     ticked = sum(1 for row in rows if row["on"])
     text = "\n".join([f"{ticked} of {len(rows)} sounds and lines would be written", *lines])
-    waiting = cast("int", planned["to_pick"])
-    if waiting:
-        text += f"\n{waiting} more wait for a take to be picked"
+    waiting = cast("Mapping[str, int]", planned["to_pick"])
+    if any(waiting.values()):
+        said = f"{waiting['sounds']} sounds and {waiting['lines']} lines"
+        text += f"\n{said} more wait for a take to be picked"
     return {"rows": rows, "to_pick": waiting}, text
 
 

@@ -1237,7 +1237,10 @@ HeldBack:
     why: {type: string}
     said:
       $ref: './catalog.yaml#/GameExportSaid'
-      description: A sheet's reason as its export row says it; left out for a level's picture.
+      description: A sheet's or a sound's reason as its export row says it; left out for a level's picture.
+    words: {type: string, description: What is heard in a line held back; left out for anything else.}
+    speaker: {type: string, description: 'Who says that line, a variation by its full name.'}
+    dialog: {type: string, description: The name of the dialog that line is of; left out for one outside dialogs.}
   required: [name, why]
 
 FolderExportBody:

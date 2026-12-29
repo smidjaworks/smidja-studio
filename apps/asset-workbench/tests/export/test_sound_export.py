@@ -195,7 +195,7 @@ def test_nobodys_sound_goes_once_a_take_of_it_is_used(tracks):
     planned = _planned(_snapshot(), _source(tracks, rows, takes))
     assert [row["id"] for row in planned["rows"]] == ["sounds/game/door_creak"]
     # Rain waits to be picked; nothing was made of the wind yet.
-    assert planned["to_pick"] == 1
+    assert planned["to_pick"] == {"sounds": 1, "lines": 0}
 
 
 def test_a_sound_goes_with_a_word_or_is_held_back(tracks):
@@ -389,7 +389,7 @@ def test_a_line_changed_since_it_was_recorded_goes_only_when_it_is_ticked(tracks
         "note": "stale",
         "params": {"changed": "words, voice"},
     }
-    assert planned["to_pick"] == 1
+    assert planned["to_pick"] == {"sounds": 0, "lines": 1}
     assert _write(game, _speaking(), _source(tracks, lines=lines))["sounds"]["written"] == []
     done = _write(game, _speaking(), _source(tracks, lines=lines, only=[row["id"]]))
     assert [each["id"] for each in done["sounds"]["written"]] == ["voices/lines/fox/greet"]
@@ -490,7 +490,7 @@ def test_the_server_writes_a_picked_line_and_not_one_whose_words_changed(
     (take,) = until(recorded)
     body = {"engine": "godot", "folder": str(game), "sounds": True}
     waits = ok("/catalog/export/game/plan", body)["sounds"]
-    assert (waits["rows"], waits["to_pick"]) == ([], 1)
+    assert (waits["rows"], waits["to_pick"]) == ([], {"sounds": 0, "lines": 1})
 
     ok("/voices/mark", {"pick": [take]})
     done = ok("/catalog/export/game", body)["sounds"]
@@ -517,7 +517,7 @@ def test_an_agent_is_told_of_the_sounds_only_when_it_asks(workbench, monkeypatch
         "rows": [
             {"id": "sounds/game/door_creak", "state": "ready", "on": True, "exportable": True}
         ],
-        "to_pick": 0,
+        "to_pick": {"sounds": 0, "lines": 0},
     }
     assert "1 of 1 sounds and lines" in planned["text"]
     status, refused = export_game(only_sounds=["door creak"], write=True)

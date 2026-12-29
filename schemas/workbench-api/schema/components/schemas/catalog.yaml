@@ -1356,9 +1356,12 @@ GameSoundsPlan:
         The `sounds.json` text the ticked sounds would give, by itself. Its shape is export-model's
         `sounds.schema.json`.
     to_pick:
-      type: integer
-      minimum: 0
-      description: How many sounds and lines have takes and use none, so are not among the rows.
+      type: object
+      description: How many sounds, and how many lines, have takes and use none, so are not among the rows.
+      properties:
+        sounds: {type: integer, minimum: 0}
+        lines: {type: integer, minimum: 0}
+      required: [sounds, lines]
   required: [rows, manifest, to_pick]
 
 GameSoundRow:

@@ -48,6 +48,7 @@ from .sounds_found import (
     FoundSound,
     Sheets,
     SoundSource,
+    ToPick,
     action_name,
     member_of,
 )
@@ -95,8 +96,8 @@ class SoundsPlanned(TypedDict):
     rows: list[SoundExportRow]
     # The ``sounds.json`` text the ticked rows would give.
     manifest: str
-    # How many sounds and lines have takes and use none, so are not among the rows.
-    to_pick: int
+    # Those that have takes and use none, so are not among the rows.
+    to_pick: ToPick
 
 
 class SoundsExported(TypedDict):

@@ -997,7 +997,7 @@ ticked.
 `features/catalog/exports/sounds.py` plans and packs what `sounds_found.py` finds, and they are written in the same
 `GameFolder` write as the sheets, so a file changed in the game stops both. Only what is in use goes:
 what a character makes (`character_sounds`), the used takes of nobody's sounds and the picked takes of
-spoken lines; `to_pick` counts the sounds and lines that have takes and use none.
+spoken lines; `to_pick` counts the `sounds` and the `lines` that have takes and use none.
 
 | In the game's folder                              | What it is                                               |
 | ------------------------------------------------- | -------------------------------------------------------- |
@@ -1026,8 +1026,8 @@ A line whose words, direction or voice changed since it was recorded (`stale`) i
 game would say what the script does not; the person can tick it, and `sounds.json` then has the
 words that are heard. A dialog goes whole, a variation's lines in it too when only the bases are
 exported, with its lines in the script's order and who says each. A line nothing is picked of is not
-in it. The Godot tab's sync writes them too once the game's last export did (`sounds` in its
-`export.game` preference), and `export_game` when it is asked to. Not written yet: music; the licence
+in it. The Godot tab's sync writes them too, unless `sounds` is false in the game's kept
+`export.game` preference, and `export_game` when it is asked to. Not written yet: music; the licence
 check does not know of sounds.
 
 Markdown, grouped by character, is the hand-off to an artist:

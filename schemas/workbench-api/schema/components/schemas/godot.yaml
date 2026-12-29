@@ -81,7 +81,13 @@ GodotGame:
     written:
       type: [integer, 'null']
       description: How many files the last sync wrote.
-  required: [name, version, folder, work, art, art_folder, art_ref, work_ref, synced, written]
+    sounds:
+      type: boolean
+      description: >-
+        Whether a sync writes the sounds and the recorded lines: `sounds` of the game's kept
+        `export.game` preference, true while that says nothing. `POST /preferences` changes it, with
+        the preference's other keys sent along, since a value is kept whole.
+  required: [name, version, folder, work, art, art_folder, art_ref, work_ref, synced, written, sounds]
 
 GodotArtBody:
   type: object

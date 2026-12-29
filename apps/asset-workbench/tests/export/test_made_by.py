@@ -11,7 +11,7 @@ from conftest import get_json, post_json
 from stand_in_voice import speaking
 
 from asset_workbench.features.catalog.catalog_service import SoundsRead
-from asset_workbench.features.catalog.exports import marks
+from asset_workbench.features.catalog.exports import godot_sync, marks
 from asset_workbench.features.catalog.exports.made_by import Names
 from export.test_godot_sync import _approved_idle, _godot, _open, _rows
 from export.test_sound_export import _used_door
@@ -113,7 +113,7 @@ def test_a_file_of_another_game_answers_that_game(bare_workbench, tmp_path):
     assert hit["kind"] == "project" and hit["label"] == "knight-quest"
 
 
-def test_a_sync_writes_the_sounds_the_last_export_had_and_each_file_is_found(
+def test_a_sync_writes_the_sounds_unless_the_game_says_no_and_each_file_is_found(
     bare_workbench, tmp_path, monkeypatch
 ):
     speaking(monkeypatch)
@@ -121,11 +121,17 @@ def test_a_sync_writes_the_sounds_the_last_export_had_and_each_file_is_found(
     _open(bare_workbench, folder)
     _used_door(bare_workbench)
     plan = "/catalog/export/godot/plan"
-    assert post_json(bare_workbench.base, plan, {})[1]["rows"] == []
+    info = "/catalog/export/godot.json"
+    assert get_json(bare_workbench.base, info)["sounds"] is True
 
-    # What the export dialog remembers of itself.
-    kept = {"values": {"export.game": {"sounds": True}}}
-    post_json(bare_workbench.base, "/preferences", kept)
+    def keep(**options) -> None:
+        """What the export dialog and the Godot tab remember."""
+        post_json(bare_workbench.base, "/preferences", {"values": {"export.game": options}})
+
+    keep(sounds=False)
+    assert get_json(bare_workbench.base, info)["sounds"] is False
+    assert post_json(bare_workbench.base, plan, {})[1]["rows"] == []
+    keep(which="approved")
     _, done = post_json(bare_workbench.base, "/catalog/export/godot", {})
     creak = "res://art/sounds/game/door_creak"
     rows = _rows(done)
@@ -144,6 +150,25 @@ def test_a_sync_writes_the_sounds_the_last_export_had_and_each_file_is_found(
     assert _asked(bare_workbench, f"{creak}_1.wav")["hits"][0] == hit
     _, again = post_json(bare_workbench.base, plan, {})
     assert again["counts"] == {"new": 0, "update": 0, "unchanged": 3, "changed": 0}
+
+
+def test_a_line_held_back_says_its_words_and_who_says_them():
+    row = {
+        "id": "voices/dialogs/gate/d1",
+        "state": "recorded before a change",
+        "said": {"state": "stale", "params": {}},
+        "owner": "Fox · Fire",
+        "words": "Only me.",
+        "dialog": "At the gate",
+    }
+    held = godot_sync.held_sound(row)
+    assert (held["words"], held["speaker"], held["dialog"]) == (
+        "Only me.",
+        "Fox · Fire",
+        "At the gate",
+    )
+    creak = {k: v for k, v in row.items() if k not in ("words", "dialog")}
+    assert not {"words", "speaker", "dialog"} & set(godot_sync.held_sound(creak))
 
 
 def _names(lines=()) -> Names:

@@ -77,7 +77,7 @@ def sync(
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
 ) -> godot_sync.Synced:
-    """Write the sheets, the sounds the last export had and every level into the project's art
+    """Write the sheets, the sounds and every level into the project's art
     folder; a file changed in Godot
     since the last sync is kept as it is and said in ``kept``."""
     return godot_sync.sync(studio, _catalog(service, registry, gallery))
