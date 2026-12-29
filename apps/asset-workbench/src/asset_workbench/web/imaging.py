@@ -13,7 +13,7 @@ from sprite_workbench.web.errors import Invalid, Missing
 
 from ..services.thumbs_cache import ThumbCache, key_name
 from ..thumbs import clip_frame, clip_info, jpeg_thumbnail, peaks, thumbnail_of_file, thumbnail_type
-from .wire import CONTENT_TYPES, IMAGE_CACHE, THUMB_CACHE
+from .wire import CONTENT_TYPES, IMAGE_CACHE, THUMB_CACHE, TRACK_CACHE
 
 
 def _width(width: int) -> int:
@@ -52,10 +52,15 @@ def _answer(request: Request | None, body: bytes, etag: str, media_type: str) ->
     """The body, or a bodiless 304 when the browser already holds this very one. The browser
     keeps it but asks each time (``no-cache``), so a picture drawn again at its old URL shows."""
     headers = {"Cache-Control": THUMB_CACHE, "ETag": etag}
-    seen = request.headers.get("if-none-match") if request is not None else None
-    if seen and etag in (tag.strip() for tag in seen.split(",")):
+    if request is not None and _is_held(request, etag):
         return Response(status_code=304, headers=headers)
     return Response(body, media_type=media_type, headers=headers)
+
+
+def _is_held(request: Request, etag: str) -> bool:
+    """Whether the browser says it holds the very answer ``etag`` names."""
+    seen = request.headers.get("if-none-match") or ""
+    return etag in (tag.strip() for tag in seen.split(","))
 
 
 def thumb_response(
@@ -140,3 +145,21 @@ def image_response(path: str, entry_id: str) -> Response:
         content_type = "application/octet-stream"
         headers["Content-Disposition"] = "attachment"
     return FileResponse(file, media_type=content_type, headers=headers)
+
+
+def library_response(path: str, entry_id: str, request: Request) -> Response:
+    """A library entry's file. A track is asked about each time, a bodiless 304 while the browser
+    holds this very one: its file may be another one tomorrow, under the same address."""
+    answer = image_response(path, entry_id)
+    if not (answer.media_type or "").startswith("audio/"):
+        return answer
+    try:
+        stat = Path(path).stat()
+    except OSError:  # gone since image_response looked
+        raise Missing("picture.missing", "no picture {id}", id=entry_id) from None
+    etag = f'"{stat.st_mtime_ns:x}-{stat.st_size:x}"'
+    checked = {"Cache-Control": TRACK_CACHE, "ETag": etag}
+    if _is_held(request, etag):
+        return Response(status_code=304, headers=checked)
+    answer.headers.update(checked)
+    return answer

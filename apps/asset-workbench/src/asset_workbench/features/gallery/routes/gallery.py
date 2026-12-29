@@ -27,7 +27,7 @@ from ....services.saves import Pick, SaveFlow
 from ....services.thumbs_cache import ThumbCache
 from ....studio import Studio
 from ....web.deps import get_gallery, get_save_flow, get_studio, get_thumb_cache
-from ....web.imaging import image_response, peaks_response, thumb_response
+from ....web.imaging import library_response, peaks_response, thumb_response
 from ....web.wire import (
     FolderExportBody,
     IdBody,
@@ -271,6 +271,8 @@ def library_peaks(
 
 
 @router.get("/library/image/{entry_id}")
-def library_image(entry_id: str, gallery: GalleryService = Depends(get_gallery)) -> Response:
+def library_image(
+    request: Request, entry_id: str, gallery: GalleryService = Depends(get_gallery)
+) -> Response:
     entry = gallery.require(entry_id)
-    return image_response(entry["file"], entry_id)
+    return library_response(entry["file"], entry_id, request)

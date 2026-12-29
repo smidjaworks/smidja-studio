@@ -218,7 +218,8 @@ track once it was used (`library_id`), and whether it was put aside (`dropped`).
   few milliseconds each, so there is nothing to wait for after it. The answer names them
   (`processed`) and says what changed of each sound, as it was (`before`, null for what was not
   chosen): one write sets several sounds, and writing `before` undoes it whole. A take with a track
-  has that track's file replaced under the same id, so what uses it plays the new sound. Everything
+  has that track's file replaced under the same id, so what uses it plays the new sound (a track's
+  `/library/image/{id}` is asked about each time, a 304 while it is the same file). Everything
   is asked of the server before anything is written: `voice.server_down`, or `sound.take_gone` for a
   take whose original is gone (one put aside is passed over), leaves the files and the catalog as
   they were. A job catches up at its end with a processing chosen while it ran.
