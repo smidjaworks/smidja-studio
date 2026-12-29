@@ -19,6 +19,7 @@ import pytest
 from conftest import features_on, get_bytes, make_character, post_json
 from e2e.conftest import settle
 from export.test_godot_sync import _approved_idle, _godot, _open
+from export.test_sound_export import _used_door
 from playwright.sync_api import Page
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from stand_in_voice import speaking
@@ -110,16 +111,19 @@ def test_cut_outs(workbench, page):
 
 
 @pytest.mark.allow_problems
-def test_godot(bare_workbench, page, tmp_path):
+def test_godot(bare_workbench, page, tmp_path, monkeypatch):
     states = wanted("godot")
     if states:
         folder = _godot(tmp_path)
         _open(bare_workbench, folder)
         _approved_idle(bare_workbench, tmp_path, folder / "smidja")
+        speaking(monkeypatch)
+        features_on(bare_workbench.base, "voices", "sound-effects")
         post_json(bare_workbench.base, "/catalog/export/godot", {})
         # One changed in Godot and one gone, so the table has something to say.
         (folder / "art/moss_imp/idle.tres").write_text("[resource]\n", encoding="utf-8")
         (folder / "art/assets.json").unlink()
+        _used_door(bare_workbench)
     capture_all(bare_workbench, page, states)
 
 

@@ -7,15 +7,17 @@ import json
 import re
 
 import pytest
-from conftest import get_json, post_json, problems_beyond_no_project
+from conftest import features_on, get_json, post_json, problems_beyond_no_project
 from export.test_godot_sync import (
     _approved_idle,
     _approved_with_a_drifting_walk,
     _godot,
     _open,
 )
+from export.test_sound_export import _used_door
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from playwright.sync_api import expect
+from stand_in_voice import speaking
 
 from e2e.conftest import shown_game
 
@@ -88,6 +90,32 @@ def test_what_a_sync_leaves_out_is_said_before_and_after_it(bare_workbench, page
     expect(left_out).to_be_visible()
     page.goto(f"{bare_workbench.base}/#/game?tab=about")
     expect(page.get_by_text("Nothing to write. 1 not going.")).to_be_visible()
+
+
+def test_the_sounds_go_with_a_sync_until_the_tab_says_no(
+    bare_workbench, page, tmp_path, monkeypatch
+):
+    speaking(monkeypatch)
+    folder = _godot(tmp_path)
+    _open(bare_workbench, folder)
+    features_on(bare_workbench.base, "voices", "sound-effects")
+    _used_door(bare_workbench)
+    page.goto(f"{bare_workbench.base}/#/sound?side=effects")
+    # A Godot game is synced, not exported: the sound place leads to the tab.
+    page.get_by_role("link", name="sync…").click()
+
+    table = page.get_by_role("table", name="files to sync")
+    creak = table.locator("tr").filter(has_text="door creak")
+    expect(creak).to_contain_text("res://art/sounds/game/door_creak.tres · 1 take")
+    expect(creak).to_contain_text("sound")
+    expect(table.locator("tr").filter(has_text="every sound")).to_contain_text("sounds.json")
+    goes = page.get_by_role("checkbox", name="sounds and lines")
+    expect(goes).to_be_checked()
+    page.locator(".set-row", has_text="sounds and lines").locator(".track").click()
+    expect(page.get_by_role("button", name="nothing to sync")).to_be_disabled()
+    page.reload()
+    expect(goes).not_to_be_checked()
+    assert get_json(bare_workbench.base, "/catalog/export/godot.json")["sounds"] is False
 
 
 def test_about_syncs_through_a_dialog(bare_workbench, page, tmp_path):

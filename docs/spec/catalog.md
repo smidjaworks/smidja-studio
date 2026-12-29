@@ -993,7 +993,7 @@ the cell has none). A base with variations keeps its animations under its name a
 standing height (or the set's median) when its type loops, an id another row has. A gone set or an empty one cannot be
 ticked.
 
-**Sounds** go along when the body says `sounds` (off unless asked; no page asks yet).
+**Sounds** go along when the body says `sounds` (off unless asked; the export's dialog asks unless the game says no).
 `features/catalog/exports/sounds.py` plans and packs what `sounds_found.py` finds, and they are written in the same
 `GameFolder` write as the sheets, so a file changed in the game stops both. Only what is in use goes:
 what a character makes (`character_sounds`), the used takes of nobody's sounds and the picked takes of

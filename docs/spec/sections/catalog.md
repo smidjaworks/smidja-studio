@@ -610,27 +610,28 @@ at another file, or another animation of the sheet, is named, and the button bec
   `CouldNotLoad` (*the catalog could not be read*, the reason, *try again*); a failed read after a
   change, with the catalog shown, stays a toast (desktop look canvas 2026-12-04, A4).
 
-## Game export (`game_export.tsx`)
+## Game export (`shared/game_export/`)
 Packs the catalog's approved animations into the game's folder. D11 (approved 2026-12-19): a
-`tool` dialog (1120) in two panes. On the left, tabs *what will be written N* and *assets.json*.
-The first is the list, scrolling on its own: its bar is *which sheets* (approved, + to review, all)
+`tool` dialog (1120) in two panes. On the left, tabs: *sheets N*, *sounds and lines N*,
+*assets.json*, *sounds.json* ([the sounds'](#the-sounds-in-the-export)).
+The first is the sheets' list, scrolling on its own: its bar is *which sheets* (approved, + to review, all)
 as a `Segmented`, each choice with how many sheets it would list (the plan's `which_counts`, counted
 with the other options as they are, a followed type's copy a row only with *write what one follows*), *N ready · M held back*, and *hold back sets whose height drifts* at its end; then
 a row per sheet (tick, portrait, id, files, size, *in the game*, a state badge) and the first sheet
 held back with how to export it anyway. *in the game* is the plan's `write` for the row: *new*,
 *update* or *changed*, empty until a folder is chosen. With no row the empty state stands where the
-list would, under the filter it names. The second tab is the manifest the export keeps. The right
+list would, under the filter it names. *assets.json* is the manifest the export keeps. The right
 column (320), in the order it is decided: engine (those that write sheets, from
 `GET /levels/engines.json?writes=sheet`: Godot, Unity; then plain), as chips captioned *engine*, the
 chosen one's hint saying what it writes (*each sheet as a SpriteFrames resource*), game folder (for Unity with the hint that it is one under
 the project's `Assets/`),
 *files changed since the workbench wrote them* (only while some are, `ConflictChoice`, with how
-many), *also*: frame data (pivots, boxes, points) and an `assets.json` manifest; under *more*
+many), *also*: frame data (pivots, boxes, points), an `assets.json` manifest, and the sounds; under *more*
 (`MoreFold`, its line the pattern): the id pattern
 (`{character}/{variation}/{animation}_{direction}`; `{variation}` is empty for a character with no
 variations, so its ids are as before) and the variations. The foot (`DialogFoot`) says what is new,
 to update and changed in the game, or that nothing outside the game's folder is written; the commit
-is *export N sheets*. A
+is *export N sheets*, or *export N sheets, N sounds*. A
 variation's own sheets go under its folder (`snow_fox/fire/walk_down`); a type it follows is named
 in the manifest under it, pointing at the base's sheet, or written again under its folder with
 `write_followed`; one it does not need is never written. Under the pattern (its hint names
@@ -669,9 +670,28 @@ status, `set_gone`, `height_off`, `id_taken`, `changed_in_game` ...) and the val
 is built from; the page words them (`shared/game_words.ts`) and says a key it does not know
 in the server's English.
 
-The export can write the sounds in use and the lines recorded too, with a `sounds.json` (`sounds` in the body of both
-routes, `only_sounds` for the ticks; [what goes and what it is called](../catalog.md#export)). The
-dialog does not ask for them yet, so an export from the page is as it was.
+### The sounds in the export
+The sounds in use and the lines recorded go along, with a `sounds.json` (canvas 2026-12-29, A;
+https://claude.ai/artifact/VX6cRJU3GXWaD2rB1QTHBr). *also* has *sounds and lines, with sounds.json* (*sounds, …*
+while there are no voices), on until the person turns it off for this game; off, both sound tabs go.
+It is `sounds` in the body of both routes and in the game's own kept `export.game`, which the Godot
+tab's switch and the sync read too; another game's choice is not taken over. It is offered while the sound
+place has a side turned on, or the game has something to hear, or it was turned off
+(`soundTabOf`, `shared/game_export/sound_model.ts`). The ticks are `only_sounds`.
+([What goes and what it is called](../catalog.md#export).)
+
+The tab is the sheets' table with a group per folder (`TableGroup`): a character's, *outside a character*,
+a dialog's, a character's lines outside dialogs; a group folds, and says the folder and how many of it go
+(*3 of 4 lines*). A sound's row is its name, its file with how many takes, when it plays (*from frame 3*,
+counted from 1; *as it starts*; *by name*; *loops*), *in the game* and its state; a line's is its words. A
+state's badge is a word or two and its title says all of it: *past the end*, *its words changed*, *recorded
+before a change*, *its file is gone*. A line recorded before a change is not ticked, and the line under the
+table says the first one held back and why. What has takes and none picked is no row: the bar
+counts it, with *pick in sound →*, which closes the dialog; with nothing else, that is the empty state.
+The toast counts what was written and what was the same (*wrote 4 sheets, 14 sounds, assets.json and
+sounds.json to knight-quest*).
+
+The sound place opens the same dialog on this tab ([sound](sound.md)).
 
 ## Auto-tag rules
 `prompt contains fox -> tag fox`, on prompt, label, project, kind or size. A rule runs when a render
@@ -719,14 +739,17 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `refs
   `library_query.py`, `models.py`, `migrations/`)
 - `features/catalog/{catalog_service,catalog_links,catalog_assign,character_sizes}.py`,
   `services/catalog_database.py`, `features/make/character_use.py`; `features/catalog/exports/game.py`
-  (the game export) and `exports/handoff.py` (the hand-off)
+  (the game export), `exports/sounds.py` (its sounds) and `exports/handoff.py` (the hand-off);
+  `static/shared/game_export/`: `dialog.tsx`, `use_export.ts` (its state, plan and write), `options.ts`, `sheets.tsx`,
+  `sounds.tsx` with `sound_model.ts`, `rows.tsx`, `side.tsx`, `said.ts`; the words are `shared/game_words.ts`
 - `static/stages/catalog/directions.ts` and `directions_dialog.tsx` (with `directions_runs.tsx`; make the missing directions), `static/shared/edit_render.tsx`
   (an `edit` render followed by a key, and its tiles), `static/shared/rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`) and
   `views.ts` (change view, and the eight sides' words), `static/stages/build/moves.tsx` (make moves)
 - Tests: `tests/catalog/`, `tests/e2e/catalog/` (`test_missing_directions.py`; the reel, line-up,
   player, open in scene and the sides in `test_catalog_playing.py`; a scene's card and drawer
   playing, and layers making a set, in `test_catalog_scenes_play.py`), `tests/e2e/gallery/test_rotate.py` (change view, from a portrait too), `test_moves.py` (make moves, from a portrait too); the game export's are
-  `tests/export/test_game_export.py` and `tests/e2e/export/test_game_export.py`.
+  `tests/export/test_game_export.py`, `tests/export/test_sound_export.py`,
+  `tests/e2e/export/test_game_export.py` and `tests/ui/unit/game_export_model.test.ts`.
 
 ## Decisions and open
 - 2026-11-20, TODO canvas (https://claude.ai/artifact/Lfa5xtupA496bcdnTvDx27), row R: R1 + R2 + R3

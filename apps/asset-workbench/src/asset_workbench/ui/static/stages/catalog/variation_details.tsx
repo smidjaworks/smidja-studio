@@ -20,7 +20,7 @@ import { CharacterSets } from "./character_sets.js";
 import { CharacterVoice } from "./character_voice.js";
 import { tiesOf } from "./relation_model.js";
 import { familyOf } from "./variation_model.js";
-import { FollowsMark } from "./variation_parts.js";
+import { FollowsMark } from "../../shared/variation_parts.js";
 import { PortraitMake } from "./portrait_make.js";
 import type { CharacterDetailsProps } from "./character_details.js";
 import type { CatalogData, Character } from "./state.js";

@@ -6,7 +6,7 @@
 import type { JSX } from "preact";
 import { IconPlus } from "../../ui/icons.js";
 import { linkThumb, useLibrary } from "./portrait.js";
-import { VariationChip } from "./variation_parts.js";
+import { VariationChip } from "../../shared/variation_parts.js";
 import { baseLabel, familyOf, ownText, variationRowOf } from "./variation_model.js";
 import type { CatalogData, Character, CoverageMatrix } from "./state.js";
 import { t } from "../../lib/i18n.js";

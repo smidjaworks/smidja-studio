@@ -50,8 +50,9 @@ export function exportBody(): Body | null {
 }
 
 const ENGINES = ["godot", "unity", "plain"] as const;
-// What the check sends of the rest: every sheet whatever its status, nothing written.
-const CHECKED = { which: "all", frame_data: true, manifest: true, hold_drift: false, conflicts: null, replace: false } as const;
+// What the check sends of the rest: every sheet whatever its status, nothing written. The sounds and
+// the lines the export wrote are listed whatever `sounds` says.
+const CHECKED = { sounds: false, which: "all", frame_data: true, manifest: true, hold_drift: false, conflicts: null, replace: false } as const;
 const oneOf = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>
   (allowed as readonly unknown[]).includes(value) ? (value as T) : fallback;
 
@@ -67,7 +68,7 @@ export function clearLine(counts: Licences["counts"]): string {
 }
 
 // What the files' renders were, in the disclosure's words.
-const MEDIA_WORDS: Record<string, () => string> = { image: () => t("pictures"), video: () => t("animation frames from clips"), audio: () => t("sound") };
+const MEDIA_WORDS: Record<string, () => string> = { image: () => t("pictures"), video: () => t("animation frames from clips"), audio: () => t("sounds") };
 
 // The store's AI disclosure: what was made with which models, and that nothing is made in play.
 export function disclosureText(licences: Licences): string {
@@ -81,3 +82,6 @@ export const creditsText = (licences: Licences): string => licences.credits.map(
 
 // The assets on the set's frame sets, where its history is.
 export const setHref = (name: string): string => placeHref("assets", { state: "all", kind: "frameset", set: name });
+
+// A sound's or a line's track, open in the assets.
+export const trackHref = (id: string): string => placeHref("assets", { state: "all", item: id });

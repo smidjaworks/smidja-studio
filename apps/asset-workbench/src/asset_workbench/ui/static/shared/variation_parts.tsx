@@ -4,10 +4,10 @@
 // base's", in secondary text; the card or cell around it is dashed and faded).
 
 import type { JSX } from "preact";
-import { IconLink } from "../../ui/icons.js";
-import { Chip } from "../../ui/chip.js";
-import { Avatar } from "../../shared/catalog_status.js";
-import { t } from "../../lib/i18n.js";
+import { IconLink } from "../ui/icons.js";
+import { Chip } from "../ui/chip.js";
+import { Avatar } from "./catalog_status.js";
+import { t } from "../lib/i18n.js";
 
 type VariationChipProps = { name: string; hint: string; src: string; isOn: boolean; onClick: () => void };
 

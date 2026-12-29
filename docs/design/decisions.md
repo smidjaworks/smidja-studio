@@ -1576,6 +1576,18 @@ quieter than what was just heard. A take that cannot be as loud as asked is not 
 and the pane says where it stops. One sound is changed back in its pane; several get a toast with *undo*, as their
 levels differed before.
 
+## The game export has a tab per kind, and sounds go by default (2026-12-29)
+
+Sounds in the export were drawn as tabs beside the sheets (A) and as one long list with the sheets (B). A was
+picked: a sheet is judged by its frames and a sound by when it plays, so one table would leave half its columns
+empty on every row, and the sheets' list is as it was for a game with no sounds. The tabs are the kinds first and
+the two list files after them, in the same order.
+
+They go unless the game says no: a sound is in the list only once a take was picked for it, and that pick is the
+decision; asking again would let games ship silent without a word. The sync to Godot keeps the same choice, as two
+switches of one meaning would disagree. In the lists a line is its words, not its id, which is a number of the
+script's. The sound place opens the same dialog on its sounds instead of having an export of its own.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

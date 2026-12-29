@@ -597,6 +597,7 @@ VOICES = [
     v("voices-dialogs", "by dialog, heard in order", act=chain(segment("group the lines", "by dialog"), button("play", within=".cast-head"),
         lambda page: page.locator(".listen-bar").wait_for())),
     v("voices-recording", "while it records", act=chain(segment("group the lines", "by character"), records)),
+    v("voices-export", "the game export, on its sounds and lines", act=button("export…")),
     v("voices-jobs", "voices on the jobs page", "#/jobs", click(".jobs-table .dt-row"), page="jobs"),
     v("voices-down", "the voice server is not reachable", act=server_down),
     v("voices-failed", "a recording failed", act=recording_fails),
@@ -635,6 +636,7 @@ EFFECTS = [
         segment("group the sounds", "by character")),
     e("catalog-character-sounds-made", "Moss Imp › sounds, takes to pick", "#/catalog/characters", chain(
         view("sounds", click('.cat-item:has-text("Moss Imp")')), wait(".btn:has-text('pick →')"), button(re.compile(r"sound$"), within=".snd-view")), page="catalog"),
+    e("effects-export", "effects · the game export, on its sounds", act=button("export…")),
     e("effects-redone", "effects · several brought to one level", act=redoes),
     e("effects-making", "effects · while it makes them", act=makes),
     e("effects-jobs", "sound effects on the jobs page", "#/jobs", click(".jobs-table .dt-row"), page="jobs"),

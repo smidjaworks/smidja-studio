@@ -16,7 +16,8 @@ import { MenuButton } from "../../ui/menus.js";
 import { Avatar, DirectionSquares, Ring, StagePips, stagesOf, STATUSES, statusMeta, StatusTag } from "../../shared/catalog_status.js";
 import { IconChevronDown, IconChevronRight, IconPlus } from "../../ui/icons.js";
 import { ExportCatalog } from "./gaps_export.js";
-import { GameExport } from "./game_export.js";
+import { GameExport } from "../../shared/game_export/dialog.js";
+import { soundSides } from "../../lib/sound_sides.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import type { LibraryById } from "./portrait.js";
 import { Chip } from "../../ui/chip.js";
@@ -24,7 +25,7 @@ import { EmptyState, GoTo, NoMatch } from "../../ui/empty.js";
 import type { AnimType, CatalogAnimation, CatalogContext, CatalogDrawer, Character, CoverageMatrix } from "./state.js";
 import { toggled } from "../../lib/collections.js";
 import { usePref } from "../../lib/prefs.js";
-import { FollowsMark } from "./variation_parts.js";
+import { FollowsMark } from "../../shared/variation_parts.js";
 import { ownText } from "./variation_model.js";
 import type { CoverageRow, VariationRow } from "./variation_model.js";
 import { t, tn, tw } from "../../lib/i18n.js";
@@ -78,7 +79,7 @@ export function CoverageTab({ data, matrix, open, onGo }: CoverageTabProps): JSX
           title={t("hand the catalog on: a list for an artist, or the sheets for the game")}
           items={[
             { id: "hand-off", label: t("hand-off…"), desc: t("what is still to do, for an artist") },
-            { id: "game", label: t("game assets…"), desc: t("approved sheets, into the game's folder") },
+            { id: "game", label: t("game assets…"), desc: soundSides().length ? t("approved sheets and the sounds in use, into the game's folder") : t("approved sheets, into the game's folder") },
           ]}
           onPick={setExporting} />
       </div>

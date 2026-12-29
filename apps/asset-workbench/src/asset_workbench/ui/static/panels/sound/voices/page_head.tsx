@@ -1,5 +1,5 @@
 // The voices side's head: how many lines and who says them; what narrows the list (words, one
-// character, by character or by dialog); a line added for somebody; and *record*, every line shown
+// character, by character or by dialog); the game export; a line added for somebody; and *record*, every line shown
 // that is to record or stale.
 
 import type { JSX } from "preact";
@@ -12,6 +12,7 @@ import { MenuButton } from "../../../ui/menus.js";
 import { PageHead } from "../../../ui/page_head.js";
 import { SelectBox } from "../../../ui/select.js";
 import { Segmented } from "../../../ui/toggles.js";
+import { ExportButton } from "../export_button.js";
 import { SideSwitch } from "../side_switch.js";
 import { linesText, ofWho } from "./model.js";
 import type { Grouping, Line, Place, Shown } from "./model.js";
@@ -59,6 +60,7 @@ export function VoicesHead(props: VoicesHeadProps): JSX.Element {
       <SelectBox label={t("whose lines")} value={shown.who ?? EVERYBODY} options={[{ value: EVERYBODY, label: t("everybody") }, ...people]} onChange={(event) => onShown({ who: event.currentTarget.value || null })} />
       <Segmented<Grouping> label={t("group the lines")} value={by} onChange={onBy} options={[["character", t("by character")], ["dialog", t("by dialog")]]} />
       <span class="grow"></span>
+      {!!place?.lines.length && <ExportButton />}
       <MenuButton label={t("+ line")} caret look="btn tonal" title={t("a line said outside a dialog")} disabled={!people.length}
         items={people.map(({ value, label }) => ({ id: value, label }))} onPick={onWrite} />
       <RecordButton {...props} />

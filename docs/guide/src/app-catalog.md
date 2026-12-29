@@ -288,24 +288,36 @@ Pick a list on the left and it fills the rest of the page as a table. To change 
 
 ## Game export
 
-**game assets…**, in the **export** menu on **coverage**, writes the catalog's finished animations into your game's folder as sprite sheets.
+**game assets…**, in the **export** menu on **coverage**, writes the catalog's finished animations into your game's folder as sprite sheets, and the sounds and recorded lines you picked beside them.
 
 The dialog shows what will be written on the left and your choices on the right.
 
 On the right you choose:
 
-- the **engine**: Godot, Unity or plain files. The line under it says what the one chosen writes. Every engine gets each sheet's picture and its atlas. Godot gets a SpriteFrames resource for each sheet as well, Unity the `.png.meta` file it cuts the sheet into sprites by, and plain files nothing more, for any other engine.
+- the **engine**: Godot, Unity or plain files. The line under it says what the one chosen writes. Every engine gets each sheet's picture and its atlas. Godot gets a SpriteFrames resource for each sheet and a file of its own for each sound as well, Unity the `.png.meta` file it cuts the sheet into sprites by, and plain files nothing more, for any other engine.
 - the **game folder**. Nothing outside it is written. For Unity, choose a folder under the project's *Assets* folder, not the project itself: Unity shows only what is inside *Assets*.
 - what to do with files you changed in the game since they were exported, when there are any: keep the game's, or **replace** them.
-- whether to write frame data (pivots, boxes and points) and an `assets.json` manifest, a file that lists everything exported.
+- whether to write frame data (pivots, boxes and points), an `assets.json` manifest, a file that lists every sheet exported, and the **sounds and lines** (see [below](#sounds-in-the-export)).
 
 Under **more** is the **id pattern**: the name the game loads each sheet by, and the path it is written to. It is built from four placeholders, `{character}`, `{variation}`, `{animation}` and `{direction}`, and starts as `{character}/{variation}/{animation}_{direction}`, which gives *snow_fox/fire/walk_down*. `{variation}` is empty for a character that has none. Names are written in plain lower-case letters, so *Liška* becomes `liska`. Earlier versions of the app dropped accented letters instead (`li_ka`): such a sheet is now written under its new name, and the old file stays in your game until you delete it. The variations are there too (see below).
 
-On the left, **what will be written** lists exactly what goes, a row for each sheet. Above the list, **which sheets** chooses the approved ones only, those to review as well (**+ to review**), or **all**, each with the number of sheets it would list, then a count of how many are ready and how many are held back, and beside it whether to **hold back sets whose height drifts**. Once the game folder is chosen, the **in the game** column says whether each sheet is new there, an update of what was exported last, or changed in the game. The second tab, **assets.json**, shows the manifest it writes. A sheet is held back, unticked, with the reason beside it, when the height of its frames drifts from the character's, when its animation is no longer on its sheet, or when its frame set, or the version of it that is used, is gone. Height counts only for animations that loop, such as a walk: a jump, an attack or a death is meant to stand taller or shorter. You can tick it to export it anyway, as long as its frames are still there. A sheet whose animation was not found then goes out with every frame of the set. A file you changed in the game since it was exported is kept, unless you choose **replace**. A sheet that has not changed is not written again.
+On the left, **sheets** lists exactly what goes, a row for each sheet. Above the list, **which sheets** chooses the approved ones only, those to review as well (**+ to review**), or **all**, each with the number of sheets it would list, then a count of how many are ready and how many are held back, and beside it whether to **hold back sets whose height drifts**. Once the game folder is chosen, the **in the game** column says whether each sheet is new there, an update of what was exported last, or changed in the game. The tab **assets.json** shows the manifest it writes. A sheet is held back, unticked, with the reason beside it, when the height of its frames drifts from the character's, when its animation is no longer on its sheet, or when its frame set, or the version of it that is used, is gone. Height counts only for animations that loop, such as a walk: a jump, an attack or a death is meant to stand taller or shorter. You can tick it to export it anyway, as long as its frames are still there. A sheet whose animation was not found then goes out with every frame of the set. A file you changed in the game since it was exported is kept, unless you choose **replace**. A sheet that has not changed is not written again.
 
 What goes into the game is what the app shows you: an animation made on a sheet goes out with the frames that sheet was saved from, and an animation that only names a frame set goes out with the set's current [version](app-build.md#versions). So when you pick, clean or resize a set after its sheet was saved, save the sheet again before you export.
 
 If the list is empty, the usual reason is that no animation made from a frame set is approved yet. A status is set by hand, so approve the animations you want first, or widen **which sheets**.
+
+### Sounds in the export
+
+What you made in [Sound](app-sound.md) goes to the game too. **sounds and lines, with sounds.json** on the right is on until you turn it off, and the game remembers your choice. You see it once the sound place is turned on.
+
+The tab **sounds and lines** lists them, in one group for each folder they go to: a character's sounds, the sounds outside a character, a dialog, a character's lines outside dialogs. Click the arrow before a group to fold it. A sound shows its file, how many takes it has and when the game plays it, such as *from frame 3*. A line shows its words. Several takes of one sound all go, and the game plays one of them at random.
+
+Only what is **in use** goes. When something has takes and you have not picked one, the line above the list counts it and **pick in sound →** takes you there.
+
+A line whose words, direction or voice changed after it was recorded is left out, since the game would say something your script does not. Record it again, or tick it to send it as it is. A sound that starts after its animation has ended goes, with a warning beside it. Point at the word in the last column to read the whole reason.
+
+The tab **sounds.json** shows the list the game gets with the sounds: which sound is on which animation, from which frame, and which recording is which line. In Godot, load the `.tres` of a sound and it picks a take by itself. In Unity and any other engine, your game reads `sounds.json` and plays the takes.
 
 ### Variations in the export
 

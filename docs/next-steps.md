@@ -225,10 +225,8 @@ The board's export dialog (board fixes canvas 2026-11-14, H3b) was drawn with mo
 exporting only the selection, every board at once, and the board as one picture (`.png`). Each
 needs the server first (`GET /board/boards/{id}/export` takes one board and three formats).
 
-The game export writes the sounds and the recorded lines when it is asked to (`sounds` in the body),
-and so do `export_game` and, unless the game leaves them out, the Godot tab's sync; left to build: the dialog's
-own part of the page (with the tab's words for a sound, a line and a take, and a sound's row in the
-licences tab). *generate…* on a sound has only been tried against the fake ComfyUI.
+The game export and the Godot sync write the sounds and the recorded lines; the game's music does not go yet.
+*generate…* on a sound has only been tried against the fake ComfyUI.
 
 Sound effects by the voice server ([ADR 0015](adr/0015-sound-effects-from-smidja-voice.md)): a loop is played by the browser's own `<audio>`, which may leave a gap of its own at the seam
 that the file does not have.
@@ -695,7 +693,7 @@ underlined breadcrumb; ♪ ▣ and 🔊 as icons.
 | Id                  | Where                                                                                                                 | What is left                                                                                                                                                                                                                                            |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | U1, U9              | `catalog/directions.ts`, `use_run.ts`, `app/review.ts` and others                                                     | hand-rolled fetches left where `useAnswer` would do (the log's sessions and usage, assets review and gaps are done)                                                                                                                                     |
-| U3, U4              | `panels/level/export.tsx` / `catalog/game_export.tsx`                                                                 | the two export plans and the dialog shell are copies (the engines are shared)                                                                                                                                                                           |
+| U3, U4              | `panels/level/export.tsx` / `shared/game_export/`                                                                     | the two export plans and the dialog shell are copies (the engines are shared)                                                                                                                                                                           |
 | U5, U7, U8          | `panels/log/log_state.ts`, `sessions.tsx`; nine hand-wired Escapes; `build/moves.tsx`, `prompts/describe_dialog.tsx`  | `useDebouncedValue`; `onEscape` on `TextField`/`TextArea`; two `.dialog-footer`s not on `DialogFoot`                                                                                                                                                    |
 | U11                 | `lib/locales/cs/`                                                                                                     | one Czech under several English keys (search settings …)                                                                                                                                                                                                |
 | U12-U14, E1, E2, E4 | `style.css`, `build.css`                                                                                              | one-flex rule bodies left in `build.css`, the landing and open (the rest take `.row`, `.stack`, `.gap-N`, `.one-line`); 39 raw `border-radius: 6px/8px`; the Drawer re-padded per instance; `.pdiff`/`.plib-diff`, raw checker gradients in `build.css` |

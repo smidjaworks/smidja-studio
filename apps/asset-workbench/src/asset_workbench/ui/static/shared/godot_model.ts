@@ -2,8 +2,8 @@
 // and about's sync dialog say of a sync plan, and where the open Godot game's exports start. The
 // server plans and syncs (features/catalog/exports/godot_sync.py); this module only words it.
 
-import { agoText } from "../lib/format.js";
-import { t, tn } from "../lib/i18n.js";
+import { agoText, joined } from "../lib/format.js";
+import { t, tc, tn } from "../lib/i18n.js";
 import { isInFolder } from "../lib/system.js";
 
 export type GodotGame = Answer<"readGodotGame">;
@@ -32,16 +32,33 @@ export function whatWord(what: SyncRow["what"]): string {
   if (what === "atlas") return t("atlas");
   if (what === "level") return t("level");
   if (what === "picture") return t("picture");
+  if (what === "sound") return tc("export", "sound");
+  if (what === "line") return tc("export", "line");
+  if (what === "take") return tc("export", "take");
   return t("manifest");
 }
 
-// The files of one thing in the game: `hit` is what made them, null for the manifest and for what
+// The files of one thing in the game: `hit` is what made them, null for a manifest and for what
 // is no longer in the game.
 export type SyncSource = { key: string; hit: Hit | null; rows: SyncRow[] };
 
-function sourceKey({ made_by: hit, what }: SyncRow): string {
-  if (hit) return `${hit.kind}:${hit.id}:${hit.label}`;
-  return what === "manifest" ? "manifest" : "gone";
+// What is heard, a take by the folder it is in: an action's sheet and its sound have the same hit, as
+// a character may have a line and a sound of one name.
+type Heard = "sound" | "line";
+function heardOf({ what, path }: SyncRow): Heard | null {
+  if (what === "sound" || what === "line") return what;
+  if (what !== "take") return null;
+  return /\/voices\/(lines|dialogs)\//.test(path) ? "line" : "sound";
+}
+
+export const isHeard = (row: SyncRow): boolean => heardOf(row) !== null;
+
+const SOUND_LIST = "manifest:sounds";
+function sourceKey(row: SyncRow): string {
+  const { made_by: hit, what, path } = row;
+  if (hit) return [hit.kind, hit.id, hit.label, heardOf(row) ?? "seen"].join(":");
+  if (what !== "manifest") return "gone";
+  return path.endsWith("/sounds.json") ? SOUND_LIST : "manifest";
 }
 
 // The rows by what made them, in the order each first appears.
@@ -58,6 +75,7 @@ export function sourcesOf(rows: ReadonlyArray<SyncRow>): SyncSource[] {
 
 export function sourceName({ hit, key }: SyncSource): string {
   if (hit) return hit.label;
+  if (key === SOUND_LIST) return t("every sound");
   return key === "manifest" ? t("every sheet") : t("no longer in the game");
 }
 
@@ -65,6 +83,31 @@ export function sourceName({ hit, key }: SyncSource): string {
 const BEST: ReadonlyArray<SyncRow["what"]> = ["level", "sheet", "TileSet", "picture", "SpriteFrames", "atlas", "manifest"];
 export const whatOf = (rows: ReadonlyArray<SyncRow>): SyncRow["what"] =>
   BEST.find((what) => rows.some((row) => row.what === what)) ?? rows[0].what;
+
+// A sound's or a line's path without what tells its files apart: its ending, a take's number.
+const heardStem = ({ what, path }: SyncRow): string => path.replace(what === "take" ? /_\d+\.[^./]+$/ : /\.[^./]+$/, "");
+const stemsOf = (rows: ReadonlyArray<SyncRow>): string[] => [...new Set(rows.map(heardStem))];
+
+// What a source is, in a word: a character's lines in one dialog are several.
+export function sourceWord({ hit, rows }: SyncSource): string {
+  const heard = hit && heardOf(rows[0]);
+  if (!heard) return whatWord(whatOf(rows));
+  return heard === "line" && stemsOf(rows).length > 1 ? tc("export", "lines") : whatWord(heard);
+}
+
+const takesText = (rows: ReadonlyArray<SyncRow>): string | 0 => {
+  const count = rows.filter((row) => row.what === "take").length;
+  return count && tn(count, "{n} take", "{n} takes");
+};
+
+// `res://art/sounds/game/door_knock.tres · 2 takes`; of several lines the folder and how many.
+function heardFiles(rows: ReadonlyArray<SyncRow>): string {
+  const stems = stemsOf(rows);
+  const [first] = stems;
+  if (stems.length === 1) return joined(rows.find((row) => row.what !== "take")?.path ?? first, takesText(rows));
+  const folder = first.slice(0, first.lastIndexOf("/") + 1);
+  return joined(folder, heardOf(rows[0]) === "line" && tc("voices", "{n} lines", { n: stems.length }), takesText(rows));
+}
 
 // A source's state: its files' own when they agree, else the one to look at first and how many.
 export function stateOf(rows: ReadonlyArray<SyncRow>): Badge {
@@ -77,6 +120,7 @@ export function stateOf(rows: ReadonlyArray<SyncRow>): Badge {
 // A source's files on one line: those that differ only in their ending together
 // (`res://art/fox/walk .json .png .tres`).
 export function filesLine(rows: ReadonlyArray<SyncRow>): string {
+  if (rows.every(heardOf)) return heardFiles(rows);
   const endings = new Map<string, string[]>();
   for (const { path } of rows) {
     const dot = path.lastIndexOf(".");
@@ -92,7 +136,7 @@ export const changing = (plan: SyncPlan): SyncRow[] => plan.rows.filter((row) =>
 // How many files a sync writes: the new ones and the updates (a file changed in Godot is kept).
 export const writes = (plan: SyncPlan): number => plan.counts.new + plan.counts.update;
 
-// How many of the game's sheets and pictures a sync leaves out; "" when all of them go.
+// How many of the game's sheets, sounds and pictures a sync leaves out; "" when all of them go.
 export const leftOut = (plan: SyncPlan): string =>
   (plan.held.length ? tn(plan.held.length, "{n} not going", "{n} not going") : "");
 

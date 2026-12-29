@@ -124,6 +124,8 @@ To make a few of your choice, tick them. At the right you can write the words of
 
 To compare, choose **by action** in the head. Everybody's *attack* is then in one group, and **play** plays them one after another.
 
-## What is not here yet
+## Into the game
 
-The recorded lines do not go into the exported game by themselves yet, and neither do the sounds. Until then, the takes in use are tracks among your assets.
+**export…** at the top of the place puts what you made into your game's folder. It opens the [game export](app-catalog.md#sounds-in-the-export) on the list of your sounds and lines, where you choose the engine and the folder and see what goes. Only takes that are in use go, so pick first. A line you changed after recording it stays behind until you record it again or tick it.
+
+If your game is a Godot project, the button is **sync…** instead and opens the game's [Godot tab](app-godot.md), which writes the sounds together with everything else.

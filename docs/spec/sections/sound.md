@@ -24,6 +24,9 @@ character*. An **action** is what a character does that no sound is written for.
 effects); one that says neither opens the side last seen (`sound.side`). The effects are the feature
 `sound-effects`, under the place's own `voices` and off by default: while it is off there is no switch,
 no way in from the catalog and nothing of the effects (`lib/sound_sides.ts`, the one who asks the flag).
+Once the side has something, its head ends in *export…* (`ExportButton`, canvas 2026-12-29, W1): the
+[game export](catalog.md#the-sounds-in-the-export) opened on its sounds. In a Godot game it is *sync…*, a link to
+the game's Godot tab.
 What both sides do is one part in `panels/sound/`, not two: the groups' heads, the row a new one is typed
 in, the takes, the listen bar, the card while it works, the notices, writing in turn.
 
@@ -181,6 +184,6 @@ The agents' tools do the same through these routes ([agent-tools](../agent-tools
 - English first, then Japanese and Chinese; a line's language is read off its letters.
 - Hearing a whole dialog is here, by dialog; in the story's own script (canvas, row 6) it is not built, nor is the
   line's pane there.
-- The game export can write the sounds in use and the recorded lines ([what goes](../catalog.md#export)); its
-  dialog on the page does not ask for them yet. Unbuilt: a *steadier voice* trained from the picked takes
+- The game export writes the sounds in use and the recorded lines ([what goes](../catalog.md#export)), unless
+  the game says no. Unbuilt: a *steadier voice* trained from the picked takes
   (canvas, *Steps*; [next steps](../../next-steps.md)).

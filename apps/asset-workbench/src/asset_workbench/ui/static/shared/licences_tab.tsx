@@ -14,9 +14,10 @@ import { Segmented, counted } from "../ui/toggles.js";
 import { Facts } from "../ui/facts.js";
 import { CouldNotLoad, EmptyState, Loading } from "../ui/empty.js";
 import { IconChecklist } from "../ui/icons.js";
-import { chipOf, clearLine, creditsText, disclosureText, exportBody, modelsLine, needsLook, setHref } from "./licences_model.js";
+import { chipOf, clearLine, creditsText, disclosureText, exportBody, modelsLine, needsLook, setHref, trackHref } from "./licences_model.js";
 import type { LicenceFile, Licences } from "./licences_model.js";
 import { ModelLinks, ModelVerdict } from "./model_links.js";
+import { whatWord } from "./godot_model.js";
 import { useCopy } from "./use_copy.js";
 import { t, tn } from "../lib/i18n.js";
 
@@ -32,13 +33,25 @@ function MadeWith({ file, region }: FileRowProps): JSX.Element {
   })}</span>;
 }
 
-// One file in the game's folder: where it is, what made it, how much of it, the way to its set.
+// How many renders of which set a sheet is of; of a sound or a line, only that it is one.
+function MadeFrom({ file }: { file: LicenceFile }): JSX.Element {
+  if (file.kind !== "sheet") return <span class="hint">{whatWord(file.kind)}</span>;
+  return <>{file.renders ? tn(file.renders, "{n} render", "{n} renders") : <span class="hint">–</span>} · <span class="hint">{file.set}</span></>;
+}
+
+// The way to what the file was made from: a sheet's set, a sound's or a line's track.
+function SourceLink({ file }: { file: LicenceFile }): JSX.Element | null {
+  if (file.kind === "sheet") return <a class="btn text small" href={setHref(file.set)}>{t("show its set →")}</a>;
+  return file.tracks.length ? <a class="btn text small" href={trackHref(file.tracks[0])}>{t("show its track →")}</a> : null;
+}
+
+// One file in the game's folder: where it is, what made it, how much of it, the way to its source.
 function FileRow({ file, region }: FileRowProps): JSX.Element {
   return <tr>
     <th scope="row"><span class="mono">{file.path}</span></th>
     <td><MadeWith file={file} region={region} /></td>
-    <td>{file.renders ? tn(file.renders, "{n} render", "{n} renders") : <span class="hint">–</span>} · <span class="hint">{file.set}</span></td>
-    <td class="pipes-actions"><a class="btn text small" href={setHref(file.set)}>{t("show its set →")}</a></td>
+    <td><MadeFrom file={file} /></td>
+    <td class="pipes-actions"><SourceLink file={file} /></td>
   </tr>;
 }
 
@@ -138,6 +151,6 @@ export function LicencesTab(): JSX.Element {
   if (!body) return <EmptyState icon={IconChecklist} title={t("nothing exported to the game yet")}>{t("This tab reads the game's folder the game export last wrote to. Export the catalog's sheets into the game first.")}</EmptyState>;
   if (asked.error) return <CouldNotLoad inline title={t("could not read the game's folder")} error={asked.error} onRetry={asked.reload} />;
   if (!asked.answer) return <Loading>{t("reading the game's folder…")}</Loading>;
-  if (!asked.answer.files.length) return <EmptyState icon={IconChecklist} title={t("no sheets in the game's folder")}>{t("The game export has not written a sheet into {folder} yet.", { folder: body.folder ?? "" })}</EmptyState>;
+  if (!asked.answer.files.length) return <EmptyState icon={IconChecklist} title={t("nothing of the export in the game's folder")}>{t("The game export has not written anything into {folder} yet.", { folder: body.folder ?? "" })}</EmptyState>;
   return <div class="game-tab stack"><LicencesBody licences={asked.answer} /></div>;
 }

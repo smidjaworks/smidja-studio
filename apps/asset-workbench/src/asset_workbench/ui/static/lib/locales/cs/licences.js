@@ -3,7 +3,7 @@
 
 // The model licences in Czech: the game place's licences tab (shared/licences_tab.tsx, its words
 // in shared/licences_model.ts) and where the studio is (settings › appearance). "show", "needs a
-// look", "made from", "actions", "copied", "could not copy", "pictures", "sound" and "{n} renders"
+// look", "made from", "actions", "copied", "could not copy", "pictures", "sounds" and "{n} renders"
 // are said elsewhere. One entry per line.
 
 /** @type {Record<string, import("../../i18n.js").Words>} */
@@ -27,6 +27,7 @@ export default {
   "Made with {name}.": "Vytvořeno pomocí {name}.",
   "no model made it": "nevytvořil ho žádný model",
   "show its set →": "ukázat jeho sadu →",
+  "show its track →": "ukázat jeho stopu →",
   "files in the game's folder": "soubory ve složce hry",
   "in the game's folder": "ve složce hry",
   "made with": "vytvořeno pomocí",
@@ -45,8 +46,8 @@ export default {
   "This tab reads the game's folder the game export last wrote to. Export the catalog's sheets into the game first.": "Tato záložka čte složku hry, do které naposledy zapisoval export hry. Nejdřív exportuj listy katalogu do hry.",
   "could not read the game's folder": "složku hry nešlo přečíst",
   "reading the game's folder…": "čtu složku hry…",
-  "no sheets in the game's folder": "ve složce hry nejsou žádné listy",
-  "The game export has not written a sheet into {folder} yet.": "Export hry do {folder} zatím nezapsal žádný list.",
+  "nothing of the export in the game's folder": "ve složce hry není nic z exportu",
+  "The game export has not written anything into {folder} yet.": "Export hry do {folder} zatím nic nezapsal.",
   // ---- settings › appearance ----------------------------------------------------------
   "where your studio is": "kde je tvoje studio",
   "some model licences leave the EU out; game › licences reads this": "některé licence modelů EU vynechávají; hra › licence se podle toho řídí",

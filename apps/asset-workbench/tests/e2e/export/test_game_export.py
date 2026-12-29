@@ -6,9 +6,11 @@ from __future__ import annotations
 import json
 import re
 
-from conftest import post_json
+from conftest import features_on, get_json, make_character, post_json, until
+from export.test_sound_export import _used_door
 from PIL import Image
 from playwright.sync_api import expect
+from stand_in_voice import speaking
 
 from e2e.catalog.test_catalog_page import enemy, open_catalog
 from e2e.conftest import import_set
@@ -49,7 +51,7 @@ def manifest_tab(dialog):
 
 def rows_tab(dialog):
     """What will be written: the first tab, a row per sheet."""
-    dialog.get_by_role("tab", name=re.compile("^what will be written")).click()
+    dialog.get_by_role("tab", name=re.compile("^sheets")).click()
     return dialog.locator(".game-table tbody tr")
 
 
@@ -76,7 +78,7 @@ def test_the_export_menu_plans_the_sheets_holds_back_the_drifting_one_and_writes
     expect(dialog.get_by_text("each sheet as a SpriteFrames resource")).to_be_visible()
     # D11: what will be written is the list on the left, "which" its filter; the tab counts the rows.
     expect(dialog.get_by_text("1 ready · 1 held back")).to_have_count(1)
-    expect(dialog.get_by_role("tab", name=re.compile("^what will be written"))).to_contain_text("2")
+    expect(dialog.get_by_role("tab", name=re.compile("^sheets"))).to_contain_text("2")
     rows = dialog.locator(".game-table tbody tr")
     expect(rows).to_have_count(2)
     expect(rows.nth(0)).to_contain_text("moss_imp/attack")
@@ -197,3 +199,100 @@ def test_an_empty_plan_names_its_cause_by_which_sheets_were_asked_for(workbench,
     expect(dialog.get_by_text("is approved or to review.")).to_be_visible()
     which.get_by_role("button", name=re.compile(r"^all \d")).click()
     expect(dialog.locator(".game-table tbody tr")).to_have_count(1)
+
+
+def _ok(wb, path: str, body: dict) -> dict:
+    status, answer = post_json(wb.base, path, body)
+    assert status == 200, answer
+    return answer
+
+
+def _greeted(wb) -> str:
+    """Fox's line *greet*, recorded once and not picked yet; its take."""
+    fox = make_character(wb.base, "Fox")["id"]
+    _ok(wb, "/voices/choose", {"character_id": fox, "speaker": "ryan"})
+    said = {"character_id": fox, "name": "greet", "words": "Who goes there?"}
+    (line,) = _ok(wb, "/voices/lines", {"lines": [said]})["lines"]
+    job = _ok(wb, "/voices/record", {"lines": [line], "takes": 1})["render"]["id"]
+
+    def recorded() -> list[str] | None:
+        ended = next(e for e in get_json(wb.base, "/renders")["entries"] if e["id"] == job)
+        return ended["result"]["takes"] if ended["state"] == "done" else None
+
+    return until(recorded)[0]
+
+
+def _reword(wb, words: str) -> None:
+    (line,) = get_json(wb.base, "/voices.json")["lines"]
+    _ok(wb, "/voices/lines", {"lines": [{"id": line["id"], "words": words}]})
+
+
+def test_the_sounds_and_lines_go_along_from_the_sound_place(workbench, page, tmp_path, monkeypatch):
+    speaking(monkeypatch)
+    features_on(workbench.base, "voices", "sound-effects")
+    _used_door(workbench)
+    take = _greeted(workbench)
+    game = tmp_path / "knight-quest"
+    game.mkdir()
+
+    page.goto(f"{workbench.base}/#/sound?side=effects")
+    page.get_by_role("button", name="export…").click()
+    dialog = page.get_by_role("dialog", name="export game assets")
+    heard = dialog.get_by_role("tab", name=re.compile("^sounds and lines"))
+    expect(heard).to_have_attribute("aria-selected", "true")
+    expect(heard).to_contain_text("1")
+    table = dialog.get_by_role("table", name="sounds and lines to export")
+    expect(table).to_contain_text("outside a character")
+    expect(table).to_contain_text("door_creak.tres · 1 take")
+    # The line has a take and none picked: counted, with the way to where it is picked.
+    expect(dialog.get_by_text("1 with takes and none picked")).to_be_visible()
+    dialog.get_by_role("link", name="pick in sound").click()
+    expect(dialog).to_have_count(0)
+    expect(page).to_have_url(re.compile("side=voices"))
+
+    _ok(workbench, "/voices/mark", {"pick": [take]})
+    _reword(workbench, "Halt.")
+    page.get_by_role("button", name="export…").click()
+    dialog.get_by_title("type or paste a path").fill(str(game))
+    row = (
+        table.locator("tr")
+        .filter(has_text="Halt.")
+        .or_(table.locator("tr").filter(has_text="Who goes there?"))
+    )
+    expect(row.locator(".badge")).to_have_text("its words changed")
+    expect(row.get_by_role("checkbox")).not_to_be_checked()
+    expect(dialog.get_by_text("its words changed since it was recorded")).to_be_visible()
+    table.get_by_role("button", name="fold outside a character").click()
+    expect(table.get_by_text("door_creak.tres")).to_have_count(0)
+    expect(dialog.get_by_role("button", name="export 1 sound")).to_be_enabled()
+    row.get_by_role("checkbox").check()
+    with page.expect_response("**/catalog/export/game") as answer:
+        dialog.get_by_role("button", name="export 2 sounds").click()
+    assert answer.value.status == 200, answer.value.text()
+    expect(page.locator(".toast", has_text="wrote 2 sounds and sounds.json")).to_be_visible()
+    assert (game / "sounds" / "game" / "door_creak.tres").is_file()
+    assert (game / "voices" / "lines" / "fox" / "greet_1.wav").is_file()
+
+
+def test_sounds_unticked_stay_unticked_and_take_their_tabs_along(
+    workbench, page, tmp_path, monkeypatch
+):
+    speaking(monkeypatch)
+    features_on(workbench.base, "sound-effects")
+    _used_door(workbench)
+    game = tmp_path / "knight-quest"
+    game.mkdir()
+
+    page.goto(f"{workbench.base}/#/sound")
+    page.get_by_role("button", name="export…").click()
+    dialog = page.get_by_role("dialog", name="export game assets")
+    # With no voices it is sounds alone, and they go unless the game said no.
+    expect(dialog.get_by_role("tab", name="sounds 1")).to_be_visible()
+    choice = dialog.get_by_label("sounds, with sounds.json")
+    expect(choice).to_be_checked()
+    choice.uncheck()
+    expect(dialog.get_by_role("tab")).to_have_text([re.compile("^sheets"), "assets.json"])
+    dialog.get_by_role("button", name="cancel").click()
+    page.get_by_role("button", name="export…").click()
+    expect(choice).not_to_be_checked()
+    expect(dialog.get_by_role("tab", name=re.compile("^sounds"))).to_have_count(0)

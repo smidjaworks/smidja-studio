@@ -1,6 +1,6 @@
 // The game place's Godot tab (canvas 2026-11-21, 2A), shown for a game in a Godot project: the
 // project's facts, the art folder sync writes into (edited here only) and the work folder Godot
-// skips, then what a sync would write and the sync. The table (godot_table.tsx) is about's sync
+// skips, whether the sounds go along, then what a sync would write and the sync. The table (godot_table.tsx) is about's sync
 // dialog's too (2B). A file dropped on the tab is asked what made it (godot_find.ts).
 // Words for a plan are shared/godot_model.ts's; the server plans and syncs.
 
@@ -13,9 +13,12 @@ import { useAction } from "../ui/action.js";
 import { Facts } from "../ui/facts.js";
 import { TextField } from "../ui/fields.js";
 import { SettingGroup, SettingRow } from "../ui/setting_row.js";
-import { Segmented } from "../ui/toggles.js";
+import { checkedOf, Segmented, Switch } from "../ui/toggles.js";
 import { CouldNotLoad, Loading } from "../ui/empty.js";
-import { changing, godotPlanChanged, syncedLine, syncedSaid, writes } from "./godot_model.js";
+import { hasSide, soundSides } from "../lib/sound_sides.js";
+import { keepSoundsGo } from "./export_options.js";
+import { soundsWord } from "./game_words.js";
+import { changing, godotPlanChanged, isHeard, syncedLine, syncedSaid, writes } from "./godot_model.js";
 import type { GodotGame, OpenHit, SyncPlan } from "./godot_model.js";
 import { SyncTable } from "./godot_table.js";
 import { useFindDropped } from "./godot_find.js";
@@ -61,6 +64,22 @@ function ArtRow({ game, onSaved }: ArtRowProps): JSX.Element {
   );
 }
 
+type SoundsRowProps = { plan: SyncPlan | null; isOn: boolean; onSaved: () => void };
+
+// Whether the sounds and the recorded lines go: the game export's own choice, as this game's user may
+// never open its dialog. Shown while there is a side of the sound place, or the game has some.
+function SoundsRow({ plan, isOn, onSaved }: SoundsRowProps): JSX.Element | null {
+  const heard = (plan?.rows ?? []).filter(isHeard);
+  if (isOn && soundSides().length === 0 && heard.length === 0) return null;
+  const label = soundsWord(hasSide("voices") || heard.some((row) => row.what === "line"));
+  const keep = (event: Event): void => { keepSoundsGo(checkedOf(event)).then(() => { godotPlanChanged(); onSaved(); }); };
+  return (
+    <SettingRow label={label} hint={t("What is in use goes along, to sounds/ and voices/ in the art folder. The game export has the same choice.")}>
+      <Switch ariaLabel={label} checked={isOn} onChange={keep} />
+    </SettingRow>
+  );
+}
+
 type ToolsProps = { plan: SyncPlan; shown: Shown; onShown: (shown: Shown) => void; synced: string | null; busy: boolean; onSync: () => void };
 
 // What the table shows, when the game was last synced, and the sync.
@@ -102,6 +121,7 @@ export function GodotTab({ onOpenHit }: { onOpenHit: OpenHit }): JSX.Element {
       <GodotFacts game={game} />
       <SettingGroup label={t("folders")}>
         <ArtRow game={game} onSaved={reload} />
+        <SoundsRow plan={plan} isOn={game.sounds} onSaved={reload} />
         <SettingRow label={t("work folder")} hint={t("Renders, frames and the workbench's own state. It holds a .gdignore, so Godot skips it.")}>
           <span class="mono">{game.work_ref}</span>
         </SettingRow>

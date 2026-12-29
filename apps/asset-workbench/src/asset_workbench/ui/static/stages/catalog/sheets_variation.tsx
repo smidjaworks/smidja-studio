@@ -5,7 +5,7 @@
 
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
-import { FollowsMark } from "./variation_parts.js";
+import { FollowsMark } from "../../shared/variation_parts.js";
 import { directionsOf } from "./variation_model.js";
 import type { Cell } from "./variation_model.js";
 import type { Act, AnimType, Character } from "./state.js";

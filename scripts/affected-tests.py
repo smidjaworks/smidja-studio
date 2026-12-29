@@ -123,7 +123,7 @@ SOURCE_AREAS: list[tuple[tuple[str, ...], set[str]]] = [
         (
             r"exports/",
             r"features/catalog/exports/",
-            r"ui/static/stages/catalog/game_export\.",
+            r"ui/static/shared/(game_export/|game_words\.|licences_)",
             r"ui/static/shared/exportdialog\.",
         ),
         {"export"},

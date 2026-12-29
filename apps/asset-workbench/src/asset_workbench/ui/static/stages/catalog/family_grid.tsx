@@ -8,7 +8,7 @@ import type { JSX } from "preact";
 import { MenuButton } from "../../ui/menus.js";
 import { Avatar, statusMeta } from "../../shared/catalog_status.js";
 import { linkThumb, useLibrary } from "./portrait.js";
-import { FollowsMark } from "./variation_parts.js";
+import { FollowsMark } from "../../shared/variation_parts.js";
 import { useVariationTypes } from "./sheets_variation.js";
 import { cellKind, familyOf, rowOf } from "./variation_model.js";
 import type { Cell } from "./variation_model.js";

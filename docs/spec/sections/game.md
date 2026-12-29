@@ -98,7 +98,8 @@ programs, the look, the log) stays in the title bar's settings.
   with the pipelines its frame set's history was rendered with, each a name and a verdict chip
   (`.chip ok` *commercial ok*, `.chip warn` *with a condition* / *model not known*, `.chip danger`
   *not for games you sell* / *not in the EU*; the models and their licence terms in its title),
-  how many renders, and *show its set →* (the assets on the set's frame sets). A `Segmented`
+  how many renders, and *show its set →* (the assets on the set's frame sets); of a sound or a line,
+  what it is and *show its track →*. A `Segmented`
   *needs a look N / every file N* opens on the first while there is any: a model not licensed
   for a game sold where the studio is, or one the list does not know; the clear files fold into
   a line. A `.note-warn` over the table counts them. A `.card` under it holds `Facts` *credits*
@@ -148,7 +149,9 @@ programs, the look, the log) stays in the title bar's settings.
     *folder*;
   - a `SettingGroup` with the **art folder**, a text field kept on blur or Enter
     (`POST /catalog/export/godot/art`; `godot.bad_art` for `..`, an absolute path or `smidja/`),
-    and the **work folder**, `res://smidja/`, which Godot skips;
+    and the **work folder**, `res://smidja/`, which Godot skips; between them a switch *sounds and
+    lines*, the export dialog's own choice (canvas 2026-12-29, G1), shown while the sound place has a side
+    turned on, the plan has some, or it is off;
   - a tool row: a `Segmented` *what changes N / every file N*, *last synced …* and
     `btn filled` *sync N files to Godot*;
   - the plan (`POST /catalog/export/godot/plan`) as a `.game-table` (`shared/godot_table.tsx`,
@@ -158,7 +161,9 @@ programs, the look, the log) stays in the title bar's settings.
     .png .tres`) and a badge: *new* and *update* `info`, *unchanged* `mini`, *changed in Godot · kept*
     `warn`. Files that differ show the one to look at first and how many (*1 · changed in Godot ·
     kept*). A `TreeFold` unfolds a source to a row per file, each with its own badge; the one in the
-    head unfolds or folds them all. `assets.json` is *every sheet*; what was removed since, *no longer
+    head unfolds or folds them all. A sheet, a sound and a line of one name are three rows; a
+    character's lines in one dialog are one (*Ember · the mill*, *lines*, its folder with how many lines
+    and takes; G2). `assets.json` is *every sheet*, `sounds.json` *every sound*; what was removed since, *no longer
     in the game*. Under the table, *not going* (a line held back has its words, its speaker and its dialog; `NotGoing`, `shared/not_going.tsx`, the level
     export's too) lists what the sync leaves out and why, the plan's `held`: a sheet held back
     for any reason in the game export's own words, and what a level leaves out.

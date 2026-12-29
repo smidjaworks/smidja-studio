@@ -20,9 +20,13 @@ The **art folder** is where the art goes in your project. It is `art` unless you
 
 The **work folder** below it is `res://smidja/`, where the game's work lives. It cannot be changed.
 
+### Sounds and lines
+
+When you use the [Sound](app-sound.md) place, the switch **sounds and lines** decides whether what you picked there goes along with a sync. It is on until you turn it off. The sounds go to `sounds/` in the art folder and the spoken lines to `voices/`. Each is one file that Godot plays, with its takes beside it: load `res://art/sounds/game/door_creak.tres` and it picks one of the takes each time.
+
 ### Sync to Godot
 
-Under the folders, a table lists what a sync writes. Each row is one thing in your game, such as a character's animation or a level, with the files it becomes, by their `res://` path. Click its name to open it. The arrow before the name unfolds the row into its files, one by one, and the arrow at the top of the table unfolds them all. The last column says what a sync does:
+Under the folders, a table lists what a sync writes. Each row is one thing in your game, such as a character's animation, a sound, what a character says in one dialog or a level, with the files it becomes, by their `res://` path. Click its name to open it. The arrow before the name unfolds the row into its files, one by one, and the arrow at the top of the table unfolds them all. The last column says what a sync does:
 
 - **new**: the file is not in the project yet;
 - **update**: the app has a newer version than the one it wrote last time;
@@ -31,9 +35,9 @@ Under the folders, a table lists what a sync writes. Each row is one thing in yo
 
 **what changes** shows only the files a sync would touch, and **every file** shows them all. Press **sync N files to Godot** to write them. A message says how many went, for example *synced 5 files to Knight Quest*, and the tab says when you last synced.
 
-A sync writes the same files as the catalog's game export with the options you last chose there: every approved sheet with its atlas and its SpriteFrames, and the game's `assets.json`. If you told the export not to hold back sets whose height drifts, a sync does not either. Each SpriteFrames finds its picture by its path in the project, so it opens in Godot as it is. Every saved level goes too, under `levels/` in the art folder. If two levels' names would give the same folder, the sync stops and names them, so rename one and sync again.
+A sync writes the same files as the catalog's game export with the options you last chose there: every approved sheet with its atlas and its SpriteFrames, and the game's `assets.json`, then the sounds and lines in use with their `sounds.json`. If you told the export not to hold back sets whose height drifts, a sync does not either. Each SpriteFrames finds its picture by its path in the project, so it opens in Godot as it is. Every saved level goes too, under `levels/` in the art folder. If two levels' names would give the same folder, the sync stops and names them, so rename one and sync again.
 
-When something stays behind, **not going** under the table names it and says why: a walk whose frames drift from the character's height, a sheet whose frame set is gone, a sheet that no longer has the animation, a sprite in a level whose animation is not approved yet. Put it right and sync again. The message after a sync counts what stayed behind too, for example *synced 5 files to Knight Quest; 1 not going*.
+When something stays behind, **not going** under the table names it and says why: a walk whose frames drift from the character's height, a sheet whose frame set is gone, a sheet that no longer has the animation, a sprite in a level whose animation is not approved yet, a line whose words changed after it was recorded. Put it right and sync again. The message after a sync counts what stayed behind too, for example *synced 5 files to Knight Quest; 1 not going*.
 
 ### Find where a file came from
 

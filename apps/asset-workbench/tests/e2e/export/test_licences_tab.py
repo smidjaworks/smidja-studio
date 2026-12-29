@@ -7,7 +7,9 @@ import re
 
 from conftest import post_json
 from export.test_game_licences import H3, QWEN_2_1, _exported, _made_with
+from export.test_sound_export import _used_door
 from playwright.sync_api import expect
+from stand_in_voice import speaking
 
 from e2e.conftest import open_stage
 
@@ -43,6 +45,26 @@ def test_the_tab_opens_on_the_files_to_look_at_and_folds_the_clear_ones(workbenc
     expect(idle.get_by_role("link")).to_have_attribute("href", re.compile(r"[?&]set=idle-set(&|$)"))
     expect(page.get_by_role("button", name="copy disclosure")).to_be_visible()
     expect(page.locator(".card")).to_contain_text("MiniMax H3")
+
+
+def test_a_sound_is_traced_to_its_track_and_the_voice_servers_model(
+    workbench, tmp_path, page, monkeypatch
+):
+    speaking(monkeypatch)
+    take = _used_door(workbench)
+    game = tmp_path / "heard-game"
+    game.mkdir()
+    body = {"engine": "godot", "folder": str(game), "sounds": True}
+    post_json(workbench.base, "/catalog/export/game", body)
+
+    _open_tab(page, workbench, body)
+
+    table = page.get_by_role("table", name="files in the game's folder")
+    door = table.get_by_role("row").filter(has_text="sounds/game/door_creak_1.wav")
+    expect(door).to_contain_text("smidja-voice")
+    expect(door).to_contain_text("commercial ok")
+    link = door.get_by_role("link", name="show its track →")
+    expect(link).to_have_attribute("href", re.compile(rf"[?&]item={take}(&|$)"))
 
 
 def test_with_nothing_exported_the_tab_says_so(workbench, page):

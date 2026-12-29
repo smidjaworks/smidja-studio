@@ -1,5 +1,5 @@
 // The effects side's head: the way back to the character that led here; how many sounds and whose;
-// what narrows the list (words, one character, by character or by action); a sound added; and *make*,
+// what narrows the list (words, one character, by character or by action); the game export; a sound added; and *make*,
 // every sound shown that is to make or stale.
 
 import type { JSX } from "preact";
@@ -12,6 +12,7 @@ import { MenuButton } from "../../../ui/menus.js";
 import { PageHead } from "../../../ui/page_head.js";
 import { SelectBox } from "../../../ui/select.js";
 import { Segmented } from "../../../ui/toggles.js";
+import { ExportButton } from "../export_button.js";
 import { SideSwitch } from "../side_switch.js";
 import { NOBODY, soundsText } from "./model.js";
 import type { Effect, Grouping, Person, Shown } from "./model.js";
@@ -61,6 +62,7 @@ export function EffectsHead(props: EffectsHeadProps): JSX.Element {
       <SelectBox label={t("whose sounds")} value={shown.who ?? EVERYTHING} options={whose} onChange={(event) => onShown({ who: event.currentTarget.value || null })} />
       <Segmented<Grouping> label={t("group the sounds")} value={by} onChange={onBy} options={[["character", t("by character")], ["action", t("by action")]]} />
       <span class="grow"></span>
+      {!!effects?.length && <ExportButton />}
       <MenuButton label={t("+ sound")} caret look="btn tonal" items={forWhom} onPick={onWrite} />
       <MakeButton {...props} />
     </PageHead>

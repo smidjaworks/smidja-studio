@@ -7,7 +7,7 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { t } from "../lib/i18n.js";
 import { TreeFold } from "../ui/tree_row.js";
-import { filesLine, sourceName, sourcesOf, stateBadge, stateOf, whatOf, whatWord } from "./godot_model.js";
+import { filesLine, sourceName, sourcesOf, sourceWord, stateBadge, stateOf, whatWord } from "./godot_model.js";
 import type { Badge, OpenHit, SyncPlan, SyncRow, SyncSource } from "./godot_model.js";
 import { NotGoing } from "./not_going.js";
 
@@ -38,7 +38,7 @@ function SourceRows({ source, isOpen, onFold, onOpenHit }: SourceRowsProps): JSX
             ? <button type="button" class="cat-link-btn" title={t("open {name}", { name })} onClick={() => onOpenHit(hit)}>{name}</button>
             : <span class="dim">{name}</span>}
         </span></td>
-        <td class="dim">{whatWord(whatOf(rows))}</td>
+        <td class="dim">{sourceWord(source)}</td>
         <td class="mono">{isOpen ? "" : filesLine(rows)}</td>
         <td><StateMark badge={stateOf(rows)} /></td>
       </tr>
