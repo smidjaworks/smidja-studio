@@ -27,3 +27,5 @@ get:
             $ref: ../components/schemas/gallery.yaml#/LibraryCounts
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

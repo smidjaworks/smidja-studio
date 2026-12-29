@@ -12,4 +12,4 @@ get:
           schema:
             $ref: ../components/schemas/sources.yaml#/SourceList
     '409':
-      $ref: ../components/responses/errors.yaml#/NoProject
+      $ref: ../components/responses/errors.yaml#/CatalogNoProject

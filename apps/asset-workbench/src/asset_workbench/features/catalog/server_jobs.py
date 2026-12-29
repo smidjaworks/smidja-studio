@@ -223,7 +223,7 @@ class ServerJobs(ABC, Generic[AskedT, GroupT]):
         groups = self._groups(asked)
         items = [item for group in groups for item in self._items(group)]
         with self._app.progress.job(entry_id, self.DOING[kind], total=len(items)) as watch:
-            watch.set_items([dict(item) for item in items])
+            watch.set_items([{"index": at, **item} for at, item in enumerate(items)])
             told = Told(watch, cast("Callable[..., None]", keep), asked.made_takes)
             told.keep()
             if asked.left_job is not None:

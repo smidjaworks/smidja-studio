@@ -42,4 +42,4 @@ post:
           schema:
             $ref: ../components/schemas/common.yaml#/Error
     '409':
-      $ref: ../components/responses/errors.yaml#/NoProject
+      $ref: ../components/responses/errors.yaml#/CatalogNoProject

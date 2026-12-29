@@ -11,4 +11,4 @@ get:
           schema:
             $ref: ../components/schemas/build.yaml#/NewerRenders
     '409':
-      $ref: ../components/responses/errors.yaml#/NoProject
+      $ref: ../components/responses/errors.yaml#/CatalogNoProject

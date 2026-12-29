@@ -28,6 +28,6 @@ post:
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':
-      $ref: ../components/responses/errors.yaml#/NoProject
+      $ref: ../components/responses/errors.yaml#/CatalogNoProject
     '502':
       $ref: ../components/responses/errors.yaml#/Upstream

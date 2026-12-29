@@ -138,6 +138,18 @@ JobItem:
       description: The words this track is sung with, for a music pipeline.
     media:
       $ref: './renders.yaml#/Media'
+    line:
+      type: [string, 'null']
+      description: For a voice job, the line said; null for a voice to choose. For an effect, the sound made (`Sound.id`).
+    who:
+      type: string
+      description: For a voice job, who says it; for an effect, whose sound it is, empty for nobody's.
+    words:
+      type: string
+      description: For a voice job, what is said; for an effect, what is heard.
+    take:
+      type: [string, 'null']
+      description: For a voice job or an effect, the take it became, once it is made.
     error:
       type: [string, 'null']
     call:

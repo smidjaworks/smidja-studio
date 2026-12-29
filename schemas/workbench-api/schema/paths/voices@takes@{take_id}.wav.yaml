@@ -20,3 +20,5 @@ get:
             format: binary
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

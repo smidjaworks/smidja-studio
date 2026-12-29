@@ -19,3 +19,5 @@ get:
             $ref: ../components/schemas/lineage.yaml#/ItemHistory
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

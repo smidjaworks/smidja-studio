@@ -185,9 +185,9 @@ SoundSent:
     name: it is then named after the animation and described by the model prompt `sound.effect`. With no
     `seconds` it is as long as its animation plays once (0.5 to 30), else 1.
   properties:
-    id: {type: [string, 'null'], maxLength: 40}
-    character_id: {type: [string, 'null'], maxLength: 40, description: 'Whose it is; null makes it nobody''s.'}
-    anim_type_id: {type: [string, 'null'], maxLength: 40, description: 'The animation it is made on; only with a character.'}
+    id: {type: [string, 'null'], minLength: 1, maxLength: 40}
+    character_id: {type: [string, 'null'], minLength: 1, maxLength: 40, description: 'Whose it is; null makes it nobody''s.'}
+    anim_type_id: {type: [string, 'null'], minLength: 1, maxLength: 40, description: 'The animation it is made on; only with a character.'}
     name: {type: string, maxLength: 192, default: '', description: 'Up to 48 characters.'}
     description: {type: string, maxLength: 4000, default: '', description: 'What is heard, without its length; up to 1000 characters.'}
     seconds: {type: number, minimum: 0.5, maximum: 30}
@@ -244,7 +244,7 @@ SoundMakeBody:
       type: array
       maxItems: 100
       items: {type: string}
-    character_id: {type: [string, 'null'], maxLength: 40}
+    character_id: {type: [string, 'null'], minLength: 1, maxLength: 40}
     states:
       description: Left out with a character named, those to make and the stale ones.
       anyOf:
@@ -254,7 +254,7 @@ SoundMakeBody:
       - type: 'null'
     takes: {type: integer, minimum: 1, maximum: 4, default: 3, description: 'How many of each.'}
     seed: {type: [integer, 'null'], minimum: 0, maximum: 2147483647, description: 'A take''s own, with its sound alone and one take, makes that take again.'}
-    id: {type: [string, 'null'], maxLength: 80, description: 'The page''s own id for the job.'}
+    id: {type: [string, 'null'], minLength: 1, maxLength: 80, description: 'The page''s own id for the job.'}
 
 SoundsAsked:
   type: object
@@ -269,7 +269,7 @@ SoundsAsked:
 SoundUse:
   type: object
   properties:
-    take: {type: string}
+    take: {type: string, minLength: 1, maxLength: 40}
     frame: {type: [integer, 'null'], minimum: 0, description: 'The animation''s frame it starts on; null: as the animation starts. Left out, where the sound starts now.'}
   required: [take]
 
@@ -278,14 +278,18 @@ SoundMarkBody:
   properties:
     use:
       type: array
+      maxItems: 200
       items: {$ref: '#/SoundUse'}
     unuse:
       type: array
+      maxItems: 200
       items: {type: string}
     drop:
       type: array
+      maxItems: 200
       description: To put aside; one in use is not used any more.
       items: {type: string}
     undrop:
       type: array
+      maxItems: 200
       items: {type: string}

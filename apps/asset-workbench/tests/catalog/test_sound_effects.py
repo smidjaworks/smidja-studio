@@ -582,7 +582,12 @@ def test_a_job_cut_off_by_a_restart_goes_on_with_the_takes_it_had_not_made(workb
         save_flow=None,
     )
     jobs = SoundJobs(app, SimpleNamespace(folder=workbench.project))
-    answer = jobs.run("cut-off", "effect", entry["body"], lambda **_: None)
+    kept: list[list[dict]] = []
+    answer = jobs.run(
+        "cut-off", "effect", entry["body"], lambda **said: kept.append(said.get("items", []))
+    )
+    # What the page watches: each take has its place in what is left to make.
+    assert [(i["index"], i["line"]) for i in kept[0]] == [(0, door), (1, rain), (2, rain)]
     assert voice.stopped == ["job-of-before"]
     left = [([s.id for s in asked.sounds], asked.takes) for asked in voice.asked[1:]]
     assert left == [([door], 1), ([rain], 2)]

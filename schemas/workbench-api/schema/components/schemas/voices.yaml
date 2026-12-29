@@ -161,29 +161,29 @@ CastBody:
     What to make voices from: a `description`, a built-in `speaker`, or with neither the voice the
     character has, to hear it in another language.
   properties:
-    character_id: {type: string}
+    character_id: {type: string, minLength: 1, maxLength: 40}
     description: {type: string, maxLength: 1000}
-    speaker: {type: [string, 'null']}
+    speaker: {type: [string, 'null'], minLength: 1, maxLength: 40}
     words: {type: string, maxLength: 1000, description: 'What each of them says; left out, the sample words of the language.'}
     language: {type: string, enum: [english, japanese, chinese], default: english}
     count: {type: integer, minimum: 1, maximum: 6, default: 3}
     seed: {type: [integer, 'null'], minimum: 0, maximum: 2147483647}
-    id: {type: [string, 'null'], maxLength: 80, description: 'The page''s own id for the job.'}
+    id: {type: [string, 'null'], minLength: 1, maxLength: 80, description: 'The page''s own id for the job.'}
   required: [character_id]
 
 ChooseBody:
   type: object
   description: The voice to use, one of the two.
   properties:
-    character_id: {type: string}
-    take: {type: [string, 'null'], description: 'A voice made for it.'}
-    speaker: {type: [string, 'null'], description: 'A built-in speaker.'}
+    character_id: {type: string, minLength: 1, maxLength: 40}
+    take: {type: [string, 'null'], minLength: 1, maxLength: 40, description: 'A voice made for it.'}
+    speaker: {type: [string, 'null'], minLength: 1, maxLength: 40, description: 'A built-in speaker.'}
   required: [character_id]
 
 VoiceTakeBackBody:
   type: object
   properties:
-    character_id: {type: string}
+    character_id: {type: string, minLength: 1, maxLength: 40}
   required: [character_id]
 
 VoiceChosen:
@@ -204,12 +204,12 @@ LineSent:
     A named line to make (`character_id`, `name` and `words` are needed) or, by its `id`, a line to
     change, keeping what is left out. Of a script line only `emotion` and `intent` can be changed.
   properties:
-    id: {type: [string, 'null']}
-    character_id: {type: [string, 'null']}
-    name: {type: [string, 'null']}
-    words: {type: [string, 'null']}
-    emotion: {type: [string, 'null']}
-    intent: {type: [string, 'null']}
+    id: {type: [string, 'null'], minLength: 1, maxLength: 40}
+    character_id: {type: [string, 'null'], minLength: 1, maxLength: 40}
+    name: {type: [string, 'null'], maxLength: 192, description: 'Up to 48 characters once its spaces are folded.'}
+    words: {type: [string, 'null'], maxLength: 4000, description: 'Up to 1000 characters once its spaces are folded.'}
+    emotion: {type: [string, 'null'], maxLength: 1000}
+    intent: {type: [string, 'null'], maxLength: 1000}
 
 LinesBody:
   type: object
@@ -241,14 +241,14 @@ RecordBody:
       type: array
       maxItems: 400
       items: {type: string}
-    character_id: {type: [string, 'null']}
+    character_id: {type: [string, 'null'], minLength: 1, maxLength: 40}
     states:
       type: array
       items: {$ref: '#/LineState'}
       default: [to_record, stale]
     takes: {type: integer, minimum: 1, maximum: 4, default: 2}
     seed: {type: [integer, 'null'], minimum: 0, maximum: 2147483647}
-    id: {type: [string, 'null'], maxLength: 80, description: 'The page''s own id for the job.'}
+    id: {type: [string, 'null'], minLength: 1, maxLength: 80, description: 'The page''s own id for the job.'}
 
 RecordAnswer:
   type: object

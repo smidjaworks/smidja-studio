@@ -54,7 +54,7 @@ TagConflict:
 CatalogConflict:
   description: >
     The catalog already has content and `X-Overwrite: 1` was not sent, or its file cannot
-    be read.
+    be read (`catalog.unreadable`).
   content:
     application/json:
       schema:
@@ -63,7 +63,7 @@ CatalogConflict:
 RelationConflict:
   description: >
     The two characters already have a tie that way (or one both ways), `relation.exists`; or the
-    catalog's file cannot be read.
+    catalog's file cannot be read (`catalog.unreadable`).
   content:
     application/json:
       schema:
@@ -74,7 +74,7 @@ ProjectConflict:
     No game is named in the address (`game.unnamed`), no frame set is open for a route that works on the
     open one (`frameset.none_open`), or the request would clash with what is there: a set name
     already taken (`frameset.exists`, by a sheet named apart `frameset.sheet_exists`), a `revision` that no longer matches (`conflict.stale`), or
-    output that would be overwritten.
+    output that would be overwritten; or the game's catalog cannot be read (`catalog.unreadable`).
   content:
     application/json:
       schema:
@@ -134,7 +134,7 @@ RefineConflict:
 
 TakenOff:
   description: >
-    No project is open (a split has none to need), the catalog cannot be read (a split), or the
+    No project is open (a split has none to need), the catalog cannot be read (`catalog.unreadable`), or the
     work was taken off the render line, or stopped, before it answered (`line.taken_off`).
   content:
     application/json:

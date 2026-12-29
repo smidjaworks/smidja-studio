@@ -11,7 +11,7 @@ get:
           schema:
             $ref: ../components/schemas/looks.yaml#/SavedLooks
     '409':
-      $ref: ../components/responses/errors.yaml#/NoProject
+      $ref: ../components/responses/errors.yaml#/CatalogNoProject
 post:
   tags:
   - Gallery
