@@ -215,10 +215,17 @@ def test_an_item_and_a_tie_are_taken_back(workbench):
     assert all(not character["items"] for character in held)
     _no(workbench, "agent.bad_args", "take_back", {"character": "Fox", "slot": "main hand"})
 
-    ends = {"from_id": held[0]["id"], "to_id": held[1]["id"], "kind": "ally"}
+    ends = {
+        "from_id": held[0]["id"],
+        "to_id": held[1]["id"],
+        "kind": "ally",
+        "note": "since the war",
+    }
     assert post_json(workbench.base, "/catalog/relations/save", ends)[0] == 200
     (tie,) = _rows(workbench, "ties")
-    assert {tie["from"], tie["to"]} == {"Fox", "Owl"}
+    assert {tie["from"], tie["to"]} == {"Fox", "Owl"} and tie["note"] == "since the war"
+    (read,) = _ok(workbench, "list_characters", {"character": "Fox"})["characters"]
+    assert [each["note"] for each in read["ties"]] == ["since the war"]
     assert _ok(workbench, "take_back", {"character": "owl", "tied_to": "fox"})["taken"] == 1
     assert _rows(workbench, "ties") == []
 
@@ -244,6 +251,55 @@ def test_prompts_and_palettes_are_saved_and_listed(workbench):
     saved = _ok(workbench, "save_palette", palette)
     (row,) = _ok(workbench, "list_saved", {"what": "palettes", "q": "emb"})["rows"]
     assert (row["id"], len(row["colours"])) == (saved["id"], 2)
+
+
+def test_a_saved_prompt_changes_whole_or_not_at_all(workbench):
+    base = _ok(workbench, "save_prompt", {"prompt": "a fox"})["id"]
+    held = _ok(workbench, "save_prompt", {"prompt": "an owl", "tags": [f"t{n}" for n in range(8)]})
+    asked = {"id": held["id"], "prompt": "a blue owl", "label": "owl", "parent_id": base}
+    before = _ok(workbench, "list_saved", {"what": "prompts"})
+
+    # Too long for the tool; then five more than the twelve a prompt can have.
+    _no(workbench, "agent.bad_args", "save_prompt", {**asked, "tags": ["x" * 25]})
+    more = [f"m{n}" for n in range(5)]
+    _no(workbench, "tag.too_many", "save_prompt", {**asked, "tags": more})
+    _no(workbench, "prompts.missing", "save_prompt", {**asked, "parent_id": "nope"})
+    assert _ok(workbench, "list_saved", {"what": "prompts"}) == before
+
+    _ok(workbench, "save_prompt", {**asked, "tags": more[:4]})
+    (row,) = _ok(workbench, "list_saved", {"what": "prompts", "q": "blue"})["rows"]
+    assert (row["label"], row["parent_id"], len(row["tags"])) == ("owl", base, 12)
+
+
+def test_what_an_agent_writes_of_a_character_it_reads_back(workbench):
+    _ok(workbench, "create_character", {"name": "Fox"})
+    wrote = {"notes": "Limps.", "artist": "Ana", "license": "CC0", "standing_height": 48}
+    _ok(workbench, "edit_character", {"character": "Fox", **wrote})
+
+    status, whole = _tool(workbench, "list_characters", {"character": "fox"})
+    assert status == 200, whole
+    (row,) = whole["result"]["characters"]
+    assert {name: row[name] for name in wrote} == wrote
+    assert "notes · Limps." in whole["text"] and "standing_height · 48" in whole["text"]
+    (listed,) = _ok(workbench, "list_characters", {})["characters"]
+    assert not wrote.keys() & listed.keys()  # the list stays short
+
+
+def test_what_an_agent_writes_of_an_asset_it_reads_back(workbench, picture):
+    credit = {"artist": "Ana", "license": "CC0"}
+    lantern = {"kind": "asset", "name": "Lantern", "picture": {"library_id": picture}, **credit}
+    _ok(workbench, "save_catalog_entry", {**lantern, "notes": " ".join(["Always lit."] * 30)})
+    (row,) = _rows(workbench, "assets")
+    assert row["picture"] == {"library_id": picture}
+    assert {name: row[name] for name in credit} == credit
+    assert row["notes"].endswith("lit.") and "source" not in row
+
+    for n in range(5):
+        _ok(workbench, "save_catalog_entry", {"kind": "asset", "name": f"Rope {n}"})
+    cut = next(row for row in _rows(workbench, "assets") if row["name"] == "Lantern")
+    assert "narrow with q" in cut["notes"] and len(cut["notes"]) < 260
+    (again,) = _rows(workbench, "assets", q="lantern")
+    assert again == row
 
 
 def test_a_board_is_renamed(workbench):

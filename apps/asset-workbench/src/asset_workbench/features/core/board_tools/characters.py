@@ -30,7 +30,8 @@ def _tie(tie: Tie, names: dict[str, str]) -> str:
     ends = names.get(tie["from"], tie["from"]), names.get(tie["to"], tie["to"])
     reads = f'{ends[0]} is {ends[1]}\'s "{tie["label"]}"' if tie["label"] else " → ".join(ends)
     way = "both ways" if tie["both_ways"] else "one way"
-    return f"  tie {tie['id']} · {reads} ({tie['kind']}, {way})"
+    note = f": {tie['note']}" if tie["note"] else ""
+    return f"  tie {tie['id']} · {reads} ({tie['kind']}, {way}){note}"
 
 
 def _held(held: Held) -> str:
@@ -63,6 +64,13 @@ def _lines(character: Character, names: dict[str, str]) -> list[str]:
     head = f'character {character["id"]} "{character["name"]}" ({kind})'
     about = character.get("description")
     lines = [head + (f": {about}" if about else "")]
+    beside = {
+        "notes": character.get("notes"),
+        "artist": character.get("artist"),
+        "license": character.get("license"),
+        "standing_height": character.get("standing_height"),
+    }
+    lines += [f"  {name} · {said}" for name, said in beside.items() if said]
     if "portrait" in character:
         lines.append(_picture("portrait", character["portrait"]))
     lines += [_picture("reference", linked) for linked in character["references"]]

@@ -1252,6 +1252,16 @@ CharactersListed:
             description: >-
               How the catalog describes it, when it does: its start, or the whole of it when
               `character` named it.
+          notes:
+            type: string
+            description: The catalog's notes on it. This and the three below are said when `character` named it and they are set.
+          artist:
+            type: string
+          license:
+            type: string
+          standing_height:
+            type: integer
+            description: How tall it stands in the game, in pixels; its own, not its base's.
           variation_of:
             type: string
             description: >-
@@ -1294,7 +1304,10 @@ CharactersListed:
                   type: string
                 both_ways:
                   type: boolean
-              required: [id, from, to, kind, label, both_ways]
+                note:
+                  type: string
+                  description: What was noted of it; empty for nothing.
+              required: [id, from, to, kind, label, both_ways, note]
           holds:
             type: array
             description: What it holds or wears (give_item gives them), in its slots' order.
@@ -4183,6 +4196,9 @@ ReadCatalogAnswer:
       items:
         type: object
         additionalProperties: true
+        description: >-
+          What the catalog says of it, less what is not set. A background's or an asset's `picture` is what
+          it is made of, by `library_id` or `frame_set`. Notes are cut in a list of more than 5.
     total:
       type: integer
   required:
@@ -4404,6 +4420,8 @@ SpokenTake:
     heard: {type: string, description: 'The words a listening model wrote down.'}
     words_wrong: {type: number, description: 'The share of the words that were heard otherwise, from 0.'}
     likeness: {type: number, description: 'How much it sounds like the voice, up to 1.'}
+    library_id: {type: string, description: 'Its track in the library, once it was picked.'}
+    seed: {type: integer}
   required: [id, file]
 
 ListLinesAnswer:
@@ -4635,6 +4653,14 @@ EffectTake:
     library_id: {type: string, description: 'Its track in the library, once it was picked.'}
   required: [id, file]
 
+SoundTrackSaid:
+  type: object
+  properties:
+    library_id: {type: string}
+    name: {type: string}
+    frame: {type: [integer, 'null'], description: 'The frame it starts on; null: as the animation starts.'}
+  required: [library_id, name, frame]
+
 ListSoundsAnswer:
   type: object
   properties:
@@ -4657,6 +4683,11 @@ ListSoundsAnswer:
             type: array
             description: What changed since what it has was made.
             items: {type: string}
+          tracks:
+            type: array
+            description: What its character makes on the same animation that is no take of a sound.
+            items:
+              $ref: '#/SoundTrackSaid'
           takes:
             type: array
             items:
@@ -4667,6 +4698,23 @@ ListSoundsAnswer:
       type: object
       description: How many of those that fit are in each state.
       additionalProperties: {type: integer}
+    silent:
+      type: array
+      description: >-
+        The characters' animations no sound is written for yet, as many as `limit`; left out when a
+        `state` was asked for.
+      items:
+        type: object
+        properties:
+          character: {type: string}
+          animation: {type: string}
+          tracks:
+            type: array
+            description: What it makes there already, chosen from files or among the assets.
+            items:
+              $ref: '#/SoundTrackSaid'
+        required: [character, animation]
+    silent_total: {type: integer, description: 'How many such animations there are.'}
   required: [sounds, total, states]
 
 WriteSoundsInput:
@@ -5132,11 +5180,9 @@ SavePromptInput:
     tags:
       type: array
       minItems: 1
-      maxItems: 20
+      maxItems: 12
       items:
-        type: string
-        minLength: 1
-        maxLength: 60
+        $ref: '#/Tag'
       description: Added to it.
     parent_id:
       type: string
@@ -5383,11 +5429,9 @@ ImportFilesInput:
     tags:
       type: array
       minItems: 1
-      maxItems: 20
+      maxItems: 12
       items:
-        type: string
-        minLength: 1
-        maxLength: 60
+        $ref: '#/Tag'
       description: Put on each.
     dry_run:
       type: boolean

@@ -192,6 +192,16 @@ flowchart TB
   `left_out` counts what `which` leaves out by status, since approving a sheet is the person's.
   With `sounds`, or `only_sounds` (the plan's sound `id`s), the answer has `sounds`: the sounds and
   recorded lines planned, how many wait to be picked (`to_pick`), and what was written of them.
+- **What is written can be read** (2026-12-29). `list_characters` with one `character` answers what
+  `edit_character` writes of it (`notes`, `artist`, `license`, `standing_height`), and every tie its
+  `note`; `read_catalog`'s backgrounds and assets have their `artist`, `license`, `notes` and
+  `picture` (what it is made of: a `library_id` or a `frame_set`), the notes cut in a list of more than
+  five rows and said so; `list_lines`' takes have the `library_id` and `seed` `list_sounds`' have, and
+  `list_sounds` also names each sound's `tracks` and the animations with no sound yet (`silent`). A field
+  a tool writes is added to the tool that reads it in the same change.
+- **All or nothing.** `save_prompt` on a saved prompt sends its text, label, tags and parent in one
+  `POST /prompt-library/edit`, so a tag refused leaves the prompt as it was. Tags are at most 12 of 24
+  characters in every tool's schema, as the server has them, so a dry run refuses what the import would.
 - **Calls at once.** The calls run on threads of their own, 16 at once and 8 commands on files, the
   rest waiting (`routes/agent.py`): a tool that asks a route waits for the server's own threads, which
   the calls must therefore never hold.

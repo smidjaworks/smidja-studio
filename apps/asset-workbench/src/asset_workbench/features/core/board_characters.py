@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import NotRequired, TypedDict
+from typing import NotRequired, TypedDict, cast
 
 from sqlmodel import Session
 
@@ -46,7 +46,7 @@ class Sheet(TypedDict):
 # both named by id (``relate_characters`` takes them).
 Tie = TypedDict(
     "Tie",
-    {"id": str, "from": str, "to": str, "kind": str, "label": str, "both_ways": bool},
+    {"id": str, "from": str, "to": str, "kind": str, "label": str, "both_ways": bool, "note": str},
 )
 
 
@@ -68,6 +68,11 @@ class Character(TypedDict):
     name: str
     role: str
     description: NotRequired[str]
+    # What edit_character writes beside those; only when the character is read whole.
+    notes: NotRequired[str]
+    artist: NotRequired[str]
+    license: NotRequired[str]
+    standing_height: NotRequired[int]
     # The name of the character it is a variation of, for a variation, and its id.
     variation_of: NotRequired[str]
     variation_of_id: NotRequired[str]
@@ -130,6 +135,7 @@ def _ties(character_id: str, relations: Sequence[RelationRow]) -> list[Tie]:
             "kind": tie["kind"],
             "label": tie["label"],
             "both_ways": bool(tie["mutual"]),
+            "note": tie["note"],
         }
         for tie in relations
         if character_id in (tie["from_id"], tie["to_id"])
@@ -165,6 +171,19 @@ def _description(said: str, whole: bool) -> str:
     return words[: DESCRIPTION_START - 1] + "…"
 
 
+def _with_the_rest(listed: Character, row: Mapping[str, object]) -> None:
+    """Add what the catalog keeps of a character beside who it is, where it is set, as
+    ``edit_character`` writes it."""
+    if row.get("notes"):
+        listed["notes"] = str(row["notes"])
+    if row.get("artist"):
+        listed["artist"] = str(row["artist"])
+    if row.get("license"):
+        listed["license"] = str(row["license"])
+    if row.get("standing_height"):
+        listed["standing_height"] = cast("int", row["standing_height"])
+
+
 def _character(
     row: dict,
     slots: list[dict[str, object]],
@@ -190,6 +209,8 @@ def _character(
     words = _description(row["description"], whole)
     if words:
         listed["description"] = words
+    if whole:
+        _with_the_rest(listed, row)
     if row.get("variant_of") in known["names"]:
         listed["variation_of"] = known["names"][row["variant_of"]]
         listed["variation_of_id"] = row["variant_of"]

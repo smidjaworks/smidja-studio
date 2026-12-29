@@ -26,7 +26,17 @@ from .workbench import boards_of
 LINES = 50
 # What is said of a line and of a take beside its ids.
 LINE = ("id", "name", "dialog", "words", "emotion", "intent", "state", "why", "language")
-TAKE = ("id", "picked", "dropped", "words", "description", "language", "seconds")
+TAKE = (
+    "id",
+    "picked",
+    "dropped",
+    "words",
+    "description",
+    "language",
+    "seconds",
+    "library_id",
+    "seed",
+)
 HEARD = ("heard", "words_wrong", "likeness")
 
 

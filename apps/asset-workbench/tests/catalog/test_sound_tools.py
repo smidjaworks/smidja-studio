@@ -86,6 +86,23 @@ def test_an_agent_takes_sounds_from_words_to_a_used_take(workbench, voice):
     assert mine["state"] == "ready" and mine["takes"][0]["library_id"]
 
 
+def test_an_agent_reads_which_animations_have_no_sound(workbench, voice):
+    held = get_json(workbench.base, "/catalog.json")
+    (ember,) = held["characters"]
+    for kind in held["anim_types"][:2]:
+        row = {"character_id": ember["id"], "anim_type_id": kind["id"], "status": "planned"}
+        assert post_json(workbench.base, "/catalog/animations/save", row)[0] == 200
+    before = _call(workbench, "list_sounds", {"character": "Ember"})
+    silent = [row["animation"] for row in before["silent"]]
+    assert before["silent_total"] == len(silent) > 0
+    assert {row["character"] for row in before["silent"]} == {"Ember"}
+    leap = {"character": "Ember", "animation": silent[0], "name": "leap", "description": "a leap"}
+    _call(workbench, "write_sounds", {"sounds": [leap]})
+    after = _call(workbench, "list_sounds", {"character": "Ember"})
+    assert [row["animation"] for row in after["silent"]] == silent[1:]
+    assert "silent" not in _call(workbench, "list_sounds", {"state": "to_make"})
+
+
 def test_takes_of_lines_and_of_sounds_are_picked_in_one_call(workbench, voice):
     ember = {"character": "Ember"}
     _call(workbench, "edit_character", {**ember, "voice": {"speaker": "ryan"}})
@@ -107,6 +124,8 @@ def test_takes_of_lines_and_of_sounds_are_picked_in_one_call(workbench, voice):
         (said["id"], None, True),
         (None, door["id"], True),
     ]
+    (said,) = _call(workbench, "list_lines", {})["lines"]
+    assert said["takes"][0]["library_id"]
 
 
 def test_a_sound_is_changed_given_away_and_taken_out(workbench, voice):

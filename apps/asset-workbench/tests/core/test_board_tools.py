@@ -766,6 +766,7 @@ def test_a_catalogs_characters_name_their_pictures_by_library_id():
                 "kind": "friend",
                 "label": "guide",
                 "mutual": False,
+                "note": "",
             }
         ],
     }
@@ -795,7 +796,7 @@ def test_a_catalogs_characters_name_their_pictures_by_library_id():
         }
     ]
     tie = {"id": "r1", "from": "c2", "to": "c1", "kind": "friend", "label": "guide"}
-    assert fox["ties"] == moth["ties"] == [{**tie, "both_ways": False}]
+    assert fox["ties"] == moth["ties"] == [{**tie, "both_ways": False, "note": ""}]
     assert "own" not in fox  # a base owns its animations; only a variation says which
     assert moth == {
         "id": "c2",
@@ -890,6 +891,7 @@ _TIE = {
     "kind": "friend",
     "label": "guide",
     "both_ways": False,
+    "note": "",
 }
 _LANTERN = {
     "slot": "main hand",
@@ -1388,7 +1390,7 @@ def test_two_characters_are_tied_in_the_catalog_and_tied_again_changes_the_tie(w
     listed = _call(workbench.base, "list_characters", {})
     ties = {row["id"]: row["ties"] for row in listed["result"]["characters"]}
     tie = {"id": kept["id"], "from": matron, "to": mage, "kind": "family", "label": "mother"}
-    assert ties[matron] == ties[mage] == [{**tie, "both_ways": True}]
+    assert ties[matron] == ties[mage] == [{**tie, "both_ways": True, "note": kept["note"]}]
     assert 'Ember Matron is Fire Mage\'s "mother" (family, both ways)' in listed["text"]
 
     status, body = post_json(

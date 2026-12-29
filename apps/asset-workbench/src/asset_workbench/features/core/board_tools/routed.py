@@ -31,21 +31,23 @@ Row = Mapping[str, object]
 
 # What is said of a picture's place in the plan, and its size.
 ROOM = ("status", "priority", "w", "h", "tags")
+# What save_catalog_entry writes beside that.
+CREDIT = ("artist", "license", "notes")
 # What read_catalog lists: the catalog's table, and what of each row an agent is told.
 LISTS: dict[str, tuple[str, tuple[str, ...]]] = {
     "areas": ("areas", ("id", "name", "kind", "notes")),
     "backgrounds": (
         "backgrounds",
-        ("id", "name", "area_id", "type", "status", "priority", "w", "h", "tileable", "tags"),
+        ("id", "name", "area_id", "type", "tileable", *ROOM, *CREDIT, "source"),
     ),
     "assets": (
         "assets",
-        ("id", "name", "type_id", "slot_id", "usually", "layer", *ROOM),
+        ("id", "name", "type_id", "slot_id", "usually", "layer", *ROOM, *CREDIT, "source"),
     ),
     "asset_types": ("asset_types", ("id", "name", "parent_id")),
     "slots": ("item_slots", ("id", "name", "layer", "drawn_only")),
     "anim_types": ("anim_types", ("id", "name", "category", "frames", "fps", "loops")),
-    "ties": ("character_relations", ("id", "from_id", "to_id", "kind", "label", "mutual")),
+    "ties": ("character_relations", ("id", "from_id", "to_id", "kind", "label", "mutual", "note")),
 }
 # The ids a row names other rows by, and the table each is a row of: their names are said beside.
 NAMED = {
@@ -66,7 +68,8 @@ FIELDS = {
 }
 TABLES = {"area": "areas", "background": "backgrounds", "asset": "assets"}
 CHARACTER = ("name", "role", "description", "notes", "artist", "license", "standing_height")
-# A list of saved prompts says each one whole up to WHOLE rows, else its first CUT_AT characters.
+# A list of saved prompts says each one whole up to WHOLE rows, else its first CUT_AT characters; so
+# do the catalog's lists with their notes.
 WHOLE, CUT_AT = 5, 160
 
 
@@ -155,8 +158,25 @@ def _named_rows(held: Mapping[str, object], what: str) -> list[dict[str, object]
         for key, called in names.items():
             if key in said:
                 said[key.removesuffix("_id")] = called.get(said[key], "")
+        if "source" in said:
+            said["picture"] = _made_of(cast("Row", said.pop("source")))
         rows.append(said)
     return rows
+
+
+def _made_of(source: Row) -> dict[str, object]:
+    """What a background or an asset is made of: a kept picture by its ``library_id``, as
+    save_catalog_entry takes it, or a frame set by its name."""
+    return {"library_id" if source["kind"] == "library" else "frame_set": source["ref"]}
+
+
+def _notes_cut(row: Row) -> dict[str, object]:
+    """``row``, its notes cut to their start and said so."""
+    notes = str(row.get("notes") or "")
+    if len(notes) <= CUT_AT:
+        return dict(row)
+    said = f"{notes[:CUT_AT]}… (cut: {len(notes)} characters; narrow with q to read them whole)"
+    return {**row, "notes": said}
 
 
 def _gaps(args: JsonObject, caller: Caller) -> list[dict[str, object]]:
@@ -182,6 +202,8 @@ def read_catalog(args: JsonObject, caller: Caller) -> Answer:
     wanted = str(args.get("q") or "").casefold().split()
     fitting = [row for row in rows if _has_words(row, wanted)]
     shown = fitting[: cast("int", args.get("limit") or 100)]
+    if len(shown) > WHOLE:
+        shown = [_notes_cut(row) for row in shown]
     text = "\n".join(" · ".join(f"{k} {v}" for k, v in row.items()) for row in shown)
     more = f"\n{len(fitting) - len(shown)} more; narrow with q" if len(fitting) > len(shown) else ""
     return Answer(
@@ -482,16 +504,14 @@ def save_prompt(args: JsonObject, caller: Caller) -> Answer:
     if "parent_id" in args:  # refuses one there is not before anything is saved
         routes.ask("GET", "/prompt-library/versions", id=args["parent_id"])
     if "id" in args:
-        if "parent_id" in args:
-            parent = {"id": args["id"], "parent_id": args["parent_id"]}
-            routes.ask("POST", "/prompt-library/parent", parent)
-        saved = routes.ask(
-            "POST",
-            "/prompt-library/edit",
-            {"id": args["id"], "prompt": prompt, "label": args.get("label")},
-        )
-        if tags:
-            routes.ask("POST", "/prompt-library/tag", {"id": args["id"], "add_tags": tags})
+        changed: JsonObject = {
+            "id": args["id"],
+            "prompt": prompt,
+            "label": args.get("label"),
+            "add_tags": tags,
+            "parent_id": args.get("parent_id"),
+        }
+        saved = routes.ask("POST", "/prompt-library/edit", changed)  # all of it, or nothing
         return Answer({"id": args["id"], "new": False}, text=f"prompt {saved['id']} changed")
     sent = {"prompt": prompt, "label": args.get("label") or "", "tags": tags}
     if "parent_id" in args:

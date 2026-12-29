@@ -41,13 +41,13 @@ In a terminal, `smidjactl games` lists them, and `--game` before a command names
 
 ## Catalog
 
-| Tool                | What it does                                    | Kind    |
-| ------------------- | ----------------------------------------------- | ------- |
-| `list_characters`   | The characters, with their ties, items and tags | reads   |
-| `create_character`  | A new character                                 | changes |
-| `add_variation`     | Another form of a character                     | changes |
-| `relate_characters` | A tie between two characters                    | changes |
-| `give_item`         | An item for a character to hold or wear         | changes |
+| Tool                | What it does                                                                                            | Kind    |
+| ------------------- | ------------------------------------------------------------------------------------------------------- | ------- |
+| `list_characters`   | The characters, with their ties, items and tags; one by name with its notes, artist, licence and height | reads   |
+| `create_character`  | A new character                                                                                         | changes |
+| `add_variation`     | Another form of a character                                                                             | changes |
+| `relate_characters` | A tie between two characters                                                                            | changes |
+| `give_item`         | An item for a character to hold or wear                                                                 | changes |
 
 What these write goes into the catalog at once, and the board's undo does not take it back.
 
@@ -126,37 +126,37 @@ An agent also gets these two, which the board's chat does not have:
 
 These are for an agent only. They do what you would do by hand in the app, and follow the same rules.
 
-| Tool                 | What it does                                                                      | Kind         |
-| -------------------- | --------------------------------------------------------------------------------- | ------------ |
-| `read_catalog`       | Lists areas, backgrounds, assets and ties, or what your game still needs          | reads        |
-| `edit_character`     | Changes a character, or gives it reference pictures and a portrait                | changes      |
-| `save_catalog_entry` | Makes or changes an area, a background or an asset                                | changes      |
-| `take_back`          | Takes an item back from a character, or unties two characters                     | removes      |
-| `export_game`        | Says what an export into your game would write, then writes it when told to       | changes      |
-| `list_saved`         | Lists your saved prompts or palettes                                              | reads        |
-| `save_prompt`        | Saves a prompt, or changes a saved one                                            | changes      |
-| `save_palette`       | Saves a palette                                                                   | changes      |
-| `rename_board`       | Gives a board a new name                                                          | changes      |
-| `retry_render`       | Renders again only what a failed job did not make                                 | starts a job |
-| `read_colour_groups` | Finds which colours belong together in a picture or a frame set                   | reads        |
-| `edit_picture`       | Turns, flips, crops or recolours a picture, as a new one unless you say otherwise | changes      |
-| `import_files`       | Brings pictures and sounds from your computer into your assets                    | changes      |
-| `change_frame_set`   | Copies, mirrors, recolours or renames a frame set                                 | changes      |
+| Tool                 | What it does                                                                                                  | Kind         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- | ------------ |
+| `read_catalog`       | Lists areas, backgrounds, assets and ties with their notes, artist and licence, or what your game still needs | reads        |
+| `edit_character`     | Changes a character, or gives it reference pictures and a portrait                                            | changes      |
+| `save_catalog_entry` | Makes or changes an area, a background or an asset                                                            | changes      |
+| `take_back`          | Takes an item back from a character, or unties two characters                                                 | removes      |
+| `export_game`        | Says what an export into your game would write, then writes it when told to                                   | changes      |
+| `list_saved`         | Lists your saved prompts or palettes                                                                          | reads        |
+| `save_prompt`        | Saves a prompt, or changes a saved one                                                                        | changes      |
+| `save_palette`       | Saves a palette                                                                                               | changes      |
+| `rename_board`       | Gives a board a new name                                                                                      | changes      |
+| `retry_render`       | Renders again only what a failed job did not make                                                             | starts a job |
+| `read_colour_groups` | Finds which colours belong together in a picture or a frame set                                               | reads        |
+| `edit_picture`       | Turns, flips, crops or recolours a picture, as a new one unless you say otherwise                             | changes      |
+| `import_files`       | Brings pictures and sounds from your computer into your assets                                                | changes      |
+| `change_frame_set`   | Copies, mirrors, recolours or renames a frame set                                                             | changes      |
 
 ## Voices and sound effects
 
 These come while **sound** is on in settings › **features**, which is still being tried; the three for sounds need **sound effects** on there too. An agent cannot hear a recording, so it can check that the right words were said, but the choosing is yours.
 
-| Tool           | What it does                                                                  | Kind         |
-| -------------- | ----------------------------------------------------------------------------- | ------------ |
-| `design_voice` | Makes a few voices for a character to choose from, from your description      | starts a job |
-| `list_lines`   | Lists the lines characters say, which still need recording, and their takes   | reads        |
-| `write_lines`  | Writes a character's lines, with the emotion and the intent each is said with | changes      |
-| `record_lines` | Records lines, a few takes of each                                            | starts a job |
-| `list_sounds`  | Lists the sound effects, which still need making, and their takes             | reads        |
-| `write_sounds` | Writes sound effects: a name, what is heard and how long                      | changes      |
-| `make_sounds`  | Makes sound effects, a few takes of each                                      | starts a job |
-| `pick_takes`   | Says which takes a line or a sound uses, and puts the bad ones aside          | changes      |
+| Tool           | What it does                                                                                        | Kind         |
+| -------------- | --------------------------------------------------------------------------------------------------- | ------------ |
+| `design_voice` | Makes a few voices for a character to choose from, from your description                            | starts a job |
+| `list_lines`   | Lists the lines characters say, which still need recording, and their takes                         | reads        |
+| `write_lines`  | Writes a character's lines, with the emotion and the intent each is said with                       | changes      |
+| `record_lines` | Records lines, a few takes of each                                                                  | starts a job |
+| `list_sounds`  | Lists the sound effects, which still need making, their takes, and the animations with no sound yet | reads        |
+| `write_sounds` | Writes sound effects: a name, what is heard and how long                                            | changes      |
+| `make_sounds`  | Makes sound effects, a few takes of each                                                            | starts a job |
+| `pick_takes`   | Says which takes a line or a sound uses, and puts the bad ones aside                                | changes      |
 
 `edit_character` gives a character one of the voices made for it, or the one it had before.
 

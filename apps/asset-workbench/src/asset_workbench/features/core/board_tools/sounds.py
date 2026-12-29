@@ -33,6 +33,7 @@ SOUND = (
     "processing",
     "state",
     "why",
+    "tracks",
 )
 TAKE = ("id", "dropped", "description", "seconds", "library_id", "seed")
 # What pick_takes calls each choice, and what the route does.
@@ -56,7 +57,8 @@ def list_sounds(args: JsonObject, caller: Caller) -> Answer:
     """Sounds with their state and takes, narrowed."""
     folder = live_of(caller).studio.folder
     only = character_id(caller, args["character"]) if "character" in args else None
-    found = [sound for sound in _heard(caller) if _fits(sound, args, only)]
+    place = routes_of(caller).ask("GET", "/sound-effects.json")
+    found = [sound for sound in rows_of(place, "sounds") if _fits(sound, args, only)]
     limit, offset = cast("int", args.get("limit") or MOST), cast("int", args.get("offset") or 0)
     shown = found[offset : offset + limit]
     done: JsonObject = {
@@ -67,7 +69,29 @@ def list_sounds(args: JsonObject, caller: Caller) -> Answer:
         "total": len(found),
         "states": dict(Counter(str(each["state"]) for each in found)),
     }
-    return Answer(done, text=_listed(shown, len(found) - offset - len(shown)))
+    text = _listed(shown, len(found) - offset - len(shown))
+    if "state" not in args:  # an animation with no sound is in none
+        silent = _silent(place, args, only)
+        done |= {"silent": silent[:limit], "silent_total": len(silent)}
+        text += f"\n{len(silent)} animations have no sound written" if silent else ""
+    return Answer(done, text=text)
+
+
+def _silent(place: Row, args: JsonObject, only: str | None) -> list[JsonObject]:
+    """The characters' animations no sound is written for, narrowed as the sounds are, with the
+    tracks each has already."""
+    names = {row["character_id"]: str(row["name"]) for row in rows_of(place, "characters")}
+    words = str(args.get("q") or "").casefold().split()
+    return [
+        {
+            "character": names[action["character_id"]],
+            "animation": action["name"],
+            **says(action, ("tracks",)),
+        }
+        for action in rows_of(place, "actions")
+        if only in (None, action["character_id"])
+        and all(word in str(action["name"]).casefold() for word in words)
+    ]
 
 
 def _fits(sound: Row, args: JsonObject, only: str | None) -> bool:

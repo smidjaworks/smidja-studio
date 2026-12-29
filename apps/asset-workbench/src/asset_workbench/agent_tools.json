@@ -528,7 +528,7 @@
     },
     {
       "name": "list_characters",
-      "description": "List the characters in the open game's catalog: each one's id, name, role and the start of its description, with the pictures it is drawn from: its `portrait`, its `references` and the `sheets` its animations are packed in (with which animations). Each picture kept in the library has a `library_id`: pass it to add_picture to put a character's reference or sheet on a board. A reference that is a frame set has no id and is not a picture to add. Each also says its `tags`, its `ties` to other characters (relate_characters makes them; `from` is `to`'s `label`, both by id) and what it `holds` (give_item gives it), each item and slot by name and id. A variation (the same character in another form) says whose it is (`variation_of`, `variation_of_id`) and the animation types it has its `own` of; it follows its base's in the rest. A character's `id` or name is what add_character, relate_characters, give_item, add_variation and tag take. Name one `character` to read only it, with its whole description. Read it when the person names a character (*put Fox's references beside her notes*). Never guess an id.",
+      "description": "List the characters in the open game's catalog: each one's id, name, role and the start of its description, with the pictures it is drawn from: its `portrait`, its `references` and the `sheets` its animations are packed in (with which animations). Each picture kept in the library has a `library_id`: pass it to add_picture to put a character's reference or sheet on a board. A reference that is a frame set has no id and is not a picture to add. Each also says its `tags`, its `ties` to other characters (relate_characters makes them; `from` is `to`'s `label`, both by id) and what it `holds` (give_item gives it), each item and slot by name and id. A variation (the same character in another form) says whose it is (`variation_of`, `variation_of_id`) and the animation types it has its `own` of; it follows its base's in the rest. A character's `id` or name is what add_character, relate_characters, give_item, add_variation and tag take. Name one `character` to read only it, with its whole description and what edit_character wrote of it: its `notes`, `artist`, `license` and `standing_height`. Read it when the person names a character (*put Fox's references beside her notes*). Never guess an id.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -570,6 +570,20 @@
                 "description": {
                   "type": "string",
                   "description": "How the catalog describes it, when it does: its start, or the whole of it when `character` named it."
+                },
+                "notes": {
+                  "type": "string",
+                  "description": "The catalog's notes on it. This and the three below are said when `character` named it and they are set."
+                },
+                "artist": {
+                  "type": "string"
+                },
+                "license": {
+                  "type": "string"
+                },
+                "standing_height": {
+                  "type": "integer",
+                  "description": "How tall it stands in the game, in pixels; its own, not its base's."
                 },
                 "variation_of": {
                   "type": "string",
@@ -618,6 +632,10 @@
                       },
                       "both_ways": {
                         "type": "boolean"
+                      },
+                      "note": {
+                        "type": "string",
+                        "description": "What was noted of it; empty for nothing."
                       }
                     },
                     "required": [
@@ -626,7 +644,8 @@
                       "to",
                       "kind",
                       "label",
-                      "both_ways"
+                      "both_ways",
+                      "note"
                     ]
                   }
                 },
@@ -5217,7 +5236,7 @@
     },
     {
       "name": "read_catalog",
-      "description": "Read one list of the game's catalog, each row with its id. Characters are list_characters' own. Start with `gaps` to see what the game still needs.",
+      "description": "Read one list of the game's catalog, each row with its id and all save_catalog_entry wrote of it. Characters are list_characters' own. Start with `gaps` to see what the game still needs.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -5269,7 +5288,8 @@
             "type": "array",
             "items": {
               "type": "object",
-              "additionalProperties": true
+              "additionalProperties": true,
+              "description": "What the catalog says of it, less what is not set. A background's or an asset's `picture` is what it is made of, by `library_id` or `frame_set`. Notes are cut in a list of more than 5."
             }
           },
           "total": {
@@ -5996,6 +6016,13 @@
                       "likeness": {
                         "type": "number",
                         "description": "How much it sounds like the voice, up to 1."
+                      },
+                      "library_id": {
+                        "type": "string",
+                        "description": "Its track in the library, once it was picked."
+                      },
+                      "seed": {
+                        "type": "integer"
                       }
                     },
                     "required": [
@@ -6064,6 +6091,13 @@
                 "likeness": {
                   "type": "number",
                   "description": "How much it sounds like the voice, up to 1."
+                },
+                "library_id": {
+                  "type": "string",
+                  "description": "Its track in the library, once it was picked."
+                },
+                "seed": {
+                  "type": "integer"
                 }
               },
               "required": [
@@ -6338,7 +6372,7 @@
     },
     {
       "name": "list_sounds",
-      "description": "The game's sound effects, a character's and nobody's (a door, rain, a menu click), each with its state (`to_make`, `to_pick`, `ready`, `stale`: its description or length changed since) and its takes, with where each one's file is. What a character says is in list_lines; the tracks the library keeps are in list_pictures.",
+      "description": "The game's sound effects, a character's and nobody's (a door, rain, a menu click), each with its state (`to_make`, `to_pick`, `ready`, `stale`: its description or length changed since) and its takes, with where each one's file is. `silent` names the animations that have no sound yet. What a character says is in list_lines; the tracks the library keeps are in list_pictures.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -6443,6 +6477,33 @@
                     "type": "string"
                   }
                 },
+                "tracks": {
+                  "type": "array",
+                  "description": "What its character makes on the same animation that is no take of a sound.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "library_id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "frame": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "description": "The frame it starts on; null: as the animation starts."
+                      }
+                    },
+                    "required": [
+                      "library_id",
+                      "name",
+                      "frame"
+                    ]
+                  }
+                },
                 "takes": {
                   "type": "array",
                   "items": {
@@ -6509,6 +6570,56 @@
             "additionalProperties": {
               "type": "integer"
             }
+          },
+          "silent": {
+            "type": "array",
+            "description": "The characters' animations no sound is written for yet, as many as `limit`; left out when a `state` was asked for.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "character": {
+                  "type": "string"
+                },
+                "animation": {
+                  "type": "string"
+                },
+                "tracks": {
+                  "type": "array",
+                  "description": "What it makes there already, chosen from files or among the assets.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "library_id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "frame": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "description": "The frame it starts on; null: as the animation starts."
+                      }
+                    },
+                    "required": [
+                      "library_id",
+                      "name",
+                      "frame"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "character",
+                "animation"
+              ]
+            }
+          },
+          "silent_total": {
+            "type": "integer",
+            "description": "How many such animations there are."
           }
         },
         "required": [
@@ -7226,11 +7337,11 @@
           "tags": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 20,
+            "maxItems": 12,
             "items": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 60
+              "maxLength": 24
             },
             "description": "Added to it."
           },
@@ -7714,11 +7825,11 @@
           "tags": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 20,
+            "maxItems": 12,
             "items": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 60
+              "maxLength": 24
             },
             "description": "Put on each."
           },
