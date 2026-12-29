@@ -54,18 +54,18 @@ function useAudioState(ref: AudioRef): AudioState {
 }
 
 
-function useAudioPrefs(ref: AudioRef, canLoop: boolean) {
+function useAudioPrefs(ref: AudioRef, canLoop: boolean, isLooping: boolean) {
   const [loop, setLoop] = usePref("track.loop", false, { valid: isBoolean });
   const [speed, setSpeed] = usePref("track.speed", 1, { valid: isPlaySpeed });
   const { volume, muted } = useSound();
   useEffect(() => {
     const audio = ref.current;
     if (!audio) return;
-    audio.loop = loop && canLoop;
+    audio.loop = isLooping || (loop && canLoop);
     audio.playbackRate = speed;
     audio.volume = gainOf(volume);
     audio.muted = muted;
-  }, [loop, speed, muted, volume]);
+  }, [loop, isLooping, speed, muted, volume]);
   const setMuted = (isMuted: boolean) => setSound({ muted: isMuted });
   const setVolume = (next: number) => setSound({ volume: next });
   return { loop, setLoop, speed, setSpeed, muted, setMuted, volume, setVolume };
@@ -74,10 +74,11 @@ function useAudioPrefs(ref: AudioRef, canLoop: boolean) {
 export type Audio = ReturnType<typeof useAudio>;
 
 // An <audio> element's state, and what the person set for every track (loop, speed, volume, mute).
-// `canLoop` is false where one track leads to the next, whatever is set for a track alone.
-export function useAudio(ref: AudioRef, { canLoop = true }: { canLoop?: boolean } = {}) {
+// `canLoop` is false where one track leads to the next, whatever is set for a track alone; `isLooping`
+// is a sound made to go round, which does whatever is set.
+export function useAudio(ref: AudioRef, { canLoop = true, isLooping = false }: { canLoop?: boolean; isLooping?: boolean } = {}) {
   const state = useAudioState(ref);
-  const prefs = useAudioPrefs(ref, canLoop);
+  const prefs = useAudioPrefs(ref, canLoop, isLooping);
   useNowPlaying(ref);
   const toggle = () => {
     const audio = ref.current;

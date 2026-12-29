@@ -100,9 +100,25 @@ First comes the name your game calls it by, then its length in brackets, a colon
 
 If you change the words or the length afterwards, the sound turns **stale**: what you have still plays, but it was made from something else. Its **⋯** can also go the other way, with **ask for it as this take was**.
 
+### How loud it is
+
+Sounds come out of the model as loud as they like: a door may be a whisper and a coin a shout. **how loud** evens them out. While it is empty it says how loud the takes were made, for example *−32 as made*. Press **+** to make the sound louder and **−** to make it quieter, or type a number between -40 and -6. Closer to zero is louder, and -20 is a good middle to start from.
+
+The takes you have change at once, so play one again to hear it. Nothing is made anew and the sound does not turn stale. If you change your mind, **as made** brings the first loudness back.
+
+A short, sharp sound such as a knock can only go so far before it would distort. The app then takes it as far as it can and tells you where it stopped.
+
+Open **more** for the rest:
+
+- **silence cut off** removes the quiet at both ends, so a step is heard the moment the foot lands. It is on until you turn it off.
+- **loops** is for what goes on and on, such as rain or a fire. The end is blended into the start, and **play** then goes round until you pause it, so you can listen for the seam. The sound gets up to a second shorter.
+- **fades in** and **fades out** take a number of seconds. A sound that loops has no fades.
+
 ### Many at once
 
 **make** in the head makes every sound in the list that is written and still has no takes, or is stale. An action you have written nothing for is left alone.
+
+To give several sounds the same loudness, tick them and set **how loud** at the right. Under it you see how loud each one is, the loudest first. All of them change together, and **undo** in the message that follows gives every one its own loudness back. **more** works on all of them too.
 
 To make a few of your choice, tick them. At the right you can write the words of those that have none, and under **added to each** a sentence that goes to the end of every one, such as *Close and dry, no voice, no music.* It helps them sound like one game. Then press **make** in the bar at the foot.
 

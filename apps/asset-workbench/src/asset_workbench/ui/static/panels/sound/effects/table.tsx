@@ -57,7 +57,7 @@ function TakeCell({ effect, work }: { effect: Effect; work: RowWork | undefined 
   if (work) return <span class="hint">{work.isGoing ? <><IconRing spin size="sm" /> {t("take {n} of {count}", { n: work.take, count: work.takes })}</> : t("waits its turn")}</span>;
   const played = playedOf(effect);
   if (played.length) {
-    return <span class="line-take"><TrackLine id={"effect:" + effect.id} src={played[0].src} label={effect.name} />
+    return <span class="line-take"><TrackLine key={played[0].src} id={"effect:" + effect.id} src={played[0].src} label={effect.name} loops={played[0].loops} />
       {played.length > 1 && <span class="hint" title={t("the game varies between {n}", { n: played.length })}>+{played.length - 1}</span>}</span>;
   }
   const live = effect.takes.filter((take) => !take.dropped).length;

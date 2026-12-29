@@ -6172,6 +6172,15 @@ button.tree-pick { cursor: pointer; }
 .dt-group.picked .cast-head .who b { color: var(--accent-info); }
 /* The pane of one line: a DetailsPane as wide as the jobs page's. */
 .line-pane .dpane-title { display: flex; align-items: center; gap: 8px; }
+.sound-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* Two numbers to a row of a pane: how long, which is short, and how loud with its steps; two fades. */
+.fields.sound-pair { grid-template-columns: 108px minmax(0, 1fr); }
+.fields.sound-pair.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fields.sound-pair.one { grid-template-columns: minmax(0, 1fr); }
+.sound-switches { gap: 8px 20px; }
+/* How loud each of the ticked sounds is; a long list scrolls in itself. */
+.sound-levels { max-height: 220px; overflow-y: auto; }
+.sound-levels .sound-line { flex: none; }
 .take-row { padding: 8px 0; border-top: 1px solid var(--border-subtle); }
 .take-row:first-child { border-top: 0; }
 .take-row.dropped { opacity: .45; }

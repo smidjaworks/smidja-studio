@@ -230,9 +230,9 @@ not write them yet: copying each track into the game folder (through `GameFolder
 in `assets.json` under the sheet's id, with each sound's frame, then a Godot `AudioStreamPlayer2D`
 / method track per adapter. *generate…* on a sound has only been tried against the fake ComfyUI.
 
-Sound effects by the voice server ([ADR 0015](adr/0015-sound-effects-from-smidja-voice.md)) have their
-server half only: the page (writing them, making them, hearing and using the takes), the job's look
-on the jobs page, the guide, and a run with the real model are left, processing a take anew among it.
+Sound effects by the voice server ([ADR 0015](adr/0015-sound-effects-from-smidja-voice.md)) are not in the game
+export yet, and a loop is played by the browser's own `<audio>`, which may leave a gap of its own at the seam
+that the file does not have.
 
 An animation kept in parts (a run until the game says: `jump_start`, `_loop`, `_end`) reaches game
 export played once through as one; exporting its parts to the game folder, chained, is not built.

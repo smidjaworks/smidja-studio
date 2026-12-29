@@ -18,8 +18,15 @@ OUTSIDE: list[Outside] = [
     ("door_open", "A heavy oak door creaks open on iron hinges and knocks the wall.", 2, 3, (0,)),
     ("coin", "A small coin lands on stone, one bright ring.", 0.6, 3, (0, 1)),
     ("rain", "Steady rain on a slate roof, no thunder.", 12, 2, ()),
+    ("door_knock", "Knuckles rap a thick oak door, three quick knocks.", 0.6, 3, (0, 1)),
     ("mill_wheel", "A wooden mill wheel turns slowly in water, creaking.", 8, 0, ()),
 ]
+# What is done to them once made: the knock cannot be brought as loud as that.
+PROCESSED = {
+    "rain": {"level": -36, "loop": True},
+    "door_knock": {"level": -8},
+    "door_open": {"fade_out": 0.3},
+}
 # By the animation: what is heard, how long, the takes made and which of them are used.
 IMP = {
     "attack": ("Sharp claws tear through wet moss, one quick swipe.", 0.6, 3, ()),
@@ -55,11 +62,14 @@ def _actor(base: str, name: str, role: str, does: dict, types: dict[str, str]) -
 
 def fill_effects(base: str) -> dict[str, str]:
     """The ids the states' routes name: {imp}, {attack} (whose takes wait to be picked), {walk} (an
-    action with no sound), {door} and {coin} (two takes in use)."""
+    action with no sound), {door}, {coin} (two takes in use), {rain} (it loops) and {knock} (short of
+    how loud it is asked to be)."""
     outside = {
         name: _sound(base, {"name": name, "description": heard, "seconds": seconds}, takes, used)
         for name, heard, seconds, takes, used in OUTSIDE
     }
+    done = [{"id": outside[name], "processing": how} for name, how in PROCESSED.items()]
+    _ok(base, "/sound-effects/write", {"sounds": done})
     types = {each["name"]: each["id"] for each in get_json(base, "/catalog.json")["anim_types"]}
     imp = _actor(base, "Moss Imp", "enemy", IMP, types)
     ember = _actor(base, "Ember", "player", EMBER, types)
@@ -67,7 +77,20 @@ def fill_effects(base: str) -> dict[str, str]:
     changed = {"id": ember["walk"], "description": "Leather boots, one step on wet cobbles."}
     _ok(base, "/sound-effects/write", {"sounds": [changed]})
     walk = f"{imp['who']}:{types['walk']}"
-    return {"imp": imp["who"], "attack": imp["attack"], "walk": walk, "door": outside["door_open"], "coin": outside["coin"]}  # fmt: skip
+    named = {"door": "door_open", "coin": "coin", "rain": "rain", "knock": "door_knock"}
+    return {"imp": imp["who"], "attack": imp["attack"], "walk": walk} | {
+        key: outside[name] for key, name in named.items()
+    }
+
+
+def redoes(page: Page) -> None:
+    """The sounds outside a character with takes, brought to one level."""
+    for name in ("door_open", "coin", "rain", "door_knock"):
+        page.get_by_role("checkbox", name=f"select {name}").check()
+    loud = page.locator(".line-pane").get_by_label("how loud")
+    loud.fill("-20")
+    loud.press("Tab")
+    page.locator(".toast.done").wait_for()
 
 
 def makes(page: Page) -> None:

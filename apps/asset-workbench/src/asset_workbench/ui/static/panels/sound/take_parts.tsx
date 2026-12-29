@@ -35,13 +35,13 @@ export function TakesHead({ takes, first, icon: Icon, make, why, isHeld, isNext,
   );
 }
 
-type TakeRowProps = { id: string; src: string; isDropped?: boolean; act: ComponentChildren; menu: ComponentChildren; children?: ComponentChildren };
+type TakeRowProps = { id: string; src: string; isDropped?: boolean; loops?: boolean; act: ComponentChildren; menu: ComponentChildren; children?: ComponentChildren };
 
 // `act` is what is done with it (use this, in use, take it back), `children` what is said under it.
-export function TakeRow({ id, src, isDropped = false, act, menu, children }: TakeRowProps): JSX.Element {
+export function TakeRow({ id, src, isDropped = false, loops = false, act, menu, children }: TakeRowProps): JSX.Element {
   return (
     <div class={classes("take-row stack gap-4", isDropped && "dropped")}>
-      <div class="take-top"><TrackLine id={id} src={src} label={t("this take")} grow />{act}{menu}</div>
+      <div class="take-top"><TrackLine key={src} id={id} src={src} label={t("this take")} loops={loops} grow />{act}{menu}</div>
       {children && <div class="take-under">{children}</div>}
     </div>
   );

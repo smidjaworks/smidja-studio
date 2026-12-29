@@ -10,11 +10,12 @@ import random
 import re
 import wave
 from array import array
+from dataclasses import replace
 
 from conftest import get_json, make_character, post_json, until
 from playwright.sync_api import Page
 from stand_in_voice import StandInVoice
-from workbench_voice import Clip, Health
+from workbench_voice import Clip, Health, Processed, Processing
 
 RATE = 8000
 # The voice server the scene runs on, for the states that hold it or take it away.
@@ -55,25 +56,41 @@ BRAM_IS = (
 )
 
 
+# How much louder than it was made a sound can be brought before it would distort, in dB.
+HEADROOM = 7
+
+
+def _shaped(chance: random.Random, seconds: float) -> bytes:
+    levels = [chance.uniform(0.1, 0.9) for _ in range(int(seconds * 7) + 2)]
+    samples = array("h")
+    for at in range(int(seconds * RATE)):
+        part, along = divmod(at / RATE * 7, 1)
+        level = levels[int(part)] * math.sin(math.pi * along) ** 0.7
+        samples.append(int(20000 * level * chance.uniform(-1, 1)))
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(RATE)
+        out.writeframes(samples.tobytes())
+    return buffer.getvalue()
+
+
 class Speaks(StandInVoice):
-    """Clips of a second or three, loud and quiet as syllables are."""
+    """Clips of a second or three, loud and quiet as syllables are; each sound made as loud as it
+    happens to be, and brought no further than its headroom."""
 
     def sound(self, clip: Clip) -> bytes:
-        chance = random.Random(clip.url)
-        seconds = min(4.0, 0.7 + len(clip.words) * 0.05)
-        levels = [chance.uniform(0.1, 0.9) for _ in range(int(seconds * 7) + 2)]
-        samples = array("h")
-        for at in range(int(seconds * RATE)):
-            part, along = divmod(at / RATE * 7, 1)
-            level = levels[int(part)] * math.sin(math.pi * along) ** 0.7
-            samples.append(int(20000 * level * chance.uniform(-1, 1)))
-        buffer = io.BytesIO()
-        with wave.open(buffer, "wb") as out:
-            out.setnchannels(1)
-            out.setsampwidth(2)
-            out.setframerate(RATE)
-            out.writeframes(samples.tobytes())
-        return buffer.getvalue()
+        return _shaped(random.Random(clip.url), min(4.0, 0.7 + len(clip.words) * 0.05))
+
+    def process(self, sound: bytes, processing: Processing) -> Processed:
+        chance = random.Random(sound)
+        made = chance.uniform(-33, -21)
+        level = made if processing.level is None else min(processing.level, made + HEADROOM)
+        seconds = round(chance.uniform(0.5, 1.9), 1)
+        return Processed(
+            _shaped(chance, seconds), replace(self.new, seconds=seconds, level_db=level)
+        )
 
 
 def _ok(base: str, path: str, body: dict) -> dict:

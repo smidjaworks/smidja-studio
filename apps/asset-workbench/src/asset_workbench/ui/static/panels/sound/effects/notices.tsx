@@ -25,7 +25,7 @@ function UnreadyNotice({ why, onAgain }: { why: Unready; onAgain: () => void }):
 
 export function EffectsNotices({ effects }: { effects: Effects }): JSX.Element | null {
   const { down, unready, failed, askReady } = effects;
-  if (down) return <ServerNotice check={down}>{t("The voice server is not reachable, so making sounds waits. You can still write and pick.")}</ServerNotice>;
+  if (down) return <ServerNotice check={down}>{t("The voice server is not reachable, so making sounds waits, and so does changing how loud they are. You can still write and pick.")}</ServerNotice>;
   return unready ? <UnreadyNotice why={unready} onAgain={askReady} /> : failed && <FailedNotice entry={failed} />;
 }
 

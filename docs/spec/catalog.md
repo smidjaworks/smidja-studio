@@ -250,7 +250,8 @@ track once it was used (`library_id`), and whether it was put aside (`dropped`).
 - A character's removal counts them (`made_sounds`, `sound_takes`) and leaves the files, which
   *disk*'s rule `sound-takes` offers.
 
-Nothing on the page shows them yet, while the feature `sound-effects` is being designed.
+On the page they are the sound place's *effects* ([sound](sections/sound.md#the-effects-what-the-person-sees)), behind the
+feature `sound-effects`, and a character's own are among its *sounds* in the catalog once they are used.
 
 ### Area and background
 

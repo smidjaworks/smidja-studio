@@ -36,6 +36,8 @@ export type Effect = {
   why: Why[];
   takes: Take[];
   tracks: Track[];
+  // What is done to it once it is made (./processing.ts).
+  processing: Schema<"SoundProcessing">;
 };
 
 export function effectsOf({ sounds, actions, characters }: EffectsAnswer): Effect[] {
@@ -43,7 +45,7 @@ export function effectsOf({ sounds, actions, characters }: EffectsAnswer): Effec
   const written = sounds.map((sound): Effect => ({ ...sound, sound_id: sound.id, who: sound.character ?? "", name: sound.animation ?? sound.name, draft: sound.description }));
   const unwritten = actions.map(({ description, ...action }): Effect => ({
     ...action, id: actionKey(action.character_id, action.anim_type_id, action.name), sound_id: null, who: nameOf.get(action.character_id) ?? "",
-    description: "", draft: description, state: action.tracks.length ? "ready" : "none", why: [], takes: [],
+    description: "", draft: description, state: action.tracks.length ? "ready" : "none", why: [], takes: [], processing: {},
   }));
   return [...written, ...unwritten];
 }
@@ -59,7 +61,7 @@ export function withNamed(effects: Effect[], people: ReadonlyArray<Person>, name
   const person = people.find((each) => each.character_id === who);
   if (!person || !name || effectAt(effects, named)) return effects;
   return [...effects, { id: actionKey(who, null, name), sound_id: null, character_id: who, who: person.name, anim_type_id: null, name, description: "", draft: "",
-    seconds: 1, plays_seconds: null, state: "none", why: [], takes: [], tracks: [] }];
+    seconds: 1, plays_seconds: null, state: "none", why: [], takes: [], tracks: [], processing: {} }];
 }
 
 type StateLook = { id: State; words: () => string; row: string; dot: string };
@@ -87,9 +89,10 @@ export const whyOf = ({ why }: Effect): string => why.map((each) => WHY_WORDS[ea
 
 export const secondsText = (seconds: number): string => t("{n} s", { n: Number(seconds.toFixed(1)) });
 
-// Under a sound's name: how long it was asked to be, how long its animation plays, or its files.
-export function lengthText({ sound_id: written, seconds, plays_seconds: plays, tracks }: Effect): string {
-  if (written) return t("asked for {time}", { time: secondsText(seconds) });
+// Under a sound's name: how long it was asked to be and that it loops, how long its animation plays, or its files.
+export function lengthText({ sound_id: written, seconds, plays_seconds: plays, tracks, processing }: Effect): string {
+  const time = secondsText(seconds);
+  if (written) return processing.loop ? t("asked for {time}, loops", { time }) : t("asked for {time}", { time });
   if (tracks.length) return tn(tracks.length, "{n} file", "{n} files");
   return plays === null ? t("called by the game") : t("plays for {time}", { time: secondsText(plays) });
 }
@@ -146,12 +149,18 @@ export function owedText(effects: ReadonlyArray<Effect>): string {
 
 // ---- what the game plays ---------------------------------------------------------------
 
-export type Played = { key: string; src: string; seconds: number | null };
+export type Played = { key: string; src: string; seconds: number | null; loops: boolean };
+
+// A take's address, another one once it was done anew: a player keeps what it loaded from one address.
+export const srcOf = ({ id, processing }: Take): string => {
+  const done = Object.entries(processing).sort(([one], [other]) => (one < other ? -1 : 1)).map(([option, value]) => `${option}=${value}`).join(",");
+  return soundEffects.takeUrl(id) + (done && `?as=${encodeURIComponent(done)}`);
+};
 
 // What the game plays of a sound: its takes in use, then the files chosen on the same action.
 export const playedOf = ({ takes, tracks }: Effect): Played[] => [
-  ...takes.filter((take) => take.in_use && !take.dropped).map((take) => ({ key: take.id, src: soundEffects.takeUrl(take.id), seconds: take.seconds })),
-  ...tracks.map((track) => ({ key: track.library_id, src: library.imageUrl(track.library_id), seconds: null })),
+  ...takes.filter((take) => take.in_use && !take.dropped).map((take) => ({ key: take.id, src: srcOf(take), seconds: take.seconds, loops: !!take.processing.loop })),
+  ...tracks.map((track) => ({ key: track.library_id, src: library.imageUrl(track.library_id), seconds: null, loops: false })),
 ];
 
 // Every sound with something the game plays, each to be heard with the first of it.

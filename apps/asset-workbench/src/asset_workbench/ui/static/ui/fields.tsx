@@ -12,9 +12,9 @@ import { changed, nextId } from "./anchored_list.js";
 
 export { InlineName } from "./inline_name.js";
 
-// Typed text as a number ("1,5" too), or null when it is not one.
+// Typed text as a number ("1,5" and "−20" with a true minus too), or null when it is not one.
 export const number = (text: unknown): number | null => {
-  const typed = String(text ?? "").trim().replace(",", ".");
+  const typed = String(text ?? "").trim().replace(",", ".").replace("\u2212", "-");
   return typed !== "" && !Number.isNaN(Number(typed)) ? Number(typed) : null;
 };
 
@@ -54,6 +54,8 @@ type NumberFieldProps = {
   unit?: Children;
   placeholder?: string;
   onInput: InputHandler;
+  onStep?: InputHandler;
+  from?: number;
   stepper?: boolean;
   disabled?: boolean;
   action?: FieldAction | null;
@@ -66,9 +68,11 @@ type NumberFieldProps = {
 // clamped to min/max, and rounded to the step's decimals, when the field loses
 // focus. Out-of-range text shows the limit instead of silently changing. `hideLabel` keeps the
 // label for the reader only, where the row's own word captions it. `size` is SelectBox's; `help`
-// stands after the caption, as Select's does.
+// stands after the caption, as Select's does. A number that may be left out says in `placeholder`
+// what it is then, and `from` is where the first step of the empty field starts. `onStep` hears a
+// step apart from typing, for a field that keeps what is typed only once it is left.
 export function NumberField({
-  label, title, value, min, max, step, unit, placeholder, onInput, stepper = true, disabled, action, hideLabel = false, size = "md", help,
+  label, title, value, min, max, step, unit, placeholder, onInput, onStep = onInput, from, stepper = true, disabled, action, hideLabel = false, size = "md", help,
 }: NumberFieldProps): JSX.Element {
   const { low, high, by, fit, range } = numberLimits(min, max, step);
   const text = String(value ?? "");
@@ -76,7 +80,7 @@ export function NumberField({
   const isBad = text.trim() !== "" && (typed === null || typed < low || typed > high);
   const [errId] = useState(() => nextId("num-err"));
   const nudge = (direction: number, isBig: boolean) =>
-    onInput(changed(String(fit((typed ?? (Number.isFinite(low) ? low : 0)) + direction * by * (isBig ? 10 : 1)))));
+    onStep(changed(String(fit((typed ?? from ?? (Number.isFinite(low) ? low : 0)) + direction * by * (isBig ? 10 : 1)))));
   const handleBlur = () => {
     if (typed === null) return;
     const fitted = String(fit(typed));
@@ -92,13 +96,13 @@ export function NumberField({
       <span class={classes("knob-label", hideLabel && "sr-only")}>{label}{help}</span>
       <div class="dd">
         <div class={"dd-box num" + (size === "sm" ? " small" : "") + (isBad ? " err" : "") + (disabled ? " off" : "")}>
-          {stepper && <StepButton label={t("decrease")} disabled={typed !== null && typed <= low} onClick={() => nudge(-1, false)}><IconMinus size="sm" /></StepButton>}
+          {stepper && <StepButton label={t("decrease")} disabled={disabled || (typed !== null && typed <= low)} onClick={() => nudge(-1, false)}><IconMinus size="sm" /></StepButton>}
           <input type="text" inputmode="decimal" class={"num-input" + (stepper ? "" : " left")}
             value={text} placeholder={placeholder} aria-label={label as string} aria-invalid={isBad}
             aria-describedby={isBad ? errId : undefined} disabled={disabled}
             onInput={(event) => onInput(changed(event.currentTarget.value))} onBlur={handleBlur} onKeyDown={handleKeyDown} />
           {unit && <span class="num-unit">{unit}</span>}
-          {stepper && <StepButton label={t("increase")} disabled={typed !== null && typed >= high} onClick={() => nudge(1, false)}><IconPlus size="sm" /></StepButton>}
+          {stepper && <StepButton label={t("increase")} disabled={disabled || (typed !== null && typed >= high)} onClick={() => nudge(1, false)}><IconPlus size="sm" /></StepButton>}
           {action && (
             <button type="button" class="num-btn" title={action.label} aria-label={action.label}
               disabled={action.disabled} onClick={action.onClick}><action.icon size="md" /></button>

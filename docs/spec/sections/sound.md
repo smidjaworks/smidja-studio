@@ -75,7 +75,7 @@ in, the takes, the listen bar, the card while it works, the notices, writing in 
   somebody or outside a character, and *make n sounds*: every sound shown that is to make or stale,
   three takes of each. An action with no sound is not among them: its words are only a start.
 - **Tiles**: *no sound* (the actions), *to make*, *to pick*, *stale*, *ready*.
-- **The table** (`EffectTable`): state, name over how long it was asked to be or its animation plays,
+- **The table** (`EffectTable`): state, name over how long it was asked to be (and that it *loops*) or its animation plays,
   what is heard, what the game plays (*+1* where it varies between several), and *make*. By character
   each group has a *PersonHead* (who it is, what is owed, *+ sound*, ⋯), the sounds outside a character
   last; by action an *ActionHead* with *play*, everybody's attack one after another in the `ListenBar`.
@@ -83,18 +83,34 @@ in, the takes, the listen bar, the card while it works, the notices, writing in 
   length left out where the animation's or one second will do. An action whose sounds are files is
   *ready* and says *chosen from files*.
 - **The pane** (`EffectPane`, `?sound=`): the name (typed for a named sound, the action's otherwise),
-  when it plays, *what is heard*, *how long* (0.5 to 30 s), why it is stale, then the takes and *make*,
-  up to four. Several takes may be in use and the game varies between them; the files chosen on the same
+  when it plays, *what is heard*, *how long* (0.5 to 30 s) beside *how loud*, the rest under *more*, why it
+  is stale, then the takes and *make*, up to four. Several takes may be in use and the game varies between them; the files chosen on the same
   action are listed with them, their one way *in assets →*. An action starts with words made from it, and nothing is
   written until they are changed or it is made. `?sound=` names it `<character>:<animation>` (or
   `<character>:~<name>`) and goes on naming it once its sound is written; a name the catalog has just been
   given is there too, before anything is.
-- **Several ticked** (`EffectsPane`): the words of those that have none, and *added to each*, put at the
+- **How loud, and the rest** (canvas *how loud, loops, fades* 2026-12-28, A; `settings.tsx`,
+  `processing.ts`): what is done to a sound once it is made. *how loud* is -40 to -6 dB, a whole one with
+  − and +; empty it is *−32 as made*, about how loud its takes came, and the first step starts from how
+  loud they are now. Once set, the line under it says how loud it was made, or where the takes *stop*
+  when they cannot be brought that far (more than 1 dB short; each such take says its own), with *as
+  made* to take it back. *more* has *silence cut off* (on), *loops* and, while it does not loop, *fades
+  in* and *fades out*; its folded line says what is set, blue once it is not as it comes. All of it is
+  kept as a field is left, or half a second after the last step; the takes there are done anew at once
+  from how they were made, never made again, and nothing goes stale. A take done anew has another
+  address on the page (`srcOf`), so its player reads it again; one that loops is played round and round.
+  What the server refuses goes back to what it was. Files chosen in the catalog are not touched, so an
+  action that has only those has nothing to set.
+- **Several ticked** (`EffectsPane`): *how loud* and *more* for all the written ones, changed at once and
+  said in a toast with *undo* (the options as each sound had them); how loud each is, the loudest first
+  (`SoundLevels`). Then the words of those that have none, and *added to each*, put at the
   end of every one's words once, both written as the bar's *make* is pressed. The bar also takes out
   the written ones.
 - **What stands in the way**: the voice server not answering, as for the voices; the effects model not
   downloaded, with its command to copy; a server too old. Writing and picking go on (`GET
-  /sound-effects/ready` is asked apart, so the list never waits for it).
+  /sound-effects/ready` is asked apart, so the list never waits for it). *how loud* and *more* need the
+  server but not the model: without it they are off where there are takes to do anew, and a sound with
+  none can still be set.
 - **From the catalog and back**: *make a sound effect →* in *+ sound ▾*, and *pick →* beside *n takes to
   pick* in a character's *sounds*, open the action here with `?back=<character>`; the head then has
   *← its name*, back to those sounds. The pane's *in the catalog →* goes there too.
@@ -151,12 +167,13 @@ The agents' tools do the same through these routes ([agent-tools](../agent-tools
   `nobody_speaks.tsx`. `static/shared/voice_words.ts` is what the catalog says of a voice too.
 - `static/panels/sound/effects/page.tsx` (`EffectsSide`), `page_head.tsx`, `page_state.ts`, `use_effects.ts`,
   `model.ts` (states, groups, addresses, typed sounds; pure), `table.tsx`, `heads.tsx`, `groups.tsx`,
-  `pane.tsx`, `fields.tsx`, `takes.tsx`, `selection.tsx`, `notices.tsx`.
+  `pane.tsx`, `fields.tsx`, `settings.tsx`, `processing.ts` (how loud and the rest, in words; pure),
+  `use_processing.ts`, `takes.tsx`, `selection.tsx`, `notices.tsx`.
 - `features/catalog/voice_service.py` (what a person does), `voice_jobs.py` (the jobs), `voice_speakers.py`,
   `voice_files.py`, `catalog/repository/voices.py`, `services/voice_server.py`; `libs/workbench-voice` (the client).
 - Tests: `tests/catalog/test_voices.py`, `test_voice_tools.py`, `tests/e2e/catalog/test_voices_place.py`, `tests/ui/unit/voices_model.test.ts`, with
   `tests/stand_in_voice.py` in the server's place. The effects': `tests/catalog/test_sound_effects.py`,
-  `tests/e2e/catalog/test_effects_side.py`, `tests/ui/unit/effects_model.test.ts`.
+  `tests/e2e/catalog/test_effects_side.py`, `tests/ui/unit/effects_model.test.ts`, `effects_processing.test.ts`.
 
 ## Decisions and open
 - Not shown: cloning a voice from a recording. A voice of somebody else is not ours to take, so voices are described

@@ -8,8 +8,9 @@ import { openInAssets } from "../../../shared/open_assets.js";
 import { IconMore } from "../../../ui/icons.js";
 import { MenuButton, tidyMenu } from "../../../ui/menus.js";
 import { TakeAct, TakeRow } from "../take_parts.js";
-import { madeAs } from "./model.js";
+import { madeAs, srcOf } from "./model.js";
 import type { Effect, Take, Track } from "./model.js";
+import { levelText, stopsAt } from "./processing.js";
 import type { Effects } from "./use_effects.js";
 
 type EffectTakeProps = { effect: Effect; take: Take; effects: Effects };
@@ -34,11 +35,12 @@ function TakeMenu({ effect, take, effects }: EffectTakeProps): JSX.Element {
 
 function EffectTake({ effect, take, effects }: EffectTakeProps): JSX.Element {
   const how = madeAs(take, effect);
+  const stops = stopsAt(take, effect);
   return (
-    <TakeRow id={"sound-take:" + take.id} src={api.soundEffects.takeUrl(take.id)} isDropped={take.dropped} menu={!take.dropped && <TakeMenu effect={effect} take={take} effects={effects} />}
+    <TakeRow id={"sound-take:" + take.id} src={srcOf(take)} loops={!!take.processing.loop} isDropped={take.dropped} menu={!take.dropped && <TakeMenu effect={effect} take={take} effects={effects} />}
       act={<TakeAct isDropped={take.dropped} isUsed={take.in_use} title={t("the game varies between the takes in use")}
         onUse={() => { void effects.mark({ use: [{ take: take.id }] }); }} onRestore={() => { void effects.mark({ undrop: [take.id] }); }} />}>
-      {how && <span class="one-line" title={how}>{how}</span>}</TakeRow>
+      {(how || stops !== null) && <>{how && <span class="one-line" title={how}>{how}</span>}{stops !== null && <span class="mono">{levelText(stops)}</span>}</>}</TakeRow>
   );
 }
 

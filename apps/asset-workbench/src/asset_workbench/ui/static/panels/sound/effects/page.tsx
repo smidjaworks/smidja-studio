@@ -42,7 +42,7 @@ const listenWords = (): ListenWords => ({ nth: (n, count) => t("sound {n} of {co
 function Pane({ all, effects, opened, ways, ticked, given }: BodyProps & { ticked: Effect[]; given: GivenState }): JSX.Element {
   const named = opened.sound ?? ticked[0]?.id ?? null;
   const effect = effectAt(all, named);
-  if (ticked.length > 1) return <EffectsPane ticked={ticked} given={given} />;
+  if (ticked.length > 1) return <EffectsPane ticked={ticked} effects={effects} given={given} />;
   return effect ? <EffectPane named={named ?? effect.id} effect={effect} effects={effects} onCatalog={ways.onCatalog} /> : <NoEffectPane />;
 }
 

@@ -208,13 +208,14 @@ export function TrackStage({ item, src, song = true }: TrackStageProps): JSX.Ele
   );
 }
 
-type TrackLineProps = { id: string; src: string; label: string; grow?: boolean; bars?: number };
+type TrackLineProps = { id: string; src: string; label: string; grow?: boolean; bars?: number; loops?: boolean };
 
 // A track at row size (a character's sounds): play, its waveform with the part heard lit, its
-// length. The same parts as a tile, in a line; `grow` takes the width there is.
-export function TrackLine({ id, src, label, grow = false, bars = 24 }: TrackLineProps): JSX.Element {
+// length. The same parts as a tile, in a line; `grow` takes the width there is. One that `loops` goes
+// round until it is paused, so its seam is heard. Another file at the same place wants its own `key`.
+export function TrackLine({ id, src, label, grow = false, bars = 24, loops = false }: TrackLineProps): JSX.Element {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audio = useAudio(audioRef);
+  const audio = useAudio(audioRef, { isLooping: loops });
   const found = usePeaks(src, bars);
   const { state } = audio;
   const isHeard = state.at > 0 || state.isPlaying;

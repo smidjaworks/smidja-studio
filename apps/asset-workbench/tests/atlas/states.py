@@ -48,7 +48,7 @@ from atlas.acts import (
     wait,
     writes,
 )
-from atlas.effects import effects_down, makes, model_missing
+from atlas.effects import effects_down, makes, model_missing, redoes
 from atlas.voices import recording_fails, records, server_down
 
 
@@ -622,6 +622,9 @@ EFFECTS = [
     State("effects-light", "themes", "sound › effects · light", "#/sound?side=effects&sound={attack}", "effects", "light"),
     State("effects-dark", "themes", "sound › effects · dark", "#/sound?side=effects&sound={attack}", "effects", "dark"),
     e("effects-outside", "effects · a sound outside a character", "#/sound?side=effects&sound={door}"),
+    e("effects-more", "effects · what more holds", "#/sound?side=effects&sound={attack}", click(".line-pane .more-fold .fold-head")),
+    e("effects-loops", "effects · a sound that loops, quieter than it was made", "#/sound?side=effects&sound={rain}", click(".line-pane .more-fold .fold-head")),
+    e("effects-short", "effects · takes that cannot be as loud as asked", "#/sound?side=effects&sound={knock}"),
     e("effects-action", "effects · an action with no sound yet", "#/sound?side=effects&sound={walk}"),
     e("effects-new", "effects · a sound typed in place", act=chain(button("+ sound"), item(re.compile("^outside a character")),
         lambda page: page.get_by_label("a new sound").fill("cart_wheel (2 s): A wooden cart wheel rolls over wet cobbles."))),
@@ -632,6 +635,7 @@ EFFECTS = [
         segment("group the sounds", "by character")),
     e("catalog-character-sounds-made", "Moss Imp › sounds, takes to pick", "#/catalog/characters", chain(
         view("sounds", click('.cat-item:has-text("Moss Imp")')), wait(".btn:has-text('pick →')"), button(re.compile(r"sound$"), within=".snd-view")), page="catalog"),
+    e("effects-redone", "effects · several brought to one level", act=redoes),
     e("effects-making", "effects · while it makes them", act=makes),
     e("effects-jobs", "sound effects on the jobs page", "#/jobs", click(".jobs-table .dt-row"), page="jobs"),
     e("effects-model", "effects · the model is not downloaded", act=model_missing),

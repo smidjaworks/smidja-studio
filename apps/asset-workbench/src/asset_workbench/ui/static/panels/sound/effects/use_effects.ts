@@ -18,10 +18,12 @@ import { failedOf, rowsAt, stampOf } from "../work.js";
 import type { RowWork } from "../work.js";
 import { MOST_WRITTEN, inParts, useWrites } from "../writes.js";
 import type { Effect, EffectsAnswer, Typed } from "./model.js";
+import type { ProcessingChange } from "./processing.js";
+import { useProcessing } from "./use_processing.js";
 
 type Sent = NonNullable<BodyOf<"writeSounds">["sounds"]>[number];
 type Marks = BodyOf<"markSoundTakes">;
-export type Change = { name?: string; description?: string; seconds?: number };
+export type Change = { name?: string; description?: string; seconds?: number; processing?: ProcessingChange };
 export type Changed = { effect: Effect; change: Change };
 // What is wrong with making a sound now, though the server may answer: its model is not there, or it is too old.
 export type Unready = NonNullable<Answer<"getSoundsReady">["error"]>;
@@ -38,6 +40,8 @@ export type Effects = {
   askReady: () => void;
   isAsking: boolean;
   write: (changes: Changed[]) => Promise<boolean>;
+  // What is done to several, once made: the takes there are done anew at once, with a way back.
+  process: (effects: Effect[], processing: ProcessingChange) => Promise<boolean>;
   add: (characterId: string | null, sound: Typed) => Promise<boolean>;
   remove: (effects: Effect[]) => Promise<boolean>;
   mark: (marks: Marks) => Promise<boolean>;
@@ -96,11 +100,12 @@ export function useEffects(version: number, onChanged: () => void): Effects {
     await writes.settled();
     const unwritten = effects.filter((effect) => !idOf(effect) && !changes.some((each) => each.effect === effect)).map((effect) => ({ effect, change: {} }));
     if (changes.length + unwritten.length) await send([...changes, ...unwritten]);
-    await inParts(effects.flatMap((effect) => idOf(effect) ?? []), MOST_MADE, (sounds) => api.soundEffects.make({ sounds, takes, trim: true }));
+    await inParts(effects.flatMap((effect) => idOf(effect) ?? []), MOST_MADE, (sounds) => api.soundEffects.make({ sounds, takes }));
   }, { onDone: () => { look(); reload(); } });
   return {
     asked, ...work, ...useReady(), down: useServerDown(), isAsking: asking.busy, reload, make,
     write: (changes) => writes.write(() => send(changes), { onDone: reload }),
+    process: useProcessing(writes, reload),
     add: (characterId, sound) => writes.write(() => api.soundEffects.write({ sounds: [{ character_id: characterId, ...sound }] }), { onDone: reload }),
     remove: (effects) => writes.write(() => inParts(effects.flatMap((effect) => idOf(effect) ?? []), MOST_WRITTEN, (remove) => api.soundEffects.write({ remove })),
       { say: tn(effects.length, "removed {n} sound", "removed {n} sounds"), onDone: () => { forget(); reload(); } }),

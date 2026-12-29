@@ -4,15 +4,15 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { actionGroups, effectAt, effectsOf, heardIn, lacksOf, owedText, personGroups, typedSound, withAdded, withNamed } from "../../../src/asset_workbench/ui/static/panels/sound/effects/model.js";
+import { actionGroups, effectAt, effectsOf, heardIn, lacksOf, lengthText, owedText, personGroups, srcOf, typedSound, withAdded, withNamed } from "../../../src/asset_workbench/ui/static/panels/sound/effects/model.js";
 import type { EffectsAnswer, Take } from "../../../src/asset_workbench/ui/static/panels/sound/effects/model.js";
 
 type Sound = EffectsAnswer["sounds"][number];
 type Action = EffectsAnswer["actions"][number];
 
-const take = (id: string, more: Partial<Take> = {}): Take => ({ id, description: "", asked_seconds: 1, seconds: 0.8, in_use: false, dropped: false, frame: null, library_id: null, ...more } as Take);
+const take = (id: string, more: Partial<Take> = {}): Take => ({ id, description: "", asked_seconds: 1, seconds: 0.8, in_use: false, dropped: false, frame: null, library_id: null, checks: {}, processing: {}, original_level_db: null, ...more } as Take);
 const sound = (id: string, more: Partial<Sound> = {}): Sound =>
-  ({ id, character_id: null, character: null, anim_type_id: null, animation: null, name: id, description: "A thud.", seconds: 1, state: "to_make", why: [], takes: [], tracks: [], plays_seconds: null, ...more });
+  ({ id, character_id: null, character: null, anim_type_id: null, animation: null, name: id, description: "A thud.", seconds: 1, state: "to_make", why: [], takes: [], tracks: [], plays_seconds: null, processing: {}, ...more });
 const action = (name: string, more: Partial<Action> = {}): Action =>
   ({ character_id: "imp", anim_type_id: name, name, description: `its ${name}`, seconds: 0.7, plays_seconds: 0.7, tracks: [], ...more });
 const track = { library_id: "file1", name: "moss step 1", frame: null };
@@ -76,4 +76,17 @@ test("what is added to each is added once", () => {
   const once = withAdded("A thud.", " Close and dry. ");
   assert.equal(once, "A thud. Close and dry.");
   assert.equal(withAdded(once, "Close and dry."), once);
+});
+
+test("a take done anew has another address, whatever order its options come in", () => {
+  const made = take("t9");
+  const louder = take("t9", { processing: { level: -20, loop: true } });
+  assert(srcOf(made).endsWith("/t9.wav"));
+  assert.notEqual(srcOf(louder), srcOf(made));
+  assert.equal(srcOf(take("t9", { processing: { loop: true, level: -20 } })), srcOf(louder));
+});
+
+test("a sound that loops says so where it says how long it is", () => {
+  const [rain] = effectsOf({ ...answer, sounds: [sound("rain", { seconds: 12, processing: { loop: true } })] });
+  assert.equal(lengthText(rain), "asked for 12 s, loops");
 });

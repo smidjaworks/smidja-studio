@@ -10,7 +10,7 @@ import pytest
 from conftest import choose, features_on, get_json, make_character, post_json, until
 from playwright.sync_api import expect
 from stand_in_voice import StandInVoice, speaking
-from workbench_voice import EffectsHealth, Health
+from workbench_voice import EffectsHealth, Health, VoiceFailed
 
 IN_TIME = 15000
 
@@ -120,6 +120,103 @@ def test_a_length_out_of_reach_becomes_the_nearest_one(workbench, voice, page):
     length.press("Tab")
     until(lambda: _place(workbench)["sounds"][0]["seconds"] == 30)
     expect(length).to_have_value("30")
+
+
+def _processing(wb, name: str) -> dict:
+    return next(each for each in _place(wb)["sounds"] if each["name"] == name)["processing"]
+
+
+def test_how_loud_steps_from_how_loud_it_is_and_goes_back(workbench, voice, page):
+    door = _door(workbench, takes=1)
+    _open(page, workbench, f"?side=effects&sound={door}")
+    pane = page.locator(".line-pane")
+    loud = pane.get_by_label("how loud")
+    expect(loud).to_have_value("")
+    expect(loud).to_have_attribute("placeholder", "\u221232 as made")
+    heard = pane.locator(".take-row audio")
+    before = heard.get_attribute("src")
+    # Pressed twice over, it is asked for once.
+    for _ in range(2):
+        pane.get_by_role("button", name="increase").click()
+    until(lambda: _processing(workbench, "door") == {"level": -30})
+    expect(loud).to_have_value("-30")
+    expect(pane).to_contain_text("made at about \u221232 dB")
+    assert [asked.level for _, asked in voice.processed] == [-30]
+    # The take done anew is another sound at another address, so the player reads it again.
+    expect(heard).not_to_have_attribute("src", before)
+    expect(_row(page, "door")).to_contain_text("to pick")
+
+    pane.get_by_role("button", name="as made").click()
+    until(lambda: _processing(workbench, "door") == {})
+    expect(loud).to_have_value("")
+
+    # What cannot be kept goes back to what it was.
+    voice.no_processing = VoiceFailed("refused", "not that one")
+    loud.fill("-10")
+    loud.press("Tab")
+    expect(page.locator(".toast.error")).to_be_visible()
+    expect(loud).to_have_value("")
+    assert _processing(workbench, "door") == {}
+
+
+def test_a_sound_that_loops_has_no_fades_and_goes_round(workbench, voice, page):
+    door = _door(workbench, takes=1)
+    _open(page, workbench, f"?side=effects&sound={door}")
+    pane = page.locator(".line-pane")
+    more = pane.get_by_role("button", name=re.compile("^more silence cut off"))
+    more.click()
+    fades_out = pane.get_by_label("fades out")
+    fades_out.fill("0.3")
+    fades_out.press("Tab")
+    until(lambda: _processing(workbench, "door") == {"fade_out": 0.3})
+    expect(pane.locator(".fold-sum.changed")).to_have_text("fades out 0.3 s, silence cut off")
+    pane.locator(".switch").filter(has_text="loops").click()
+    expect(pane.locator(".fold-sum")).to_have_text("loops, silence cut off")
+    expect(fades_out).to_have_count(0)
+    expect(_row(page, "door")).to_contain_text("asked for 1 s, loops")
+    assert pane.locator(".take-row audio").evaluate("(audio) => audio.loop")
+
+
+def test_ticked_sounds_are_brought_to_one_level_and_back(workbench, voice, page):
+    _door(workbench, takes=1)
+    _write(
+        workbench, {"name": "coin", "description": "A coin lands.", "processing": {"level": -25}}
+    )
+    _open(page, workbench)
+    for name in ("door", "coin"):
+        _row(page, name).get_by_role("checkbox").check()
+    pane = page.locator(".line-pane")
+    expect(pane).to_contain_text("the same for all 2")
+    levels = pane.get_by_role("list", name="how loud each is").get_by_role("listitem")
+    expect(levels).to_have_text(["door\u221232 dB", "coinno take yet"])
+    loud = pane.get_by_label("how loud")
+    loud.fill("-20")
+    loud.press("Tab")
+    done = page.locator(".toast.done")
+    expect(done).to_contain_text("1 sound redone at \u221220 dB")
+    expect(levels.first).to_have_text("door\u221220 dB")
+    assert [_processing(workbench, name) for name in ("door", "coin")] == [{"level": -20}] * 2
+
+    done.get_by_role("button", name="undo").click()
+    until(lambda: _processing(workbench, "door") == {})
+    assert _processing(workbench, "coin") == {"level": -25}
+    expect(levels.first).to_have_text("door\u221232 dB")
+
+
+def test_without_the_server_only_a_sound_with_takes_waits_to_be_set(workbench, voice, page):
+    door = _door(workbench, takes=1)
+    _write(workbench, {"name": "coin", "description": "A coin lands."})
+    voice.health = Health("down", "nobody answers")
+    post_json(workbench.base, "/checks/voice_server/run", {})
+    _open(page, workbench, f"?side=effects&sound={door}")
+    expect(page.locator(".service-notice")).to_contain_text("so does changing how loud they are")
+    loud = page.locator(".line-pane").get_by_label("how loud")
+    expect(loud).to_be_disabled()
+    _row(page, "coin").click()
+    expect(loud).to_be_enabled()
+    loud.fill("-18")
+    loud.press("Tab")
+    until(lambda: _processing(workbench, "coin") == {"level": -18})
 
 
 def test_an_action_is_made_from_the_words_it_starts_with(workbench, voice, page):

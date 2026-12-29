@@ -1565,6 +1565,17 @@ length. Under ten seconds a track's length is now *0.4 s*, from there *0:12* as 
 It is the player's own, so voices, the catalog's sounds and a board's sound card read alike, and a place in a
 short track is said the same way as its length. Clips keep the clock, with hundredths where a frame is meant.
 
+## How loud a sound is stands beside how long (2026-12-29)
+
+What is done to a sound once it is made (its level, a loop, fades, the silence cut off) was drawn three ways: how
+loud beside how long and the rest under *more*; one line over the takes; all of it folded there. The first was
+picked: how loud is changed for nearly every sound and the rest for few, and all of it belongs to the sound, not to
+a take. It is not an option of *make* either, since the takes there are done anew at once and nothing goes stale. An
+empty field says how loud the sound was made instead of a made-up default, and a step starts there, so − is always
+quieter than what was just heard. A take that cannot be as loud as asked is not a failure: the sound stays *ready*
+and the pane says where it stops. One sound is changed back in its pane; several get a toast with *undo*, as their
+levels differed before.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private
