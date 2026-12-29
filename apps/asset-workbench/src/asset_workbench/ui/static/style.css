@@ -6185,6 +6185,8 @@ button.tree-pick { cursor: pointer; }
 .fields.sound-pair { grid-template-columns: 108px minmax(0, 1fr); }
 .fields.sound-pair.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fields.sound-pair.one { grid-template-columns: minmax(0, 1fr); }
+/* Each field sits in a box that hears it being left, so it is told to be as wide as its column. */
+.fields.sound-pair .knob { display: flex; }
 .row.sound-switches { gap: 8px 20px; }
 /* How loud each of the ticked sounds is; a long list scrolls in itself. */
 .sound-levels { max-height: 220px; overflow-y: auto; }

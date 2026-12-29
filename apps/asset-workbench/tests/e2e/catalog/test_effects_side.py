@@ -134,6 +134,8 @@ def test_how_loud_steps_from_how_loud_it_is_and_goes_back(workbench, voice, page
     loud = pane.get_by_label("how loud", exact=True)
     expect(loud).to_have_value("")
     expect(loud).to_have_attribute("placeholder", "\u221231 as made")
+    # Both fields keep to their columns, so the last step is inside the pane.
+    assert pane.locator(".dpane-body").evaluate("el => el.scrollWidth <= el.clientWidth")
     heard = pane.locator(".take-row audio")
     before = heard.get_attribute("src")
     # Pressed twice over, it is asked for once.
