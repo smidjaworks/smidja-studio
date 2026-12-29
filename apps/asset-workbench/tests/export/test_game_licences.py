@@ -1,15 +1,23 @@
 """game › licences: the sheets the game export put in the game's folder, each traced up its frame
 set's history to the pipelines its renders were made with, and what their models' licences let
-a studio in the EU or elsewhere do (features/catalog/exports/licences.py)."""
+a studio in the EU or elsewhere do (features/catalog/exports/licences.py); and the sounds, each
+traced to the voice server's model or the pipeline its track was rendered with."""
 
 from __future__ import annotations
 
 import json
+from pathlib import Path
+from types import SimpleNamespace
 
 from conftest import get_json, post_json
+from stand_in_voice import speaking
 
 from asset_workbench import lineage
+from asset_workbench.features.catalog.catalog_service import SoundsRead
+from asset_workbench.features.catalog.exports.licences import EFFECTS, SPEECH, Check
 from export.test_game_export import _game, _linked_enemy
+from export.test_sound_export import _used_door
+from sprite_workbench.web.errors import Invalid
 
 QWEN_2_1 = "starter:image_qwen_image_2_1_edit.json"
 H3 = "starter:video_minimax_h3_image_to_video.json"
@@ -174,3 +182,70 @@ def test_settings_models_lists_every_known_model_read_for_the_studios_region(wor
     post_json(workbench.base, "/settings", {"studio_region": "elsewhere"})
     again = {r["name"]: r for r in get_json(workbench.base, "/settings/models")["models"]}
     assert again["MiniMax H3"]["verdict"] == "condition"
+
+
+# ---- sounds and lines -------------------------------------------------------------
+
+
+def test_a_sound_in_the_games_folder_is_the_voice_servers_model_whatever_the_body_asks(
+    workbench, monkeypatch, tmp_path
+):
+    speaking(monkeypatch)
+    _used_door(workbench)
+    body = {"engine": "godot", "folder": str(_game(tmp_path))}
+    asked = "/catalog/export/game/licences"
+    assert post_json(workbench.base, asked, {**body, "sounds": True})[1]["files"] == []
+    post_json(workbench.base, "/catalog/export/game", {**body, "sounds": True})
+
+    _, answer = post_json(workbench.base, asked, body)
+
+    (door,) = answer["files"]
+    assert (door["path"], door["kind"], door["set"]) == (
+        "sounds/game/door_creak_1.wav",
+        "sound",
+        "",
+    )
+    assert len(door["tracks"]) == 1
+    assert (door["verdict"], door["pipelines"][0]["name"]) == ("ok", "smidja-voice")
+    assert answer["models"] == ["MOSS-SoundEffect"] and answer["media"] == ["audio"]
+
+
+def _heard(tmp_path, *tracks: str, spoken=(), made=(), **entries) -> dict:
+    """What the check says of a sound that plays ``tracks``: ``entries`` are the assets' own."""
+
+    def resolve(ref: str, folder: Path) -> Path:
+        path = folder / "pipelines" / ref.partition(":")[2]
+        if not path.is_file():
+            raise Invalid("pipeline.missing", "no such pipeline")
+        return path
+
+    row = {"id": "sounds/game/creak", "takes": [{"track": t, "path": t} for t in tracks]}
+    heard = SoundsRead([], [{"library_id": track} for track in made], [], spoken)
+    run = Check(SimpleNamespace(resolve_workflow=resolve), "eu")
+    return run.sound("creak_1.wav", row, heard, entries.get, tmp_path)
+
+
+def test_a_line_is_the_servers_speech_and_a_sound_of_both_kinds_names_both(tmp_path):
+    line = _heard(tmp_path, "a", "b", spoken=("a", "b"))
+    ((pipeline,), models) = line["pipelines"], line["pipelines"][0]["models"]
+    assert (pipeline["ref"], models[0]["model"]) == ("smidja-voice:voices", SPEECH)
+    both = _heard(tmp_path, "a", "b", spoken=("a",), made=("b",))
+    assert [each["models"][0]["model"] for each in both["pipelines"]] == [SPEECH, EFFECTS]
+
+
+def test_a_track_rendered_here_is_its_pipelines_and_one_handed_in_is_no_models(tmp_path):
+    _own_pipeline(tmp_path, "sfx.json", "mmaudio_large_44k_v2.safetensors")
+    by_entry = {"id": "a", "params": {"workflow": "project:sfx.json"}}
+    file = _heard(tmp_path, "a", a=by_entry)
+    assert (file["verdict"], file["renders"]) == ("not_commercial", 1)
+    assert [each["name"] for each in file["pipelines"]] == ["sfx"]
+
+    # The history says it before the entry does.
+    child = lineage.node(lineage.ref("library", None, "b"))
+    render = lineage.node(lineage.ref("render", tmp_path, "r1"), workflow="project:gone.json")
+    lineage.default(tmp_path).record(child, [{**render, "role": "kept from"}], op="keep")
+    file = _heard(tmp_path, "b", b={"id": "b", "params": {"workflow": "project:sfx.json"}})
+    assert (file["verdict"], file["pipelines"][0]["name"]) == ("unknown", "gone")
+
+    handed_in = _heard(tmp_path, "c", c={"id": "c", "imported": True})
+    assert (handed_in["verdict"], handed_in["pipelines"]) == ("none", [])

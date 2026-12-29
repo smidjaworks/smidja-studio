@@ -1530,12 +1530,22 @@ LicenceFile:
   properties:
     path:
       type: string
-      description: The sheet's file under the game's folder, with forward slashes.
+      description: >-
+        The sheet's picture, or the first take of a sound or a line, under the game's folder, with
+        forward slashes.
     id:
       type: string
+    kind:
+      type: string
+      enum: [sheet, sound, line]
     set:
       type: string
-      description: The frame set the sheet is packed from.
+      description: The frame set the sheet is packed from; empty for a sound or a line.
+    tracks:
+      type: array
+      description: The assets' ids of the tracks a sound or a line plays; empty for a sheet.
+      items:
+        type: string
     verdict:
       type: string
       enum: [ok, condition, unknown, not_commercial, not_here, none]
@@ -1549,10 +1559,10 @@ LicenceFile:
       description: How many renders its history has.
     media:
       type: array
-      description: What the renders were (image, video).
+      description: What the renders were (image, video); audio for a sound or a line.
       items:
         type: string
-  required: [path, id, set, verdict, pipelines, renders, media]
+  required: [path, id, kind, set, tracks, verdict, pipelines, renders, media]
 
 GameLicences:
   type: object

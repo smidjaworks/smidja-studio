@@ -357,6 +357,7 @@ def game_licences_check(
     gallery: GalleryService = Depends(get_gallery),
     comfy: ComfyService = Depends(get_comfy),
     settings: SettingsService = Depends(get_settings),
+    studio: Studio = Depends(get_studio),
 ) -> game_licences.LicenceCheck:
     """The files the game export put in the game's folder, each with the pipelines and models it
     came from and what their licences let a studio where settings say it is do. Writes nothing."""
@@ -366,6 +367,9 @@ def game_licences_check(
         comfy,
         cast(game_export.ExportSent, body.model_dump(exclude=_CHOSEN)),
         model_licences.studio_region(settings.get()),
+        heard=service.sounds(),
+        entry_of=gallery.entry,
+        work=studio.folder,
         atlas_of=_atlas_of(gallery),
     )
 

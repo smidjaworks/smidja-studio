@@ -93,7 +93,7 @@ programs, the look, the log) stays in the title bar's settings.
   - The hint under the table says what a merge does.
 - **licences** (`shared/licences_tab.tsx`, its words `shared/licences_model.ts`; canvas
   2026-11-21 C2, https://claude.ai/artifact/5Qf9Da5YjdrfWr7ZroL8wg): may what is in the game's
-  folder be shipped. Rows are files, not models: each sheet the game export put in the folder the
+  folder be shipped. Rows are files, not models: each sheet, sound and recorded line the game export put in the folder the
   export was last run with (the `export.game` pref; none, an `EmptyState` saying to export first),
   with the pipelines its frame set's history was rendered with, each a name and a verdict chip
   (`.chip ok` *commercial ok*, `.chip warn` *with a condition* / *model not known*, `.chip danger`
@@ -116,6 +116,12 @@ programs, the look, the log) stays in the title bar's settings.
     read as it is now (a render keeps only its ref), a `project:` one from the project its render
     is in (the set's when its node names none; never just the open game's), each once per check;
     one that is gone is *not known* (`gone`). It writes nothing, so the log leaves it out.
+  - **What made a sound** (a row's `kind` is `sound` or `line`, its `tracks` the assets it plays, its
+    `set` empty): the sounds and lines in the folder are listed whatever `sounds` says, by the
+    first take. One the voice server made has the server as its pipeline (`smidja-voice`) with the
+    model it runs, `SPEECH` or `EFFECTS` in `licences.py`: a take does not keep which model made it, so
+    another one in the server has to be said there. Any other track has the pipeline its history
+    names, or its entry in the assets; a sound file handed in is `none`, as footage is.
   - **What a pipeline's models let you do** (`model_licences.py`, the list
     `model_licences.json`, read 2026-11-21): every literal input of the graph that ends like a
     model file, matched against the list in its order (the first model whose word is in the
