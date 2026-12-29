@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from conftest import choose, features_on, get_json, make_character, post_json, until
+from conftest import choose, features_on, get_json, make_character, post_json, until, wav_bytes
 from playwright.sync_api import expect
 from stand_in_voice import StandInVoice, speaking
 from workbench_voice import EffectsHealth, Health, VoiceFailed
@@ -78,6 +78,7 @@ def test_the_switch_is_there_only_with_both_sides(workbench, page, monkeypatch):
     page.get_by_role("group", name="voices or effects").get_by_role(
         "button", name="effects"
     ).click()
+    expect(page.locator(".stage")).to_contain_text("no sound effects yet")
     page.goto(f"{workbench.base}/#/jobs")
     _open(page, workbench, "")
     expect(page.locator(".stage")).to_contain_text("no sound effects yet")
@@ -150,7 +151,12 @@ def test_how_loud_steps_from_how_loud_it_is_and_goes_back(workbench, voice, page
     until(lambda: _processing(workbench, "door") == {})
     expect(loud).to_have_value("")
 
-    # What cannot be kept goes back to what it was.
+
+@pytest.mark.allow_problems
+def test_a_level_that_is_refused_goes_back_to_what_it_was(workbench, voice, page):
+    door = _door(workbench, takes=1)
+    _open(page, workbench, f"?side=effects&sound={door}")
+    loud = page.locator(".line-pane").get_by_label("how loud", exact=True)
     voice.no_processing = VoiceFailed("refused", "not that one")
     loud.fill("-10")
     loud.press("Tab")
@@ -286,6 +292,8 @@ def test_without_the_model_it_can_still_be_written_and_picked(workbench, voice, 
 
 
 def test_by_action_what_the_game_plays_is_heard_in_order(workbench, voice, page):
+    # Long enough that the bar is still there to be stopped.
+    voice.sound = lambda clip: wav_bytes(20)
     door = _door(workbench, takes=1)
     take = _place(workbench)["sounds"][0]["takes"][0]["id"]
     _ok(workbench, "/sound-effects/mark", {"use": [{"take": take}]})

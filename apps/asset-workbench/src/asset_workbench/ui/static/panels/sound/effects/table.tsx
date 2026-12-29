@@ -4,6 +4,7 @@
 
 import type { JSX } from "preact";
 import { useScrolledTo } from "../../../lib/hooks.js";
+import { joined } from "../../../lib/format.js";
 import { t, tc, tn } from "../../../lib/i18n.js";
 import { Avatar } from "../../../shared/catalog_status.js";
 import { TrackLine } from "../../../shared/track_player.js";
@@ -90,7 +91,7 @@ export function EffectTable(props: EffectTableProps): JSX.Element {
     <DataTable<Row> label={tc("effects", "sounds")} className="line-table" columns={columnsOf(props)} groups={groups} boxRef={box}
       keyOf={(row) => row.id} atOf={(row) => order.indexOf(row.id)} cursor={picked ? order.indexOf(picked) : null}
       isSelected={(row) => selected.has(row.id)} onRowClick={(_event, row) => onPick(row.id)} rowClass={(row) => (row.id === picked ? "picked" : "")}
-      check={{ label: (row) => t("select {name}", { name: [row.effect?.who, row.effect?.name].filter(Boolean).join(" · ") }), onCheck: (row) => onSelect(row.id) }}
+      check={{ label: (row) => t("select {name}", { name: joined(row.effect?.who, row.effect?.name) }), onCheck: (row) => onSelect(row.id) }}
       actionsLabel={t("what you can do")} actions={({ effect }) => effect && make(effect)}
       replace={(row) => (row.effect ? null : <NewRow span={6} words={newSoundWords()} onWrite={(text) => onWrite(row.group, text)} onLeave={onLeave} />)} />
   );
