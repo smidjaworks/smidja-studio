@@ -238,6 +238,11 @@ Around the code:
   `python scripts/docker_tests.py apps/asset-workbench tests/e2e/frames/test_edit_resize.py -x`.
   Where a README says a bare `uv run pytest`, run `python scripts/docker_tests.py <project>` instead.
   A Windows-only test carries `@pytest.mark.windows`.
+- Leave nothing of a test run in Docker. The runner's containers remove themselves; one you start by hand
+  gets `--rm`, and one a killed run left behind is removed. A worktree's test volume stays until you ask:
+  after removing a worktree run `python scripts/docker_tests.py --prune --remove`. Only what this repo's
+  tests made: other projects share the engine, so never `docker system prune`, nor a container, image or
+  volume that is not yours.
 - The desktop window, and anything that opens a window, a system dialog or takes the mouse or the
   keyboard, is checked in Windows Sandbox, never on this desktop, where someone is working:
   `task shell:check`; the Linux window in Docker: `task shell:check:linux` ([desktop-shell](apps/desktop-shell/README.md#checking-the-window)).
