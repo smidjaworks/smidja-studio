@@ -1,6 +1,6 @@
 import pytest
 
-from export_model import Adapter, Registry, SheetWriter
+from export_model import Adapter, Registry, SheetWriter, SoundWriter
 
 
 def _writer(suffix: str) -> SheetWriter:
@@ -35,6 +35,15 @@ def test_a_writer_is_found_by_name_or_refused_with_the_choices():
         registry.writer("plain", "sheet")
     with pytest.raises(ValueError, match="kind"):
         registry.writer("godot", "song")
+
+
+def test_an_engine_may_describe_a_sound_and_no_sheet():
+    sound = SoundWriter(file_of=lambda name: f"{name}.bank", render=lambda sound: sound["name"])
+    registry = Registry([Adapter("bank", "Sound bank", sound=sound), Adapter("plain", "None")])
+    assert registry.names("sound") == ("bank",) and registry.names("sheet") == ()
+    writer = registry.writer("bank", "sound")
+    assert writer.file_of("jump") == "jump.bank"
+    assert writer.render({"name": "jump", "takes": ["jump_1.wav"], "loop": False}) == "jump"
 
 
 def test_two_adapters_of_one_name_are_refused():

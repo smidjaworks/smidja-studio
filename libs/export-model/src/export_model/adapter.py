@@ -15,8 +15,9 @@ from typing import Protocol
 
 from .level import Level
 from .sheet import DEFAULT_FPS, Sheet
+from .sound import Sound
 
-KINDS = ("sheet", "level")
+KINDS = ("sheet", "level", "sound")
 
 
 def level_path(folder: str, ending: str) -> str:
@@ -78,6 +79,16 @@ class LevelWriter:
 
 
 @dataclass(frozen=True)
+class SoundWriter:
+    """An engine's description of a sound and its takes: one text file beside them.
+
+    ``file_of("jump")`` is that file's name (``jump.tres``); ``render`` its text."""
+
+    file_of: Callable[[str], str]
+    render: Callable[[Sound], str]
+
+
+@dataclass(frozen=True)
 class MarkWriter:
     """How an engine's own text files carry what the host says of them (which game and which
     animation a file is of), under a name of the host's: ``write(text, name, values)`` answers the
@@ -97,6 +108,7 @@ class Adapter:
     label: str
     sheet: SheetWriter | None = None
     level: LevelWriter | None = None
+    sound: SoundWriter | None = None
     recognises: Callable[[Path], bool] | None = None
     marks: MarkWriter | None = None
 

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smidja.studio/schema/export-model/1/sound.schema.json",
+  "title": "Sound",
+  "description": "A sound in no engine's words: the takes the game picks between when it plays one.",
+  "type": "object",
+  "required": ["name", "takes", "loop"],
+  "properties": {
+    "name": { "type": "string", "minLength": 1 },
+    "takes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "The sound files, as the engine's file is to name them: beside it, or by the game's own path (res://...)."
+    },
+    "loop": { "type": "boolean", "description": "It plays until it is stopped." }
+  }
+}

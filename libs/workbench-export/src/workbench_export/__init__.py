@@ -6,6 +6,7 @@ from .bundle import Bundled, bundle_folder, bundle_zip, zip_files
 from .files import FileSet, Held
 from .names import UNSAFE_IN_NAMES, inside, make_id, slug, unique
 from .target import CONFLICTS, LEDGER, STATES, GameFolder, Plan, Row, State, Wrote
+from .wav import with_loop
 from .xmp import Namespace, read_xmp, with_xmp
 
 __all__ = [
@@ -29,6 +30,7 @@ __all__ = [
     "read_xmp",
     "slug",
     "unique",
+    "with_loop",
     "with_xmp",
     "zip_files",
 ]

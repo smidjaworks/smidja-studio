@@ -11,7 +11,7 @@ VALUES = {"game": "a1b2", "kind": "sheet"}
 WRITTEN = 'metadata/forge = {\n"game": "a1b2",\n"kind": "sheet"\n}'
 
 
-@pytest.mark.parametrize("name", ["fox.tres", "tileset.tres", "level.tscn"])
+@pytest.mark.parametrize("name", ["fox.tres", "tileset.tres", "level.tscn", "jump.tres"])
 def test_a_file_carries_the_mark_and_nothing_else_changes(name):
     text = (GOLDEN / name).read_text(encoding="utf-8")
 

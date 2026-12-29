@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from export_godot import ADAPTER, level_scene, sprite_frames, tileset
+from export_godot import ADAPTER, level_scene, randomizer, sprite_frames, tileset
 
 GOLDEN = Path(__file__).parent / "golden"
 
@@ -30,6 +30,10 @@ def _res(path: str) -> dict:
     return atlas
 
 
+def _sound(*takes: str, loop: bool = False) -> dict:
+    return {"name": "jump", "takes": list(takes), "loop": loop}
+
+
 CASES = {
     "fox.tres": lambda: sprite_frames(_json("atlas.json")),
     "fox_whole.tres": lambda: sprite_frames(_bare(), animation="walk", fps=10, loop=False),
@@ -41,6 +45,10 @@ CASES = {
     ),
     "tileset_plain.tres": lambda: tileset("res://t/woods.png", (8, 8), (2, 2)),
     "level.tscn": lambda: level_scene(_json("level.json")),
+    "jump.tres": lambda: randomizer(_sound("jump_1.wav", "jump_2.wav", "jump_3.ogg")),
+    # One take is a list of one: another made later changes no path the game loads.
+    "jump_one.tres": lambda: randomizer(_sound("jump_1.wav", loop=True)),
+    "jump_res.tres": lambda: randomizer(_sound("res://art/sounds/jump_1.wav")),
 }
 
 
@@ -54,6 +62,13 @@ def test_a_windows_path_names_the_file_and_is_written_with_slashes():
     atlas = _json("atlas.json")
     atlas["sheet"]["file"] = "art\\fox.png"
     assert 'path="art/fox.png"' in ADAPTER.sheet.render(atlas)
+
+
+def test_the_adapter_writes_a_sound_beside_its_takes():
+    writer = ADAPTER.sound
+    assert writer.file_of("jump") == "jump.tres"
+    assert writer.render(_sound("jump_1.wav", loop=True)) == CASES["jump_one.tres"]()
+    assert 'path="sounds/jump_1.wav"' in writer.render(_sound("sounds\\jump_1.wav"))
 
 
 def test_the_adapter_writes_the_sheet_beside_it_and_knows_a_project(tmp_path):

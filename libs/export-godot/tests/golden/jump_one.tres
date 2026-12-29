@@ -1,0 +1,7 @@
+[gd_resource type="AudioStreamRandomizer" load_steps=2 format=3]
+
+[ext_resource type="AudioStream" path="jump_1.wav" id="1"]
+
+[resource]
+streams_count = 1
+stream_0/stream = ExtResource("1")

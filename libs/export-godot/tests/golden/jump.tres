@@ -1,0 +1,11 @@
+[gd_resource type="AudioStreamRandomizer" load_steps=4 format=3]
+
+[ext_resource type="AudioStream" path="jump_1.wav" id="1"]
+[ext_resource type="AudioStream" path="jump_2.wav" id="2"]
+[ext_resource type="AudioStream" path="jump_3.ogg" id="3"]
+
+[resource]
+streams_count = 3
+stream_0/stream = ExtResource("1")
+stream_1/stream = ExtResource("2")
+stream_2/stream = ExtResource("3")

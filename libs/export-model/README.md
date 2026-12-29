@@ -17,9 +17,12 @@ file changed in the game) stays the host's; writing into a game's folder is work
 | ---------------------------- | --------------------------------------------------------------------------- |
 | `sheet.py`                   | `Sheet`, `Frame`, `Animation` (TypedDicts), `played`, `whole_sheet`, `sheet_of` (an atlas cut to what the model describes), `DEFAULT_FPS` |
 | `level.py`                   | `Level`, `Layer`, `TileLayer`, `LevelSheet`, `Sprite`, `Prop`, `Marker` (TypedDicts), `LEVEL_VERSION` |
-| `adapter.py`                 | `Adapter(name, label, sheet, level, recognises, marks)`, `SheetWriter(file_of, render)`, `LevelWriter(pictures, render, reference=by_path)`, `LevelFiles`, `MarkWriter(write, read)` (what the host says of a file, kept in it), `Registry`, `level_path(folder, ending)` (a level's own file, named after its folder) |
+| `sound.py`                   | `Sound`, and the list of a game's sounds: `GameSounds`, `CharacterSounds`, `MemberSounds`, `Cue`, `GameSound` (TypedDicts), `SOUNDS_VERSION` |
+| `adapter.py`                 | `Adapter(name, label, sheet, level, sound, recognises, marks)`, `SheetWriter(file_of, render)`, `LevelWriter(pictures, render, reference=by_path)`, `LevelFiles`, `SoundWriter(file_of, render)`, `MarkWriter(write, read)` (what the host says of a file, kept in it), `Registry`, `level_path(folder, ending)` (a level's own file, named after its folder) |
 | `schema/sheet.schema.json`   | the sheet's JSON Schema (draft 2020-12), version `SCHEMA_VERSION`           |
 | `schema/level.schema.json`   | the level's, version `LEVEL_VERSION`; its sheets `$ref` the sheet's         |
+| `schema/sound.schema.json`   | a sound's                                                                   |
+| `schema/sounds.schema.json`  | the list of a game's sounds, version `SOUNDS_VERSION`                       |
 
 ## A sheet
 
@@ -39,6 +42,44 @@ chose and writes, in a kind the adapter imports (`LevelWriter.pictures`); the ad
 files under `folder` (`level_path` names the main one) and says how the game names a file
 (`reference`; by its path unless the engine says otherwise). The host decides what
 goes, what is held back, and how big each thing is drawn; the adapter only says it.
+
+## A sound
+
+A name, the takes the game picks between, each named as the engine's file is to name it, and
+whether it loops. Where a take's format can carry the loop it does (a wav's loop points,
+workbench-export's `with_loop`); an adapter whose engine keeps it elsewhere reads `loop`.
+
+`GameSounds` is a file of the host's own, `sounds.json`, the same for every engine and read by the
+game, not by an adapter: which sound goes with which action of whom, from which frame, and the
+sounds that are nobody's by name. Its paths are under the folder it is in.
+
+```json
+{
+  "version": 1,
+  "characters": {
+    "fox": {
+      "actions": {
+        "jump": [
+          {
+            "id": "sounds/characters/fox/jump",
+            "file": "sounds/characters/fox/jump.tres",
+            "takes": ["sounds/characters/fox/jump_1.wav", "sounds/characters/fox/jump_2.wav"],
+            "loop": false,
+            "gain_db": 0.0,
+            "frame": 0,
+            "sheets": ["fox/jump"]
+          }
+        ]
+      },
+      "named": {}
+    }
+  },
+  "game": {}
+}
+```
+
+A variation is a member of its base's `variations`, and `follows` names the actions it makes as its
+base does.
 
 ## An adapter
 

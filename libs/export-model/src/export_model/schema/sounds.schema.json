@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smidja.studio/schema/export-model/1/sounds.schema.json",
+  "title": "GameSounds",
+  "description": "sounds.json, the list of a game's sounds, the same for every engine: which sound goes with which action of whom, and from which frame. Every path is under the folder the file is in.",
+  "type": "object",
+  "required": ["version", "characters", "game"],
+  "properties": {
+    "version": { "const": 1 },
+    "characters": {
+      "type": "object",
+      "description": "By the character's folder, as assets.json names it.",
+      "propertyNames": { "$ref": "#/$defs/key" },
+      "additionalProperties": {
+        "allOf": [{ "$ref": "#/$defs/member" }],
+        "properties": {
+          "variations": {
+            "type": "object",
+            "propertyNames": { "$ref": "#/$defs/key" },
+            "additionalProperties": { "$ref": "#/$defs/member" }
+          }
+        }
+      }
+    },
+    "game": {
+      "type": "object",
+      "description": "The sounds that are nobody's, by name.",
+      "propertyNames": { "$ref": "#/$defs/key" },
+      "additionalProperties": { "$ref": "#/$defs/sound" }
+    }
+  },
+  "$defs": {
+    "key": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+    "path": { "type": "string", "pattern": "^[a-z0-9_-][^/\\\\:]*(/[^/\\\\:]+)*$" },
+    "member": {
+      "type": "object",
+      "required": ["actions", "named"],
+      "properties": {
+        "actions": {
+          "type": "object",
+          "description": "By the animation's name; several sounds may be on one, each from a frame of its own.",
+          "propertyNames": { "$ref": "#/$defs/key" },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/cue" }
+          }
+        },
+        "named": {
+          "type": "object",
+          "description": "The sounds the game calls for by name.",
+          "propertyNames": { "$ref": "#/$defs/key" },
+          "additionalProperties": { "$ref": "#/$defs/sound" }
+        },
+        "follows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/key" },
+          "description": "The actions a variation makes as its base does."
+        }
+      }
+    },
+    "sound": {
+      "type": "object",
+      "required": ["id", "takes", "loop", "gain_db"],
+      "properties": {
+        "id": { "$ref": "#/$defs/path", "description": "Its path without an ending." },
+        "file": {
+          "$ref": "#/$defs/path",
+          "description": "The engine's file, which plays one of the takes; left out for an engine that has none."
+        },
+        "takes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/path" } },
+        "loop": { "type": "boolean", "description": "It plays until it is stopped." },
+        "gain_db": { "type": "number", "description": "How much louder it plays than its files are." }
+      }
+    },
+    "cue": {
+      "allOf": [{ "$ref": "#/$defs/sound" }],
+      "required": ["frame", "sheets"],
+      "properties": {
+        "frame": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The frame of the animation it starts on; 0 is the first."
+        },
+        "sheets": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/path" },
+          "description": "The ids of the action's sheets."
+        }
+      }
+    }
+  }
+}
