@@ -673,7 +673,7 @@ in the server's English.
 ### The sounds in the export
 The sounds in use and the lines recorded go along, with a `sounds.json` (canvas 2026-12-29, A;
 https://claude.ai/artifact/VX6cRJU3GXWaD2rB1QTHBr). *also* has *sounds and lines, with sounds.json* (*sounds, …*
-while there are no voices), on until the person turns it off for this game; off, both sound tabs go.
+while the sound place is off and the game has sounds but no recorded lines), on until the person turns it off for this game; off, both sound tabs go.
 It is `sounds` in the body of both routes and in the game's own kept `export.game`, which the Godot
 tab's switch and the sync read too; another game's choice is not taken over. It is offered while the sound
 place has a side turned on, or the game has something to hear, or it was turned off

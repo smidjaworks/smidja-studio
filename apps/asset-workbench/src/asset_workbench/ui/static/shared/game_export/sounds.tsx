@@ -22,12 +22,13 @@ import type { Exporting } from "./use_export.js";
 
 const COLUMNS = 7;
 
-type PickLinkProps = { sounds: SoundsPlan; look: string; onGo: () => void };
+// `isAlone`: the one thing to do on an empty list, else a quiet link in the bar.
+type PickLinkProps = { sounds: SoundsPlan; isAlone?: boolean; onGo: () => void };
 
 // To where takes are picked, the dialog shut: it may stand over that very place.
-function PickLink({ sounds, look, onGo }: PickLinkProps): JSX.Element | null {
+function PickLink({ sounds, isAlone = false, onGo }: PickLinkProps): JSX.Element | null {
   const href = pickHref(sounds);
-  return href ? <a class={"btn " + look} href={href} onClick={onGo}>{t("pick in sound")} →</a> : null;
+  return href ? <a class={"btn " + (isAlone ? "tonal" : "text small")} href={href} onClick={onGo}>{t("pick in sound")} →</a> : null;
 }
 
 function SoundsBar({ sounds, onGo }: { sounds: SoundsPlan; onGo: () => void }): JSX.Element {
@@ -37,7 +38,7 @@ function SoundsBar({ sounds, onGo }: { sounds: SoundsPlan; onGo: () => void }): 
       <span class="hint">{readyLine(sounds.rows)}</span>
       <span class="grow"></span>
       {waiting > 0 && <><span class="hint">{tn(waiting, "{n} with takes and none picked", "{n} with takes and none picked")}</span>
-        <PickLink sounds={sounds} look="text small" onGo={onGo} /></>}
+        <PickLink sounds={sounds} onGo={onGo} /></>}
     </PaneBar>
   );
 }
@@ -46,7 +47,7 @@ function NoSounds({ sounds, onGo }: { sounds: SoundsPlan; onGo: () => void }): J
   const waiting = sounds.to_pick.sounds + sounds.to_pick.lines;
   return (
     <div class="game-list-empty">{waiting > 0
-      ? <EmptyState inline icon={IconAudio} title={t("nothing is picked yet")} action={<PickLink sounds={sounds} look="tonal" onGo={onGo} />}>
+      ? <EmptyState inline icon={IconAudio} title={t("nothing is picked yet")} action={<PickLink sounds={sounds} isAlone onGo={onGo} />}>
         {tn(waiting, "{n} has takes, and none of them is in use. The game gets the takes in use.", "{n} have takes, and none of them is in use. The game gets the takes in use.")}</EmptyState>
       : <EmptyState inline icon={IconAudio} title={t("nothing to hear yet")}>{t("The game gets the sounds and the lines whose takes are in use.")}</EmptyState>}</div>
   );

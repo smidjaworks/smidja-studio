@@ -278,17 +278,17 @@ def test_sounds_unticked_stay_unticked_and_take_their_tabs_along(
     workbench, page, tmp_path, monkeypatch
 ):
     speaking(monkeypatch)
-    features_on(workbench.base, "sound-effects")
+    features_on(workbench.base, "voices", "sound-effects")
     _used_door(workbench)
     game = tmp_path / "knight-quest"
     game.mkdir()
 
-    page.goto(f"{workbench.base}/#/sound")
+    page.goto(f"{workbench.base}/#/sound?side=effects")
     page.get_by_role("button", name="export…").click()
     dialog = page.get_by_role("dialog", name="export game assets")
-    # With no voices it is sounds alone, and they go unless the game said no.
-    expect(dialog.get_by_role("tab", name="sounds 1")).to_be_visible()
-    choice = dialog.get_by_label("sounds, with sounds.json")
+    # They go unless the game said no.
+    expect(dialog.get_by_role("tab", name=re.compile("^sounds and lines"))).to_contain_text("1")
+    choice = dialog.get_by_label("sounds and lines, with sounds.json")
     expect(choice).to_be_checked()
     choice.uncheck()
     expect(dialog.get_by_role("tab")).to_have_text([re.compile("^sheets"), "assets.json"])

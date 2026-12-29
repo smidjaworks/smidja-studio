@@ -58,7 +58,7 @@ function sourceKey(row: SyncRow): string {
   const { made_by: hit, what, path } = row;
   if (hit) return [hit.kind, hit.id, hit.label, heardOf(row) ?? "seen"].join(":");
   if (what !== "manifest") return "gone";
-  return path.endsWith("/sounds.json") ? SOUND_LIST : "manifest";
+  return path.split("/").pop() === "sounds.json" ? SOUND_LIST : "manifest";
 }
 
 // The rows by what made them, in the order each first appears.

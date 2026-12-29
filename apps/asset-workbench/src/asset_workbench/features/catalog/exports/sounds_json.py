@@ -57,9 +57,12 @@ def read_sounds(existing: Mapping[str, object]) -> Listed:
     if existing.get("version") != SOUNDS_VERSION:
         return Listed()
     try:
-        return _taken_apart(cast("GameSounds", existing))
+        listed = _taken_apart(cast("GameSounds", existing))
     except (AttributeError, KeyError, TypeError):
         return Listed()
+    # Each is asked for its id when the list is put together again.
+    is_whole = all(isinstance(entry.said["id"], str) for entry in listed.entries)  # pyright: ignore[reportUnnecessaryIsInstance]
+    return listed if is_whole else Listed()
 
 
 def _taken_apart(document: GameSounds) -> Listed:
@@ -77,9 +80,6 @@ def _taken_apart(document: GameSounds) -> Listed:
         listed.entries += [
             Entry("dialogs", NOBODY, key, line["line"], line) for line in dialog["lines"]
         ]
-    # Each is asked for its id when the list is put together again.
-    if not all(isinstance(entry.said["id"], str) for entry in listed.entries):  # pyright: ignore[reportUnnecessaryIsInstance]
-        raise TypeError("a sound's id is its path")
     return listed
 
 

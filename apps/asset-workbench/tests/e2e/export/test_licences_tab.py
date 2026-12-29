@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from conftest import post_json
+from conftest import get_json, post_json
 from export.test_game_licences import H3, QWEN_2_1, _exported, _made_with
 from export.test_sound_export import _used_door
 from playwright.sync_api import expect
@@ -51,7 +51,10 @@ def test_a_sound_is_traced_to_its_track_and_the_voice_servers_model(
     workbench, tmp_path, page, monkeypatch
 ):
     speaking(monkeypatch)
-    take = _used_door(workbench)
+    _used_door(workbench)
+    # A take is a row of its own; the track it became in the assets has another id.
+    (take,) = get_json(workbench.base, "/sound-effects.json")["sounds"][0]["takes"]
+    track = take["library_id"]
     game = tmp_path / "heard-game"
     game.mkdir()
     body = {"engine": "godot", "folder": str(game), "sounds": True}
@@ -64,7 +67,7 @@ def test_a_sound_is_traced_to_its_track_and_the_voice_servers_model(
     expect(door).to_contain_text("smidja-voice")
     expect(door).to_contain_text("commercial ok")
     link = door.get_by_role("link", name="show its track →")
-    expect(link).to_have_attribute("href", re.compile(rf"[?&]item={take}(&|$)"))
+    expect(link).to_have_attribute("href", re.compile(rf"[?&]item={track}(&|$)"))
 
 
 def test_with_nothing_exported_the_tab_says_so(workbench, page):
