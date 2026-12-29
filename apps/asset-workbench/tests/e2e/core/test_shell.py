@@ -765,7 +765,7 @@ SECTIONS = [
     "models",
     "assets",
     "tiles and viewer",
-    "sound",
+    "playback",
     "programs",
     "window",
     "appearance",
