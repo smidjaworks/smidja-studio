@@ -124,7 +124,7 @@ def test_an_effect_is_processed_anew_from_its_original(clip):
 
 def test_what_was_processed_into_something_else_is_unreadable():
     with pytest.raises(VoiceFailed) as failed:
-        SmidjaVoice(send=Service({"sound": "?", "checks": {}})).process(b"RIFF", Processing())
+        SmidjaVoice(send=Service(b'{"sound": "?", "checks": {}}')).process(b"RIFF", Processing())
     assert failed.value.code == "unreadable"
 
 

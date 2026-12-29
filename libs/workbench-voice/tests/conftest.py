@@ -66,7 +66,10 @@ class Service:
             raise urllib.error.HTTPError(
                 url, status, "no", Message(), io.BytesIO(json.dumps(refusal).encode())
             )
-        fits(answer, "Health" if path == "/v1/health" else "Job")
+        good = next(said for status, said in does["responses"].items() if status.startswith("2"))
+        if "$ref" in good:
+            good = CONTRACT["components"]["responses"][named(good)]
+        fits(answer, named(good["content"]["application/json"]["schema"]))
         return json.dumps(answer).encode()
 
 
