@@ -110,7 +110,7 @@ def test_effects_are_asked_for_by_what_is_heard(job, clip):
 def test_an_effect_is_processed_anew_from_its_original(clip):
     del clip["checks"]["likeness"]
     answer = {"sound": base64.b64encode(b"RIFF new").decode(), "checks": clip["checks"]}
-    service = Service(answer)
+    service = Service(answer, answer)
     voice = SmidjaVoice(send=service)
     processed = voice.process(b"RIFF raw", Processing(trim=False, fade_out=0.5))
     [(method, path, said, _)] = service.sent
