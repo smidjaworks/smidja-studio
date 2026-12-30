@@ -189,7 +189,8 @@ class _Reader:
             return
         name = self.type_name(given, place)
         place = _named(place, name)
-        self.known(given, ("name", "color", "fields"), place)
+        self.known(given, ("name", "color", "fields", "places"), place)
+        self.places(given, place)
         fields = self.values(given["fields"], f"{place}: fields") if "fields" in given else None
         made = ClassType(name or "", fields)
         if "color" in given:
@@ -247,7 +248,8 @@ class _Reader:
             return None
         name = self.text_of(given, "name", place)
         place = _named(place, name)
-        self.known(given, ("name", "picture", "at", "collision"), place)
+        self.known(given, ("name", "picture", "at", "collision", "places"), place)
+        self.places(given, place)
         picture = self.picture(given.get("picture"), f"{place}: picture")
         at = self.numbers(given.get("at"), 2, f"{place}: at")
         collision = None
@@ -299,8 +301,9 @@ class _Reader:
         if ("picture" in given) == ("folder" in given):
             self.wrong(place, 'must have either "picture" or "folder"')
             return None, []
+        self.places(given, place)
         if "folder" in given:
-            self.known(given, ("folder", "class", "properties"), place)
+            self.known(given, ("folder", "class", "properties", "places"), place)
             folder = self.path(given["folder"], f"{place}: folder")
             pictures = [] if folder is None else self.pictures_in(folder, f"{place}: folder")
             sized = [(one, self.size(one, f"{place}: folder: {one.name}")) for one in pictures]
@@ -310,13 +313,21 @@ class _Reader:
                 if size is not None
             ]
             return folder, made
-        self.known(given, ("picture", "rect", "class", "properties"), place)
+        self.known(given, ("picture", "rect", "class", "properties", "places"), place)
         picture = self.picture(given["picture"], f"{place}: picture", PICTURES)
         rect = self.rect(given["rect"], picture, f"{place}: rect") if "rect" in given else None
         size = None if picture is None else self.size(picture, place)
         if picture is None or size is None or (rect is None and "rect" in given):
             return None, []
         return None, [Thing(picture, size, rect, kind, properties, place)]
+
+    def places(self, given: Mapping[str, object], place: str) -> None:
+        """Where a thing belongs, for whoever offers the list's things to choose from. It is read
+        for its form alone: Tiled has nothing to keep it in, so nothing of it is written."""
+        if "places" in given:
+            rows = self.rows(given["places"], f"{place}: places", some="text")
+            for at, row in enumerate(rows):
+                self.text(row, f"{place}: places[{at}]")
 
     def rect(self, told: object, picture: Path | None, place: str) -> Rect | None:
         sides = self.numbers(told, 4, place)

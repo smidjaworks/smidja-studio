@@ -285,6 +285,8 @@ There are two kinds of tileset, and each of yours is one or the other.
 
 **Things** go under `pictures`. Here every picture is a tile of its own, as large as it is, and stays where it lies in your game. Name a `picture`, or only a part of one with `rect` (from the left, from the top, width and height), or take every picture in a `folder`. A picture you also name on its own keeps what you said of it there. `class` says what kind of thing it is, and `properties` what is special about it. `align` says which point of a picture stands where you click in Tiled: `bottom` is right for whatever stands on the ground.
 
+If your game has several places, you can note where something belongs: `"places": ["snow_pass", "ice_cave"]`, at a tile, a picture, a folder or a type. Tiled doesn't know places, so nothing of it reaches your tilesets. It is there for a level editor that reads the same list and shows only what fits.
+
 **Types** tell Tiled what can be said of a thing, so that a wolf you set down shows its fields with their usual values, ready to change. Each has a `name`, a `color` it is shown in, and `fields`. A field takes its kind from the value you give it: `true`, `3`, `3.0` or `"text"`. For anything else, say it: `{ "type": "color", "value": "#ff0000" }`, where the type can be `bool`, `int`, `float`, `string`, `color`, `file`, `object` or one of your `enums`, which are lists of words to choose from. The types go into `dungeons.tiled-project`; open that in Tiled to have them.
 
 Here is the sample list that comes with the tool, two tiles and seven foxes:

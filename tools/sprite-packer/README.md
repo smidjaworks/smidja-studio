@@ -246,6 +246,11 @@ A tileset has one of two kinds of tiles:
   its own wins over a folder that holds it; the same picture and rect twice is refused. `class` and
   `properties` go on each.
 
+`places` may stand at a tile, a picture, a folder or a type: a list of words saying where in the game
+it belongs, `"places": ["snow_pass", "ice_cave"]`. It is for a level editor that reads the same list
+and offers only what fits. The command checks that it is a list of texts and writes it nowhere, as
+Tiled has nothing to keep it in.
+
 `align` is where a tile stands on an object's point, in Tiled's words (`bottom`, `topleft`, ...).
 
 `enums` and `types` go into `<project>.tiled-project`; all three may be left out. A value gives its

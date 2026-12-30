@@ -156,6 +156,20 @@ def test_a_picture_that_is_named_wins_over_the_folder_it_lies_in(levels):
     ]
 
 
+def test_where_a_thing_belongs_is_read_over_and_written_nowhere(levels):
+    def told_of(**places):
+        make(
+            levels,
+            grounds(ground("red", **places)),
+            things({**CHEST, **places}, {"folder": "../art/snow", **places}),
+            project="game",
+            types=[{"name": "wolf", "fields": {"left": 3}, **places}],
+        )
+        return {path.name: path.read_bytes() for path in levels.iterdir() if path.suffix != ".json"}
+
+    assert told_of() == told_of(places=["snow_pass", "ice_cave"])
+
+
 def test_a_value_gives_its_own_type_and_a_property_takes_its_field_s(levels):
     sides = {"name": "side", "values": ["left", "right"]}
     fields = {
@@ -503,6 +517,9 @@ def test_every_problem_is_said_with_its_place_and_nothing_is_written(levels):
         (things({"folder": "../art/snow", "rect": [0, 0, 1, 1]}), "has no rect"),
         (things({**CHEST, "rect": [0, 0, 0, 5]}), "no width or no height"),
         (things({"picture": "set.json"}), "is no picture"),
+        (things({**CHEST, "places": "cave"}), "places must be a list of at least one text"),
+        (things({**CHEST, "places": []}), "places must be a list of at least one text"),
+        ({**grounds(ground("red", places=["cave", 1]))}, "places[1] must be text"),
         (things({**CHEST, "properties": {"a": {"type": "file", "value": "no"}}}), "no such file"),
         (things({**CHEST, "properties": {"a": [1]}}), "must be true or false, a number"),
         (things({**CHEST, "properties": {"a": 2**40}}), "a whole number of up to"),
