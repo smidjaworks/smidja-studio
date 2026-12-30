@@ -40,6 +40,10 @@ change; nothing has to be added again. `task mcp:build` builds it into this fold
 `go install` is not used, since the host's Go may be 32-bit and will not install a 64-bit binary
 into `GOBIN`.
 
+The same `.mcp.json` names `smidja-level-mcp`, the way to the level editor Smidja Level, a repo of
+its own. `wails3 task mcp:install` there puts it on PATH; it answers while that app is open and lets
+Claude draw. Without it only that one server fails to start.
+
 It finds the running desktop app through `desktop.lock` in the workbench home, and looks again on
 every call. `task run` keeps that lock too while its window is open. A workbench started from the
 command line (`task run:dev`) writes no lock, so pass its address and the

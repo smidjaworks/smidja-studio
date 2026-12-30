@@ -3,6 +3,10 @@
     "smidja": {
       "command": "workbench-mcp",
       "args": []
+    },
+    "smidja-level": {
+      "command": "smidja-level-mcp",
+      "args": []
     }
   }
 }
