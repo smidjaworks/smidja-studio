@@ -27,6 +27,7 @@ export default {
   "the docs and the guide's runs, each with its video": "dokumentace a běhy průvodce, každý se svým videem",
   "help for this place": "nápověda k tomuto místu",
   "help for this place ({key})": "nápověda k tomuto místu ({key})",
+  "forward": "dopředu",
   "go to the guide": "přejít do průvodce",
   "the docs and the guide's runs, as a place": "dokumentace a běhy průvodce jako místo",
   // ---- what a "?" notes about this case --------------------------------------
@@ -71,5 +72,4 @@ export default {
   "On: a clip you point at in a grid plays aloud at the shared volume, but stays silent while something else is playing.": "Zapnuto: klip, na který ukážeš v mřížce, hraje nahlas se společnou hlasitostí, ale mlčí, dokud hraje něco jiného.",
   "What this copy runs on and where it keeps things, read from your computer and sent nowhere; copy details puts it all on the clipboard for a bug report.": "Na čem tahle kopie běží a kam si co ukládá, přečtené z tvého počítače a nikam neposlané; zkopírovat podrobnosti to celé dá do schránky pro hlášení chyby.",
   "Which of the set's versions go: the ticked ones are removed with their frames, and a locked one stays, with the reason, because something still uses it.": "Které verze sady odejdou: zaškrtnuté se smažou i se svými snímky a zamčená zůstává, s důvodem, protože ji ještě něco používá.",
-  "forward": "dopředu",
 };

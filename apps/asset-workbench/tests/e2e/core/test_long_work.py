@@ -72,7 +72,7 @@ def test_pick_says_it_reads_the_frames_instead_of_none_found(workbench, page, tm
     held = []
     page.route("**/pick/frames.json", lambda route: held.append(route))
     open_stage(page, workbench, "pick")
-    expect(page.get_by_role("status")).to_contain_text("reading the frames…")
+    expect(page.locator("#app").get_by_role("status")).to_contain_text("reading the frames…")
     expect(page.get_by_text("no frames found in this folder")).to_have_count(0)
 
     held[0].continue_()

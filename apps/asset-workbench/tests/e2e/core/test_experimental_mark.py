@@ -88,5 +88,5 @@ def test_the_story_turned_off_takes_every_mark_with_it(workbench, page):
     open_place(page, workbench, "catalog")
     expect(page.locator(".place-story")).to_have_count(0)
     expect(page.locator(".places .place-mark")).to_have_count(0)
-    rows = palette_row(page, "stor", "story")
+    rows = palette_row(page, "stor", re.compile(r"\bstory\b"))  # not "show history"
     expect(rows).to_have_count(0)
