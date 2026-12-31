@@ -3,10 +3,12 @@ covers: the guide, the second run of Sora gets a voice (docs/guide/src/guide.md)
 viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: false
-# Carries on in the game the run before it made, with the sound feature on in the copied home and
-# smidja-voice answering at its usual address (docs/guide/README.md). The takes are new every time and
+features: {voices: true}
+# Carries on in the game the run before it made, with smidja-voice answering at its usual address
+# (docs/guide/README.md). The takes are new every time and
 # the scenario says which is used: listen to all six, and film again until they are the better ones.
-# What is heard is noted by the recorder, so listening is in scenes without a speed.
+# What is heard is noted by the recorder, so listening is in scenes without a speed, and each take is
+# heard to its end.
 project: "J:/smidja-demo/sora-guide-voice"
 start: "/#/sound"
 scenes:
@@ -16,17 +18,17 @@ scenes:
       - pause: 1
       - click: {role: button, name: "line", exact: true, within: {css: ".cast-head"}}
       - pause: 0.5
-      - type: {label: "a new line", text: "hello (playful, wants you to stay): Hey, you came! Front row, where I can see you.", delay: 24}
+      - type: {label: "a new line", text: "hello (playful, wants you to stay): Hey, you came! Front row, where I can see you.", delay: 18}
       - pause: 0.3
       - press: {key: Enter}
       - wait_for: {css: ".line-table .dt-row", has_text: "Front row"}
       - pause: 0.4
-      - type: {label: "a new line", text: "cheer (thrilled and loud, wants the whole crowd to join in): That's it! One more time, and louder!", delay: 24}
+      - type: {label: "a new line", text: "cheer (shouting over a crowd, wants everybody to sing along): That's it! One more time, and louder!", delay: 18}
       - pause: 0.3
       - press: {key: Enter}
       - wait_for: {css: ".line-table .dt-row", has_text: "louder"}
       - pause: 0.4
-      - type: {label: "a new line", text: "alone (sad and quiet, hides that it hurts): Everyone's gone home. I'll sing this one softly.", delay: 24}
+      - type: {label: "a new line", text: "alone (low and tender, hides how sad she is): Everyone's gone home. I'll sing this one softly.", delay: 18}
       - pause: 0.3
       - press: {key: Enter}
       - wait_for: {css: ".line-table .dt-row", has_text: "softly"}
@@ -48,9 +50,13 @@ scenes:
       - wait_for: {css: ".line-pane .take-row", nth: 1}
       - pause: 0.4
       - click: {role: button, name: "play this take", nth: 0, within: {css: ".line-pane"}}
-      - pause: 4
+      - pause: 0.6
+      - wait_for: {css: ".line-pane .track-line.on", state: hidden, timeout: 20}
+      - pause: 0.3
       - click: {role: button, name: "play this take", nth: 1, within: {css: ".line-pane"}}
-      - pause: 4
+      - pause: 0.6
+      - wait_for: {css: ".line-pane .track-line.on", state: hidden, timeout: 20}
+      - pause: 0.3
       - click: {role: button, name: "use this", nth: 1, within: {css: ".line-pane"}}
       - pause: 0.6
     hold: 0.4
@@ -60,9 +66,13 @@ scenes:
       - click: {css: ".line-table .dt-row", has_text: "louder"}
       - pause: 0.6
       - click: {role: button, name: "play this take", nth: 0, within: {css: ".line-pane"}}
-      - pause: 4
+      - pause: 0.6
+      - wait_for: {css: ".line-pane .track-line.on", state: hidden, timeout: 20}
+      - pause: 0.3
       - click: {role: button, name: "play this take", nth: 1, within: {css: ".line-pane"}}
-      - pause: 4
+      - pause: 0.6
+      - wait_for: {css: ".line-pane .track-line.on", state: hidden, timeout: 20}
+      - pause: 0.3
       - click: {role: button, name: "use this", nth: 1, within: {css: ".line-pane"}}
       - pause: 0.6
     hold: 0.4
@@ -72,9 +82,13 @@ scenes:
       - click: {css: ".line-table .dt-row", has_text: "softly"}
       - pause: 0.6
       - click: {role: button, name: "play this take", nth: 0, within: {css: ".line-pane"}}
-      - pause: 4.5
+      - pause: 0.6
+      - wait_for: {css: ".line-pane .track-line.on", state: hidden, timeout: 20}
+      - pause: 0.3
       - click: {role: button, name: "play this take", nth: 1, within: {css: ".line-pane"}}
-      - pause: 4.5
+      - pause: 0.6
+      - wait_for: {css: ".line-pane .track-line.on", state: hidden, timeout: 20}
+      - pause: 0.3
       - click: {role: button, name: "use this", nth: 1, within: {css: ".line-pane"}}
       - pause: 0.6
     hold: 0.4

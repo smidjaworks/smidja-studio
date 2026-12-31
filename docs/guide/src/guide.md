@@ -96,7 +96,7 @@ A game is a folder: open one from the games page, or from the menu under the gam
 1. `0:00` `→ settings` **Turn sound on.** Voices are experimental, so the sound place is off until you want it. Open settings, go to **features** and turn on **sound**: the page reloads and **sound** stands on the rail, under **plan**. The voices are made by a second program on your own computer, smidja-voice, which needs a graphics card. Tell the app where it is under **voice server** in settings, once, and start it there. See [Shell](app-shell.md#settings).
 2. `0:00` `→ sound` **Say how she sounds.** Nobody speaks yet, so press **cast a character** and choose Sora. Under **what the voice is like**, describe what you would hear: age, pitch, pace and character, in English. Describe a voice of your own, never a real person's. Under **what it says**, give a sentence of hers to hear it by. See [Sound](app-sound.md#giving-a-character-a-voice).
 3. `0:00` `→ sound` **Make a few.** Press **make 3 voices**. The same words give a different person each time, which is why you make several. It takes a minute or two on the graphics card.
-4. `0:00` `→ sound` **Hear them.** Press play on each. All three say *Hi, I'm Sora! Don't blink now, or you'll miss the best part of the show.* If none is right, change the words and make more; those you have stay on the list.
+4. `0:00` `→ sound` **Hear them.** Press play on each. All three say *Hi, I'm Sora! Don't blink now, or you'll miss the best part.* If none is right, change the words and make more; those you have stay on the list.
 5. `0:00` `→ sound` **Pick one.** Press **pick this** on the voice that is her, then **use** at the foot. From now on every line of hers is spoken in it. Her row in the list says the voice in words and plays it.
 
 ### Make her speak
@@ -106,8 +106,8 @@ A game is a folder: open one from the games page, or from the menu under the gam
 1. `0:00` `→ sound` **Write her lines.** Press **+ line** on her row and type a line as the story writes one: the name your game calls it by, how she says it in brackets, a colon and the words. The first word or two in the brackets is the emotion; after the comma comes what she wants from whoever listens. **Enter** keeps the line and waits for the next. See [Sound](app-sound.md#writing-the-lines).
 2. `0:00` `→ sound` **Record them.** **record 3 lines** at the top records every line that needs it, two takes of each. It waits its turn with your renders, since both need the graphics card, and a card counts the takes as they come in.
 3. `0:00` `→ sound` **A greeting.** Click the line to open it at the right, play both takes and press **use this** on the better one. She says *Hey, you came! Front row, where I can see you.* **checked** under a take means the app listened too and heard the words you wrote.
-4. `0:00` `→ sound` **A cheer.** Thrilled and loud: *That's it! One more time, and louder!* The voice stays hers, and only the way she says it changes.
-5. `0:00` `→ sound` **A sad one.** Sad and quiet: *Everyone's gone home. I'll sing this one softly.* If no take is right, change the words in the brackets and press **record again**. See [Picking the takes](app-sound.md#picking-the-takes).
+4. `0:00` `→ sound` **A cheer.** Shouted over a crowd: *That's it! One more time, and louder!* The voice stays hers, and only the way she says it changes.
+5. `0:00` `→ sound` **A sad one.** Low and tender, hiding how sad she is: *Everyone's gone home. I'll sing this one softly.* If no take is right, change the words in the brackets and press **record again**. See [Picking the takes](app-sound.md#picking-the-takes).
 6. `0:00` `→ sound` **Hear them all.** Choose **by dialog** at the top and press **play** beside **outside a dialog**: her lines play one after another, and the bar at the foot shows which one you hear. The takes in use are now tracks among your assets, and **export…** puts them into your game's folder.
 
 ## A closer look

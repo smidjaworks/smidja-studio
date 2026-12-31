@@ -245,6 +245,12 @@ def make_home(run: Path, theme: str) -> tuple[Path, dict]:
     return home, settings
 
 
+def switch_features(home: Path, settings: dict, features: dict) -> None:
+    """The scenario's `features:` over the user's own switches, in the isolated home."""
+    settings["features"] = {**(settings.get("features") or {}), **features}
+    (home / "settings.json").write_text(json.dumps(settings, indent=2), encoding="utf-8")
+
+
 def check_comfy(host: str) -> None:
     url = host.rstrip("/") + "/system_stats"
     try:
@@ -757,6 +763,8 @@ def prepare(args) -> Setup:
     for stale in out.glob("failed-scene-*.png"):
         stale.unlink()
     home, settings = make_home(run, scenario.get("theme", "dark"))
+    if scenario.get("features"):
+        switch_features(home, settings, scenario["features"])
     if scenario.get("needs_comfy", True):
         check_comfy(settings.get("comfy_host") or "http://127.0.0.1:8188")
     project = seed_project(scenario.get("project"), run)

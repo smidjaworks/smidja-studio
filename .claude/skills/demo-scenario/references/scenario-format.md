@@ -39,6 +39,7 @@ scenes:
 | `viewport`    | `{width: 1440, height: 860}` | browser size, which is also the video size                                                                          |
 | `theme`       | `dark`                       | `dusk`, `light` or `dark`: written to localStorage and the isolated home's preferences before the page loads        |
 | `needs_comfy` | `true`                       | when true, the recording refuses to start without ComfyUI                                                           |
+| `features`    | the user's own switches      | settings › features turned on or off for this recording by id, e.g. `{voices: false}`                               |
 | `project`     | `empty`                      | what the app opens on                                                                                               |
 | `stage`       | the app's own choice         | `--stage`: `open`, `pipeline`, `prompts`, `generate`, `gallery` only; a build step goes in `start` (`/?stage=pick`) |
 | `start`       | `/`                          | the first address, e.g. `/#/library` or `/?stage=gallery`                                                           |

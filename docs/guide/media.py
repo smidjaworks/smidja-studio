@@ -45,17 +45,19 @@ def heard(sounds: list[dict], begin: float, end: float) -> list[dict]:
     ]
 
 
-def mix_of(sounds: list[dict]) -> str:
-    """The ffmpeg graph that puts each sound (input 1, 2, ...) at its second and adds them up. A few
-    milliseconds of fade keep one that was stopped halfway from clicking."""
-    parts = [
+def mix_of(sounds: list[dict], length: float) -> str:
+    """The ffmpeg graph that puts each sound (input 1, 2, ...) at its second over `length` seconds of
+    silence, so the sound track is as long as the picture. A few milliseconds of fade keep one that
+    was stopped halfway from clicking."""
+    parts = [f"anullsrc=channel_layout=stereo:sample_rate=48000,atrim=end={length:.3f}[s0]"]
+    parts += [
         f"[{n}:a]atrim={s['offset']:.3f}:{s['offset'] + s['seconds']:.3f},asetpts=PTS-STARTPTS,"
         f"aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.005,"
         f"areverse,afade=t=in:d=0.01,areverse,adelay={round(s['at'] * 1000)}:all=1[s{n}]"
         for n, s in enumerate(sounds, 1)
     ]
-    every = "".join(f"[s{n}]" for n in range(1, len(sounds) + 1))
-    return ";".join([*parts, f"{every}amix=inputs={len(sounds)}:normalize=0"])
+    every = "".join(f"[s{n}]" for n in range(len(parts)))
+    return ";".join([*parts, f"{every}amix=inputs={len(parts)}:duration=first:normalize=0"])
 
 
 def gain_for(files: list[str], mix: str) -> float:
@@ -81,8 +83,8 @@ def sound_args(run: Path, sounds: list[dict], length: float) -> tuple[list[str],
     if not sounds:
         return [], ["-an"]
     files = [arg for s in sounds for arg in ("-i", str(run / s["file"]))]
-    mix = mix_of(sounds)
-    graph = f"{mix},volume={gain_for(files, mix):.2f}dB,apad,atrim=end={length:.3f}[a]"
+    mix = mix_of(sounds, length)
+    graph = f"{mix},volume={gain_for(files, mix):.2f}dB[a]"
     track = ["-filter_complex", graph, "-map", "0:v", "-map", "[a]"]
     return files, [*track, "-c:a", "aac", "-b:a", "128k"]
 
@@ -92,7 +94,9 @@ def cut(run: Path, manifest: dict, name: str, steps: list[dict]) -> None:
     begin, end = steps[0]["start"], steps[-1]["end"]
     video = GUIDE / f"{name}.mp4"
     sounds = heard(manifest.get("sounds") or [], begin, end)
-    files, track = sound_args(run, sounds, end - begin)
+    # The film ends a little before its last scene's time does; the sound goes no further.
+    length = min(end, manifest.get("duration") or end) - begin
+    files, track = sound_args(run, sounds, length)
     # Small enough for a page: 1280 wide, the moov atom first so it starts at once.
     ffmpeg(
         *("-ss", f"{begin:.2f}", "-to", f"{end:.2f}", "-i", str(run / manifest["video"]), *files),

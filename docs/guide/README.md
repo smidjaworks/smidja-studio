@@ -232,6 +232,15 @@ draws the window's title bar and buttons as the frameless window does), the copi
 search and sound features off and its update check never (none of them answered, and the status bar
 would have said *1 more needs a look*), and `DEMO_PICK` answering the page's file chooser.
 
+*Give her a voice* and *make her speak* are filmed on a copy of the game the catalog run left
+(`J:/smidja-demo/sora-guide-voice`), the second in the game as the first left it, with smidja-voice
+serving at `http://127.0.0.1:8645` and the graphics card free. Voices and takes come out new every
+time, while the scenarios say which one is used: listen to all of them (`sounds/` beside the video),
+look at what the app heard in each, and film again, from a fresh copy, until the named one is the
+best. Pitch is worth measuring when nobody can listen: a grown woman's voice is about 180 to 300 Hz,
+and *bright*, *high* and *young* in one description give a squeak of 450. Both say *with sound*
+([Sound](#sound)).
+
 ```powershell
 $rec = "uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py"
 iex "$rec -o J:/smidja-demo/setup docs/guide/runs/before-you-start/scenario.yaml --window"
@@ -243,6 +252,9 @@ iex "$rec -o J:/smidja-demo/board2 docs/guide/runs/more-of-the-board/scenario.ya
 iex "$rec -o J:/smidja-demo/dance docs/guide/runs/make-her-dance/scenario.yaml --window"   # a paid render
 iex "$rec -o J:/smidja-demo/sheet docs/guide/runs/sheet-and-animation/scenario.yaml --window"
 iex "$rec -o J:/smidja-demo/catalog docs/guide/runs/into-the-catalog/scenario.yaml --window"
+cp -r J:/smidja-demo/sora-guide J:/smidja-demo/sora-guide-voice
+iex "$rec -o J:/smidja-demo/voice docs/guide/runs/give-her-a-voice/scenario.yaml"
+iex "$rec -o J:/smidja-demo/speak docs/guide/runs/make-her-speak/scenario.yaml"
 iex "$rec -o J:/smidja-demo/cast docs/guide/runs/a-board-for-a-cast/scenario.yaml --window"
 cp -r J:/smidja-demo/sora-guide J:/smidja-demo/sora-guide-edit-src   # as the sheet run left it
 cp -r J:/smidja-demo/sora-guide-edit-src J:/smidja-demo/sora-guide-edit
@@ -255,6 +267,8 @@ python docs/guide/media.py J:/smidja-demo/board2 more-of-the-board
 python docs/guide/media.py J:/smidja-demo/dance make-her-dance
 python docs/guide/media.py J:/smidja-demo/sheet sheet-and-animation
 python docs/guide/media.py J:/smidja-demo/catalog into-the-catalog
+python docs/guide/media.py J:/smidja-demo/voice give-her-a-voice
+python docs/guide/media.py J:/smidja-demo/speak make-her-speak
 python docs/guide/media.py J:/smidja-demo/cast a-board-for-a-cast
 python docs/guide/media.py J:/smidja-demo/on-the-edit-page on-the-edit-page
 python docs/guide/build.py
