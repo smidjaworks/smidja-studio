@@ -13,7 +13,7 @@ import { removalNumber } from "./remove_frames.js";
 import { RecolourDialog } from "./recolour_dialog.js";
 import { CropDialog } from "./crop_dialog.js";
 import { recolourSets } from "./colour_acts.js";
-import { batchOf } from "./editor_derived.js";
+import { batchOf, shownUrl, thumbOf } from "./editor_derived.js";
 import { newSetName } from "./editor_panel.js";
 import { NameDialog } from "../../../shared/name_dialog.js";
 import { SET_NAME_MAX } from "../../../shared/replace_set.js";
@@ -61,6 +61,7 @@ function Normalising({ editor: e }: EditorProps): JSX.Element | null {
   const { Normalise } = e;
   if (!e.normalising || !Normalise) return null;
   return <Normalise character={e.settings.character} standing={e.standing || null} revision={e.stage.revision}
+    pictureOf={(index, width) => shownUrl(e.store, index, width)}
     set={e.version ? e.version.set : null}
     hands={() => exportStore(e.store)} busy={e.busy} onClose={() => e.setNormalising(false)} onKnobs={e.setCharacter}
     next={e.version ? e.version.next : null}
@@ -98,7 +99,7 @@ function Cropping({ editor: e }: EditorProps): JSX.Element | null {
   const ask = e.cropAsk;
   if (!ask || !e.onDerive) return null;
   return <CropDialog ask={ask} set={e.version ? e.version.set : null} resample={e.settings.character.resample === "smooth" ? "smooth" : "nearest"} count={e.frames.length} checked={[...e.checked]}
-    revision={e.stage.revision} hands={() => exportStore(e.store)} busy={e.busy} onClose={() => e.setCropAsk(null)}
+    revision={e.stage.revision} pictureOf={(index, width) => shownUrl(e.store, index, width)} hands={() => exportStore(e.store)} busy={e.busy} onClose={() => e.setCropAsk(null)}
     onCrop={async (body) => {
       await e.work.actions.derive(body, true);
       e.setCropAsk(null);
@@ -127,7 +128,7 @@ function Turning({ editor: e }: EditorProps): JSX.Element | null {
 function RemovingFrames({ editor: e }: EditorProps): JSX.Element | null {
   const { removeAsk, saveChoice } = e;
   if (!removeAsk || !saveChoice) return null;
-  return <RemoveFramesDialog frames={e.frames} indices={removeAsk} revision={e.stage.revision} choice={saveChoice}
+  return <RemoveFramesDialog frames={e.frames} indices={removeAsk} thumbOf={(index) => thumbOf(e.store, index)} choice={saveChoice}
     saves={removalNumber(e.versions, saveChoice.next)} onRemove={() => e.work.menus.removeFrames(removeAsk)}
     onClose={() => e.setRemoveAsk(null)} />;
 }

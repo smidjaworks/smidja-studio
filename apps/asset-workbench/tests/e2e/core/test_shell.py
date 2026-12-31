@@ -1014,6 +1014,21 @@ def test_the_host_in_use_cannot_be_removed_and_another_one_can(workbench, page):
     ]
 
 
+def test_a_dialog_opened_from_a_settings_section_covers_and_centres_in_the_window(workbench, page):
+    """The section's column is 900 px at most; what opens over it is not held to that."""
+    page.set_viewport_size({"width": 1440, "height": 860})
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page, "LLM")
+    dialog.get_by_role("button", name="add a connection…").click()
+    adding = page.get_by_role("dialog", name="add an LLM connection")
+    expect(adding).to_be_visible()
+
+    scrim = page.locator(".dialog-scrim", has=adding).last.bounding_box()
+    box = adding.bounding_box()
+    assert (scrim["x"], scrim["width"]) == (0, 1440)
+    assert abs(box["x"] + box["width"] / 2 - 720) <= 1
+
+
 def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page, "LLM")

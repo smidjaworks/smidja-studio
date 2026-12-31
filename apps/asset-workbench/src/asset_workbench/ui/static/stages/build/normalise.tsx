@@ -5,7 +5,7 @@
 // after with the feet aligned, and lists each frame's scale with a tick to force it either way:
 // a crouch stays short by being unticked. The measuring and the maths are the server's
 // (sprite_workbench.size); the pictures here are the frames themselves, moved with CSS by the
-// scale and offset the server answered. The target "a frame" (TODO canvas 2026-11-18-b, S3) is one
+// scale and offset the server answered, each with its hand work on (`pictureOf`, edit's `shownUrl`). The target "a frame" (TODO canvas 2026-11-18-b, S3) is one
 // frame's own height, picked by its number in the table: the frames a zoom made big go back to it.
 // A tool (approved 2026-12-19, D20): before and after and the table of frames on the left, the table
 // scrolling on its own under its filter (all · rescaled); the target, the place, the band and the
@@ -72,11 +72,14 @@ function drawnOf(survey: SizeSurvey | null): Drawn | null {
   return survey && survey.cell ? (survey as Drawn) : null; // `normalise` is always sent, see Drawn
 }
 
-type FigureProps = { index: number; frame: SizeFrame; survey: Drawn; revision: string; after: boolean; isBare?: boolean };
+// A frame's picture as a save would write it, at most `width` wide.
+type PictureOf = (index: number, width: number) => string;
+
+type FigureProps = { index: number; frame: SizeFrame; survey: Drawn; pictureOf: PictureOf; after: boolean; isBare?: boolean };
 
 // One frame drawn at the strip's scale; an `after` frame is scaled about its anchor and moved
 // onto the shared line, as the server places it.
-function Figure({ index, frame, survey, revision, after, isBare = false }: FigureProps): JSX.Element {
+function Figure({ index, frame, survey, pictureOf, after, isBare = false }: FigureProps): JSX.Element {
   const CELL = cellOf(survey.frames.length);
   const ratio = CELL / survey.cell[1];
   const scale = after ? survey.scales[index] : null;
@@ -85,7 +88,7 @@ function Figure({ index, frame, survey, revision, after, isBare = false }: Figur
   const move = scale
     ? `transform-origin:${centre * ratio}px ${anchorAt * ratio}px;transform:translateY(${(survey.line - anchorAt) * ratio}px) scale(${scale});`
     : "";
-  const src = buildApi.edit.sourceUrl(index, Math.min(640, survey.cell[0]), revision);
+  const src = pictureOf(index, Math.min(640, survey.cell[0]));
   const img = <img src={src} alt={t("frame {n}, {height} px", { n: index + 1, height: frame.height })} draggable={false}
     style={`width:${survey.cell[0] * ratio}px;height:${CELL}px;${move}`} />;
   return isBare
@@ -93,13 +96,13 @@ function Figure({ index, frame, survey, revision, after, isBare = false }: Figur
     : <div class="norm-fig" style={`width:${survey.cell[0] * ratio}px;height:${CELL}px`}>{img}</div>;
 }
 
-type StripProps = { label: string; survey: Drawn; revision: string; after: boolean; isOnion: boolean };
+type StripProps = { label: string; survey: Drawn; pictureOf: PictureOf; after: boolean; isOnion: boolean };
 
-function Strip({ label, survey, revision, after, isOnion }: StripProps): JSX.Element {
+function Strip({ label, survey, pictureOf, after, isOnion }: StripProps): JSX.Element {
   const CELL = cellOf(survey.frames.length);
   const width = survey.cell[0] * (CELL / survey.cell[1]);
   const figures = survey.frames.map((frame, i) => <Figure key={i} index={i} frame={frame}
-    survey={survey} revision={revision} after={after} isBare={isOnion} />);
+    survey={survey} pictureOf={pictureOf} after={after} isBare={isOnion} />);
   return (
     <div class="norm-row">
       <span class="norm-label">{label}</span>
@@ -152,7 +155,7 @@ function useTicks() {
 }
 
 type NormaliseDialogProps = {
-  character: CharacterKnobs; standing: Standing | null; revision: string;
+  character: CharacterKnobs; standing: Standing | null; revision: string; pictureOf: PictureOf;
   hands: () => BodyOf<"surveySize">["frames"]; busy: boolean; onClose: () => void;
   onNormalise: (knobs: Schema<"NormaliseKnobs">) => Promise<unknown>; onKnobs?: (knobs: CharacterKnobs) => void;
   // The number the set's next version takes (the button's words), and "save as a new set…": the knobs
@@ -203,7 +206,7 @@ export function NormaliseDialog(props: NormaliseDialogProps): JSX.Element {
   return (
     <Dialog label={t("normalise character size")} size="tool" locked={busy} onClose={onClose} className="norm-dialog">
       <DialogHeader onClose={onClose} title={props.set ? t("normalise {name}", { name: props.set }) : t("normalise character size")} />
-      <TwoPane main={<NormaliseMain state={state} revision={props.revision} goal={goal} problem={action.problem} />}
+      <TwoPane main={<NormaliseMain state={state} pictureOf={props.pictureOf} goal={goal} problem={action.problem} />}
         side={<NormaliseSide state={state} standing={props.standing} goal={goal} />} />
       <DialogFoot outcome={normaliseOutcome(state, goal)} onCancel={onClose}
         commitSlot={<SaveSplitButton disabled={busy || !survey || !changing} onClick={() => action.run(() => onNormalise(state.sent))}
@@ -263,10 +266,10 @@ function NormaliseSide({ state, standing, goal }: NormaliseSideProps): JSX.Eleme
   );
 }
 
-type NormaliseMainProps = { state: Normalising; revision: string; goal: number | string; problem: string };
+type NormaliseMainProps = { state: Normalising; pictureOf: PictureOf; goal: number | string; problem: string };
 
 // Before and after, feet aligned, the frames' table, and why the new set was not made.
-function NormaliseMain({ state, revision, goal, problem }: NormaliseMainProps): JSX.Element {
+function NormaliseMain({ state, pictureOf, goal, problem }: NormaliseMainProps): JSX.Element {
   const { view, setView, survey } = state;
   const drawn = drawnOf(survey);
   const isOnion = view === "onion";
@@ -279,8 +282,8 @@ function NormaliseMain({ state, revision, goal, problem }: NormaliseMainProps): 
       </PaneBar>
       {drawn
         ? <div class="norm-strips">
-            <Strip label={t("before")} survey={drawn} revision={revision} after={false} isOnion={isOnion} />
-            <Strip label={t("after")} survey={drawn} revision={revision} after={true} isOnion={isOnion} />
+            <Strip label={t("before")} survey={drawn} pictureOf={pictureOf} after={false} isOnion={isOnion} />
+            <Strip label={t("after")} survey={drawn} pictureOf={pictureOf} after={true} isOnion={isOnion} />
           </div>
         : <Loading inline>{t("measuring the frames…")}</Loading>}
       {survey && <FramesBar state={state} survey={survey} />}

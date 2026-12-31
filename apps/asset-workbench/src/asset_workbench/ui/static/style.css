@@ -1385,7 +1385,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
    so a row's name and its control stay near each other. */
 .dialog.settings .settings-nav { width: 256px; padding: 16px 12px; }
 .dialog.settings .settings-page { padding: 20px 28px; }
-.dialog.settings .settings-page > * { max-width: 900px; }
+.dialog.settings .settings-page > :not(.dialog-scrim) { max-width: 900px; } /* a dialog opened from a section covers the window */
 /* Settings › model prompts (panels/model_prompts_section.tsx): a list by group beside the one
    picked, its text, its variables and a preview with their samples. */
 .mp-top { display: flex; align-items: center; gap: 8px; }

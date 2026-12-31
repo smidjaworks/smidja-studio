@@ -147,6 +147,14 @@ export function canvasOf(frame: Frame): HTMLCanvasElement {
   return canvas;
 }
 
+// A picture of the frame as it is now, at most `width` wide, for a dialog to show.
+export function pictureOf(frame: Frame, width: number): string {
+  const scale = Math.min(1, width / frame.width);
+  const small = makeCanvas(Math.max(1, Math.round(frame.width * scale)), Math.max(1, Math.round(frame.height * scale)));
+  small.getContext("2d")!.drawImage(canvasOf(frame), 0, 0, small.width, small.height); // a fresh canvas always has one
+  return small.toDataURL("image/png");
+}
+
 // The side of the square a frame's own thumb is drawn in.
 const THUMB_SIDE = 64;
 

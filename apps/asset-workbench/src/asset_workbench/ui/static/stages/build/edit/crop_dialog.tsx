@@ -22,7 +22,6 @@ import { MenuButton } from "../../../ui/menus.js";
 import { FrameStrip } from "../../../shared/viewer_shell.js";
 import { CropVeil } from "../../../shared/turn_strip.js";
 import { boxStyle } from "../../../shared/crop_drag.js";
-import * as buildApi from "../api.js";
 import { t, tn } from "../../../lib/i18n.js";
 import { sizeText } from "../../../lib/format.js";
 import { boxText, cropBody, readBox, toFraction, toPixels, useCrop, MAX_ROOM } from "./crop_model.js";
@@ -32,8 +31,11 @@ import { replacesNow, useSaveChoiceHere } from "./save_choice.js";
 import type { SaveChoice } from "./save_choice.js";
 import type { DeriveAsk } from "./actions.js";
 
+// A frame's picture as a save would write it, at most `width` wide (edit's `shownUrl`).
+type PictureOf = (index: number, width: number) => string;
+
 type CropDialogProps = {
-  ask: CropAsk; set: string | null; resample: Schema<"CropKnobs">["resample"]; count: number; checked: number[]; revision: string; hands: () => unknown; busy: boolean;
+  ask: CropAsk; set: string | null; resample: Schema<"CropKnobs">["resample"]; count: number; checked: number[]; revision: string; pictureOf: PictureOf; hands: () => unknown; busy: boolean;
   onClose: () => void; onCrop: (body: DeriveAsk) => Promise<unknown>; onNewSet: ((body: DeriveAsk) => void) | null;
 };
 
@@ -47,7 +49,7 @@ export function CropDialog(props: CropDialogProps): JSX.Element {
   return (
     <Dialog label={t("crop")} size="tool" className="crop-tool" locked={busy} onClose={onClose}>
       <DialogHeader title={props.set ? t("crop {name}", { name: props.set }) : t("crop")} onClose={onClose} />
-      <TwoPane main={<CropIn crop={crop} count={count} revision={revision} />}
+      <TwoPane main={<CropIn crop={crop} count={count} pictureOf={props.pictureOf} />}
         side={<><CropForm crop={crop} count={count} checked={checked.length} /><DialogError error={action.problem} /></>} />
       <CropFoot crop={crop} busy={busy} onClose={onClose}
         onCrop={() => action.run(() => props.onCrop(cropBody(crop, count, props.resample)))}
@@ -56,47 +58,45 @@ export function CropDialog(props: CropDialogProps): JSX.Element {
   );
 }
 
-type InProps = { crop: Cropping; count: number; revision: string };
+type InProps = { crop: Cropping; count: number; pictureOf: PictureOf };
 
 // The left pane: what it shows, the frame on its stage with the box over it, how to change the box,
 // and the strip to choose the frame shown.
-function CropIn({ crop, count, revision }: InProps): JSX.Element {
+function CropIn({ crop, count, pictureOf }: InProps): JSX.Element {
   const cell = crop.found ? crop.found.cell : null;
   return (
     <>
       <PaneBar><span class="field-cap">{t("frame {n} of {count} · the box every frame takes", { n: crop.shown + 1, count })}</span></PaneBar>
-      <DialogStage><CropPicture crop={crop} revision={revision} /></DialogStage>
+      <DialogStage><CropPicture crop={crop} pictureOf={pictureOf} /></DialogStage>
       <span class="hint">{t("it starts on the character; drag the box or a handle to change it. Dashed: where the character stands on the other frames.")}</span>
       <FrameStrip className="fedit-frames" label={t("the frame shown")} count={count} index={crop.shown} onPick={crop.setShown}
-        cell={(at) => <CropCell at={at} crop={crop} cell={cell} revision={revision} />} />
+        cell={(at) => <CropCell at={at} crop={crop} cell={cell} pictureOf={pictureOf} />} />
     </>
   );
 }
 
-const sourceOf = (at: number, revision: string, width: number): string => buildApi.edit.sourceUrl(at, width, revision);
-
 // The frame at its own aspect, the held box over it.
-function CropPicture({ crop, revision }: { crop: Cropping; revision: string }): JSX.Element {
+function CropPicture({ crop, pictureOf }: { crop: Cropping; pictureOf: PictureOf }): JSX.Element {
   const cell = crop.found ? crop.found.cell : null;
   const { box, found, frames, shown } = crop;
   const ghosts = found && cell ? frames.filter((at) => at !== shown && found.boxes[at]).map((at) => toFraction(found.boxes[at]!, cell)) : [];
   return (
     <div class="crop-pic" style={cell ? { aspectRatio: `${cell[0]} / ${cell[1]}` } : undefined}>
-      <img src={sourceOf(shown, revision, 640)} alt={t("frame {n}", { n: shown + 1 })} draggable={false} />
+      <img src={pictureOf(shown, 640)} alt={t("frame {n}", { n: shown + 1 })} draggable={false} />
       {cell && <CropVeil box={box ? toFraction(box, cell) : null} ghosts={ghosts} chip={box ? dims([box[2], box[3]]) : undefined}
         onBox={(next) => crop.drawn(toPixels(next, cell))} />}
     </div>
   );
 }
 
-type CellProps = { at: number; crop: Cropping; cell: number[] | null; revision: string };
+type CellProps = { at: number; crop: Cropping; cell: number[] | null; pictureOf: PictureOf };
 
 // A frame of the strip, the box drawn on it when the crop takes it.
-function CropCell({ at, crop, cell, revision }: CellProps): JSX.Element {
+function CropCell({ at, crop, cell, pictureOf }: CellProps): JSX.Element {
   const isCropped = !!(crop.box && cell && crop.frames.includes(at));
   return (
     <span class="crop-cell" style={cell ? { aspectRatio: `${cell[0]} / ${cell[1]}` } : undefined}>
-      <img src={sourceOf(at, revision, 96)} alt="" loading="lazy" />
+      <img src={pictureOf(at, 96)} alt="" loading="lazy" />
       {isCropped && <span class="crop-mark" style={boxStyle(toFraction(crop.box!, cell!))} aria-hidden="true"></span>}
     </span>
   );

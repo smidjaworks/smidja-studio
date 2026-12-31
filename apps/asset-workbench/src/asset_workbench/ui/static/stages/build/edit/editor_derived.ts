@@ -1,5 +1,5 @@
 // What the edit stage's render reads off its state: the batch and what it is called, whether undo
-// and redo can go, a frame's thumb, which frames are cleaned, the *work on* row, and a history row's jump.
+// and redo can go, a frame's thumb and its picture in a dialog, which frames are cleaned, the *work on* row, and a history row's jump.
 
 import { routes } from "./routes.js";
 import { bgKnobs } from "./settings.js";
@@ -13,6 +13,7 @@ import type { Editor } from "./editor.js";
 import type { Scope } from "./panel_parts.js";
 import type { StepTarget } from "./set_steps.js";
 import type { Frame } from "./model/types.js";
+import { pictureOf } from "./pixels.js";
 import { isKeyColour, toHex } from "../../../ui/color_model.js";
 import type { Rgb } from "../../../ui/color_model.js";
 import { t } from "../../../lib/i18n.js";
@@ -49,6 +50,23 @@ export const compareKeyOf = (settings: EditSettings): string => JSON.stringify({
 export function thumbOf(store: EditStore, index: number): string {
   const loaded = store.frames.get(index);
   return loaded && loaded.thumb ? loaded.thumb : routes.sourceUrl(index, 128, store.revision);
+}
+
+// Each frame's pictures by width, for as long as the frame and the set's layout stay as they were drawn.
+const PICTURES = new WeakMap<Frame, { drawn: string; byWidth: Map<number, string> }>();
+
+// A frame's picture at most `width` wide as a save would write it, for the dialogs that show the
+// set: with its hand work once it carries any (a cut frame's original still has its background),
+// else the server's.
+export function shownUrl(store: EditStore, index: number, width: number): string {
+  const frame = store.frames.get(index);
+  if (!frame || !touched(frame)) return routes.sourceUrl(index, width, store.revision);
+  const drawn = `${frame.version}:${store.layout.version}`;
+  let held = PICTURES.get(frame);
+  if (!held || held.drawn !== drawn) PICTURES.set(frame, held = { drawn, byWidth: new Map() });
+  const url = held.byWidth.get(width) ?? pictureOf(frame, width);
+  held.byWidth.set(width, url);
+  return url;
 }
 
 // Under this a pixel is see-through (frame-sizer's `SEE_THROUGH`): image models save whole pictures

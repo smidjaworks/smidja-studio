@@ -7,6 +7,7 @@ import random
 import re
 from pathlib import Path
 
+from conftest import post_json
 from PIL import Image
 from playwright.sync_api import expect
 
@@ -114,6 +115,53 @@ def test_edit_measures_every_frame_flags_the_two_off_size_and_normalise_makes_a_
     assert all(abs(h - 64) <= 3 for h in heights_in(Path(body["path"])))
     assert {p.name: p.read_bytes() for p in source.iterdir()} == before
     expect(page.locator(".setbar-from")).to_have_count(0)
+
+
+def on_green(n: int) -> Image.Image:
+    """`walker` before its background is removed: the same figure on a flat green."""
+    image = Image.new("RGBA", (96, 96), (0, 200, 0, 255))
+    image.alpha_composite(walker(n))
+    return image
+
+
+# What a dialog's picture has in its top left corner, as rgba.
+CORNER = """async (img) => {
+  await img.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0);
+  return [...ctx.getImageData(1, 1, 1, 1).data];
+}"""
+
+
+def test_normalise_and_crop_show_and_save_the_frames_as_they_are_cut(workbench, page, tmp_path):
+    """The hand work is not in the frames edit reads, so their originals still stand on green."""
+    import_set(workbench, tmp_path, on_green, count=6)
+    key = {"op": "remove-background", "knobs": {"method": "pixel"}}
+    work = {"frames": {str(n): {"source": key, "layers": []} for n in range(6)}}
+    assert post_json(workbench.base, "/build/edit/work", work)[0] == 200
+    open_stage(page, workbench, "edit")
+
+    page.locator(".film-tile").nth(1).click(button="right")
+    page.get_by_role("menuitem", name=re.compile(r"^crop…")).click()
+    crop = page.get_by_role("dialog", name="crop")
+    for picture in (crop.locator(".crop-pic > img"), crop.locator(".crop-cell img").first):
+        assert picture.evaluate(CORNER)[3] == 0
+    page.keyboard.press("Escape")
+    expect(crop).to_have_count(0)
+
+    page.locator(".film-head").get_by_role("button", name="normalise…").click()
+    dialog = page.get_by_role("dialog", name="normalise character size")
+    pictures = dialog.locator(".norm-fig img")
+    expect(pictures).to_have_count(12)
+    assert [pictures.nth(n).evaluate(CORNER)[3] for n in (0, 6, 11)] == [0, 0, 0]
+    footer = dialog.get_by_role("button", name=re.compile(r"^normalise \d+ frames? · save v\d+$"))
+    with page.expect_response("**/build/frames/derive") as made:
+        footer.click()
+    for path in Path(made.value.json()["path"]).glob("*.png"):
+        with Image.open(path) as frame:
+            assert frame.convert("RGBA").getpixel((1, 1))[3] == 0, path.name
 
 
 def test_pick_flags_the_off_size_picks_with_a_note_a_filter_and_a_switch(workbench, page, tmp_path):

@@ -34,6 +34,7 @@ type NormaliseProps = {
   standing: { name: string; height: number } | null;
 
   revision: string;
+  pictureOf: (index: number, width: number) => string; // a frame as a save would write it
   hands: () => Record<number, FrameWork>;
   busy: boolean;
   onClose: () => void;

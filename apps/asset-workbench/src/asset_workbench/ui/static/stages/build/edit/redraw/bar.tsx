@@ -22,7 +22,7 @@ import { createDrafts } from "../../../../lib/unsaved.js";
 import type { Editor } from "../editor.js";
 import { newSetName } from "../editor_panel.js";
 import { SaveSplitButton } from "../new_set_menu.js";
-import { routes } from "../routes.js";
+import { thumbOf } from "../editor_derived.js";
 import { MAX_FRAMES } from "./redraw.js";
 import type { Redraw } from "./redraw.js";
 import { WayMark } from "./way_switch.js";
@@ -53,7 +53,7 @@ function useScope(e: Editor) {
 // they stay alike; one is sent as many times as "pictures" says.
 function useFramesForm(e: Editor, frames: number[]): EditForm {
   const set = e.version?.set ?? "";
-  const pictures: EditPicture[] = frames.map((index) => ({ key: String(index), thumb: routes.sourceUrl(index, 128, e.stage.revision) }));
+  const pictures: EditPicture[] = frames.map((index) => ({ key: String(index), thumb: thumbOf(e.store, index) }));
   // The new frames go back among the set's others, so they keep the set's background.
   const sent = { instruction: lastSent(e, "instruction") };
   const form = useEditForm(pictures, EDIT_MODE, { ...sent, ...redrawWords.of(set, sent) }.instruction, { keeps: true });
