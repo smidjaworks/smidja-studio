@@ -21,7 +21,7 @@ import { IconGrid, IconList } from "../../ui/icons.js";
 import { FRAME_SETS, KINDS, LAYOUTS, SORTS, STATES, asRenders, saysOwn, shownPick } from "./assets_model.js";
 import { useSetCount } from "./sets_in_assets.js";
 import { columnName } from "./assets_columns.js";
-import type { Layout, View } from "./assets_model.js";
+import type { Facets, Layout, View } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 
 // Words with the key that does the same, as it is bound now; none, the words alone.
@@ -61,35 +61,34 @@ const FROM_DISK = "imported";
 // What came from the person's disk (import…, or a source picture held here), as a chip after the
 // kinds: it writes the search's `imported:yes`. There while anything did, or while it is on.
 function FromDisk({ list }: { list: AssetsList }): JSX.Element | null {
-  const { address, inCounts } = list;
+  const { address, inCounts, foundCounts } = list;
   const isOn = valuesOf(address.query, FROM_DISK).includes("yes");
-  const count = inCounts.imported ?? 0;
-  if (!isOn && count === 0) return null;
-  return <Chip className="from-disk" on={isOn} count={count}
+  if (!isOn && !inCounts.imported) return null;
+  return <Chip className="from-disk" on={isOn} count={foundCounts.imported}
     onClick={() => address.setQuery(withValues(address.query, FROM_DISK, isOn ? [] : ["yes"]))}>{t("from disk")}</Chip>;
 }
 
 // The first row: the review state with its counts, the kind, what came from disk, and the pipeline when there are several.
 function FacetsPicks({ list }: FacetsProps): JSX.Element {
-  const { address, counts, inCounts, marked } = list;
+  const { address, counts, inCounts, foundCounts, marked } = list;
   const { state, kind, query } = address;
   const totalAll = counts.states.to_review + counts.states.kept + counts.states.dropped;
   const setCount = useSetCount(list.revision);
   // A pick takes the place of what the search itself said of it.
   const unsaid = (key: "state" | "kind") => { if (saysOwn(query, key)) address.setQuery(withValues(query, key, [])); };
-  const kindCount = (id: string) => (id === "all" ? Object.values(inCounts.kinds).reduce((a, b) => a + b, 0)
-    : id === FRAME_SETS ? setCount : inCounts.kinds[id] || 0);
+  const kindCount = (id: string, { kinds }: Pick<Facets, "kinds">) => (id === "all" ? Object.values(kinds).reduce((a, b) => a + b, 0)
+    : id === FRAME_SETS ? setCount : kinds[id] || 0);
   return (
     <div class="fbar-row">
       <Segmented label={t("review state")} value={state && shownPick(query, "state", state)} onChange={(chosen) => { unsaid("state"); address.setState(chosen); marked.bulk.onClear(); }}
         options={STATES.map(([id, label]) => ({ value: id, label: counted(tw(label), id === "all" ? totalAll : counts.states[id]) }))} />
       <span class="fbar-sep"></span>
       <ChipGroup className="lib-kinds" label={t("kind")} value={shownPick(query, "kind", kind)} onChange={(chosen) => { unsaid("kind"); address.setKind(chosen); }}
-        options={KINDS.filter((k) => !k.ifAny || kindCount(k.id) > 0 || kind === k.id)
-          .map((k) => ({ value: k.id, label: tw(k.label), count: kindCount(k.id) }))} />
+        options={KINDS.filter((k) => !k.ifAny || kindCount(k.id, inCounts) > 0 || kind === k.id)
+          .map((k) => ({ value: k.id, label: tw(k.label), count: kindCount(k.id, foundCounts) }))} />
       <FromDisk list={list} />
       {inCounts.pipelines.length > 1 && <><span class="fbar-sep"></span>
-        <PipelinePick pipelines={inCounts.pipelines} total={kindCount("all")} value={valuesOf(query, "pipeline")}
+        <PipelinePick pipelines={inCounts.pipelines} total={kindCount("all", inCounts)} value={valuesOf(query, "pipeline")}
           onChange={(picked) => address.setQuery(withValues(query, "pipeline", picked))} /></>}
     </div>
   );

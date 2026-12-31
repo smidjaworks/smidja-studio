@@ -71,3 +71,22 @@ def test_the_kept_come_a_page_at_a_time_and_count_on_the_server(workbench, page,
     expect(tiles).to_have_count(22)  # each word anywhere: every prompt with a 7 in it
     box.fill('"number 7"')
     expect(tiles).to_have_count(11)  # the phrase: 7 and 70 to 79
+
+
+def test_the_kinds_count_within_the_search_and_the_filters_do_not(workbench, page, tmp_path):
+    _library(workbench, tmp_path)
+    page.goto(f"{workbench.base}/#/assets?state=kept")
+    kinds = page.get_by_role("radiogroup", name="kind", exact=True)
+    everything = kinds.get_by_role("radio", name=re.compile("^all"))
+    expect(everything).to_contain_text(str(COUNT))
+
+    box = page.get_by_role("combobox", name="search the assets")
+    box.fill('"number 7"')
+    expect(everything).to_have_text(re.compile(r"^all\s*11$"))
+    expect(kinds.get_by_role("radio", name=re.compile("^stills"))).to_contain_text("11")
+    marks = filter_group(page, "marks")  # what is offered stays whole, so a tick takes none away
+    expect(marks.locator(".check-row", has_text="starred")).to_contain_text(str(COUNT // 10))
+    page.keyboard.press("Escape")
+
+    box.fill("nothinglikethis")
+    expect(everything).to_have_text(re.compile(r"^all\s*0$"))

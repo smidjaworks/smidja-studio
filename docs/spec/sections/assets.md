@@ -24,8 +24,9 @@ step and the library place of before are this one place.
   *dropped*, *all*, each with the server's count within the other picks. With none asked for the
   place opens on what waits, else on what is kept. A dropped tile is dimmed; its right-click menu restores it.
 - **From disk** (`Chip`, after the kinds, with its count): what was imported, the search's
-  `imported:yes`. It is there while anything was, or while it is on.
-- **Kind** (`ChipGroup`, `?kind=`; *frame sets*, `kind=frameset`, shows the game's frame sets under
+  `imported:yes`. It is there while anything was, or while it is on; its count, like the kinds', is
+  within the search and the state.
+- **Kind** (`ChipGroup`, `?kind=`, each chip with its count within the search and the state; *frame sets*, `kind=frameset`, shows the game's frame sets under
   the chips instead of the assets, see [frame sets](framesets.md)), **pipelines** (`PipelinePick`, a *pipeline* caption and a chip
   `SelectBox multiple`, writes `pipeline:` terms, shown while more than one made what is listed; its list
   is *any pipeline* with the count of all, then each pipeline's kind mark, name cut with … and count on

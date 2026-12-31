@@ -321,7 +321,7 @@ ASSETS = [
     s("assets-build-sheet", "assets", "build sprites, other ways", STILLS,
       chain(select_tiles(".gallery-tile .thumb img", 4), button(re.compile("build sprites")), button("other ways…"))),
     s("assets-remove", "assets", "remove a render", VIEWER, key("Delete")),
-    s("assets-filters", "assets", "filters", f"{ASSETS_ALL}&q=tag:fox", button(re.compile("^filters"))),
+    s("assets-filters", "assets", "filters", f"{ASSETS_ALL}&q=pipeline:flux.json", button(re.compile("^filters"))),
     s("assets-search-unread", "assets", "a search term that cannot be read", f"{ASSETS_ALL}&q=charcter:sora%20state:keptt"),
     s("assets-no-match", "assets", "nothing matches", f"{ASSETS_ALL}&q=nothinglikethis"),
     s("assets-save-search", "assets", "save this search", ASSETS_ALL,

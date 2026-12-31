@@ -9,7 +9,7 @@ import * as api from "../../lib/api.js";
 import { usePref } from "../../lib/prefs.js";
 import { useShown } from "../../lib/show_parts.js";
 import { useTileSize } from "../../shared/tilesize.js";
-import { GROUP_MOST } from "../../shared/assets_search_model.js";
+import { GROUP_MOST, withValues } from "../../shared/assets_search_model.js";
 import { NO_FILTER } from "../../shared/filter_bar.js";
 import { merged, useMarked } from "../../shared/marks.js";
 import type { MarkChange } from "../../shared/marks.js";
@@ -29,6 +29,16 @@ import { usePages } from "./use_pages.js";
 import { JobContext } from "../../state/progress_context.js";
 import { ENDED } from "../../state/progress_model.js";
 
+// What each kind chip and *from disk* count: what a pick of it would show, so within the search and
+// the state shown, without the search's own say of the kind.
+function useFoundCounts({ state, query }: Address, revision: number, fail: (error: unknown) => void) {
+  const within = state === null ? null
+    : [withValues(query, "kind", []).trim(), !saysOwn(query, "state") && STATE_TERM[state]].filter(Boolean).join(" ");
+  const [found] = useAnswer(() => (within === null ? Promise.resolve(null) : api.assets.facets(within, { of: ["kinds", "marks"] })),
+    [within, revision], { delay: SEARCH_DELAY, onError: fail });
+  return facetsOf(found);
+}
+
 // The counts (for every state, and within the state shown), the saved searches, and the rows.
 function useAssetsQuery(address: Address, revision: number, fail: (error: unknown) => void) {
   const showBanner = useBanner();
@@ -42,14 +52,16 @@ function useAssetsQuery(address: Address, revision: number, fail: (error: unknow
   const searched = state === null ? null : [narrowing, !saysOwn(query, "state") && STATE_TERM[state]].filter(Boolean).join(" ");
   const pages = usePages(searched, sort, showBanner);
   const [held] = useAnswer(() => api.library.collections(), [revision], { onError: fail });
-  // The kinds, pipelines and the search's offers count within the state shown (the segments
-  // count within everything else); the tags a picture may be given are every state's.
+  // The pipelines and the search's offers count within the state shown, whatever is searched, so a
+  // tick never takes the others away (the segments and the kinds count within the search); the tags a picture may be given are every state's.
   const inState = state === null ? null : STATE_TERM[state];
   const [offered] = useAnswer(() => (inState === null ? Promise.resolve(null) : api.assets.facets(inState, { of: OFFERED_GROUPS, top: GROUP_MOST })),
     [inState, revision], { onError: fail });
   const [tagged] = useAnswer(() => api.assets.facets(null, { of: ["tags"], top: GROUP_MOST }), [revision], { onError: fail });
+  const foundCounts = useFoundCounts(address, revision, fail);
   return {
     narrowing, scope: searched ?? "", facets, failed: facets === null ? asked.error : null, reread: asked.reload, counts: facetsOf(facets), inCounts: facetsOf(offered),
+    foundCounts,
     knownTags: facetsOf(tagged).tags.map(([tag]) => tag),
     pages, collections: held ? held.collections : [],
   };
