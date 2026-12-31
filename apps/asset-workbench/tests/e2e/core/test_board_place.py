@@ -948,6 +948,31 @@ def _related(base):
     )
 
 
+def test_a_relations_note_is_drawn_over_the_things_beside_it(workbench, page):
+    _related(workbench.base)
+    board = get_json(workbench.base, "/board/board.json")
+    # A note in the way: right under the relation's chip, where its note is drawn.
+    between = {"id": "mid", "kind": "note", "x": 260, "y": 110, "w": 200, "h": 160, "text": "# Mid"}
+    board["edges"][0]["note"] = "she stole it"
+    put_json(
+        workbench.base,
+        "/board/board.json",
+        {"items": [*board["items"], between], "edges": board["edges"]},
+    )
+    page.goto(workbench.base + "/#/board")
+    page.locator(".bd-edge-label").click()
+    note = page.locator(".bd-edge-note")
+    expect(note).to_be_visible()
+    under = page.locator('.bd-note[data-id="mid"]').bounding_box()
+    box = note.bounding_box()
+    middle = {"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] / 2}
+    assert under["x"] < middle["x"] < under["x"] + under["width"]
+    assert under["y"] < middle["y"] < under["y"] + under["height"]
+    assert page.evaluate(
+        "({x, y}) => !!document.elementFromPoint(x, y).closest('.bd-edge-note')", middle
+    )
+
+
 def test_a_relation_carries_a_markdown_note_written_under_its_name(workbench, page):
     _related(workbench.base)
     page.goto(workbench.base + "/#/board")

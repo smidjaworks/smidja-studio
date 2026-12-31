@@ -89,7 +89,7 @@ def test_image_prompts_on_a_video_pipeline_offer_to_become_clip_prompts_from_the
 
     note = page.locator(".kind-note")
     expect(note).to_contain_text("were written for pictures")
-    expect(note).to_contain_text("8 of their renders are here")
+    expect(note).to_contain_text("8 renders are here to start from.")
     note.get_by_role("button", name="turn them into clip prompts").click()
     dialog = page.get_by_role("dialog", name="choose source pictures")
     expect(dialog.locator(".ptile-n")).to_have_count(8)

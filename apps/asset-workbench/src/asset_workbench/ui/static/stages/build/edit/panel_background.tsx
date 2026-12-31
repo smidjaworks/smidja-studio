@@ -87,6 +87,9 @@ function useMethodThumbs(thumbKey: string, keyed: KeyedBy): Record<string, strin
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      // Let go of together with the tiles that draw them: after a save the same frame and knobs are
+      // live again, and a picture let go of would draw as a broken one.
+      setThumbs({ key: null, urls: {} });
       urls.forEach((url) => URL.revokeObjectURL(url));
     };
   }, [thumbKey, isLive]);

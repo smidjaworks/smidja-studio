@@ -34,7 +34,7 @@ from workbench_llm import ModelInfo
 def _moths_turn(workbench):
     model = ScriptedModel(
         Reply("", [ToolCall("c1", "add_note", {"text": "# Moths", "near": "a"}, raw="{}")]),
-        Reply("I added a note about the moths."),
+        Reply("I added a note about the **moths**."),
     )
     workbench.fakes.chat = lambda: model
 
@@ -69,7 +69,9 @@ def test_a_turn_adds_a_note_ringed_with_its_call_as_a_row(workbench, page):
     drawer = _open_chat(page, workbench.base)
     _say(drawer, "add a note about her moths")
     expect(drawer.locator(".agent-call.done")).to_have_text(re.compile("add note “Moths”"))
+    # The model's words are markdown, drawn and not shown as typed.
     expect(drawer.locator(".agent-msg").last).to_have_text("I added a note about the moths.")
+    expect(drawer.locator(".agent-msg strong")).to_have_text("moths")
     expect(_moths(page)).to_be_visible()
     expect(_moths(page)).to_have_class(re.compile(r"\bchanged\b"))
     kept = get_json(workbench.base, "/board/boards/1/chat")

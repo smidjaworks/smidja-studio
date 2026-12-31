@@ -387,11 +387,6 @@ supported, the window by hand on GNOME and KDE first and packaging last, is its 
   takes a scrollbar flush with it; a dialog's scrim covers the caption, so the window cannot be
   dragged while one is open; a column sort reshuffles as the next page loads by itself; and the
   place status line's "last drawn wins" moves a speaker whose line empties and comes back.
-- **The board's model copies the `(calls: …)` line instead of calling** (seen 2026-12-21, filming
-  more-of-the-board on deepseek-chat): an earlier turn goes back to it with its calls told as text
-  at the end of its own answer (`calls_line` in workbench-agent's `log.py`), and it ends a new
-  answer with such a line, once with no call made at all: *ask first* then said the page and the
-  note were made and offered nothing to apply. Tell the past calls some other way than in its voice.
 - **The server stopped answering `/health` for 8 s or more twice while the guide was filmed**
   (2026-12-08, in the window; and once for over a minute on 2026-12-21, headless, on the board
   while another take's server and a test run were busy): once through sheet-and-animation's halo cut of 14 frames (the scene

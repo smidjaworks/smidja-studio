@@ -10,6 +10,7 @@ import { useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { IconAlert } from "../../ui/icons.js";
 import { AgentCallRow, AgentCalls, AgentCompose, AgentMessage, callEnd } from "../../shared/agent_log.js";
+import { Markdown } from "../../lib/markdown.js";
 import { errorText, t } from "../../lib/i18n.js";
 import { stepLabel } from "./model.js";
 import type { PlanStep, RunTarget, StepDesc } from "./model.js";
@@ -32,7 +33,7 @@ function ExchangeView({ exchange, descs }: { exchange: Exchange; descs: Record<s
     <>
       <AgentMessage isYou>{you}</AgentMessage>
       {planned && planned.calls.length > 0 && <AgentCalls>{(planned.calls as Call[]).map((call, at) => <CallRow key={at} call={call} descs={descs} />)}</AgentCalls>}
-      {planned?.said && <AgentMessage>{planned.said}</AgentMessage>}
+      {planned?.said && <AgentMessage><Markdown text={planned.said} /></AgentMessage>}
       {planned && planned.problems.length > 0 && (
         <div class="note-warn"><IconAlert size="sm" /> {t("the plan cannot run yet:")} {planned.problems.map((p) => errorText(p as Schema<"Error">)).join("; ")}</div>
       )}

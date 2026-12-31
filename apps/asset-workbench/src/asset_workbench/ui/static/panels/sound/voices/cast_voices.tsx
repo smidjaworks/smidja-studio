@@ -54,7 +54,9 @@ export function VoiceNow({ cast, place, isKept, onKeep }: { cast: CastRow; place
 // The voices being made, or waiting for the render line to come to them, with a stop.
 export function MakingTile({ job, onStop }: { job: CastWork; onStop: (id: string) => void }): JSX.Element {
   const { id, isWaiting, left, speaker } = job;
-  const said = speaker ? t("{name} is saying it", { name: speakerName(speaker) }) : tn(left, "{n} voice is being made", "{n} voices are being made");
+  // With none left to make, the job is still hearing what it made.
+  const making = left > 0 ? tn(left, "{n} voice is being made", "{n} voices are being made") : t("checking the voices made…");
+  const said = speaker ? t("{name} is saying it", { name: speakerName(speaker) }) : making;
   const waits = speaker ? t("{name} waits its turn", { name: speakerName(speaker) }) : tn(left, "{n} voice waits its turn", "{n} voices wait their turn");
   return (
     <div class="voice-tile"><div class="voice-tile-top"><IconRing spin={!isWaiting} size="md" /><span class="hint grow">{isWaiting ? waits : said}</span>

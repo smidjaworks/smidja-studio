@@ -19,6 +19,7 @@ import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { toggled } from "../../lib/collections.js";
 import { errorText, t, tn, tw, w } from "../../lib/i18n.js";
+import { Markdown } from "../../lib/markdown.js";
 import { Drawer } from "../../ui/drawer.js";
 import { PinButton } from "../../ui/pin_button.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
@@ -155,7 +156,7 @@ function ModelSaid({ message, words, props }: ModelSaidProps): JSX.Element {
   return (
     <>
       {!isWaiting && !!message.calls?.length && <CallRows calls={message.calls} words={words} onHover={props.onHover} />}
-      {message.text && <AgentMessage>{message.text}</AgentMessage>}
+      {message.text && <AgentMessage><Markdown text={message.text} /></AgentMessage>}
       <WebSources message={message} />
       {isWaiting ? <Proposal chat={props.chat} message={message} words={words} onHover={props.onHover} /> : <TurnFoot message={message} words={words} chat={props.chat} />}
     </>

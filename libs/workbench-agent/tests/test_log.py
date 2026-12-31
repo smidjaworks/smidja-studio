@@ -63,28 +63,44 @@ def test_a_turn_is_kept_with_why_it_ended_early():
     assert early["error"] == {"code": "upstream.llm"}
 
 
-def test_the_chat_so_far_is_its_last_words_only():
+def test_the_chat_so_far_is_its_last_words_from_a_persons_line_on():
     messages = [you("first"), said(Turn("one")), you("second"), said(Turn("")), you("third")]
     assert history(messages, sent=4) == [
-        {"role": "assistant", "content": "one"},
         {"role": "user", "content": "second"},
         {"role": "user", "content": "third"},
     ]
 
 
-def test_the_history_says_what_a_turns_calls_were():
+def test_the_history_carries_a_turns_calls_apart_from_its_words():
+    failed = {"code": "agent.tool_failed", "message": "it broke"}
     calls = [
-        {"tool": "web_search", "args": {"query": "moon  foxes", "results": 5}, "status": "done"},
-        {"tool": "add_note", "args": {"text": "# Fox"}, "status": "done", "result": {"id": "ab12"}},
-        {"tool": "remove", "args": {"ids": ["zz"]}, "status": "refused"},
-        {"tool": "read_board", "args": {}, "status": "failed"},
-    ]
-    messages = [you("look it up"), {"role": "model", "text": "", "calls": calls}]
-    assert history(messages) == [
-        {"role": "user", "content": "look it up"},
         {
-            "role": "assistant",
-            "content": '(calls: web_search "moon foxes"; add_note "# Fox" -> ab12; remove refused; '
-            "read_board failed)",
+            "id": "c1",
+            "tool": "web_search",
+            "args": {"query": "moon foxes", "results": 5},
+            "status": "done",
+            "result": {"found": ["a page"]},
         },
+        {
+            "id": "c2",
+            "tool": "add_note",
+            "args": {"text": "# Fox"},
+            "status": "done",
+            "result": {"id": "ab12", "rev": 4},
+        },
+        {"id": "c3", "tool": "read_board", "args": {}, "status": "failed", "error": failed},
     ]
+    messages = [you("look it up"), {"role": "model", "text": "Found it.", "calls": calls}]
+    _, answered = history(messages)
+    assert answered["content"] == "Found it."
+    searched, added, read = answered["calls"]
+    assert searched["args"] == {"query": "moon foxes", "results": 5} and "result" not in searched
+    assert added["result"] == {"id": "ab12"}
+    assert read["status"] == "failed" and read["error"] == failed
+
+
+def test_the_history_cuts_a_calls_long_arguments():
+    call = {"id": "c1", "tool": "draw", "args": {"text": "x" * 900, "points": [[1, 2]] * 90}}
+    _, answered = history([you("draw"), {"role": "model", "text": "", "calls": [call]}])
+    [told] = answered["calls"]
+    assert told["args"] == {"text": "x" * 300 + "…", "points": [[1, 2]] * 12}

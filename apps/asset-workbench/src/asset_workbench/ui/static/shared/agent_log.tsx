@@ -74,7 +74,8 @@ export function AgentCallRow({ status = "", isReading = false, lead, text, detai
 
 type AgentMessageProps = { isYou?: boolean; isHint?: boolean; children: ComponentChildren };
 
-// A line in the exchange: the person's (on the right), or the model's.
+// A line in the exchange: the person's (on the right), as typed, or the model's, whose words are
+// markdown (`<AgentMessage><Markdown text={…} /></AgentMessage>`).
 export function AgentMessage({ isYou = false, isHint = false, children }: AgentMessageProps): JSX.Element {
   return <div class={"agent-msg" + (isYou ? " you" : "") + (isHint ? " hint" : "")}>{children}</div>;
 }

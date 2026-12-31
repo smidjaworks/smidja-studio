@@ -551,8 +551,10 @@ flowchart TB
   words: what it did, what it found, what is left. A reading tool (`readOnlyHint`) asked the
   same thing twice with no change between (a refused call changes nothing) is refused
   (`agent.repeated_call`). The chat so far
-  is sent with each turn's calls on a line under its words (`(calls: web_search "…";
-  add_note "# Fox" -> ab12)`), so a later turn does not search or make it again. The system
+  is sent with each turn's calls as the calls they were (the arguments cut short, the answer only
+  the id made or why not), so a later turn does not search or make it again. They are never put
+  into the model's words: one that read them there wrote `(calls: relate …)` in place of calling
+  (2026-12-31). The system
   prompt says each turn whether it may search the web (`board.chat.web_on`), or, while web
   search is on in settings and the line was sent without it, that the person switches it on
   with the web chip (`board.chat.web_off`), whatever the model said earlier in the chat.

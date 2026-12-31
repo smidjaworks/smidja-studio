@@ -348,16 +348,17 @@ def test_ask_first_proposes_what_a_model_wrote(tmp_path):
     assert things(live) == ["# Fox Girl", "# Moths"]
 
 
-def test_the_chat_so_far_is_sent_back_its_words_and_what_its_calls_were(tmp_path):
+def test_the_chat_so_far_is_sent_back_its_words_and_the_calls_it_made(tmp_path):
     service = chat(tmp_path)
     live = ChatLive()
     turn(service, live, "first", Reply("", [call("c1", "add_note", text="# A")]), Reply("one"))
     _, model = turn(service, live, "second", Reply("two"))
-    first, answered, _ = model.sent[0]
+    first, asked, answered, said, _ = model.sent[0]
     assert isinstance(first, ModelRequest) and first.parts[0].content == "first"
-    assert isinstance(answered, ModelResponse)
-    [said] = answered.parts
-    assert isinstance(said, TextPart) and said.content.startswith('one\n(calls: add_note "# A" -> ')
+    [made] = asked.parts
+    assert made.tool_name == "add_note" and made.args == {"text": "# A"}
+    assert answered.parts[0].content.startswith('{"id": "')
+    assert isinstance(said, ModelResponse) and said.parts == [TextPart("one")]
 
 
 def test_a_chat_keeps_its_last_messages(tmp_path, monkeypatch):

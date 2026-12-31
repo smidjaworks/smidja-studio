@@ -73,6 +73,35 @@ def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_into_a_new
     expect(method_tile(panel, "halo")).to_be_disabled()
 
 
+def test_the_tiles_never_draw_a_picture_let_go_of_after_a_save(workbench, page, tmp_path):
+    """A save makes the page busy and live again on the same frame and knobs: the tiles then show
+    their names until the frame is keyed again, never a picture whose URL was revoked."""
+    import_set(workbench, tmp_path, painted_art, count=1)
+    open_stage(page, workbench, "edit")
+    panel = page.locator(".edit-panel")
+    pictures = panel.locator(".seg-tile-thumb img")
+    expect(pictures).to_have_count(4)
+    page.evaluate(
+        """() => {
+          window.brokenTiles = 0;
+          document.addEventListener("error", (event) => {
+            if (event.target.closest?.(".seg-tile-thumb")) window.brokenTiles += 1;
+          }, true);
+        }"""
+    )
+    first = pictures.first.get_attribute("src")
+    box = page.locator("canvas.pixels").bounding_box()
+    page.mouse.move(box["x"] + box["width"] * 0.3, box["y"] + box["height"] * 0.5)
+    page.mouse.down()
+    page.mouse.move(box["x"] + box["width"] * 0.7, box["y"] + box["height"] * 0.5, steps=8)
+    page.mouse.up()
+    panel.locator(".panel-foot").get_by_role("button", name=re.compile(r"^save v\d")).click()
+    expect(page.locator(".toast", has_text=re.compile(r"saved v\d"))).to_be_visible()
+    expect(pictures.first).not_to_have_attribute("src", first)
+    expect(pictures).to_have_count(4)
+    assert page.evaluate("window.brokenTiles") == 0
+
+
 @pytest.mark.allow_problems
 def test_compare_shows_every_method_moves_them_together_and_uses_the_one_picked(
     workbench, page, tmp_path

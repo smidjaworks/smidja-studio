@@ -248,7 +248,7 @@ it into characters, prompts and palettes).
   - **relations**: arrows with a label chip; a *loose* one is dashed. A relation may carry a **note**
     (markdown, up to 4000 characters: why the two are related); its chip then shows a note icon (a
     relation with a note and no label shows *note*). While the relation is selected the note is drawn
-    under its chip; a click there writes it (a textarea; Escape or leaving it stops), as *note* on
+    under its chip, over the things beside it; a click there writes it (a textarea; Escape or leaving it stops), as *note* on
     the bar and *write a note…* / *edit the note…* on its menu do.
 - **Selection bar** over the canvas, what is selected decides it: a relation has its label (a
   `ComboBox` of suggestions: favourite weapon, lives in, rides, enemy of …), a `Switch` *loose*,
@@ -453,6 +453,7 @@ it into characters, prompts and palettes).
   kept or not, the start of each prompt), so *put her kept render beside her notes* needs no id from the person.
   It finds the catalog's characters the same way (`list_characters`: each one's portrait, references and
   sheets by library id), so *put Fox's references on the board* needs none either.
+  The model's words are drawn as markdown (`lib/markdown.tsx`), the person's as typed.
   *stop after this change* ends a turn; a turn makes at most 12 calls, 24 with the web. A page that closes (or
   reloads) mid-turn cancels it, the model's request too: what it did is kept, marked stopped. The head holds *ask first*
   (kept per board) and *clear…*, which asks first (a `RemoveDialog`: the messages go, the board

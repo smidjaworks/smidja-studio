@@ -13,7 +13,7 @@ import time
 from collections.abc import Mapping, Sequence
 from typing import Protocol, cast
 
-from .shapes import ChatLine
+from .shapes import CallRow, ChatLine, JsonObject
 from .turn import Turn
 
 KEPT = 200
@@ -86,9 +86,11 @@ def said(turn: Turn, error: Mapping[str, object] | None = None) -> Message:
 
 
 def history(messages: Sequence[Mapping[str, object]], sent: int = SENT) -> list[ChatLine]:
-    """The chat so far as a model reads it again: its last ``sent`` messages, their words, and
-    under a model's words what its calls were (:func:`calls_line`), so a later turn knows what
-    was already searched, read and made, and does not do it again."""
+    """The chat so far as a model reads it again: its last ``sent`` messages, from a person's
+    line on. A model's message carries the calls its turn made (:func:`told_calls`), so a later
+    turn knows what was already searched, read and made, and does not do it again. They are
+    never written into its words: a model answers the way it seems to have answered before, and
+    one that reads its calls as text writes text where it should call."""
     lines: list[ChatLine] = []
     for message in messages[-sent:]:
         text = message.get("text")
@@ -97,44 +99,51 @@ def history(messages: Sequence[Mapping[str, object]], sent: int = SENT) -> list[
             if text:
                 lines.append({"role": "user", "content": text})
             continue
-        parts = (text, calls_line(message.get("calls")))
-        content = "\n".join(part for part in parts if part)
-        if content:
-            lines.append({"role": "assistant", "content": content})
+        calls = told_calls(message.get("calls"))
+        if not lines or not (text or calls):
+            continue
+        line: ChatLine = {"role": "assistant", "content": text}
+        if calls:
+            line["calls"] = calls
+        lines.append(line)
     return lines
 
 
-# How many of a turn's calls a later turn is told of, and how much of each one's argument.
-TOLD_CALLS = 24
-TOLD_CHARS = 80
+# How much of a call's arguments a later turn is told: characters of a string, entries of a list.
+TOLD_CHARS = 300
+TOLD_ENTRIES = 12
 
 
-def calls_line(calls: object) -> str:
-    """A turn's calls as one line: ``(calls: web_search "foxes"; add_note "# Fox" -> ab12;
-    remove refused)``. Each is its tool, its first argument that is words, and the id it
-    answered."""
+def told_calls(calls: object) -> list[CallRow]:
+    """A turn's calls as a later turn is told them: the arguments cut short, and of what was
+    answered only the ``id`` it made."""
     if not isinstance(calls, list):
-        return ""
+        return []
     listed = cast("list[object]", calls)
-    rows = [cast("Mapping[str, object]", row) for row in listed if isinstance(row, dict)]
-    told = [_call_said(row) for row in rows[:TOLD_CALLS]]
-    if len(rows) > TOLD_CALLS:
-        told.append(f"and {len(rows) - TOLD_CALLS} more")
-    return f"(calls: {'; '.join(told)})" if told else ""
+    return [_told(cast("CallRow", row)) for row in listed if isinstance(row, dict)]
 
 
-def _call_said(row: Mapping[str, object]) -> str:
-    said = str(row.get("tool", ""))
-    args = row.get("args")
-    if isinstance(args, dict):
-        values = cast("dict[str, object]", args).values()
-        words = [value for value in values if isinstance(value, str) and value]
-        if words:
-            first = " ".join(words[0].split())
-            cut = first if len(first) <= TOLD_CHARS else first[:TOLD_CHARS] + "…"
-            said += f' "{cut}"'
-    if row.get("status") in ("refused", "failed"):
-        return f"{said} {row.get('status')}"
-    result = row.get("result")
-    made = cast("dict[str, object]", result).get("id") if isinstance(result, dict) else None
-    return said + (f" -> {made}" if isinstance(made, str) and made else "")
+def _told(row: CallRow) -> CallRow:
+    args = cast("JsonObject", _short(row.get("args") or {}))
+    told: CallRow = {
+        "id": row.get("id", ""),
+        "tool": row.get("tool", ""),
+        "args": args,
+        "status": row.get("status", "done"),
+    }
+    made = (row.get("result") or {}).get("id")
+    if isinstance(made, str) and made:
+        told["result"] = {"id": made}
+    if "error" in row:
+        told["error"] = row["error"]
+    return told
+
+
+def _short(value: object) -> object:
+    if isinstance(value, str):
+        return value if len(value) <= TOLD_CHARS else value[:TOLD_CHARS] + "…"
+    if isinstance(value, list):
+        return [_short(one) for one in cast("list[object]", value)[:TOLD_ENTRIES]]
+    if isinstance(value, dict):
+        return {key: _short(one) for key, one in cast("JsonObject", value).items()}
+    return value

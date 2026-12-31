@@ -27,6 +27,8 @@ from pydantic_ai.messages import (
     ModelRequest,
     ModelResponse,
     TextPart,
+    ToolCallPart,
+    ToolReturnPart,
     UserPromptPart,
 )
 from pydantic_ai.models import Model
@@ -207,19 +209,47 @@ def _ends(table: Table, turn: Turn) -> bool:
 
 def split(messages: Sequence[ChatLine]) -> tuple[str, list[ModelMessage], str]:
     """Our messages as PydanticAI takes them: the system's words as instructions, the chat so far
-    as the history, the last line as the prompt."""
+    as the history (a turn's calls as calls, :func:`_replayed`), the last line as the prompt."""
     system = [m["content"] for m in messages if m["role"] == "system"]
     rest = [m for m in messages if m["role"] != "system"]
     if not rest or rest[-1]["role"] != "user":
         raise ValueError("a turn's messages end with the person's line")
     past: list[ModelMessage] = []
-    for message in rest[:-1]:
+    for at, message in enumerate(rest[:-1]):
         content = message["content"]
-        if message["role"] == "assistant":
-            past.append(ModelResponse(parts=[TextPart(content)]))
-        else:
+        if message["role"] == "user":
             past.append(ModelRequest(parts=[UserPromptPart(content)]))
+            continue
+        past.extend(_replayed(message.get("calls", []), at))
+        if content:
+            past.append(ModelResponse(parts=[TextPart(content)]))
     return "\n\n".join(system), past, rest[-1]["content"]
+
+
+def _replayed(calls: Sequence[CallRow], at: int) -> list[ModelMessage]:
+    """An earlier turn's calls as the model made them, and what each was answered. Their ids are
+    made here: a provider wants each used once in a request, and the rows' own can repeat
+    between turns (a :class:`~workbench_agent.written.WrittenModel` counts from one in each)."""
+    if not calls:
+        return []
+    asked = [
+        ToolCallPart(row["tool"], row["args"], f"past_{at}_{n}") for n, row in enumerate(calls)
+    ]
+    answers = [
+        ToolReturnPart(call.tool_name, _answered(row), call.tool_call_id)
+        for call, row in zip(asked, calls, strict=True)
+    ]
+    return [ModelResponse(parts=asked), ModelRequest(parts=answers)]
+
+
+def _answered(row: CallRow) -> str:
+    """What an earlier call answered, in short: why not, the id it made, or that it was done."""
+    if row["status"] != "done":
+        error = row.get("error")
+        return f"{row['status']}: {error['message']} ({error['code']})" if error else row["status"]
+    if "result" in row:
+        return json.dumps(row["result"])
+    return "done (its answer is not repeated here)"
 
 
 def _words(response: ModelResponse) -> list[str]:

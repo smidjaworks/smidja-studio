@@ -203,6 +203,7 @@ export default {
   "A built-in speaker is ready at once and takes direction well. It is not only yours: another game may use the same one.": "Vestavěný mluvčí je hned k dispozici a dobře poslouchá režii. Není jen tvůj: stejného může mít i jiná hra.",
   "the voices to choose from": "hlasy na výběr",
   "{n} voices to choose from": { one: "{n} hlas na výběr", few: "{n} hlasy na výběr", other: "{n} hlasů na výběr" },
+  "checking the voices made…": "kontrolují se vyrobené hlasy…",
   "{n} voices are being made": { one: "vyrábí se {n} hlas", few: "vyrábějí se {n} hlasy", other: "vyrábí se {n} hlasů" },
   "{n} voices wait their turn": { one: "{n} hlas čeká, až přijde na řadu", few: "{n} hlasy čekají, až přijdou na řadu", other: "{n} hlasů čeká, až přijdou na řadu" },
   "{name} is saying it": "{name} to říká",

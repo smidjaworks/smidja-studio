@@ -86,6 +86,39 @@ def test_the_system_words_are_instructions_and_the_chat_so_far_the_history():
     assert model.sent[0][-1].instructions == "you keep a list"
 
 
+def test_an_earlier_turns_calls_are_calls_again_with_what_they_answered():
+    refused = {"code": "agent.bad_args", "message": "no text"}
+    rows = [
+        {"id": "w1", "tool": "add", "args": {}, "status": "refused", "error": refused},
+        {"id": "w2", "tool": "add", "args": {"text": "a"}, "status": "done", "result": {"id": "x"}},
+        {"id": "w3", "tool": "read", "args": {}, "status": "done"},
+    ]
+    turns = [
+        {"role": "user", "content": "add a"},
+        {"role": "assistant", "content": "Added.", "calls": rows},
+        {"role": "user", "content": "again"},
+        {"role": "assistant", "content": "", "calls": rows[:1]},
+        {"role": "user", "content": "and moths"},
+    ]
+    _, past, _ = split(turns)
+    _, asked, answers, words, _, again, _ = past
+    assert [(p.tool_name, p.args) for p in asked.parts] == [
+        ("add", {}),
+        ("add", {"text": "a"}),
+        ("read", {}),
+    ]
+    assert [p.content for p in answers.parts] == [
+        "refused: no text (agent.bad_args)",
+        '{"id": "x"}',
+        "done (its answer is not repeated here)",
+    ]
+    assert words.parts == [TextPart("Added.")]
+    ids = [p.tool_call_id for p in (*asked.parts, *again.parts)]
+    assert ids[:3] == [p.tool_call_id for p in answers.parts] and len(set(ids)) == 4
+    model = Model()
+    assert run_turn(model, table([]), turns).calls == []
+
+
 def test_a_call_the_registry_refuses_goes_back_to_the_model_which_tries_again():
     lines: list[str] = []
     model = Model(

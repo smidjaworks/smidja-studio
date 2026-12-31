@@ -34,9 +34,9 @@ export function KindNote({ shape, rows, clips, isWriting }: KindNoteProps): JSX.
   const pipeline = <b>{pipelineFileName(shape.preset?.name)}</b>;
   return <div class="kind-note" role="status">
     <IconImage size="lg" />
-    <span>{pictures.length
-      ? tx("These {kept} prompts were written for pictures. {pipeline} makes a clip from a picture, and {n} of their renders are here to start from.", { kept, n: pictures.length, pipeline })
-      : tx("These {kept} prompts were written for pictures. {pipeline} makes a clip from a picture.", { kept, pipeline })}</span>
+    <span>{tn(kept, "This prompt was written for pictures.", "These {n} prompts were written for pictures.")}{" "}
+      {tx("{pipeline} makes a clip from a picture.", { pipeline })}
+      {pictures.length > 0 && " " + tn(pictures.length, "{n} render is here to start from.", "{n} renders are here to start from.")}</span>
     <span class="grow"></span>
     <button type="button" class="btn tonal small" disabled={isWriting}
       onClick={() => { clips.setWordsOpen(false); clips.setClipPics(picturesOf(rows, clips.images)); clips.setPicking("clips"); }}>{t("turn them into clip prompts")}</button>

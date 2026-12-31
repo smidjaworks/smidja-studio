@@ -51,7 +51,9 @@ class CallRow(TypedDict):
 
 
 class ChatLine(TypedDict):
-    """A message as a turn is given it: the system's words, a person's line or a model's."""
+    """A message as a turn is given it: the system's words, a person's line or a model's, with
+    the calls that turn of the model's made (its rows, cut short: :func:`~.log.history`)."""
 
     role: Literal["system", "user", "assistant"]
     content: str
+    calls: NotRequired[list[CallRow]]

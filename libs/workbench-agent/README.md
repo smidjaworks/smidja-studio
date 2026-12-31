@@ -91,7 +91,8 @@ turn.text, turn.calls, turn.stopped, turn.limited
 
 - The model is a PydanticAI `Model` the host built (`OpenAIChatModel`, `AnthropicModel`,
   `GoogleModel`, a test's `FunctionModel`). `messages` are `{role, content}`: the system's words
-  become the run's instructions, the chat so far its history, the last (a `user`'s) the prompt.
+  become the run's instructions, the chat so far its history, the last (a `user`'s) the prompt. An
+  `assistant`'s may carry `calls`, the rows its turn made: they are sent as calls and their answers.
 - `arun_turn` is awaited on the host's loop (an `async` route); `run_turn` runs it under
   `asyncio.run` for sync code with no loop running (a script, a test), and refuses on a loop.
   Each call (handler and watcher) and the recorder are the host's sync code: they run in a worker
@@ -161,8 +162,12 @@ chat = log.read("3")  # {"messages": [...], and what else the host wrote}
 chat["messages"].append(you("group these", reads=["a", "b"]))
 chat["messages"].append(said(turn))  # or said(turn, error) for a turn that failed
 log.write("3", chat)
-history(chat["messages"], sent=40)  # the last words, and each turn's calls on a line under them
+history(chat["messages"], sent=40)  # the last words, each turn's calls with them
 ```
+
+A turn's calls go back to the model as the calls they were (arguments cut to 300 characters a
+string, and of the answer only the `id` it made), never as text in its words: a model that reads
+its earlier calls as text writes the next one as text too, and says it did what it did not.
 
 `log.turn_lock(key)` is one lock per key: the host takes it for a turn, so a chat's turns go one
 at a time.
