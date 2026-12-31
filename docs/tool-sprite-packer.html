@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>sprite-packer · Smidja Studio docs</title>
+  <meta name="description" content="sprite-packer lays a folder of pictures onto one picture, a sprite sheet, which is how game engines like to load the frames of an animation or a set of icons…">
+  <meta property="og:title" content="sprite-packer · Smidja Studio docs">
+  <meta property="og:description" content="sprite-packer lays a folder of pictures onto one picture, a sprite sheet, which is how game engines like to load the frames of an animation or a set of icons…">
   <meta name="theme-color" content="#2A2226">
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,7 +36,7 @@
   <details class="side" id="side">
     <summary>Contents</summary>
     <nav aria-label="Docs">
-<a class="guide-link" href="guide.html"><span class="pixel">the guide ▶</span><small>10 runs · 9 min · start here</small></a>
+<a class="guide-link" href="guide.html"><span class="pixel">the guide ▶</span><small>12 runs · 12 min · start here</small></a>
 <ul class="side-list">
 <li><a href="index.html"><span class="label">Overview</span><span class="pno" aria-hidden="true">p.1</span></a></li>
 </ul>
@@ -50,8 +53,8 @@
 </ul>
 <p class="side-head">Plan</p><ul class="side-list">
 <li><a href="app-catalog.html"><span class="label">Catalog</span><span class="pno" aria-hidden="true">p.15</span></a></li>
-<li><a href="app-level.html"><span class="label">Levels</span><span class="pno" aria-hidden="true">p.16</span></a></li>
-<li><a href="app-story.html"><span class="label">Story</span><span class="pno" aria-hidden="true">p.17</span></a></li>
+<li><a href="app-story.html"><span class="label">Story</span><span class="pno" aria-hidden="true">p.16</span></a></li>
+<li><a href="app-sound.html"><span class="label">Sound</span><span class="pno" aria-hidden="true">p.17</span></a></li>
 <li><a href="app-game.html"><span class="label">Game</span><span class="pno" aria-hidden="true">p.18</span></a><ul class="side-sub"><li><a href="app-disk.html"><span class="label">Disk</span><span class="pno" aria-hidden="true">p.19</span></a></li><li><a href="app-godot.html"><span class="label">Working in a Godot project</span><span class="pno" aria-hidden="true">p.20</span></a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
@@ -59,32 +62,36 @@
 <li><a href="app-pickers.html"><span class="label">Pickers</span><span class="pno" aria-hidden="true">p.22</span></a></li>
 <li><a href="app-log.html"><span class="label">Log</span><span class="pno" aria-hidden="true">p.23</span></a></li>
 <li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
-<li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li></ul></li>
+<li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li><li><a href="app-terminal.html"><span class="label">From a terminal</span><span class="pno" aria-hidden="true">p.27</span></a></li></ul></li>
 </ul>
-<details class="side-fold" open><summary>10 command-line tools</summary><ul class="side-list">
-<li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.27</span></a></li>
-<li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.28</span></a></li>
-<li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.29</span></a></li>
-<li><a href="tool-frame-extractor.html"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.30</span></a></li>
-<li><a href="tool-frame-picker.html"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.31</span></a></li>
-<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.32</span></a></li>
-<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.33</span></a></li>
-<li><a href="tool-sprite-packer.html" aria-current="page"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.34</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#choosing-a-layout">Choosing a layout</a></li><li class="lvl2"><a href="#trimming">Trimming</a></li><li class="lvl2"><a href="#pixel-art-from-an-image-generator">Pixel art from an image generator</a></li><li class="lvl2"><a href="#files-for-a-game-engine">Files for a game engine</a></li><li class="lvl2"><a href="#anchors">Anchors</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li><li class="lvl2"><a href="#recolour">Recolour</a></li></ul></li>
-<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.35</span></a></li>
-<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<details class="side-fold" open><summary>14 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.28</span></a></li>
+<li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.29</span></a></li>
+<li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.30</span></a></li>
+<li><a href="tool-frame-extractor.html"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.31</span></a></li>
+<li><a href="tool-frame-picker.html"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.32</span></a></li>
+<li><a href="tool-frame-sequencer.html"><span class="label">frame-sequencer</span><span class="pno" aria-hidden="true">p.33</span></a></li>
+<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.34</span></a></li>
+<li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.35</span></a></li>
+<li><a href="tool-frame-placer.html"><span class="label">frame-placer</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="tool-frame-warper.html"><span class="label">frame-warper</span><span class="pno" aria-hidden="true">p.38</span></a></li>
+<li><a href="tool-sprite-packer.html" aria-current="page"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.39</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#choosing-a-layout">Choosing a layout</a></li><li class="lvl2"><a href="#trimming">Trimming</a></li><li class="lvl2"><a href="#pixel-art-from-an-image-generator">Pixel art from an image generator</a></li><li class="lvl2"><a href="#files-for-a-game-engine">Files for a game engine</a></li><li class="lvl2"><a href="#anchors">Anchors</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li><li class="lvl2"><a href="#recolour">Recolour</a></li><li class="lvl2"><a href="#tilesets-for-tiled">Tilesets for Tiled</a></li><li class="lvl3"><a href="#when-the-list-changes">When the list changes</a></li></ul></li>
+<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.40</span></a></li>
+<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.41</span></a></li>
 </ul></details>
 <ul class="side-list side-last">
-<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.42</span></a></li>
 </ul>
     </nav>
   </details>
-  <main class="doc" style="--pn: '34'">
-<p class="folio"><span>page 34 · command-line tools</span></p>
+  <main class="doc" style="--pn: '39'">
+<p class="folio"><span>page 39 · command-line tools</span></p>
 <h1 id="sprite-packer">sprite-packer</h1>
 <p class="note">Command: <code>pack-sprites</code></p>
 <p>sprite-packer lays a folder of pictures onto one picture, a <em>sprite sheet</em>, which is how game engines like to load the frames of an animation or a set of icons. Beside the sheet it writes an <em>atlas</em>: a JSON file that records where on the sheet every frame landed and which file it came from. It can also write the files Godot, Aseprite and Unity read directly.</p>
 <p>It is the end of the sprite chain. <a href="tool-frame-extractor.html"><code>frame-extractor</code></a> takes the frames out of a video, <a href="tool-frame-picker.html"><code>frame-picker</code></a> keeps the ones that differ, <a href="tool-background-remover.html"><code>background-remover</code></a> cuts them off their background, <a href="tool-frame-sizer.html"><code>frame-sizer</code></a> brings them to one height when they drift, and sprite-packer packs them into a sheet. <a href="tool-animation-builder.html"><code>animation-builder</code></a> can then play a sheet back as a GIF.</p>
-<p>The same project has a second command, <code>recolour-sprites</code>, which makes a copy of a set of frames in other colours. It is described at the end of this page.</p>
+<p>The same project has two more commands. <code>recolour-sprites</code> makes a copy of a set of frames in other colours, and <code>tiled-set</code> writes tilesets for the level editor Tiled. Both are described at the end of this page.</p>
 <h2 id="setting-it-up">Setting it up</h2>
 <p>The tools run from the project's repository. You need it cloned to your disk (the <a href="index.html#install">overview</a> shows how) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs them. Each tool is a project of its own, so install it once from its folder:</p>
 <pre><code>cd tools/sprite-packer
@@ -139,7 +146,7 @@ written to examples\out\packed.png and examples\out\packed.json</code></pre>
 <p>Trimmed frames keep their place in every export. The Godot file refers to the sheet by a path relative to itself, so keep the two files together.</p>
 <h2 id="anchors">Anchors</h2>
 <p>In Smidja Studio's <a href="app-edit.html">edit</a> you can mark, on each frame, where the character stands (its <em>pivot</em>, usually between the feet), where it can be hit, where it hits, and named points such as a hand. Those marks are saved beside the frames as <code>anchors.json</code>. When the folder you pack holds that file, sprite-packer carries the marks into the atlas, so a game can read them from the same place as the frames. Every frame gets a pivot: a frame you did not mark takes the marks of the first frame you did.</p>
-<p>The marks are in each frame's own pixels, before any trimming, and the atlas records how each frame was trimmed, so a game can place them either way. <code>--no-anchors</code> leaves the file out. Pixel snap leaves it out too, with a note, because it changes the size of the frames the marks sit on.</p>
+<p>The marks are in each frame's own pixels, before any trimming, and the atlas records how each frame was trimmed, so a game can place them either way. <code>--no-anchors</code> leaves the file out. Pixel snap leaves it out too, with a note, because it changes the size of the frames the marks sit on. <code>--colors</code> without pixel snap changes no sizes, so the marks stay.</p>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
 <thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -171,12 +178,13 @@ written to examples\out\packed.png and examples\out\packed.json</code></pre>
 <tr><td><code>--no-loop</code></td><td>off</td><td>the exported animation plays once</td></tr>
 <tr><td><code>--animations</code></td><td>none</td><td>a JSON file of the sheet's named animations</td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>report the sheet, write nothing</td></tr>
-<tr><td><code>--force</code></td><td>off</td><td>overwrite an existing sheet</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>overwrite an existing sheet, atlas or engine file</td></tr>
 <tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
 <p>Frames are laid out in <code>natural</code> order by default, which reads numbers in names as numbers: <code>frame_2</code> comes before <code>frame_10</code>. <code>--sort name</code> is plain alphabetical order, <code>mtime</code> is by the time the file was last changed, and <code>none</code> takes the folder as it comes.</p>
 <h2 id="what-it-writes">What it writes</h2>
+<p>Keep the sheet out of the folder your frames are in. The next time you pack that folder, the old sheet would be one of the frames, so the command refuses to write over it, even with <code>--force</code>.</p>
 <pre><code>sheets/
   run.png
   run.json</code></pre>
@@ -240,11 +248,52 @@ note: more colours than are read one by one; they were counted at 5 bits a
 <pre><code>7 frames recoloured (g1, g6): 35689 pixels changed in 7 of them
 written to examples\out\fox-blue</code></pre>
 <p>Shading is kept: a hue turn leaves every shade as light or dark as it was. Pixels of the groups the look does not name come out exactly as they were, and transparency is never changed.</p>
-<p>The copy goes to <code>-o</code>, or to <code>recoloured/&lt;folder&gt;</code> when you give none: one PNG per picture under its own name, with a <code>manifest.json</code> that records the folder read, the groups, the look and how many pixels changed in each file. The command takes <code>--dry-run</code> (count what would change, write nothing), <code>--force</code>, <code>--sort</code>, <code>--recursive</code> and <code>-q</code> as <code>pack-sprites</code> does.</p>
+<p>The copy goes to <code>-o</code>, or to <code>recoloured/&lt;folder&gt;</code> when you give none: one PNG per picture under its own name, with a <code>manifest.json</code> that records the folder read, the groups, the look and how many pixels changed in each file. The command takes <code>--dry-run</code> (count what would change, write nothing), <code>--force</code>, <code>--sort</code>, <code>--recursive</code> and <code>-q</code> as <code>pack-sprites</code> does. With <code>--force</code>, the frames the last recolour put in that folder are replaced by the new ones, and your own files there are left alone. The command tells you how many old files it took out, and a note counts any other pictures there. The folder your frames are read from (or one inside it, with <code>--recursive</code>), and one that holds the <code>manifest.json</code> of another tool, are always refused, even with <code>--force</code>.</p>
+<h2 id="tilesets-for-tiled">Tilesets for Tiled</h2>
+<p><a href="https://www.mapeditor.org/">Tiled</a> is a free editor for laying out levels: you paint the ground with tiles and set things down on it. The project's third command, <code>tiled-set</code>, writes what Tiled needs for that, from a list you keep beside your levels. You need Tiled 1.10 or later.</p>
+<p>The list is a JSON file. Its paths are read from the folder it lies in:</p>
+<pre><code class="language-json">{
+  "tilesets": [
+    { "name": "grounds", "tile": [60, 60],
+      "tiles": [
+        { "name": "pass",  "picture": "../art/pass.png",  "at": [0, 840], "collision": "solid" },
+        { "name": "ledge", "picture": "../art/ledge.png", "at": [60, 0],  "collision": "one_way" } ] },
+    { "name": "things", "align": "bottom",
+      "pictures": [
+        { "picture": "../art/chest.png", "class": "chest" },
+        { "picture": "../art/wolf.png", "rect": [0, 0, 160, 110], "class": "wolf", "properties": { "left": 300 } },
+        { "folder": "../art/snow", "class": "loose" } ] }
+  ],
+  "project": "dungeons",
+  "enums": [ { "name": "rope_side", "values": ["left", "straight", "right"] } ],
+  "types": [
+    { "name": "wolf", "color": "#6fb8ff", "fields": { "left": 300, "right": 300 } },
+    { "name": "rope", "fields": { "side": { "type": "rope_side", "value": "right" } } }
+  ]
+}</code></pre>
+<p>There are two kinds of tileset, and each of yours is one or the other.</p>
+<p><strong>Ground tiles</strong> go under <code>tiles</code>. Each is a piece cut out of a bigger drawing: <code>at</code> says how far from the left and from the top, and <code>tile</code> how large all of them are. The command lays them side by side into one picture, <code>grounds.png</code>, with <code>grounds.tsj</code> beside it, which is the file you open in Tiled. A tile you mark as <code>solid</code> carries that mark and a box to stand on, for your game to read; <code>one_way</code> is for a ledge you can jump up through.</p>
+<p><strong>Things</strong> go under <code>pictures</code>. Here every picture is a tile of its own, as large as it is, and stays where it lies in your game. Name a <code>picture</code>, or only a part of one with <code>rect</code> (from the left, from the top, width and height), or take every picture in a <code>folder</code>. A picture you also name on its own keeps what you said of it there. <code>class</code> says what kind of thing it is, and <code>properties</code> what is special about it. <code>align</code> says which point of a picture stands where you click in Tiled: <code>bottom</code> is right for whatever stands on the ground.</p>
+<p>If your game has several places, you can note where something belongs: <code>"places": ["snow_pass", "ice_cave"]</code>, at a tile, a picture, a folder or a type. Tiled doesn't know places, so nothing of it reaches your tilesets. It is there for a level editor that reads the same list and shows only what fits.</p>
+<p><strong>Types</strong> tell Tiled what can be said of a thing, so that a wolf you set down shows its fields with their usual values, ready to change. Each has a <code>name</code>, a <code>color</code> it is shown in, and <code>fields</code>. A field takes its kind from the value you give it: <code>true</code>, <code>3</code>, <code>3.0</code> or <code>"text"</code>. For anything else, say it: <code>{ "type": "color", "value": "#ff0000" }</code>, where the type can be <code>bool</code>, <code>int</code>, <code>float</code>, <code>string</code>, <code>color</code>, <code>file</code>, <code>object</code> or one of your <code>enums</code>, which are lists of words to choose from. The types go into <code>dungeons.tiled-project</code>; open that in Tiled to have them.</p>
+<p>Here is the sample list that comes with the tool, two tiles and seven foxes:</p>
+<pre><code>uv run tiled-set examples/fox-tiled.json -o examples/out/tiled</code></pre>
+<pre><code>grounds.tsj: 2 tiles, all new
+foxes.tsj: 7 tiles, all new
+fox.tiled-project: 1 enum, 1 type
+written to examples\out\tiled: grounds.png, grounds.tsj, foxes.tsj, fox.tiled-project</code></pre>
+<p>Leave <code>-o</code> out and the files go beside the list, which is where you want them for a game.</p>
+<h3 id="when-the-list-changes">When the list changes</h3>
+<p>A level remembers its tiles by number, so those numbers must never move. Run the command again with <code>--force</code>, and they do not: a tile that is still in your list keeps its number, wherever it stands in the list now, and a new one gets a number no tile ever had. Take a ground away and its place in the picture stays empty; put it back later and it has its old number again.</p>
+<p>The command knows a ground by its name and a thing by where its picture lies. If you rename a ground, or move a picture to another folder, it is a new tile, and levels that used the old one show nothing there. The summary names every tile that is new or gone, and <code>--dry-run</code> tells you before anything is written.</p>
+<p>The numbers are kept in the tileset itself, as a property called <code>tile_ids</code> that you can see in Tiled. Leave it there: without it the command cannot tell the file is its own, and refuses it. If you move the folder with your levels, change the paths in the tileset too, <code>tile_ids</code> among them, or the command finds none of its pictures and says so.</p>
+<p>What you set in Tiled stays where the list says nothing of it: terrain brushes, animations, shapes, a class or properties you gave a tile, the project's folders and commands, and types of your own. So does what you take out of the list again, such as a type; remove it in Tiled if you no longer want it. Where the list says something else it wins, and the summary names what it replaced.</p>
+<p>If anything in the list is wrong, a picture that is not there or a piece that reaches past its edge, nothing is written, and you are told every mistake with its place in the list. A file that is there already is only written over with <code>--force</code>, and only when it is the command's own. One it did not write is never written over: move it away, or give your tileset another name.</p>
+<p><code>-q</code> says nothing when all went well, <code>--json</code> prints what was made as data for a script, and <code>--this-computer</code> refuses a list that names a file on another computer, for a list somebody gave you.</p>
 <p>The examples page shows every command on this page with its output, and the sheet and the recoloured frame they made.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-sprite-packer.md"><code>docs/guide/src/tool-sprite-packer.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
-<a class="back" href="tool-frame-sizer.html">◀ frame-sizer</a>
-<span class="count">p.34 of 37</span>
+<a class="back" href="tool-frame-warper.html">◀ frame-warper</a>
+<span class="count">p.39 of 42</span>
 <a class="on" href="tool-animation-builder.html">animation-builder ▶</a>
 </nav>
   </main>

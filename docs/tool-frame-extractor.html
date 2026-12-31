@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>frame-extractor · Smidja Studio docs</title>
+  <meta name="description" content="frame-extractor takes a video apart into its frames. You point it at a video file and it writes every frame as a PNG picture into a folder, with a…">
+  <meta property="og:title" content="frame-extractor · Smidja Studio docs">
+  <meta property="og:description" content="frame-extractor takes a video apart into its frames. You point it at a video file and it writes every frame as a PNG picture into a folder, with a…">
   <meta name="theme-color" content="#2A2226">
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,7 +36,7 @@
   <details class="side" id="side">
     <summary>Contents</summary>
     <nav aria-label="Docs">
-<a class="guide-link" href="guide.html"><span class="pixel">the guide ▶</span><small>10 runs · 9 min · start here</small></a>
+<a class="guide-link" href="guide.html"><span class="pixel">the guide ▶</span><small>12 runs · 12 min · start here</small></a>
 <ul class="side-list">
 <li><a href="index.html"><span class="label">Overview</span><span class="pno" aria-hidden="true">p.1</span></a></li>
 </ul>
@@ -50,8 +53,8 @@
 </ul>
 <p class="side-head">Plan</p><ul class="side-list">
 <li><a href="app-catalog.html"><span class="label">Catalog</span><span class="pno" aria-hidden="true">p.15</span></a></li>
-<li><a href="app-level.html"><span class="label">Levels</span><span class="pno" aria-hidden="true">p.16</span></a></li>
-<li><a href="app-story.html"><span class="label">Story</span><span class="pno" aria-hidden="true">p.17</span></a></li>
+<li><a href="app-story.html"><span class="label">Story</span><span class="pno" aria-hidden="true">p.16</span></a></li>
+<li><a href="app-sound.html"><span class="label">Sound</span><span class="pno" aria-hidden="true">p.17</span></a></li>
 <li><a href="app-game.html"><span class="label">Game</span><span class="pno" aria-hidden="true">p.18</span></a><ul class="side-sub"><li><a href="app-disk.html"><span class="label">Disk</span><span class="pno" aria-hidden="true">p.19</span></a></li><li><a href="app-godot.html"><span class="label">Working in a Godot project</span><span class="pno" aria-hidden="true">p.20</span></a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
@@ -59,27 +62,31 @@
 <li><a href="app-pickers.html"><span class="label">Pickers</span><span class="pno" aria-hidden="true">p.22</span></a></li>
 <li><a href="app-log.html"><span class="label">Log</span><span class="pno" aria-hidden="true">p.23</span></a></li>
 <li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
-<li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li></ul></li>
+<li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li><li><a href="app-terminal.html"><span class="label">From a terminal</span><span class="pno" aria-hidden="true">p.27</span></a></li></ul></li>
 </ul>
-<details class="side-fold" open><summary>10 command-line tools</summary><ul class="side-list">
-<li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.27</span></a></li>
-<li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.28</span></a></li>
-<li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.29</span></a></li>
-<li><a href="tool-frame-extractor.html" aria-current="page"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.30</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#taking-only-part-of-a-video">Taking only part of a video</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
-<li><a href="tool-frame-picker.html"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.31</span></a></li>
-<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.32</span></a></li>
-<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.33</span></a></li>
-<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.34</span></a></li>
-<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.35</span></a></li>
-<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<details class="side-fold" open><summary>14 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.28</span></a></li>
+<li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.29</span></a></li>
+<li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.30</span></a></li>
+<li><a href="tool-frame-extractor.html" aria-current="page"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.31</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#taking-only-part-of-a-video">Taking only part of a video</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
+<li><a href="tool-frame-picker.html"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.32</span></a></li>
+<li><a href="tool-frame-sequencer.html"><span class="label">frame-sequencer</span><span class="pno" aria-hidden="true">p.33</span></a></li>
+<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.34</span></a></li>
+<li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.35</span></a></li>
+<li><a href="tool-frame-placer.html"><span class="label">frame-placer</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="tool-frame-warper.html"><span class="label">frame-warper</span><span class="pno" aria-hidden="true">p.38</span></a></li>
+<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.39</span></a></li>
+<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.40</span></a></li>
+<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.41</span></a></li>
 </ul></details>
 <ul class="side-list side-last">
-<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.42</span></a></li>
 </ul>
     </nav>
   </details>
-  <main class="doc" style="--pn: '30'">
-<p class="folio"><span>page 30 · command-line tools</span></p>
+  <main class="doc" style="--pn: '31'">
+<p class="folio"><span>page 31 · command-line tools</span></p>
 <h1 id="frame-extractor">frame-extractor</h1>
 <p class="note">Command: <code>extract-frames</code></p>
 <p>frame-extractor takes a video apart into its frames. You point it at a video file and it writes every frame as a PNG picture into a folder, with a <code>manifest.json</code> that records which frame of the video, and which moment, each picture came from.</p>
@@ -96,9 +103,9 @@ uv sync</code></pre>
 dry run: nothing written</code></pre>
 <p>Then extract them:</p>
 <pre><code>uv run extract-frames capture.mp4</code></pre>
-<p>The frames go to <code>frames/capture/</code>, a folder named after the video. <code>-o</code> names another folder. A folder that already has files in it is refused unless you add <code>--force</code>.</p>
+<p>The frames go to <code>frames/capture/</code>, a folder named after the video. <code>-o</code> names another folder. A folder that already has files in it is refused unless you add <code>--force</code>. With <code>--force</code>, the frames the tool wrote there last time are replaced by the new ones. Your own files in the folder are left alone. The command tells you how many old files it took out, and <code>--dry-run</code> tells you how many it would, so you notice when you named the wrong folder. If a run was stopped halfway, the frames it had written stay too, and a note tells you how many other pictures are there so you can clear them out yourself. A folder that holds the <code>manifest.json</code> of another tool is always refused, even with <code>--force</code>.</p>
 <h2 id="taking-only-part-of-a-video">Taking only part of a video</h2>
-<p>Often only a stretch of the clip is worth keeping. <code>--start</code> and <code>--end</code> give a range in seconds, and only the frames inside it are written:</p>
+<p>Often only a stretch of the clip is worth keeping. <code>--start</code> and <code>--end</code> give a range in seconds, counted from the video's first frame as your player shows it. Only the frames inside the range are written, and a range with no frame in it is an error:</p>
 <pre><code>uv run extract-frames capture.mp4 --start 0.7 --end 1.3 -o examples/out/stretch</code></pre>
 <pre><code>15 of 33 decoded frames
 written to examples\out\stretch</code></pre>
@@ -114,7 +121,7 @@ written to examples\out\stretch</code></pre>
 <tr><td><code>--start</code>, <code>--end</code></td><td></td><td>the time range, in seconds</td></tr>
 <tr><td><code>--max-frames</code></td><td></td><td>stop after writing this many frames</td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>count the frames, write nothing</td></tr>
-<tr><td><code>--force</code></td><td>off</td><td>write into a folder that is not empty</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>write into a folder that is not empty, replacing the last run's frames</td></tr>
 <tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
@@ -128,7 +135,7 @@ written to examples\out\stretch</code></pre>
 <p>The examples page runs these commands on the sample clip and shows what each printed.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-frame-extractor.md"><code>docs/guide/src/tool-frame-extractor.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
 <a class="back" href="tool-contact-sheet.html">◀ contact-sheet</a>
-<span class="count">p.30 of 37</span>
+<span class="count">p.31 of 42</span>
 <a class="on" href="tool-frame-picker.html">frame-picker ▶</a>
 </nav>
   </main>

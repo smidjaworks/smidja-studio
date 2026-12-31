@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Working in a Godot project · Smidja Studio docs</title>
+  <meta name="description" content="If your game is made in Godot, you can open its Godot project as the game. The app then keeps its work inside the project, where Godot ignores it, and writes…">
+  <meta property="og:title" content="Working in a Godot project · Smidja Studio docs">
+  <meta property="og:description" content="If your game is made in Godot, you can open its Godot project as the game. The app then keeps its work inside the project, where Godot ignores it, and writes…">
   <meta name="theme-color" content="#2A2226">
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,7 +36,7 @@
   <details class="side" id="side">
     <summary>Contents</summary>
     <nav aria-label="Docs">
-<a class="guide-link" href="guide.html"><span class="pixel">the guide ▶</span><small>10 runs · 9 min · start here</small></a>
+<a class="guide-link" href="guide.html"><span class="pixel">the guide ▶</span><small>12 runs · 12 min · start here</small></a>
 <ul class="side-list">
 <li><a href="index.html"><span class="label">Overview</span><span class="pno" aria-hidden="true">p.1</span></a></li>
 </ul>
@@ -50,31 +53,35 @@
 </ul>
 <p class="side-head">Plan</p><ul class="side-list">
 <li><a href="app-catalog.html"><span class="label">Catalog</span><span class="pno" aria-hidden="true">p.15</span></a></li>
-<li><a href="app-level.html"><span class="label">Levels</span><span class="pno" aria-hidden="true">p.16</span></a></li>
-<li><a href="app-story.html"><span class="label">Story</span><span class="pno" aria-hidden="true">p.17</span></a></li>
-<li><a href="app-game.html"><span class="label">Game</span><span class="pno" aria-hidden="true">p.18</span></a><ul class="side-sub"><li><a href="app-disk.html"><span class="label">Disk</span><span class="pno" aria-hidden="true">p.19</span></a></li><li><a href="app-godot.html" aria-current="page"><span class="label">Working in a Godot project</span><span class="pno" aria-hidden="true">p.20</span></a><ul class="toc"><li class="lvl2"><a href="#open-the-project-as-the-game">Open the project as the game</a></li><li class="lvl2"><a href="#the-godot-tab">The Godot tab</a></li><li class="lvl3"><a href="#art-folder">Art folder</a></li><li class="lvl3"><a href="#sync-to-godot">Sync to Godot</a></li><li class="lvl2"><a href="#sync-from-about">Sync from about</a></li><li class="lvl2"><a href="#see-when-it-is-behind">See when it is behind</a></li><li class="lvl2"><a href="#move-a-game-into-a-godot-project">Move a game into a Godot project</a></li><li class="lvl2"><a href="#the-exports-still-work">The exports still work</a></li></ul></li></ul></li>
+<li><a href="app-story.html"><span class="label">Story</span><span class="pno" aria-hidden="true">p.16</span></a></li>
+<li><a href="app-sound.html"><span class="label">Sound</span><span class="pno" aria-hidden="true">p.17</span></a></li>
+<li><a href="app-game.html"><span class="label">Game</span><span class="pno" aria-hidden="true">p.18</span></a><ul class="side-sub"><li><a href="app-disk.html"><span class="label">Disk</span><span class="pno" aria-hidden="true">p.19</span></a></li><li><a href="app-godot.html" aria-current="page"><span class="label">Working in a Godot project</span><span class="pno" aria-hidden="true">p.20</span></a><ul class="toc"><li class="lvl2"><a href="#open-the-project-as-the-game">Open the project as the game</a></li><li class="lvl2"><a href="#the-godot-tab">The Godot tab</a></li><li class="lvl3"><a href="#art-folder">Art folder</a></li><li class="lvl3"><a href="#sounds-and-lines">Sounds and lines</a></li><li class="lvl3"><a href="#sync-to-godot">Sync to Godot</a></li><li class="lvl3"><a href="#find-where-a-file-came-from">Find where a file came from</a></li><li class="lvl2"><a href="#sync-from-about">Sync from about</a></li><li class="lvl2"><a href="#see-when-it-is-behind">See when it is behind</a></li><li class="lvl2"><a href="#move-a-game-into-a-godot-project">Move a game into a Godot project</a></li><li class="lvl2"><a href="#the-export-still-works">The export still works</a></li></ul></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
 <li><a href="app-shell.html"><span class="label">Shell and settings</span><span class="pno" aria-hidden="true">p.21</span></a></li>
 <li><a href="app-pickers.html"><span class="label">Pickers</span><span class="pno" aria-hidden="true">p.22</span></a></li>
 <li><a href="app-log.html"><span class="label">Log</span><span class="pno" aria-hidden="true">p.23</span></a></li>
 <li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
-<li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li></ul></li>
+<li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li><li><a href="app-terminal.html"><span class="label">From a terminal</span><span class="pno" aria-hidden="true">p.27</span></a></li></ul></li>
 </ul>
-<details class="side-fold"><summary>10 command-line tools</summary><ul class="side-list">
-<li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.27</span></a></li>
-<li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.28</span></a></li>
-<li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.29</span></a></li>
-<li><a href="tool-frame-extractor.html"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.30</span></a></li>
-<li><a href="tool-frame-picker.html"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.31</span></a></li>
-<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.32</span></a></li>
-<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.33</span></a></li>
-<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.34</span></a></li>
-<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.35</span></a></li>
-<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<details class="side-fold"><summary>14 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.28</span></a></li>
+<li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.29</span></a></li>
+<li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.30</span></a></li>
+<li><a href="tool-frame-extractor.html"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.31</span></a></li>
+<li><a href="tool-frame-picker.html"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.32</span></a></li>
+<li><a href="tool-frame-sequencer.html"><span class="label">frame-sequencer</span><span class="pno" aria-hidden="true">p.33</span></a></li>
+<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.34</span></a></li>
+<li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.35</span></a></li>
+<li><a href="tool-frame-placer.html"><span class="label">frame-placer</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="tool-frame-warper.html"><span class="label">frame-warper</span><span class="pno" aria-hidden="true">p.38</span></a></li>
+<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.39</span></a></li>
+<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.40</span></a></li>
+<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.41</span></a></li>
 </ul></details>
 <ul class="side-list side-last">
-<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.42</span></a></li>
 </ul>
     </nav>
   </details>
@@ -91,8 +98,10 @@
 <h3 id="art-folder">Art folder</h3>
 <p>The <strong>art folder</strong> is where the art goes in your project. It is <code>art</code> unless you type another, such as <code>assets/sprites</code>. Press Enter or leave the field to keep it. It must be a folder inside the project, and it cannot be under <code>smidja/</code>.</p>
 <p>The <strong>work folder</strong> below it is <code>res://smidja/</code>, where the game's work lives. It cannot be changed.</p>
+<h3 id="sounds-and-lines">Sounds and lines</h3>
+<p>When you use the <a href="app-sound.html">Sound</a> place, the switch <strong>sounds and lines</strong> decides whether what you picked there goes along with a sync. It is on until you turn it off. The sounds go to <code>sounds/</code> in the art folder and the spoken lines to <code>voices/</code>. Each is one file that Godot plays, with its takes beside it: load <code>res://art/sounds/game/door_creak.tres</code> and it picks one of the takes each time.</p>
 <h3 id="sync-to-godot">Sync to Godot</h3>
-<p>Under the folders, a table lists every file a sync writes, by its <code>res://</code> path, with what it is and what a sync does with it:</p>
+<p>Under the folders, a table lists what a sync writes. Each row is one thing in your game, such as a character's animation, a sound or what a character says in one dialog, with the files it becomes, by their <code>res://</code> path. Click its name to open it. The arrow before the name unfolds the row into its files, one by one, and the arrow at the top of the table unfolds them all. The last column says what a sync does:</p>
 <ul>
 <li><strong>new</strong>: the file is not in the project yet;</li>
 <li><strong>update</strong>: the app has a newer version than the one it wrote last time;</li>
@@ -100,19 +109,27 @@
 <li><strong>changed in Godot · kept</strong>: someone changed the file in Godot, or it was there before the app wrote it. A sync leaves it alone.</li>
 </ul>
 <p><strong>what changes</strong> shows only the files a sync would touch, and <strong>every file</strong> shows them all. Press <strong>sync N files to Godot</strong> to write them. A message says how many went, for example <em>synced 5 files to Knight Quest</em>, and the tab says when you last synced.</p>
-<p>A sync writes the same files as the catalog's game export with the options you last chose there: every approved sheet with its atlas and its SpriteFrames, and the game's <code>assets.json</code>. Each SpriteFrames finds its picture by its path in the project, so it opens in Godot as it is. Every saved level goes too, under <code>levels/</code> in the art folder.</p>
+<p>A sync writes the same files as the catalog's game export with the options you last chose there: every approved sheet with its atlas and its SpriteFrames, and the game's <code>assets.json</code>, then the sounds and lines in use with their <code>sounds.json</code>. If you told the export not to hold back sets whose height drifts, a sync does not either. Each SpriteFrames finds its picture by its path in the project, so it opens in Godot as it is.</p>
+<p>When something stays behind, <strong>not going</strong> under the table names it and says why: a walk whose frames drift from the character's height, a sheet whose frame set is gone, a sheet that no longer has the animation, a line whose words changed after it was recorded. Put it right and sync again. The message after a sync counts what stayed behind too, for example <em>synced 5 files to Knight Quest; 1 not going</em>.</p>
+<h3 id="find-where-a-file-came-from">Find where a file came from</h3>
+<p>You are in Godot, looking at a sprite, and want to change it. Which animation was it? There are two ways to ask:</p>
+<ul>
+<li><strong>Paste its path.</strong> In Godot, right-click the file and choose <strong>Copy Path</strong>. In the app press Ctrl+K and paste. Under <strong>made this file</strong> you get what it comes from, such as an animation, then the frame set and the picture behind it. Press Enter to open the first.</li>
+<li><strong>Drop the file.</strong> Drag the file from your file manager onto the <strong>Godot</strong> tab. A message says what it comes from, with a button to <strong>open</strong> it.</li>
+</ul>
+<p>This works because every file a sync or an export writes carries a small note of what it was made from. Renaming or moving the file in Godot does not lose it. A file from another of your games says which game that is. If you synced before the app wrote these notes, sync once more and every file gets one.</p>
 <h2 id="sync-from-about">Sync from about</h2>
 <p>The <strong>about</strong> tab of a Godot game shows the project again and says how many files changed since the last sync. <strong>sync to Godot…</strong> opens the same table in a dialog, with <strong>cancel</strong> and <strong>sync</strong>. The art folder is changed only in the Godot tab.</p>
 <h2 id="see-when-it-is-behind">See when it is behind</h2>
-<p>The status bar at the bottom of the window keeps count. While files wait for a sync, an amber item says how many more need a look, and the list it opens has a <strong>Godot</strong> row under <em>this game</em>, for example <em>5 files to sync · last synced 2 hours ago</em>. <strong>sync…</strong> on that row opens the Godot tab. Once you sync, the row says <em>in sync</em>.</p>
+<p>The status bar at the bottom of the window keeps count. While files wait for a sync, an amber item says how many more need a look, and the list it opens has a <strong>Godot</strong> row under <em>this game</em>, for example <em>5 files to sync · last synced 2 hours ago</em>. <strong>sync…</strong> on that row opens the Godot tab. Once you sync, the row says <em>in sync</em>, or how many are not going when a sync leaves something out. A sheet left out keeps the item amber until you put it right.</p>
 <h2 id="move-a-game-into-a-godot-project">Move a game into a Godot project</h2>
 <p>A game you started before it had a Godot project can be moved into one. In its <strong>about</strong> tab, press <strong>move into a Godot project…</strong> and choose the folder that holds <code>project.godot</code>. The dialog lists what moves (renders, frames, out, pipelines and the app's notes) and how much room each takes. Press <strong>move</strong> to move it all into <code>smidja/</code> in the project. The game opens again from there, and its catalog, frame sets and history follow it.</p>
-<p>The move waits while a render or another job runs in the game: stop it or let it finish first. It is refused when the project's <code>smidja/</code> already holds a game.</p>
-<h2 id="the-exports-still-work">The exports still work</h2>
-<p>The catalog's <strong>export game assets</strong> and a level's <strong>export</strong> still let you choose any folder. In a Godot game they start on the art folder and on the project. A level exported into the project goes under <code>levels/</code> in the art folder, as a sync writes it, so both ways write the same files.</p>
+<p>The move waits while a render or another job runs in the game: stop it or let it finish first. It is refused when the project's <code>smidja/</code> already holds a game. If something stops it half way, such as a file still open in another program, everything goes back where it was: close the file and press <strong>move</strong> again.</p>
+<h2 id="the-export-still-works">The export still works</h2>
+<p>The catalog's <strong>export game assets</strong> still lets you choose any folder. In a Godot game it starts on the art folder, so both ways write the same files.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/app-godot.md"><code>docs/guide/src/app-godot.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
 <a class="back" href="app-disk.html">◀ disk</a>
-<span class="count">p.20 of 37</span>
+<span class="count">p.20 of 42</span>
 <a class="on" href="app-shell.html">shell and settings ▶</a>
 </nav>
   </main>

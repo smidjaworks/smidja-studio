@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>contact-sheet · Smidja Studio docs</title>
+  <meta name="description" content="contact-sheet lays a folder of images out on one page, with a line under each image saying what made it: its prompt and seed when they are known, or its file…">
+  <meta property="og:title" content="contact-sheet · Smidja Studio docs">
+  <meta property="og:description" content="contact-sheet lays a folder of images out on one page, with a line under each image saying what made it: its prompt and seed when they are known, or its file…">
   <meta name="theme-color" content="#2A2226">
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,7 +36,7 @@
   <details class="side" id="side">
     <summary>Contents</summary>
     <nav aria-label="Docs">
-<a class="guide-link" href="guide.html"><span class="pixel">the guide ▶</span><small>10 runs · 9 min · start here</small></a>
+<a class="guide-link" href="guide.html"><span class="pixel">the guide ▶</span><small>12 runs · 12 min · start here</small></a>
 <ul class="side-list">
 <li><a href="index.html"><span class="label">Overview</span><span class="pno" aria-hidden="true">p.1</span></a></li>
 </ul>
@@ -50,8 +53,8 @@
 </ul>
 <p class="side-head">Plan</p><ul class="side-list">
 <li><a href="app-catalog.html"><span class="label">Catalog</span><span class="pno" aria-hidden="true">p.15</span></a></li>
-<li><a href="app-level.html"><span class="label">Levels</span><span class="pno" aria-hidden="true">p.16</span></a></li>
-<li><a href="app-story.html"><span class="label">Story</span><span class="pno" aria-hidden="true">p.17</span></a></li>
+<li><a href="app-story.html"><span class="label">Story</span><span class="pno" aria-hidden="true">p.16</span></a></li>
+<li><a href="app-sound.html"><span class="label">Sound</span><span class="pno" aria-hidden="true">p.17</span></a></li>
 <li><a href="app-game.html"><span class="label">Game</span><span class="pno" aria-hidden="true">p.18</span></a><ul class="side-sub"><li><a href="app-disk.html"><span class="label">Disk</span><span class="pno" aria-hidden="true">p.19</span></a></li><li><a href="app-godot.html"><span class="label">Working in a Godot project</span><span class="pno" aria-hidden="true">p.20</span></a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
@@ -59,27 +62,31 @@
 <li><a href="app-pickers.html"><span class="label">Pickers</span><span class="pno" aria-hidden="true">p.22</span></a></li>
 <li><a href="app-log.html"><span class="label">Log</span><span class="pno" aria-hidden="true">p.23</span></a></li>
 <li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
-<li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li></ul></li>
+<li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li><li><a href="app-terminal.html"><span class="label">From a terminal</span><span class="pno" aria-hidden="true">p.27</span></a></li></ul></li>
 </ul>
-<details class="side-fold" open><summary>10 command-line tools</summary><ul class="side-list">
-<li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.27</span></a></li>
-<li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.28</span></a></li>
-<li><a href="tool-contact-sheet.html" aria-current="page"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.29</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#how-the-page-is-laid-out">How the page is laid out</a></li><li class="lvl2"><a href="#what-goes-under-each-image">What goes under each image</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
-<li><a href="tool-frame-extractor.html"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.30</span></a></li>
-<li><a href="tool-frame-picker.html"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.31</span></a></li>
-<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.32</span></a></li>
-<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.33</span></a></li>
-<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.34</span></a></li>
-<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.35</span></a></li>
-<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<details class="side-fold" open><summary>14 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.28</span></a></li>
+<li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.29</span></a></li>
+<li><a href="tool-contact-sheet.html" aria-current="page"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.30</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#how-the-page-is-laid-out">How the page is laid out</a></li><li class="lvl2"><a href="#what-goes-under-each-image">What goes under each image</a></li><li class="lvl2"><a href="#who-is-taller-than-whom">Who is taller than whom</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
+<li><a href="tool-frame-extractor.html"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.31</span></a></li>
+<li><a href="tool-frame-picker.html"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.32</span></a></li>
+<li><a href="tool-frame-sequencer.html"><span class="label">frame-sequencer</span><span class="pno" aria-hidden="true">p.33</span></a></li>
+<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.34</span></a></li>
+<li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.35</span></a></li>
+<li><a href="tool-frame-placer.html"><span class="label">frame-placer</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="tool-frame-warper.html"><span class="label">frame-warper</span><span class="pno" aria-hidden="true">p.38</span></a></li>
+<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.39</span></a></li>
+<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.40</span></a></li>
+<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.41</span></a></li>
 </ul></details>
 <ul class="side-list side-last">
-<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.42</span></a></li>
 </ul>
     </nav>
   </details>
-  <main class="doc" style="--pn: '29'">
-<p class="folio"><span>page 29 · command-line tools</span></p>
+  <main class="doc" style="--pn: '30'">
+<p class="folio"><span>page 30 · command-line tools</span></p>
 <h1 id="contact-sheet">contact-sheet</h1>
 <p class="note">Command: <code>contact-sheet</code></p>
 <p>contact-sheet lays a folder of images out on one page, with a line under each image saying what made it: its prompt and seed when they are known, or its file name. Use it to look over a batch of renders at once, to share a batch as one picture, or to keep a record of which seed gave which picture.</p>
@@ -119,8 +126,24 @@ note: there is no manifest beside the images, so each is captioned with its file
 </tbody>
 </table></div>
 <p>The prompts and seeds are read from a manifest beside the images. A <em>manifest</em> is the JSON file a tool writes to record what it made: the <code>manifest.json</code> that comfy-batch or Smidja Studio's export writes, or a frame set's <code>frameset.json</code>. It is found without your help when it sits in the folder. When it is kept somewhere else, point at it with <code>--manifest</code>. An image the manifest does not mention gets no prompt.</p>
+<p>With <code>--recursive</code>, each subfolder's own manifest is read, so several comfy-batch runs can go on one sheet even though their files have the same names. Images are then called by their path, such as <code>walk/prompt-000_0.png</code>. When one manifest covers several folders and a name could mean more than one picture, that picture is left without a prompt.</p>
 <p>A strip of seeds is handy for choosing a seed by eye: small tiles, more of them in a row, and only the seed under each.</p>
 <pre><code>uv run contact-sheet exported -c 6 --tile 192 --caption seed</code></pre>
+<h2 id="who-is-taller-than-whom">Who is taller than whom</h2>
+<p>A tile makes every picture the same size, so it cannot show that the emperor is taller than the girl. For that, stand them on a line at one scale:</p>
+<pre><code>uv run contact-sheet examples/input --layout one-scale --against frame_000005_t0.208s --heights examples/heights.json --tile 160</code></pre>
+<pre><code>7 images on a 751x488 sheet (4 across, 2 down, at one scale beside frame_000005_t0.208s.png)
+written to sheets\input-contact.png and sheets\input-contact.json</code></pre>
+<p>The pictures have to be cut out; one that still has its background is refused by name. The one <code>--against</code> names stands first and is drawn as tall as <code>--tile</code> says. Its height runs as a dashed line through every row, and the soles of a row stand on a solid line. Without <code>--against</code> the first picture in the folder is the measure. Under each figure stand its name and its height in percent of the first one's. A long name is cut short there, never the height. <code>--caption none</code> leaves the line under each out; <code>prompt</code> and <code>seed</code> belong to the grid.</p>
+<p>A figure is as large beside the first as it was drawn, unless you say how tall it is. That goes in a small JSON file, by the pictures' names, which <code>--heights</code> points at:</p>
+<pre><code class="language-json">{
+  "emperor": { "head": 103, "tall": 125 },
+  "bather": { "soles": 120 }
+}</code></pre>
+<ul>
+<li><code>tall</code> is the height in percent of the first figure's, from 5 to 2000: 125 is a quarter taller. The first is 100, whatever it is.</li>
+<li><code>head</code> and <code>soles</code> are the rows of the picture, counted from its top, between which the figure stands. Without them they are the highest and the lowest row anything shows in, which is wrong for a crown, a raised sword or a jump. Name them there, and the crown rises above the line instead of making the emperor shorter.</li>
+</ul>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
 <thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -130,21 +153,24 @@ note: there is no manifest beside the images, so each is captioned with its file
 <tr><td><code>-c, --columns</code></td><td>4</td><td>images in a row, 1 to 12</td></tr>
 <tr><td><code>--tile</code></td><td>256</td><td>tile size in pixels, 64 to 1024</td></tr>
 <tr><td><code>--caption</code></td><td><code>auto</code></td><td><code>auto</code>, <code>prompt</code>, <code>seed</code>, <code>name</code>, <code>none</code></td></tr>
+<tr><td><code>--layout</code></td><td><code>grid</code></td><td><code>grid</code>, or <code>one-scale</code>: figures on a line</td></tr>
+<tr><td><code>--against</code></td><td>the first image</td><td><code>one-scale</code>: the figure that is the measure</td></tr>
+<tr><td><code>--heights</code></td><td></td><td><code>one-scale</code>: the JSON file of heights</td></tr>
 <tr><td><code>--manifest</code></td><td>beside the images</td><td>where the prompts and seeds are</td></tr>
 <tr><td><code>--sort</code></td><td><code>natural</code></td><td><code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
 <tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>report the sheet's size, write nothing</td></tr>
-<tr><td><code>--force</code></td><td>off</td><td>overwrite an existing sheet</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>overwrite an existing sheet or its JSON</td></tr>
 <tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
 <p><code>--sort</code> sets the order of the images on the page. <code>natural</code> reads numbers in names as numbers, so <code>frame_2</code> comes before <code>frame_10</code>; <code>name</code> is plain alphabetical order; <code>mtime</code> is oldest file first; <code>none</code> takes them as the folder lists them.</p>
 <h2 id="what-it-writes">What it writes</h2>
-<p>The sheet, a PNG, and a <code>.json</code> file of the same name beside it. The JSON records the sheet's size, the folder it came from, the settings, the files that were skipped, and for each image its place on the sheet (counted along each row), its file name, and its prompt and seed where known.</p>
-<p>The examples page shows four runs with their sheets, one of them a folder exported from Smidja Studio, captioned by prompt and seed.</p>
+<p>The sheet, a PNG, and a <code>.json</code> file of the same name beside it. The JSON records the sheet's size, the folder it came from, the settings, the files that were skipped, and for each image its place on the sheet (counted along each row), its file name, and its prompt and seed where known. Neither file is written over an existing one unless you add <code>--force</code>, and a manifest the prompts are read from, or an image shown on the sheet, is never written over at all. So if you put the sheet into the folder it shows, take it out before you make it again.</p>
+<p>The examples page shows five runs with their sheets, one of them a folder exported from Smidja Studio, captioned by prompt and seed.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-contact-sheet.md"><code>docs/guide/src/tool-contact-sheet.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
 <a class="back" href="tool-comfy-batch.html">◀ comfy-batch</a>
-<span class="count">p.29 of 37</span>
+<span class="count">p.30 of 42</span>
 <a class="on" href="tool-frame-extractor.html">frame-extractor ▶</a>
 </nav>
   </main>

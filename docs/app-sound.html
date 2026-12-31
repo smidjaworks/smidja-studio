@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sound · Smidja Studio docs</title>
+  <meta name="description" content="The sound place holds everything that is heard in your game, in two sides. voices is where your characters get a voice and where every line they say is…">
+  <meta property="og:title" content="Sound · Smidja Studio docs">
+  <meta property="og:description" content="The sound place holds everything that is heard in your game, in two sides. voices is where your characters get a voice and where every line they say is…">
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&amp;family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <span class="booklet-tag">instruction booklet</span>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/smidjaworks/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">the guide ▶</span><small>12 runs · 12 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html"><span class="label">Overview</span><span class="pno" aria-hidden="true">p.1</span></a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html"><span class="label">Board</span><span class="pno" aria-hidden="true">p.3</span></a></li>
+<li><a href="app-recipes.html"><span class="label">Recipes</span><span class="pno" aria-hidden="true">p.4</span></a></li>
+<li><a href="app-generate.html"><span class="label">Generate</span><span class="pno" aria-hidden="true">p.5</span></a></li>
+<li><a href="app-build.html"><span class="label">Build</span><span class="pno" aria-hidden="true">p.6</span></a><ul class="side-sub"><li><a href="app-pick.html"><span class="label">Pick</span><span class="pno" aria-hidden="true">p.7</span></a></li><li><a href="app-edit.html"><span class="label">Edit</span><span class="pno" aria-hidden="true">p.8</span></a></li><li><a href="app-pack.html"><span class="label">Sheet</span><span class="pno" aria-hidden="true">p.9</span></a></li><li><a href="app-animate.html"><span class="label">Animate</span><span class="pno" aria-hidden="true">p.10</span></a></li><li><a href="app-compose.html"><span class="label">Layers</span><span class="pno" aria-hidden="true">p.11</span></a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html"><span class="label">Assets</span><span class="pno" aria-hidden="true">p.12</span></a></li>
+<li><a href="app-framesets.html"><span class="label">Frame sets</span><span class="pno" aria-hidden="true">p.13</span></a></li>
+<li><a href="app-prompts.html"><span class="label">Prompts</span><span class="pno" aria-hidden="true">p.14</span></a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html"><span class="label">Catalog</span><span class="pno" aria-hidden="true">p.15</span></a></li>
+<li><a href="app-story.html"><span class="label">Story</span><span class="pno" aria-hidden="true">p.16</span></a></li>
+<li><a href="app-sound.html" aria-current="page"><span class="label">Sound</span><span class="pno" aria-hidden="true">p.17</span></a><ul class="toc"><li class="lvl2"><a href="#the-words">The words</a></li><li class="lvl2"><a href="#giving-a-character-a-voice">Giving a character a voice</a></li><li class="lvl2"><a href="#writing-the-lines">Writing the lines</a></li><li class="lvl2"><a href="#recording">Recording</a></li><li class="lvl2"><a href="#picking-the-takes">Picking the takes</a></li><li class="lvl2"><a href="#other-languages">Other languages</a></li><li class="lvl2"><a href="#making-sound-effects">Making sound effects</a></li><li class="lvl3"><a href="#for-something-a-character-does">For something a character does</a></li><li class="lvl3"><a href="#for-anything-else">For anything else</a></li><li class="lvl3"><a href="#hearing-and-picking">Hearing and picking</a></li><li class="lvl3"><a href="#how-loud-it-is">How loud it is</a></li><li class="lvl3"><a href="#many-at-once">Many at once</a></li><li class="lvl2"><a href="#into-the-game">Into the game</a></li></ul></li>
+<li><a href="app-game.html"><span class="label">Game</span><span class="pno" aria-hidden="true">p.18</span></a><ul class="side-sub"><li><a href="app-disk.html"><span class="label">Disk</span><span class="pno" aria-hidden="true">p.19</span></a></li><li><a href="app-godot.html"><span class="label">Working in a Godot project</span><span class="pno" aria-hidden="true">p.20</span></a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html"><span class="label">Shell and settings</span><span class="pno" aria-hidden="true">p.21</span></a></li>
+<li><a href="app-pickers.html"><span class="label">Pickers</span><span class="pno" aria-hidden="true">p.22</span></a></li>
+<li><a href="app-log.html"><span class="label">Log</span><span class="pno" aria-hidden="true">p.23</span></a></li>
+<li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
+<li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li><li><a href="app-terminal.html"><span class="label">From a terminal</span><span class="pno" aria-hidden="true">p.27</span></a></li></ul></li>
+</ul>
+<details class="side-fold"><summary>14 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.28</span></a></li>
+<li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.29</span></a></li>
+<li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.30</span></a></li>
+<li><a href="tool-frame-extractor.html"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.31</span></a></li>
+<li><a href="tool-frame-picker.html"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.32</span></a></li>
+<li><a href="tool-frame-sequencer.html"><span class="label">frame-sequencer</span><span class="pno" aria-hidden="true">p.33</span></a></li>
+<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.34</span></a></li>
+<li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.35</span></a></li>
+<li><a href="tool-frame-placer.html"><span class="label">frame-placer</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="tool-frame-warper.html"><span class="label">frame-warper</span><span class="pno" aria-hidden="true">p.38</span></a></li>
+<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.39</span></a></li>
+<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.40</span></a></li>
+<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.41</span></a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.42</span></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc" style="--pn: '17'">
+<p class="folio"><span>page 17 · plan</span></p>
+<h1 id="sound">Sound</h1>
+<p>The sound place holds everything that is heard in your game, in two sides. <strong>voices</strong> is where your characters get a voice and where every line they say is recorded. <strong>effects</strong> is for the sounds nobody says: a step, a sword blow, a door, rain. On both you write what you want to hear, let the app make a few takes and pick the best. Come here once you know who speaks in the game, or once your characters move and it is too quiet.</p>
+<p>The voices and the sounds are made on your own computer by a second program, smidja-voice, which needs a graphics card. Set it up once in settings › <strong>voice server</strong> (see <a href="app-shell.html">Shell and settings</a>). Nothing you write here leaves your computer.</p>
+<p>The place is experimental and off until you turn <strong>sound</strong> on in settings › <strong>features</strong>. The effects have a switch of their own under it, <strong>sound effects</strong>. With both on, <strong>voices</strong> and <strong>effects</strong> stand side by side at the top of the place, each with how much it holds. It stands on the <a href="app-catalog.html">Catalog</a>, where the characters are, so it goes when the catalog is turned off.</p>
+<p>Two short videos in the guide show the whole way, and they have sound, so you hear what comes out: <a href="guide.html#give-her-a-voice">Give her a voice</a> finds a voice for a character, and <a href="guide.html#make-her-speak">Make her speak</a> writes and records three lines in it.</p>
+<h2 id="the-words">The words</h2>
+<ul>
+<li>A <strong>voice</strong> is how one character sounds. Every line of theirs is spoken in it.</li>
+<li>A <strong>line</strong> is something a character says. It is either a row of a dialog in your <a href="app-story.html">Story</a>, or a <strong>named line</strong>: something said outside a dialog, such as a cry or a greeting, which your game calls by its name.</li>
+<li>A <strong>direction</strong> is how a line is said: an <strong>emotion</strong>, such as <em>whispering</em>, and an <strong>intent</strong>, what the speaker wants from whoever listens.</li>
+<li>A <strong>take</strong> is one recording of a line. A take that is <strong>in use</strong> is the one your game gets.</li>
+<li>A <strong>sound</strong> is an effect: a name, what is heard and how long it lasts. It belongs to one of your characters, or to nobody.</li>
+</ul>
+<p><img src="../assets/docs/place-sound.png" alt="the sound place: tiles counting the lines by state, two characters with their voices and lines in a table, and at the right one line with its emotion, its intent and three takes to choose from"></p>
+<h2 id="giving-a-character-a-voice">Giving a character a voice</h2>
+<p>Press <strong>cast…</strong> on a character. While nobody in the game speaks yet, press <strong>cast a character</strong> in the middle of the place and choose who. For one that has a voice already, open its <strong>⋯</strong> and choose <strong>change the voice…</strong>.</p>
+<p><strong>describe it</strong> makes a voice from your words. Write what matters when you listen: age, pitch, texture, pace and accent, in English. <em>Male, around 60, deep and gravelly, slow and weary</em> works better than <em>a wise old smith</em>. Under <strong>what it says</strong> you can give a sentence of their own to be heard in; left empty, they say one made for the purpose. Press <strong>make 3 voices</strong> and wait for them to come in. Play each and press <strong>pick this</strong> on the one you like. If they take too long, <strong>stop</strong> keeps those already made. If none is right, change the words and make more. Those you have stay on the list.</p>
+<p><strong>built-in</strong> has nine speakers that are ready at once. Press <strong>hear it</strong> and the speaker says one of your character's own lines. They take direction well, but they are not yours alone: another game may use the same one.</p>
+<p>The foot of the dialog says what your choice comes to, for example <em>3 recorded lines go stale</em>, or that some lines wait until the voice is heard in their language. Nothing changes until you press <strong>use</strong>. If you regret it afterwards, click the character's name and press <strong>back to the voice before</strong>.</p>
+<p>You cannot give a character the voice of a real person from a recording. That voice belongs to somebody, so describe one of your own instead.</p>
+<p>A <a href="app-catalog.html">variation</a> of a character speaks with the voice of the character it varies, until you give it one of its own.</p>
+<h2 id="writing-the-lines">Writing the lines</h2>
+<p>Every row a character says in a dialog of the story is here by itself. Its words are changed in the story, and <strong>in the script →</strong> takes you there. How it is said can be changed in both places.</p>
+<p>For a line outside a dialog, press <strong>+ line</strong> on the character and type it the way the story writes one:</p>
+<p><code>hurt_01 (in pain, wants it to stop): Agh, not the ribs again.</code></p>
+<p>First comes the name your game calls it by, then the emotion and the intent in brackets, a colon and the words. The brackets may be left out. <strong>Enter</strong> keeps the line and lets you type the next.</p>
+<p>To add a whole list, open the character's <strong>⋯</strong> and choose <strong>many lines at once…</strong>. Paste one line to a row, and the right side shows how each is read. A row that cannot be added, such as one whose name is taken, says why. It stays on the left after you add the others, so you can mend it.</p>
+<p>Click a line to open it at the right, where you change its name, its words, its emotion and its intent. Write the direction in English even when the line is in Japanese or Chinese, since that is what the voice model understands best. The language of a line is read from its letters.</p>
+<p>Tick several lines to give them all one direction, to record them together or to remove the named ones.</p>
+<h2 id="recording">Recording</h2>
+<p><strong>record</strong> in the head records every line shown that still needs it, two takes of each. A line's microphone records only that one, and so does <strong>record</strong> in its pane, where you choose how many takes.</p>
+<p>Recording needs the graphics card, just as pictures do, so it waits its turn on the same line as your renders. While it runs, a card shows how far it is and has a <strong>stop</strong>. You can go on working, and the jobs page lists it too. The takes made before you stop are kept. If a recording fails, a yellow bar over the lines says why, and you can record the rest again.</p>
+<p>If the voice server does not answer, a yellow bar says so and offers <strong>start it</strong>. You can still write, direct and pick.</p>
+<h2 id="picking-the-takes">Picking the takes</h2>
+<p>A line says where it stands, and the tiles above the table count the lines in each state. Click a tile to see only those.</p>
+<ul>
+<li><strong>no voice</strong>: the character has no voice yet, or has not been heard in the language of the line. Its pane says which.</li>
+<li><strong>to record</strong>: nothing is recorded yet.</li>
+<li><strong>to pick</strong>: there are new takes that match the line, and none of them is in use.</li>
+<li><strong>stale</strong>: the words, the direction or the voice changed after the takes were made. They still play, but they no longer match.</li>
+<li><strong>ready</strong>: a take is in use.</li>
+</ul>
+<p>Open a line, play its takes and press <strong>use this</strong> on the best one. It becomes a track among your <a href="app-assets.html">Assets</a>. A named line can have several takes in use, and the game then plays one of them at random, so a cry heard often does not grow tiresome. A line of a dialog has one.</p>
+<p>The app listens to each take as well. <strong>checked</strong> means the words are the ones you wrote. If it heard something else, it says what, and a take that no longer resembles the character's voice is marked <strong>sounds like somebody else</strong>. This is a hint of where to listen first, and the choice is yours.</p>
+<p>To hear a scene as it will play, choose <strong>by dialog</strong> in the head and press <strong>play</strong> on the dialog. Named lines stand together under <strong>outside a dialog</strong>, with a <strong>play</strong> of their own. The lines play in order, and the bar at the foot steps through them. A line with no take in use is passed over.</p>
+<h2 id="other-languages">Other languages</h2>
+<p>The voices speak English, Japanese and Chinese. A voice is heard once in each language before its lines in that language can be recorded: open the casting dialog, choose <strong>new language</strong>, make a few and pick one. It stays the same character in another tongue.</p>
+<h2 id="making-sound-effects">Making sound effects</h2>
+<p>Switch to <strong>effects</strong> at the top. The list already has something in it once your <a href="app-catalog.html">Catalog</a> has characters: everything they do, such as <em>walk</em> or <em>attack</em>, is there with <strong>no sound</strong> beside it until it gets one. The sounds that belong to nobody are at the end, under <strong>outside a character</strong>.</p>
+<p>The effects need a model of their own, about 11 GB, downloaded once. If it is missing, a yellow bar gives you the command to run in the smidja-voice folder and a button that copies it. Press <strong>check again</strong> when it is done.</p>
+<h3 id="for-something-a-character-does">For something a character does</h3>
+<p>Click the action. At the right, <strong>what is heard</strong> already has a few words, made from the action's name. You can press <strong>make</strong> at once, but better words make a better sound. Say what makes the noise and on what: <em>Sharp claws tear through wet moss, one quick swipe</em> works better than <em>a scary attack</em>. Write in English, and leave out who the character is, since the model does not know them.</p>
+<p><strong>how long</strong> starts as long as the animation plays. It can be from half a second to 30 seconds. A short sound takes as long to make as a long one.</p>
+<h3 id="for-anything-else">For anything else</h3>
+<p>Press <strong>+ sound</strong>, choose <strong>outside a character</strong> and type the sound in the row that opens:</p>
+<p><code>cart_wheel (2 s): A wooden cart wheel rolls over wet cobbles, creaking once.</code></p>
+<p>First comes the name your game calls it by, then its length in brackets, a colon and what is heard. The length may be left out. <strong>Enter</strong> keeps the sound and lets you type the next. A character can have sounds of its own this way too, such as a laugh.</p>
+<h3 id="hearing-and-picking">Hearing and picking</h3>
+<p><strong>make</strong> makes three takes unless you choose another number, and waits its turn on the same line as your renders. Play the takes and press <strong>use this</strong> on the ones you like. Use several and the game plays one of them at random, so twenty steps in a row do not all sound the same. A take you never want to hear again goes away with <strong>drop</strong> in its <strong>⋯</strong>.</p>
+<p>If you change the words or the length afterwards, the sound turns <strong>stale</strong>: what you have still plays, but it was made from something else. Its <strong>⋯</strong> can also go the other way, with <strong>ask for it as this take was</strong>.</p>
+<h3 id="how-loud-it-is">How loud it is</h3>
+<p>Sounds come out of the model as loud as they like: a door may be a whisper and a coin a shout. <strong>how loud</strong> evens them out. While it is empty it says how loud the takes were made, for example <em>−32 as made</em>. Press <strong>+</strong> to make the sound louder and <strong>−</strong> to make it quieter, or type a number between -40 and -6. Closer to zero is louder, and -20 is a good middle to start from.</p>
+<p>The takes you have change at once, so play one again to hear it. Nothing is made anew and the sound does not turn stale. If you change your mind, <strong>as made</strong> brings the first loudness back.</p>
+<p>A short, sharp sound such as a knock can only go so far before it would distort. The app then takes it as far as it can and tells you where it stopped.</p>
+<p>Open <strong>more</strong> for the rest:</p>
+<ul>
+<li><strong>silence cut off</strong> removes the quiet at both ends, so a step is heard the moment the foot lands. It is on until you turn it off.</li>
+<li><strong>loops</strong> is for what goes on and on, such as rain or a fire. The end is blended into the start, and <strong>play</strong> then goes round until you pause it, so you can listen for the seam. The sound gets up to a second shorter.</li>
+<li><strong>fades in</strong> and <strong>fades out</strong> take a number of seconds. A sound that loops has no fades.</li>
+</ul>
+<h3 id="many-at-once">Many at once</h3>
+<p><strong>make</strong> in the head makes every sound in the list that is written and still has no takes, or is stale. An action you have written nothing for is left alone.</p>
+<p>To give several sounds the same loudness, tick them and set <strong>how loud</strong> at the right. Under it you see how loud each one is, the loudest first. All of them change together, and <strong>undo</strong> in the message that follows gives every one its own loudness back. <strong>more</strong> works on all of them too.</p>
+<p>To make a few of your choice, tick them. At the right you can write the words of those that have none, and under <strong>added to each</strong> a sentence that goes to the end of every one, such as <em>Close and dry, no voice, no music.</em> It helps them sound like one game. Then press <strong>make</strong> in the bar at the foot.</p>
+<p>To compare, choose <strong>by action</strong> in the head. Everybody's <em>attack</em> is then in one group, and <strong>play</strong> plays them one after another.</p>
+<h2 id="into-the-game">Into the game</h2>
+<p><strong>export…</strong> at the top of the place puts what you made into your game's folder. It opens the <a href="app-catalog.html#sounds-in-the-export">game export</a> on the list of your sounds and lines, where you choose the engine and the folder and see what goes. Only takes that are in use go, so pick first. A line you changed after recording it stays behind until you record it again or tick it.</p>
+<p>If your game is a Godot project, the button is <strong>sync…</strong> instead and opens the game's <a href="app-godot.html">Godot tab</a>, which writes the sounds together with everything else.</p>
+<p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/app-sound.md"><code>docs/guide/src/app-sound.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
+<a class="back" href="app-story.html">◀ story</a>
+<span class="count">p.17 of 42</span>
+<a class="on" href="app-game.html">game ▶</a>
+</nav>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span class="pixel">smidja studio · instruction booklet</span>
+    <span>MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/smidjaworks/smidja-studio">GitHub</a>
+    <a href="https://github.com/smidjaworks/smidja-studio/releases">Releases</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

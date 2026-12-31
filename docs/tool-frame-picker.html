@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>frame-picker · Smidja Studio docs</title>
+  <meta name="description" content="frame-picker thins a folder of frames down to the ones worth keeping. A video gives hundreds of stills, and most of them are the frame before again. This tool…">
+  <meta property="og:title" content="frame-picker · Smidja Studio docs">
+  <meta property="og:description" content="frame-picker thins a folder of frames down to the ones worth keeping. A video gives hundreds of stills, and most of them are the frame before again. This tool…">
   <meta name="theme-color" content="#2A2226">
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,7 +36,7 @@
   <details class="side" id="side">
     <summary>Contents</summary>
     <nav aria-label="Docs">
-<a class="guide-link" href="guide.html"><span class="pixel">the guide ▶</span><small>10 runs · 9 min · start here</small></a>
+<a class="guide-link" href="guide.html"><span class="pixel">the guide ▶</span><small>12 runs · 12 min · start here</small></a>
 <ul class="side-list">
 <li><a href="index.html"><span class="label">Overview</span><span class="pno" aria-hidden="true">p.1</span></a></li>
 </ul>
@@ -50,8 +53,8 @@
 </ul>
 <p class="side-head">Plan</p><ul class="side-list">
 <li><a href="app-catalog.html"><span class="label">Catalog</span><span class="pno" aria-hidden="true">p.15</span></a></li>
-<li><a href="app-level.html"><span class="label">Levels</span><span class="pno" aria-hidden="true">p.16</span></a></li>
-<li><a href="app-story.html"><span class="label">Story</span><span class="pno" aria-hidden="true">p.17</span></a></li>
+<li><a href="app-story.html"><span class="label">Story</span><span class="pno" aria-hidden="true">p.16</span></a></li>
+<li><a href="app-sound.html"><span class="label">Sound</span><span class="pno" aria-hidden="true">p.17</span></a></li>
 <li><a href="app-game.html"><span class="label">Game</span><span class="pno" aria-hidden="true">p.18</span></a><ul class="side-sub"><li><a href="app-disk.html"><span class="label">Disk</span><span class="pno" aria-hidden="true">p.19</span></a></li><li><a href="app-godot.html"><span class="label">Working in a Godot project</span><span class="pno" aria-hidden="true">p.20</span></a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
@@ -59,32 +62,36 @@
 <li><a href="app-pickers.html"><span class="label">Pickers</span><span class="pno" aria-hidden="true">p.22</span></a></li>
 <li><a href="app-log.html"><span class="label">Log</span><span class="pno" aria-hidden="true">p.23</span></a></li>
 <li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
-<li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li></ul></li>
+<li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li><li><a href="app-terminal.html"><span class="label">From a terminal</span><span class="pno" aria-hidden="true">p.27</span></a></li></ul></li>
 </ul>
-<details class="side-fold" open><summary>10 command-line tools</summary><ul class="side-list">
-<li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.27</span></a></li>
-<li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.28</span></a></li>
-<li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.29</span></a></li>
-<li><a href="tool-frame-extractor.html"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.30</span></a></li>
-<li><a href="tool-frame-picker.html" aria-current="page"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.31</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#how-frames-are-grouped">How frames are grouped</a></li><li class="lvl2"><a href="#which-frame-of-a-group-is-kept">Which frame of a group is kept</a></li><li class="lvl2"><a href="#skipping-blurred-frames">Skipping blurred frames</a></li><li class="lvl2"><a href="#other-ways-to-thin">Other ways to thin</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
-<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.32</span></a></li>
-<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.33</span></a></li>
-<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.34</span></a></li>
-<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.35</span></a></li>
-<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<details class="side-fold" open><summary>14 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.28</span></a></li>
+<li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.29</span></a></li>
+<li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.30</span></a></li>
+<li><a href="tool-frame-extractor.html"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.31</span></a></li>
+<li><a href="tool-frame-picker.html" aria-current="page"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.32</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#how-frames-are-grouped">How frames are grouped</a></li><li class="lvl2"><a href="#which-frame-of-a-group-is-kept">Which frame of a group is kept</a></li><li class="lvl2"><a href="#skipping-blurred-frames">Skipping blurred frames</a></li><li class="lvl2"><a href="#a-set-number-of-frames">A set number of frames</a></li><li class="lvl2"><a href="#other-ways-to-thin">Other ways to thin</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
+<li><a href="tool-frame-sequencer.html"><span class="label">frame-sequencer</span><span class="pno" aria-hidden="true">p.33</span></a></li>
+<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.34</span></a></li>
+<li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.35</span></a></li>
+<li><a href="tool-frame-placer.html"><span class="label">frame-placer</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="tool-frame-warper.html"><span class="label">frame-warper</span><span class="pno" aria-hidden="true">p.38</span></a></li>
+<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.39</span></a></li>
+<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.40</span></a></li>
+<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.41</span></a></li>
 </ul></details>
 <ul class="side-list side-last">
-<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.42</span></a></li>
 </ul>
     </nav>
   </details>
-  <main class="doc" style="--pn: '31'">
-<p class="folio"><span>page 31 · command-line tools</span></p>
+  <main class="doc" style="--pn: '32'">
+<p class="folio"><span>page 32 · command-line tools</span></p>
 <h1 id="frame-picker">frame-picker</h1>
 <p class="note">Command: <code>pick-frames</code></p>
 <p>frame-picker thins a folder of frames down to the ones worth keeping. A video gives hundreds of stills, and most of them are the frame before again. This tool finds the few that really differ: it gathers neighbouring frames that look alike into a group and keeps one frame from each group, the sharpest one if you ask.</p>
 <p>It sits in the middle of the sprite chain. <a href="tool-frame-extractor.html"><code>frame-extractor</code></a> fills a folder with frames, frame-picker thins it, and <a href="tool-background-remover.html"><code>background-remover</code></a> or <a href="tool-sprite-packer.html"><code>sprite-packer</code></a> takes the smaller folder from there. It writes the kept frames to a new folder with a <code>manifest.json</code> that says which frame each pick stands for and why.</p>
-<p>If you would sooner choose with your own eyes, Smidja Studio's <a href="app-pick.html">pick</a> shows the same groups as thumbnails and lets you click the frames to keep.</p>
+<p>If you already know which frames you want, and in which order, <a href="tool-frame-sequencer.html"><code>frame-sequencer</code></a> takes exactly those. If you would sooner choose with your own eyes, Smidja Studio's <a href="app-pick.html">pick</a> shows the same groups as thumbnails and lets you click the frames to keep.</p>
 <h2 id="setting-it-up">Setting it up</h2>
 <p>The tools run from the project's repository. You need it cloned to your disk (the <a href="index.html#install">overview</a> shows how) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs them. Each tool is a project of its own, so install it once from its folder:</p>
 <pre><code>cd tools/frame-picker
@@ -98,6 +105,7 @@ dry run: nothing written</code></pre>
 <p>Then pick for real, on your own folder:</p>
 <pre><code>uv run pick-frames frames/capture --unique</code></pre>
 <p>The kept frames are copied to <code>picked/capture/</code>, a folder named after the one you gave. <code>-o</code> names another folder. Your original frames are not touched.</p>
+<p>To try other settings into the same folder, add <code>--force</code>. The frames the last pick put there are then replaced by the new ones, and your own files in the folder are left alone. The command tells you how many old files it took out, and <code>--dry-run</code> tells you how many it would, so you notice when you named the wrong folder. If a run was stopped halfway, the frames it had written stay too, and a note tells you how many other pictures are there so you can clear them out yourself. Two folders are always refused, even with <code>--force</code>: the one your frames are read from (or one inside it, with <code>--recursive</code>), and one that holds the <code>manifest.json</code> of another tool.</p>
 <h2 id="how-frames-are-grouped">How frames are grouped</h2>
 <p>Nothing is grouped until you ask. There are two ways to group, and you can use both at once.</p>
 <p><code>--unique</code> groups near-duplicates. The tool reduces each frame to a tiny fingerprint of how it looks, which ignores compression noise and a one-pixel wobble but notices the subject moving. A frame starts a new group when its fingerprint differs from the one before by more than the threshold, <code>-t</code>. A threshold of 0 groups only frames that are identical in miniature, 2 is strict, 5 is the default and a good start, and 10 is loose. Giving <code>-t</code> alone turns <code>--unique</code> on, so you need not write both.</p>
@@ -126,13 +134,19 @@ written to examples\out\sharp</code></pre>
 <p>It gives every frame a blur score, from 0 for crisp to 1 for smeared: how little blurring the frame a second time softens its edges. Unlike sharpness, the score does not grow with how much the picture holds. A frame scoring more than <code>--blur-margin</code> (0.03 unless you say) above the crispest frame of its own group is never the one kept. A frame alone in its group is also compared with the nearest group of two or more frames on each side, the poses it came from and went to; when it is that much blurrier, its group gives up nothing: it is a move passing through, and the groups either side hold its two ends. Giving <code>--blur-margin</code> alone turns <code>--skip-blur</code> on.</p>
 <p>The sample frames are only 128 pixels wide, where a smear covers less than a pixel and scores less, so the command above lowers the margin to 0.01. <code>--unique</code> alone keeps four frames there, three of them mid-move; with the lower margin it keeps the two poses. On full-size video frames the default is the one to start from.</p>
 <p>The comparison is with the frames nearby, so footage that is soft all the way through keeps its frames, and so does footage where every frame is a group of its own: there is no held pose to be blurrier than. Unlike <code>--min-sharpness</code>, which needs a number that suits each clip, the margin only changes with the size of the frames. Leave it off when the move is what you want, such as a fast swing whose every frame is smeared.</p>
+<h2 id="a-set-number-of-frames">A set number of frames</h2>
+<p>Sometimes you know the number you want: a walk of eight frames, say. <code>--count</code> picks that many, the ones that say the movement best, instead of grouping:</p>
+<pre><code>uv run pick-frames frames/walk --count 8 --loop</code></pre>
+<p><code>--loop</code> says the movement repeats, as a walk, a run or an idle does. The frames then come from one round of it, and the last leads back to the first. Leave it off for a movement that happens once, such as a jump: the first and the last pose are then always kept.</p>
+<p><code>--range 10-40</code> picks from those frames only, counted from 0 with both ends in it. Use it when the clip holds two jumps and you want one, or when <code>--loop</code> missed the round you see.</p>
+<p><code>--count</code> does not go with <code>--unique</code>, <code>--scenes</code>, <code>--pick</code>, <code>--skip-blur</code> or <code>--max</code>; the tool says so and stops. You may get fewer frames than you asked for when the movement does not hold that many different poses. It works best on a figure moving over a still background, since scenery that moves counts as movement too.</p>
 <h2 id="other-ways-to-thin">Other ways to thin</h2>
 <ul>
 <li><code>--every N</code> looks at only every Nth frame. It works without any grouping (<code>--every 5</code> alone keeps every fifth frame), but it picks by counting and not by looking, so it can miss a quick movement and keep several copies of a still pose.</li>
 <li><code>--min-sharpness</code> drops frames blurrier than a value, whatever group they are in.</li>
 <li><code>--max N</code> keeps at most N frames, spread evenly over what the other steps kept.</li>
 </ul>
-<p>These run in a fixed order: every Nth frame, then the sharpness floor, then grouping, then skipping blur, then the pick from each group, then the maximum.</p>
+<p>These run in a fixed order: every Nth frame, then the sharpness floor, then grouping, then skipping blur, then the pick from each group, then the maximum. With <code>--count</code>, the frames are picked right after the sharpness floor, and the rest is left out.</p>
 <pre><code>uv run pick-frames frames/capture --scenes --max 16 -o out/contact</code></pre>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
@@ -142,6 +156,9 @@ written to examples\out\sharp</code></pre>
 <tr><td><code>-o, --output</code></td><td><code>picked/&lt;folder&gt;/</code></td><td>the output folder</td></tr>
 <tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
 <tr><td><code>--sort</code></td><td><code>natural</code></td><td>frame order: <code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
+<tr><td><code>--count</code></td><td></td><td>pick this many frames that say the movement best</td></tr>
+<tr><td><code>--loop</code></td><td>off</td><td>with <code>--count</code>: the movement repeats, pick one round</td></tr>
+<tr><td><code>--range</code></td><td></td><td>with <code>--count</code>: only these frames, such as <code>10-40</code></td></tr>
 <tr><td><code>--every</code></td><td></td><td>consider only every Nth frame</td></tr>
 <tr><td><code>--unique</code></td><td>off</td><td>group near-duplicates and keep one of each</td></tr>
 <tr><td><code>-t, --threshold</code></td><td>5</td><td>how different a frame must be to end a group, 0 to 64</td></tr>
@@ -154,7 +171,7 @@ written to examples\out\sharp</code></pre>
 <tr><td><code>--blur-margin</code></td><td>0.03</td><td>how much blurrier than the frames near it is blurred</td></tr>
 <tr><td><code>--max</code></td><td></td><td>keep at most this many, evenly spread</td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>report the picks, write nothing</td></tr>
-<tr><td><code>--force</code></td><td>off</td><td>write into a folder that is not empty</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>write into a folder that is not empty, replacing the last pick</td></tr>
 <tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
@@ -168,8 +185,8 @@ written to examples\out\sharp</code></pre>
 <p>The examples page walks through these settings on the sixteen sample frames, with the frames each one kept.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-frame-picker.md"><code>docs/guide/src/tool-frame-picker.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
 <a class="back" href="tool-frame-extractor.html">◀ frame-extractor</a>
-<span class="count">p.31 of 37</span>
-<a class="on" href="tool-background-remover.html">background-remover ▶</a>
+<span class="count">p.32 of 42</span>
+<a class="on" href="tool-frame-sequencer.html">frame-sequencer ▶</a>
 </nav>
   </main>
 </div>
