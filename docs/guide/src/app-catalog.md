@@ -1,6 +1,6 @@
 # Catalog
 
-The catalog is the list of what your game needs and how far along each part is: the characters and their animations, the backgrounds of each area, and the props and other things besides. Come here to say what the game should have, to see what is still missing, to link finished work to the thing it was made for, and to hand the result on, either as a to-do list for an artist or as files in your game's folder. To see a character made and given her walk, watch [Into the catalog](guide.md#into-the-catalog) in the guide.
+The catalog is the list of what your game needs and how far along each part is: the characters and their animations, the backgrounds of each area, and the props and other things besides. Come here to say what the game should have, to see what is still missing, to link finished work to the thing it was made for, and to hand the result on, either as a to-do list for an artist or as files in your game's folder. To see a character made and given her dance, watch [Into the catalog](guide.md#into-the-catalog) in the guide.
 
 Each game keeps its own catalog. The place is on the rail, and settings › features can turn it off; the [Story](app-story.md) stands on it and goes off with it.
 
