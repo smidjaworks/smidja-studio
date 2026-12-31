@@ -3,11 +3,12 @@
 Smidja Studio is MIT-licensed (see [LICENSE](LICENSE)). The repository also carries code
 written by others, under their own licences:
 
-| what                                          | where                                                             | licence                     | notice                                                                                     |
-| --------------------------------------------- | ----------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------ |
-| Preact 11.2.0 (core, hooks, jsx-runtime)      | `apps/asset-workbench/src/asset_workbench/ui/static/vendor/`      | MIT                         | [LICENSE-preact](apps/asset-workbench/src/asset_workbench/ui/static/vendor/LICENSE-preact) |
-| Lucide icons, the page's icons copied by hand | `apps/asset-workbench/src/asset_workbench/ui/static/ui/icons.tsx` | ISC; those from Feather MIT | [LICENSE-lucide](apps/asset-workbench/src/asset_workbench/ui/static/ui/LICENSE-lucide)     |
-| Aileron Regular, a typeface by Sora Sagano    | `tools/contact-sheet/src/contact_sheet/fonts/`                    | No Rights Reserved          | [README](tools/contact-sheet/src/contact_sheet/fonts/README.md)                            |
+| what                                                                    | where                                                                      | licence                     | notice                                                                                                                 |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Preact 11.2.0 (core, hooks, jsx-runtime)                                | `apps/asset-workbench/src/asset_workbench/ui/static/vendor/`               | MIT                         | [LICENSE-preact](apps/asset-workbench/src/asset_workbench/ui/static/vendor/LICENSE-preact)                             |
+| Lucide icons, the page's icons copied by hand                           | `apps/asset-workbench/src/asset_workbench/ui/static/ui/icons.tsx`          | ISC; those from Feather MIT | [LICENSE-lucide](apps/asset-workbench/src/asset_workbench/ui/static/ui/LICENSE-lucide)                                 |
+| Aileron Regular, a typeface by Sora Sagano                              | `tools/contact-sheet/src/contact_sheet/fonts/`                             | No Rights Reserved          | [README](tools/contact-sheet/src/contact_sheet/fonts/README.md)                                                        |
+| ComfyUI workflow templates by Comfy Org, some changed or exported again | `apps/asset-workbench/src/asset_workbench/starters/`, `samples/workflows/` | MIT                         | [LICENSE-comfy-workflow-templates](apps/asset-workbench/src/asset_workbench/starters/LICENSE-comfy-workflow-templates) |
 
 The licence texts in `apps/asset-workbench/installer/licenses/` are copies, for the Windows setup below. Everything else the projects use is not in the repository. uv installs the Python packages
 from PyPI, and `npx` fetches esbuild from npm on the app's first start. Each comes with its own
@@ -22,16 +23,17 @@ under their own licences. The guide's *Models and licences* page sums up what ea
 under the folder it was installed to; the licence texts named without a path are in `licenses\`, and
 this file and Smidja Studio's own `LICENSE.txt` are at the top.
 
-| what                                                  | where                                | licence                                       | its text                                            |
-| ----------------------------------------------------- | ------------------------------------ | --------------------------------------------- | --------------------------------------------------- |
-| Python 3.11.9, python.org's embeddable package        | `runtime\`                           | PSF licence, and those of the libraries in it | `runtime\LICENSE.txt`                               |
-| the Python packages of `apps/asset-workbench/uv.lock` | `runtime\Lib\site-packages\`         | each its own                                  | each package's `*.dist-info\` folder                |
-| the FFmpeg libraries inside PyAV                      | `runtime\Lib\site-packages\av.libs\` | see below                                     | listed library by library below                     |
-| the Go standard library and runtime                   | in `Smidja Studio.exe`               | BSD-3-Clause                                  | `go.txt`                                            |
-| golang.org/x/sys 0.50.0                               | in `Smidja Studio.exe`               | BSD-3-Clause                                  | `golang.org-x-sys.txt`                              |
-| Wails 3.1.0                                           | in `Smidja Studio.exe`               | MIT                                           | `wails.txt`                                         |
-| the WebView2 loader and the file dialogs inside Wails | in `Smidja Studio.exe`               | ISC; MIT                                      | `wails-webview2loader.txt`, `wails-file-dialog.txt` |
-| go-ole 1.3.0                                          | in `Smidja Studio.exe`               | MIT                                           | `go-ole.txt`                                        |
+| what                                                      | where                                                 | licence                                       | its text                                            |
+| --------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------- | --------------------------------------------------- |
+| Python 3.11.9, python.org's embeddable package            | `runtime\`                                            | PSF licence, and those of the libraries in it | `runtime\LICENSE.txt`                               |
+| the Python packages of `apps/asset-workbench/uv.lock`     | `runtime\Lib\site-packages\`                          | each its own                                  | each package's `*.dist-info\` folder                |
+| the FFmpeg libraries inside PyAV                          | `runtime\Lib\site-packages\av.libs\`                  | see below                                     | listed library by library below                     |
+| the Go standard library and runtime                       | in `Smidja Studio.exe`                                | BSD-3-Clause                                  | `go.txt`                                            |
+| golang.org/x/sys 0.50.0                                   | in `Smidja Studio.exe`                                | BSD-3-Clause                                  | `golang.org-x-sys.txt`                              |
+| Wails 3.1.0                                               | in `Smidja Studio.exe`                                | MIT                                           | `wails.txt`                                         |
+| the WebView2 loader and the file dialogs inside Wails     | in `Smidja Studio.exe`                                | ISC; MIT                                      | `wails-webview2loader.txt`, `wails-file-dialog.txt` |
+| go-ole 1.3.0                                              | in `Smidja Studio.exe`                                | MIT                                           | `go-ole.txt`                                        |
+| the bundled ComfyUI workflows, from Comfy Org's templates | `runtime\Lib\site-packages\asset_workbench\starters\` | MIT                                           | `comfy-workflow-templates.txt`                      |
 
 numpy's text also covers the OpenBLAS and GCC runtime libraries in its wheel. `logfire-api` says it is
 MIT-licensed but ships no text of its own.

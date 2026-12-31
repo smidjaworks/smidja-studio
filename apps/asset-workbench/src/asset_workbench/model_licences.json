@@ -31,6 +31,12 @@
       ],
       "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE"
     },
+    "yue2": {
+      "name": "CC BY-NC 4.0 with YuE2's creator permission",
+      "verdict": "condition",
+      "terms": "a person working on their own may sell what it makes; a company needs the YuE2 authors' commercial licence",
+      "url": "https://github.com/multimodal-art-projection/YuE/blob/main/MODEL_LICENSE"
+    },
     "stability-community": {
       "name": "Stability community licence",
       "verdict": "condition",
@@ -107,7 +113,8 @@
     {"name": "TRELLIS.2", "match": ["trellis"], "licence": "mit", "used_for": "a 3D model from a picture", "page": "https://huggingface.co/microsoft/TRELLIS.2-4B", "support": "works"},
     {"name": "BiRefNet", "match": ["birefnet"], "licence": "mit", "used_for": "cutting out the background", "page": "https://github.com/ZhengPeng7/BiRefNet", "support": "works"},
     {"name": "RMBG-2.0", "match": ["rmbg"], "licence": "non-commercial", "used_for": "cutting out the background", "page": "https://huggingface.co/briaai/RMBG-2.0", "licence_url": "https://huggingface.co/briaai/RMBG-2.0", "support": "works"},
-    {"name": "ACE-Step 1.5", "match": ["ace_step", "acestep"], "licence": "mit", "used_for": "songs and music", "page": "https://huggingface.co/ACE-Step/acestep-v15-base", "support": "works"},
+    {"name": "ACE-Step 1.5", "match": ["ace_step", "acestep"], "licence": "mit", "used_for": "songs and music", "page": "https://huggingface.co/ACE-Step/Ace-Step1.5", "support": "works"},
+    {"name": "YuE2", "match": ["yue2"], "licence": "yue2", "used_for": "songs and music", "page": "https://huggingface.co/m-a-p/YuE2-3B", "support": "works"},
     {"name": "Stable Audio", "match": ["stable_audio"], "licence": "stability-community", "used_for": "sound effects", "page": "https://huggingface.co/stabilityai/stable-audio-open-1.0", "support": "works"},
     {"name": "MOSS-SoundEffect", "match": ["moss-soundeffect", "moss_soundeffect"], "licence": "apache-2.0", "used_for": "sound effects, through smidja-voice", "page": "https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0", "support": "works"},
     {"name": "MMAudio", "match": ["mmaudio"], "licence": "non-commercial", "used_for": "sound for a clip", "page": "https://github.com/hkchengrex/MMAudio", "licence_url": "https://github.com/hkchengrex/MMAudio", "support": "works"},

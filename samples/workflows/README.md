@@ -8,6 +8,11 @@ from ComfyUI, never hand-edit it.
 The Qwen, H3 and Music 3 ones are also the app's bundled starters: asset-workbench keeps
 identical copies in `src/asset_workbench/starters/`, so a re-export replaces both.
 
+They come from Comfy Org's [workflow templates](https://github.com/Comfy-Org/workflow_templates),
+MIT ([its licence](../../apps/asset-workbench/src/asset_workbench/starters/LICENSE-comfy-workflow-templates)),
+some changed or exported again. A workflow only names its models: they are downloaded apart, under
+licences of their own (the guide's *Models and licences* page).
+
 Names follow ComfyUI's own templates: `<kind>_<model>_<task>.json`, lowercase
 snake_case, where `kind` is one of asset-workbench's pipeline kinds (`image`,
 `video`, `audio`, `text`).
@@ -82,7 +87,7 @@ lyrics beside it, tracks keeping the lyrics they were sung with.
 
 ## audio_ace_step_1_5_text_to_song
 
-ACE-Step 1.5 turbo, as ComfyUI's **plain Save** writes it (not the API export). The prompt is
+The template `audio_ace_step_1_5_checkpoint`: ACE-Step 1.5 turbo, as ComfyUI's **plain Save** writes it (not the API export). The prompt is
 `tags` on `TextEncodeAceStepAudio1.5`, beside `lyrics`, tempo, key, time signature and language. A
 primitive titled *Song Duration* feeds the latent's `seconds` and the encoder's `duration`, another
 the seed of the encoder and of the `KSampler` (8 euler steps at cfg 1).
@@ -96,7 +101,7 @@ asset-workbench's `make/test_any_pipeline.py`.
 
 ## audio_yue2_text_to_song
 
-YuE2 3B, a **plain Save** too, the whole graph inside one subgraph. Its instance puts forward
+The template `audio_yue2_text2music` (as of its commit `ea7faae6`): YuE2 3B, a **plain Save** too, the whole graph inside one subgraph. Its instance puts forward
 Style, Lyrics, `mode`, ABC_planning, `max_duration`, `seed` and `ckpt_name`. Style and lyrics are
 text nodes wired into both `YuE2GenerateABC` (the plan) and `YuE2GenerateMusic`.
 
