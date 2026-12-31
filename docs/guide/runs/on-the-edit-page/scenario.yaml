@@ -48,16 +48,17 @@ scenes:
   # A step's still is taken a second before its scene ends, so what a scene opened (compare, the
   # size, the normalise dialog) is put away at the start of the next one.
   - caption: "Remove the background from all 24: the cut frames are the set's next version"
-    speed: 2
+    # The cut and its save take half a minute to a minute, the longer the busier the machine is.
+    speed: 4
     actions:
       - click: {role: button, name: "close compare"}
-      - pause: 1.5
+      - pause: 3
       - click: {role: button, name: "all 24", within: {role: group, name: "work on"}}
-      - pause: 0.8
+      - pause: 1.6
       - click: {role: button, name_re: "^remove background"}
       - wait_for: {role: combobox, name: "version", has_text: "v6", timeout: 300}
-      - pause: 1.5
-    hold: 3
+      - pause: 3
+    hold: 6
 
   - caption: "The wand (W) picks the green left by her hair; Del erases it"
     actions:
