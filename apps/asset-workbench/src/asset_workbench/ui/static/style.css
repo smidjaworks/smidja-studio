@@ -1957,18 +1957,23 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
    border, a shadow, a raised head and a darker body (--bg-log), so where the page ends and the
    log begins is never in doubt. Resized from its top edge; collapsed, one line. Each source
    keeps a colour, each level a tint. */
-.log-dock { flex: none; position: relative; display: flex; flex-direction: column; min-height: 0;
+.log-dock { --dock-h: 300px; flex: none; position: relative; display: flex; flex-direction: column; min-height: 0; box-sizing: border-box; height: var(--dock-h);
   margin: 4px 12px 12px; overflow: hidden; background: var(--bg-log);
   border: 1px solid var(--border-input); border-radius: var(--radius-md); box-shadow: var(--shadow-snackbar); }
-.log-dock.collapsed { height: 30px; background: var(--bg-panel); }
+.log-dock.collapsed { --dock-h: 30px; background: var(--bg-panel); }
 /* It rises from the stage's foot as it opens and sinks back as it closes (panels/log/log.tsx keeps it
-   drawn that long), on the bottom sheet's timings. */
-.log-dock { animation: sheet-in .24s cubic-bezier(.2, .8, .2, 1); }
-.log-dock.leaving { animation: sheet-out .18s ease-in forwards; }
+   drawn that long), on the bottom sheet's timings. While it moves it takes no room (its top margin is its
+   own height back) and lies over the page: the page is laid out once, under it, not before it. */
+.log-dock { --dock-over: calc(-12px - var(--dock-h)); animation: dock-in .24s cubic-bezier(.2, .8, .2, 1); }
+.log-dock.leaving { animation: dock-out .18s ease-in forwards; }
 .log-dock.still { animation: none; }
+@keyframes dock-in { from { transform: translateY(100%); margin-top: var(--dock-over); z-index: 21; } to { transform: none; margin-top: var(--dock-over); z-index: 21; } }
+@keyframes dock-out { from { transform: none; margin-top: var(--dock-over); z-index: 21; } to { transform: translateY(100%); margin-top: var(--dock-over); z-index: 21; } }
+@keyframes dock-fade-in { from { opacity: 0; margin-top: var(--dock-over); z-index: 21; } to { opacity: 1; margin-top: var(--dock-over); z-index: 21; } }
+@keyframes dock-fade-out { from { opacity: 1; margin-top: var(--dock-over); z-index: 21; } to { opacity: 0; margin-top: var(--dock-over); z-index: 21; } }
 @media (prefers-reduced-motion: reduce) {
-  .log-dock { animation-name: scrim-in; }
-  .log-dock.leaving { animation-name: scrim-out; }
+  .log-dock { animation-name: dock-fade-in; }
+  .log-dock.leaving { animation-name: dock-fade-out; }
 }
 .log-grip, .bd-chat-grip { flex: none; height: 6px; cursor: ns-resize; display: flex; justify-content: center; align-items: center;
   background: var(--bg-panel); }
@@ -1988,6 +1993,8 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .log-sources { display: flex; gap: 4px; }
 .log-chip::before { content: ""; display: inline-block; vertical-align: middle; width: 6px; height: 6px; margin: -2px 4px 0 0; border-radius: 50%; background: var(--log-colour); }
 .log-search { flex: 1; min-width: 160px; display: flex; }
+/* Today's tokens, collapse and close go to a second row together or not at all. */
+.log-bar-end { flex: none; display: flex; align-items: center; gap: 10px; }
 .log-search .knob { flex: 1; }
 .log-search input { flex: 1; width: 100%; }
 .log-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 0; font-family: var(--font-mono); font-size: 12px; }
@@ -2031,7 +2038,8 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .log-strip .log-title { font-family: var(--font-ui); }
 .log-strip .log-live { font-size: 0; }
 .log-strip-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.log-tokens { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.log-tokens { min-width: 22ch; text-align: right; font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+@media (max-width: 1599px) { .log-tokens .dim { display: none; } } /* the button's title says them */
 .log-tokens .dim { color: var(--text-tertiary); }
 .log-count.warn { color: var(--accent-warn); }
 .log-count.error { color: var(--accent-danger); }

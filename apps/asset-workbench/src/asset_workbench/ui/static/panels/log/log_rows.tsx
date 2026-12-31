@@ -66,10 +66,10 @@ export function LogRow({ entry, isOpen, onToggle, onFind }: LogRowProps): JSX.El
   );
 }
 
-type CollapsedLogProps = { rows: AuditEntry[]; isLive: boolean; className: string; onOpen: () => void };
+type CollapsedLogProps = { rows: AuditEntry[]; isRead: boolean; isLive: boolean; className: string; onOpen: () => void };
 
 // The dock as one line: the newest entry, and how many warnings and errors it holds.
-export function CollapsedLog({ rows, isLive, className, onOpen }: CollapsedLogProps): JSX.Element {
+export function CollapsedLog({ rows, isRead, isLive, className, onOpen }: CollapsedLogProps): JSX.Element {
   const errors = rows.filter((row) => row.level === "error").length;
   const warns = rows.filter((row) => row.level === "warn").length;
   const newest = rows[rows.length - 1];
@@ -82,7 +82,7 @@ export function CollapsedLog({ rows, isLive, className, onOpen }: CollapsedLogPr
           ? <><span class="log-at">{logTime(newest.at)}</span>
             <span class={"log-source log-src-" + newest.source}>{newest.source}</span>
             <span class="log-strip-text">{newest.action}{newest.status ? " · " + newest.status : ""}{newest.duration_ms != null ? " · " + msText(newest.duration_ms) : ""}</span></>
-          : <span class="log-strip-text">{t("nothing yet")}</span>}
+          : <span class="log-strip-text">{isRead ? t("nothing yet") : ""}</span>}
         {warns > 0 && <span class="log-count warn">{tn(warns, "{n} warning", "{n} warnings")}</span>}
         {errors > 0 && <span class="log-count error">{tn(errors, "{n} error", "{n} errors")}</span>}
         <span class="log-chevron up"><IconChevronDown size="md" /></span>

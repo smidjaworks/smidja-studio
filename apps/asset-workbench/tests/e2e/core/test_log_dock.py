@@ -80,6 +80,40 @@ def test_a_failed_request_shows_as_an_error_and_counts_on_the_button(workbench, 
     expect(log_button(page).locator(".activity-badge")).to_have_count(0)
 
 
+# Opens the dock and notes each frame until it stands: the page's foot, the dock's top, its bar's
+# height and whether it said there was nothing.
+OPENING = """(button) => new Promise((done) => {
+  const seen = [], from = performance.now();
+  const note = () => {
+    const dock = document.querySelector(".log-dock");
+    if (dock) seen.push({
+      page: document.querySelector("main").getBoundingClientRect().bottom,
+      dock: dock.getBoundingClientRect().top,
+      bar: dock.querySelector(".log-bar").offsetHeight,
+      empty: !!dock.querySelector(".log-empty"),
+    });
+    performance.now() - from < 1500 ? requestAnimationFrame(note) : done(seen);
+  };
+  button.click();
+  note();
+})"""
+
+
+def test_the_dock_opens_in_one_movement(workbench, page):
+    """It slides over the page, which gives up its room once it is covered; the bar keeps its
+    height as today's tokens arrive, and nothing is called empty before the trail is read."""
+    page.set_viewport_size({"width": 1440, "height": 860})
+    post_json(workbench.base, "/settings", {"show_log": True})
+    open_stage(page, workbench, "prompts")
+    seen = log_button(page).evaluate(OPENING)
+
+    assert all(frame["page"] >= frame["dock"] - 5 for frame in seen), seen  # no bare ground between
+    assert len({frame["page"] for frame in seen}) == 2, seen  # laid out once, not on every frame
+    assert len({frame["bar"] for frame in seen}) == 1, seen
+    assert not any(frame["empty"] for frame in seen)
+    expect(page.locator(".log-live")).to_have_text("live")
+
+
 def test_the_bar_counts_the_tokens_the_writer_used_today(workbench, page):
     post_json(workbench.base, "/settings", {"show_log": True})
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})

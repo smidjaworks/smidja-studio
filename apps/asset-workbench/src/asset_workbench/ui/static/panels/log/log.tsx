@@ -52,7 +52,8 @@ export function useLogErrors(isEnabled: boolean, isOpen: boolean): number {
 type LogDockProps = { open?: boolean; project: string | null; onClose: () => void; onOpenBoard: (boardId: string) => void };
 
 // The dock is drawn while `open` and slides up from the stage's foot as it opens; closed, it
-// slides back down before it goes (the shared Drawer's timing, `useExit`).
+// slides back down before it goes (the shared Drawer's timing, `useExit`). It slides over the page,
+// which gives up its room only once it is covered (`dock-in`), so no bare ground shows between.
 // Open when the page loads (it was left open), it is simply there: only an opening slides.
 export function LogDock({ open = true, project, onClose, onOpenBoard }: LogDockProps): JSX.Element | null {
   const { shown, leaving } = useExit(open);
@@ -80,6 +81,21 @@ function TabName({ Icon, name, title }: TabNameProps): JSX.Element {
   return <span class="set-nav-it" title={tw(title)}><Icon size="sm" /><span class="set-nav-name">{tw(name)}</span></span>;
 }
 
+type TokensProps = Pick<DockBarProps, "today" | "isProject"> & { onOpen: () => void };
+
+// Today's tokens, "–" until they are counted: its room is held from the start (`.log-tokens`), so
+// the bar never takes a second row as the count arrives.
+function TokensToday({ today, isProject, onOpen }: TokensProps): JSX.Element {
+  const title = !today ? t("tokens today") : isProject
+    ? t("tokens the models used today in this game: {n} calls", { n: today.calls })
+    : t("tokens the models used today: {n} calls", { n: today.calls });
+  return (
+    <button type="button" class="log-tokens" onClick={onOpen} title={title}>
+      {t("{in} in · {out} out", { in: today ? countText(today.tokens_in) : "–", out: today ? countText(today.tokens_out) : "–" })} <span class="dim">{t("tokens today")}</span>
+    </button>
+  );
+}
+
 // The bar: the tabs, the open tab's own controls, today's tokens, collapse and close.
 function DockBar({ tab, onTab, today, isProject, onCollapse, onClose, children }: DockBarProps): JSX.Element {
   const tabs = DOCK_TABS.map(([id, Icon, name, title]) => {
@@ -91,13 +107,11 @@ function DockBar({ tab, onTab, today, isProject, onCollapse, onClose, children }
       <Tabs label={t("the dock shows")} className="dock-tabs" tabs={tabs} value={tab} onChange={(id) => isDockTab(id) && onTab(id)} />
       {children}
       <span class="grow"></span>
-      {today && <button type="button" class="log-tokens" onClick={() => onTab("usage")} title={isProject
-        ? t("tokens the models used today in this game: {n} calls", { n: today.calls })
-        : t("tokens the models used today: {n} calls", { n: today.calls })}>
-        {t("{in} in · {out} out", { in: countText(today.tokens_in), out: countText(today.tokens_out) })} <span class="dim">{t("tokens today")}</span>
-      </button>}
-      <IconButton icon={IconChevronDown} label={t("collapse the log to one line")} onClick={onCollapse} />
-      <IconButton icon={IconX} label={t("close the log")} onClick={onClose} />
+      <span class="log-bar-end">
+        <TokensToday today={today} isProject={isProject} onOpen={() => onTab("usage")} />
+        <IconButton icon={IconChevronDown} label={t("collapse the log to one line")} onClick={onCollapse} />
+        <IconButton icon={IconX} label={t("close the log")} onClick={onClose} />
+      </span>
     </div>
   );
 }
@@ -124,16 +138,19 @@ function Dock({ project, onClose, onOpenBoard, isLeaving, isStill }: DockProps):
   const filters = useLogFilters(project);
   const counted = filters.filters.project || "";
   const today = useTokensToday(counted);
-  const motion = (isLeaving ? " leaving" : "") + (isStill ? " still" : "");
-  if (isCollapsed) return <CollapsedTrail filters={filters.filters} className={motion} onOpen={() => setCollapsed(false)} />;
+  // Folded to its line or opened from it, the dock is already there: it changes in place.
+  const hasFolded = useRef(false);
+  const fold = (next: boolean): void => { hasFolded.current = true; setCollapsed(next); };
+  const motion = isLeaving ? " leaving" : isStill || hasFolded.current ? " still" : "";
+  if (isCollapsed) return <CollapsedTrail filters={filters.filters} className={motion} onOpen={() => fold(false)} />;
   const bar = (controls: ComponentChildren): JSX.Element => (
     <DockBar tab={tab} onTab={setTab} today={today} isProject={!!counted}
-      onCollapse={() => setCollapsed(true)} onClose={onClose}>{controls}</DockBar>
+      onCollapse={() => fold(true)} onClose={onClose}>{controls}</DockBar>
   );
   // A session's turn, found in the trail by the request it was made in.
   const findInTrail = (text: string): void => { filters.find(text); setTab("trail"); };
   return (
-    <section class={"log-dock" + motion} aria-label={t("log")} style={{ height: height + "px" }}>
+    <section class={"log-dock" + motion} aria-label={t("log")} style={{ "--dock-h": height + "px" }}>
       <div class="log-grip" role="separator" aria-orientation="horizontal" aria-label={t("resize the log")} onPointerDown={handleGrip}></div>
       {tab === "trail" && <Trail filters={filters} project={project} bar={bar} />}
       {tab === "sessions" && <Sessions filters={filters} project={project} bar={bar} onTrail={findInTrail} onOpenBoard={onOpenBoard} />}

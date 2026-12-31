@@ -20,7 +20,8 @@ MCP did) and **usage** (the tokens every model used, and about what they cost).
   save button for that tab. The trail is kept either way.
 - **The button** (`>_ log`) sits in the title bar after *history*. It opens and closes the dock,
   which rises from the stage's foot as it opens and sinks back as it closes (the bottom sheet's
-  slides, `sheet-in`/`sheet-out`; a fade under reduced motion). `LogDock` takes `open` and stays
+  timings; a fade under reduced motion). It moves over the page, which gives up its room once it is
+  covered (`dock-in`/`dock-out`), so the page is laid out once and no bare ground shows. `LogDock` takes `open` and stays
   drawn for the 180ms it leaves (`useExit` from `ui/drawer.tsx`).
   While the dock is shut, the button counts the errors written since then (a red badge, `9+`
   past nine). Opening the dock clears the count.
@@ -30,7 +31,9 @@ MCP did) and **usage** (the tokens every model used, and about what they cost).
   - The bar starts with the tabs, *trail · sessions · usage* (`Tabs`, small), and opens on the one
     it was last on (the `log.tab` preference). After the open tab's own controls come today's
     tokens, `12.3k in · 4.1k out tokens today`, for this game or all as chosen, with the number
-    of calls on hover (a click opens *usage*), then collapse and close. *This game / all* is one
+    of calls on hover (a click opens *usage*), then collapse and close. The count's room is held
+    from the start (`–` until it is read), so the bar keeps its height; the word *tokens today* goes
+    in a window under 1600 px. *This game / all* is one
     choice for the three tabs.
   - The trail's bar holds:
     - *live* (green), *held* (amber) or *…* (connecting)

@@ -26,9 +26,12 @@ export function useLogFilters(project: string | null) {
 
 // The history for these filters, then the live tail from where it ends; while the tail is held
 // (`isHeldRef`), what arrives is counted. `older()` pages back, keeping the list where it was.
+// Until the history is read (`isRead`) the rows are the last filters' ones, or none: no row is not
+// yet "nothing logged".
 export function useLogRows(filters: LogFilters, isHeldRef: { current: boolean }, listRef: { current: HTMLDivElement | null }) {
   const showBanner = useBanner();
   const [rows, setRows] = useState<AuditEntry[]>([]);
+  const [isRead, setRead] = useState(false);
   const [hasMore, setMore] = useState(true);
   const [waiting, setWaiting] = useState(0);
   const [isLive, setLive] = useState(false);
@@ -41,23 +44,29 @@ export function useLogRows(filters: LogFilters, isHeldRef: { current: boolean },
     let isGone = false;
     generation.current += 1;
     isPaging.current = false;
-    setRows([]);
+    setRead(false);
     setWaiting(0);
     setLive(false);
     api.audit.list({ ...filterQuery(filters), limit: PAGE }).then((page) => {
       if (isGone) return;
       setRows(page.entries.slice().reverse());
+      setRead(true);
       setMore(page.entries.length === PAGE);
       source = tailAudit((entry) => {
         if (!passes(entry, filters)) return;
         if (isHeldRef.current) setWaiting((count) => count + 1);
         setRows((now) => (now.length >= KEEP ? [...now.slice(now.length - KEEP + 1), entry] : [...now, entry]));
       }, { after: page.last_id, onLive: setLive });
-    }).catch((error) => { if (!isGone) showBanner.error(error); });
+    }).catch((error) => {
+      if (isGone) return;
+      setRows([]);
+      setRead(true);
+      showBanner.error(error);
+    });
     return () => { isGone = true; if (source) source.close(); };
   }, [JSON.stringify(filters)]);
   const older = (): void => {
-    if (!hasMore || !rows.length || isPaging.current) return;
+    if (!isRead || !hasMore || !rows.length || isPaging.current) return;
     isPaging.current = true;
     const asked = generation.current;
     const list = listRef.current;
@@ -69,7 +78,7 @@ export function useLogRows(filters: LogFilters, isHeldRef: { current: boolean },
       requestAnimationFrame(() => { if (list) list.scrollTop += list.scrollHeight - before; });
     }).catch((error) => showBanner.error(error)).finally(() => { if (asked === generation.current) isPaging.current = false; });
   };
-  return { rows, waiting, setWaiting, isLive, older };
+  return { rows, isRead, waiting, setWaiting, isLive, older };
 }
 
 type TokensToday = Answer<"auditTokens">["today"];

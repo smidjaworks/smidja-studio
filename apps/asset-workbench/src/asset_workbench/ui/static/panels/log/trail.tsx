@@ -6,7 +6,7 @@
 // on a pill. A row opens in place to its detail.
 
 import type { ComponentChildren, JSX } from "preact";
-import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { Segmented } from "../../ui/toggles.js";
 import { TextField } from "../../ui/fields.js";
 import { ChipGroup } from "../../ui/chip.js";
@@ -64,13 +64,14 @@ function clearFilters(filters: Filters): void {
   filters.find("");
 }
 
-type LogEntriesProps = { rows: AuditEntry[]; filters: Filters; openId: number | null; onOpen: (id: number | null) => void };
+type LogEntriesProps = { rows: AuditEntry[]; isRead: boolean; filters: Filters; openId: number | null; onOpen: (id: number | null) => void };
 
 // The rows, one open at a time, or why there are none: the filters hide them (with the way back),
-// or nothing was logged (in this game) yet.
-function LogEntries({ rows, filters, openId, onOpen }: LogEntriesProps): JSX.Element {
+// or nothing was logged (in this game) yet. Nothing is said before the trail is read.
+function LogEntries({ rows, isRead, filters, openId, onOpen }: LogEntriesProps): JSX.Element {
   const { level, sources, filters: asked } = filters;
   if (rows.length === 0) {
+    if (!isRead) return <></>;
     const isNarrowed = !!(asked.q || level !== "info" || sources.length < SOURCES.length);
     if (isNarrowed) {
       return <NoMatch className="log-empty" title={asked.project ? t("nothing logged for this game matches") : t("nothing logged matches")}
@@ -87,9 +88,9 @@ function LogEntries({ rows, filters, openId, onOpen }: LogEntriesProps): JSX.Ele
 }
 
 // Following the tail: new rows scroll into view unless the tail is held; a row opened at the foot
-// of the list brings its detail into view.
+// of the list brings its detail into view. Before the paint, so the list never shows at its top first.
 function useFollowed(listRef: { current: HTMLDivElement | null }, rows: AuditEntry[], isHeld: boolean, openId: number | null): void {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const list = listRef.current;
     if (list && !isHeld) list.scrollTop = list.scrollHeight;
   }, [rows, isHeld]);
@@ -104,7 +105,7 @@ type TrailProps = ScopeProps & { bar: DockBarOf };
 export function Trail({ filters, project, bar }: TrailProps): JSX.Element {
   const { isHeld, setHeld, isHeldRef } = useHeld();
   const listRef = useRef<HTMLDivElement | null>(null);
-  const { rows, waiting, setWaiting, isLive, older } = useLogRows(filters.filters, isHeldRef, listRef);
+  const { rows, isRead, waiting, setWaiting, isLive, older } = useLogRows(filters.filters, isHeldRef, listRef);
   const [openId, setOpenId] = useState<number | null>(null);
   useFollowed(listRef, rows, isHeld, openId);
   const resume = (): void => { setHeld(false); setWaiting(0); };
@@ -119,7 +120,7 @@ export function Trail({ filters, project, bar }: TrailProps): JSX.Element {
       {bar(<TrailControls filters={filters} project={project} isHeld={isHeld} isLive={isLive}
         onHold={() => (isHeld ? resume() : setHeld(true))} />)}
       <div class="log-list mono" ref={listRef} onScroll={handleScroll} role="log" aria-live="off">
-        <LogEntries rows={rows} filters={filters} openId={openId} onOpen={setOpenId} />
+        <LogEntries rows={rows} isRead={isRead} filters={filters} openId={openId} onOpen={setOpenId} />
       </div>
       {isHeld && waiting > 0 && <button type="button" class="log-more" onClick={resume}>{t("{n} new", { n: waiting })} <IconArrowDown size="sm" /></button>}
     </>
@@ -132,6 +133,6 @@ type CollapsedTrailProps = { filters: LogFilters; className: string; onOpen: () 
 export function CollapsedTrail({ filters, className, onOpen }: CollapsedTrailProps): JSX.Element {
   const isHeldRef = useRef(false);
   const listRef = useRef<HTMLDivElement | null>(null);
-  const { rows, isLive } = useLogRows(filters, isHeldRef, listRef);
-  return <CollapsedLog rows={rows} isLive={isLive} className={className} onOpen={onOpen} />;
+  const { rows, isRead, isLive } = useLogRows(filters, isHeldRef, listRef);
+  return <CollapsedLog rows={rows} isRead={isRead} isLive={isLive} className={className} onOpen={onOpen} />;
 }
