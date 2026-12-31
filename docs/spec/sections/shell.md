@@ -55,8 +55,8 @@ another branch.
   (sets laid over each other). *kept*, what is visited most first: its *assets* (every render
   waiting for review and everything kept, with a count of what waits; [assets](assets.md); the
   game's frame sets from every source are its *frame sets* chip, [frame sets](framesets.md)), and
-  its saved *prompts* (what generate renders). *plan*: the *catalog* of what the game needs, the *levels* its
-  areas are drawn as ([levels](level.md)), its *story* ([story](story.md)) and its *sound*
+  its saved *prompts* (what generate renders). *plan*: the *catalog* of what the game needs,
+  its *story* ([story](story.md)) and its *sound*
   ([sound](sound.md)). At its foot, apart from the runs, the
   *game* itself: disk, pipelines, footage sources ([game](game.md)), and under it the *guide*
   (the docs as a place; *The guide in the app* below). Every place belongs to the open game, so with
@@ -73,18 +73,18 @@ another branch.
   read the same list. A new place is an item there and a view in `app/place_views.tsx`'s `PLACE_VIEWS`; a new run
   is a `heading` on its first item (and its Czech in `cs/shell.js`).
   Every item is a feature (`"feature": "<id>"`, its own id, but for *sound*, which is the feature `voices` it came in as; `feature_registry.py` lists the same
-  places with the same labels, `tests/ui/test_nav.py`). *Recipes*, the *catalog*, *levels*,
+  places with the same labels, `tests/ui/test_nav.py`). *Recipes*, the *catalog*,
   *story* and *sound* can be turned off (settings › features; all but the catalog are experimental,
   and recipes and sound are off until turned on); every other place is
   locked on. A place turned off is not in the rail (`navItems()` in `lib/route.ts` answers only
   the places on, and the next place of a run carries the heading of a first place that is off),
-  nor anywhere else: see *Feature flags* below. An experimental place (recipes, levels, story) says so
+  nor anywhere else: see *Feature flags* below. An experimental place (recipes, story, sound) says so
   wherever it is met, through one part, `ExperimentalMark` (`ui/experimental_mark.tsx`; experimental
   tag canvas 2026-11-04, 1A + 2C + 3A on 4A): in the rail a warn circle with a flask in the
   place's top-right corner (`.place-mark`; with a count too, the count keeps the corner and the
   flask takes the left one) and its tooltip ending "· experimental"; in the place, a `MenuButton`
   whose trigger is the badge *experimental* with the flask, after its `PageHead` title (a second
-  press closes it); its list's head says *levels is
+  press closes it); its list's head says *story is
   experimental*, *it works, but may still change or go*, *added in 1.0.0*, and leads to
   *settings › features →*; in the palette, a mini badge at the end of its row; in settings ›
   features (and that section's search hits), the full badge with the flask.
@@ -338,8 +338,8 @@ another branch.
   by `uploads.PALETTE_FILES`), named after its `name` with ` (2)` added when that is taken; with
   none, an `EmptyState` says where one comes from. Features (`panels/features_section.tsx`,
   features canvas 2026-11-03, F1): one group, *places*, every place of the rail in its order, each
-  row the rail's icon and name (recipes, levels and story with the warn badge *experimental*), the rail's
-  title as its hint, *added in 1.0.0* (`.set-added`) and a `Switch`; recipes, catalog, levels and story
+  row the rail's icon and name (recipes and story with the warn badge *experimental*), the rail's
+  title as its hint, *added in 1.0.0* (`.set-added`) and a `Switch`; recipes, catalog and story
   switch, every other place's switch is `locked` (on, greyed, a lock and *always on*); then a group,
   *parts of a place*, each under its place's icon: the board's chat, its web search and Comfy Cloud
   (under generate's), all experimental. Turning one
@@ -492,7 +492,7 @@ another branch.
   in every place, in the window and in a browser. Left: the place's line, its count and selection
   joined by *·* (*16 to review · 3 selected*), which a place says through `usePlaceStatus`
   (`lib/place_status.ts`) while it is drawn: assets (*n to review*, *n selected*), the board (*n
-  things*, *n selected*), prompts (*n saved*), levels (*n levels*, the list only); another place
+  things*, *n selected*), prompts (*n saved*); another place
   leaves it empty. Right, a registry of items in order, each a hook answering the item or nothing:
   **ComfyUI** (dot and the host in use, *checking…*, *not answering*), **LLM** (dot and the
   connection in use, *not asked yet*, *not answering*; absent with no LLM check), **more** only while
@@ -534,7 +534,7 @@ another branch.
   *paused* or *saved*; *down* and *key* are alerts, the rest a status. ComfyUI's is `ComfyNotice`:
   *ComfyUI is not reachable at <host>, so <work> waits until it answers.* with *ComfyUI settings…*
   and *check again* (the key's: *… would not take the API key, so <work> waits until a working one
-  is stored.*, settings only), drawn by the render bar, describe, refine and the level split, and
+  is stored.*, settings only), drawn by the render bar, describe and refine, and
   in its `compact` one-line form (no buttons) by edit with a pipeline, change view, make moves,
   make's describe, likeness on pick and the prompts list. Every action there that would render is
   off while ComfyUI is down (`useComfyDown`), and the render bar shows no state pill (no *ready*):
@@ -815,8 +815,8 @@ another branch.
   (`openFrameEdit`, `shared/set_make.tsx`) is such a session too, opened again on its results
   (*make the set…*).
 - **A dialog that waits for a model off the render line** (`state/dialog_tasks.ts`; gaps canvas
-  2026-11-15, 7): steps from writing (story), prompts from the board, describe an image
-  (prompts) and split a picture into layers (levels) are sessions too. The call is a **task** of
+  2026-11-15, 7): steps from writing (story), prompts from the board and describe an
+  image (prompts) are sessions too. The call is a **task** of
   the session (`useTask(id)`: `start(label, work(report), onDone)`; `report.step` says where it
   has got, `report.follow(jobId)` ties a line's job to it), so the dialog can be closed while it
   works: the jobs page has a row for it with **hide** while it runs (it leaves the pill's count
@@ -1028,15 +1028,14 @@ another branch.
   is listed but not open; `project.missing` otherwise), serves
   the request on it (`Registry.serving`) and strips the prefix, so the routes keep their paths.
   Every reader of "the game" asks the request's (`Registry.current()`, `request_studio`): the
-  catalog's file and the history (`server.py`), the preferences' game half, the levels'
-  workflows, the frame sets' overview, the catalog links' order, lineage, `Registry.known()`, the
+  catalog's file and the history (`server.py`), the preferences' game half, the frame sets' overview, the catalog links' order, lineage, `Registry.known()`, the
   game the audit trail records. The server keeps no open game for every window (no
   `Registry.active_id`; `GET /projects.json` names none); the catalog's file is found by the
   request's folder (`GameDatabase`, `registry.requested_folder()`, the home's outside a request).
   Lineage is asked by
   folder (`lineage.default(folder)`, the home's with none) and a route's library is held to its
-  game's folder (`get_gallery`, `pinned`). An address the server writes into an answer (a level's
-  pictures, an item's history thumbnails) goes through `game_scope.address`, which puts the
+  game's folder (`get_gallery`, `pinned`). An address the server writes into an answer (a slot's
+  sheet, an item's history thumbnails) goes through `game_scope.address`, which puts the
   request's prefix before it, so the picture comes from the same game; a test refuses one written
   by hand. The sync bus names each event's game, and `/sync/stream` under a prefix tells only
   that game's ([sync](../sync.md)). `POST /projects/close {id}` lets a game go when its last
@@ -1070,7 +1069,7 @@ another branch.
   `#/projects[/<id>]/{edit,sheet,layers}[/<step>]` with a step's name (`render`, `scene`; the
   old `compose` view still opens, on edit unless its step says another), `#/catalog[/<tab>]`,
   `#/assets`, `#/prompts`, `#/board`, `#/game[?tab=<tab>]` (the old
-  `#/disk` lands on its first tab), `#/levels[?level=<area id>]`, then `?key=value` for what a page keeps (the assets' state, search,
+  `#/disk` lands on its first tab), then `?key=value` for what a page keeps (the assets' state, search,
   sort and open `?item=`; `?edit=<id>` is the edit page of that picture, pushed so Back returns
   to the viewer). The old `#/library` opens the assets on what is kept, and the gallery
   step (`.../generate/gallery[?image=]`) the assets on everything, its image the open item, and
@@ -1095,10 +1094,10 @@ another branch.
   experimental and off by default while they are being built; the sounds nobody says, made
   by the same server, `sound-effects` under the sound place, which requires the catalog and the voices,
   experimental and off by default; all added in 1.0.0), with `libs/workbench-flags`.
-  The levels and the story stand on the catalog (a level is one of its areas, a step is where
-  its characters are, what a step owes is made there), so each `requires` it: with the catalog
-  off they are not enabled, whatever their own switch, and their rows in settings › features
-  say *off while catalog is off* after the hint (as web search's does with the chat off;
+  The story stands on the catalog (a step is where its characters are, what a step owes is made
+  there), so it `requires` it: with the catalog off it is not enabled, whatever its own switch, and
+  its row in settings › features
+  says *off while catalog is off* after the hint (as web search's does with the chat off;
   `heldBack`, from the answer's `blocked_by`). A hand-off into the catalog is offered only
   while the catalog is a place (`isPlace("catalog")`, the router's own question, which is how
   assets and the board ask too): the set bar's *this set ▾* has no *assign to catalog…* while

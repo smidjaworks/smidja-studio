@@ -21,7 +21,7 @@ ids), frame sets (the source of an animation) and library entries of
 
 | Question           | Decision                                                                                         |
 | ------------------ | ------------------------------------------------------------------------------------------------ |
-| Where in the app   | A place in the rail of its own, beside the library, prompts and levels. It is the open game's.   |
+| Where in the app   | A place in the rail of its own, beside the library and prompts. It is the open game's.           |
 | How it is reached  | The rail's **catalog**; its tabs sit in a row where a project's steps would be.                  |
 | Storage            | One SQLite file per game: `<game>/.asset-workbench/catalog.sqlite3` (the home's with none open). |
 | How it is built    | SQLModel entities, a repository over a session, Alembic migrations (as `novel-codex-service`).   |
@@ -269,12 +269,10 @@ rows that exist. This is the deliberate difference from characters: a character 
 requirement for every animation type, whereas an area's layers are few and often edited by
 hand.
 
-A **level** is an area drawn as a level of the game (the levels place,
-[sections/level.md](sections/level.md)): one row per area at most, with the level's size, the
-game camera, the tile size and how tall a character stands (`actor_h`), all in game pixels, and a
-JSON document of the sprites placed in it (each a slot, by `animation_id`, never a copy), its
-props (each a library picture, by its id), its markers and its tile layers. A background's `scroll` is how fast that parallax layer moves with
-the camera (1 with the ground, 0 not at all), null until set.
+A background's `scroll` is how fast that parallax layer moves with the camera (1 with the ground, 0
+not at all), null until set. An area drawn as a level of the game, with what stands in it, is not
+the catalog's: levels are made in an app of their own
+([ADR 0016](../adr/0016-levels-in-an-app-of-their-own.md)).
 
 ### Relationships
 
@@ -699,7 +697,7 @@ table it is kept in: `library_entries.state` (`VARCHAR(12)`, `kept` by default, 
   `run:`, `seed:` (one or `a..b`), `busy:yes`, `imported:yes` (a file from the person's disk: the
   entry's `imported` mark, counted in the facets as `imported`), `date:` (`today`, `yesterday`, `week`, a day,
   `a..b`), `size:` (`square`, `tall`, `wide`, `>=N`), `w:` and `h:` (`>N`, `<N`, `N`),
-  `bytes:` (`>2mb`), `used:` (`catalog`, `level`, `board`, `frameset`, `none`), `from:<id>`,
+  `bytes:` (`>2mb`), `used:` (`catalog`, `board`, `frameset`, `none`), `from:<id>`,
   `like:<id>`, `character:<name>`. A term that does not read stays a word.
 
 ### The game's tags
@@ -856,13 +854,13 @@ scene), in `catalog/db/scene.py`. All three are in `TABLES`, so a dump carries t
 saved on the slot's sheet (`sheet_ref`); none plays the whole sheet. 0015: `saved_prompts` gains
 `lyrics` (`VARCHAR(8000)`, nullable), a song prompt's words kept beside its text.
 
-### Levels
+### Levels, gone
 
-`backgrounds` gains `scroll` (`FLOAT`, nullable). `levels` (unique `area_id`, cascading with the
-area) holds `w`, `h`, `view_w`, `view_h`, `tile`, `actor_h` and `doc` (`TEXT`, JSON:
-`{sprites, props, markers, tiles, export}`; `props` came later, read as empty when missing), in `catalog/db/level.py`; it is in `TABLES`, so a dump carries it.
-Nothing queries inside `doc`: the levels place reads and writes it whole. A sprite whose slot is
-removed keeps its place with `animation_id` null (a save turns an unknown slot into null).
+`backgrounds` gains `scroll` (`FLOAT`, nullable). The table `levels` came with it and went in 0008
+([ADR 0016](../adr/0016-levels-in-an-app-of-their-own.md)). Before it is dropped every saved level is
+written into `levels-kept.json` beside the catalog (`levels-kept-2.json` when that name is taken by
+something else): the area's name and every column, `doc` as the JSON it is. The downgrade makes the
+table again, empty. A dump from before still restores: its `levels` are read by nothing.
 
 ### The story
 

@@ -28,15 +28,14 @@ def palette_row(page, typed, label):
     return box.locator(".cmdk-row").filter(has=page.locator(".cmdk-label", has_text=label))
 
 
-def test_the_rail_marks_levels_and_story_but_not_the_catalog(workbench, page):
+def test_the_rail_marks_the_story_but_not_the_catalog(workbench, page):
     open_place(page, workbench, "catalog")
-    for place in ("levels", "story"):
-        expect(page.locator(f".place-{place} .place-mark")).to_have_count(1)
-        expect(page.locator(f".place-{place}")).to_have_attribute(
-            "title", f"{_title(page, place)} · experimental"
-        )
+    expect(page.locator(".place-story .place-mark")).to_have_count(1)
+    expect(page.locator(".place-story")).to_have_attribute(
+        "title", f"{_title(page, 'story')} · experimental"
+    )
     expect(page.locator(".place-catalog .place-mark")).to_have_count(0)
-    expect(page.locator(".places .place-mark")).to_have_count(2)
+    expect(page.locator(".places .place-mark")).to_have_count(1)
     expect(page.locator(".page-head button.badge")).to_have_count(0)
 
 
@@ -48,8 +47,8 @@ def _title(page, place):
     )
 
 
-def test_the_levels_head_badge_opens_what_experimental_means(workbench, page):
-    open_place(page, workbench, "levels")
+def test_the_storys_head_badge_opens_what_experimental_means(workbench, page):
+    open_place(page, workbench, "story")
     badge = page.locator(".page-head").get_by_role("button", name="experimental")
     expect(badge).to_be_visible()
     badge.click()
@@ -64,19 +63,19 @@ def test_the_levels_head_badge_opens_what_experimental_means(workbench, page):
     expect(menu).to_have_count(0)
     expect(badge).to_have_attribute("aria-expanded", "false")
     badge.click()
-    expect(menu.locator(".exp-head-name")).to_have_text("levels is experimental")
+    expect(menu.locator(".exp-head-name")).to_have_text("story is experimental")
     expect(menu.locator(".exp-head-means")).to_have_text("it works, but may still change or go")
     expect(menu.locator(".exp-head-added")).to_have_text("added in 1.0.0")
 
     menu.get_by_role("menuitem", name="settings › features →").click()
     dialog = page.locator(".dialog.settings.page")
     expect(dialog.get_by_role("tab", name="features")).to_have_attribute("aria-selected", "true")
-    expect(dialog.get_by_role("group", name="places").locator(".badge.warn svg")).to_have_count(4)
+    expect(dialog.get_by_role("group", name="places").locator(".badge.warn svg")).to_have_count(3)
 
 
-def test_the_palette_row_of_levels_ends_in_the_badge(workbench, page):
+def test_the_palette_row_of_the_story_ends_in_the_badge(workbench, page):
     open_place(page, workbench, "catalog")
-    row = palette_row(page, "lev", "levels")
+    row = palette_row(page, "stor", "story")
     expect(row.locator(".badge.warn.mini")).to_have_text("experimental")
     page.keyboard.press("Escape")
     catalog = palette_row(page, "catal", "catalog")
@@ -84,11 +83,10 @@ def test_the_palette_row_of_levels_ends_in_the_badge(workbench, page):
     expect(catalog.locator(".badge")).to_have_count(0)
 
 
-def test_levels_turned_off_takes_every_mark_with_it(workbench, page):
-    turn(workbench, levels=False)
-    open_place(page, workbench, "story")
-    expect(page.locator(".place-levels")).to_have_count(0)
-    expect(page.locator(".places .place-mark")).to_have_count(1)
-    expect(page.locator(".page-head").get_by_role("button", name="experimental")).to_be_visible()
-    rows = palette_row(page, "lev", "levels")
+def test_the_story_turned_off_takes_every_mark_with_it(workbench, page):
+    turn(workbench, story=False)
+    open_place(page, workbench, "catalog")
+    expect(page.locator(".place-story")).to_have_count(0)
+    expect(page.locator(".places .place-mark")).to_have_count(0)
+    rows = palette_row(page, "stor", "story")
     expect(rows).to_have_count(0)

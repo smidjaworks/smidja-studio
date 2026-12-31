@@ -58,7 +58,7 @@ function ArtRow({ game, onSaved }: ArtRowProps): JSX.Element {
   };
   return (
     <SettingRow label={t("art folder")} saved={isSaved} error={error}
-      hint={t("Where sync writes the sheets, SpriteFrames, TileSets and levels: {ref}", { ref: game.art_ref })}>
+      hint={t("Where sync writes the sheets, their SpriteFrames and the sounds: {ref}", { ref: game.art_ref })}>
       <TextField bare ariaLabel={t("art folder")} value={art} onInput={(e) => setArt(e.currentTarget.value)} onBlur={keep} onEnter={keep} />
     </SettingRow>
   );
@@ -117,7 +117,7 @@ export function GodotTab({ onOpenHit }: { onOpenHit: OpenHit }): JSX.Element {
   if (!game) return <Loading inline>{t("reading the Godot project…")}</Loading>;
   return (
     <div class="game-tab stack" {...dropHandlers}>
-      {dragged !== null && <DropVeil title={t("drop to find what made it")} hint={t("a picture, SpriteFrames, TileSet or level from the Godot project")} />}
+      {dragged !== null && <DropVeil title={t("drop to find what made it")} hint={t("a picture or SpriteFrames from the Godot project")} />}
       <GodotFacts game={game} />
       <SettingGroup label={t("folders")}>
         <ArtRow game={game} onSaved={reload} />

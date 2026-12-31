@@ -66,7 +66,7 @@ export function dialogRows(strips: DialogStrip[], state: JobState, leave: Leave,
 export const jobsOf = (session: DialogSession): string[] =>
   Object.values(session.runs).map((run) => run.id || "").filter(Boolean);
 
-// A task whose work waits its turn on the render line (a describe, a split): its place, and
+// A task whose work waits its turn on the render line (a describe): its place, and
 // taking it off, which ends the task as its stop does.
 function waitingTask(strip: TaskStrip, stop: () => void, leave: Leave): JobRow {
   const { session, job } = strip;

@@ -97,7 +97,7 @@ class CatalogDatabase:
 class GameDatabase:
     """The request's game's catalog: ``catalog.sqlite3`` in its folder's ``.asset-workbench/``.
 
-    A game keeps its library, saved prompts, catalog, levels and item history to itself; the
+    A game keeps its library, saved prompts, catalog and item history to itself; the
     routes and services are handed this one object and each read or write lands in the file of
     the game the request being served names in its address (ADR 0009). Outside a request, or for
     one that names no game, it is the home's file, which keeps what spans every game (the

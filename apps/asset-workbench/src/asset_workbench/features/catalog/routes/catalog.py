@@ -82,7 +82,7 @@ from ....web.deps import (
 )
 from ....web.imaging import thumb_response
 from ....web.wire import IdBody, IdsBody, attachment
-from .. import catalog_assign, levels, played
+from .. import catalog_assign, played
 from .. import recipe_steps as _recipe_steps  # noqa: F401 -- registers the assign step
 from ..catalog_links import (
     game_set,
@@ -99,7 +99,9 @@ from ..character_sizes import character_sizes, portrait_height, standing_for
 from ..exports import game as game_export
 from ..exports import godot_sync
 from ..exports import licences as game_licences
+from ..exports.engines import Engine, engine_list
 from ..exports.sounds_found import SoundSource, source_of
+from ..slot_drawing import drawing
 
 router = APIRouter()
 
@@ -153,7 +155,7 @@ def catalog(
     # A slot linked to a sheet and no animation file of its own plays the animation it names there.
     for slot in snapshot["animations"]:
         if slot.get("sheet_ref") and slot.get("sheet_ok") is not False and not slot.get("anim_ref"):
-            slot["draw"] = levels.drawing(
+            slot["draw"] = drawing(
                 slot["sheet_ref"],
                 slot.get("anim_name"),
                 check.entry,
@@ -326,6 +328,13 @@ def _sounds_of(
     if not body.sounds:
         return None
     return source_of(service.sounds(), gallery.entry, body.only_sounds)
+
+
+@router.get("/catalog/export/game/engines.json", response_model=None)
+def game_export_engines() -> list[Engine]:
+    """The engines a game export writes its sheets for, as its dialog offers them; ``plain`` (no
+    engine's file) is the dialog's own."""
+    return engine_list()
 
 
 @router.post("/catalog/export/game/plan", response_model=None)

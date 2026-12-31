@@ -1,14 +1,12 @@
 """What removing a character or an area takes with it, counted before anyone is asked.
 
 The catalog's foreign keys decide what happens (a cascade goes, a ``SET NULL`` is left without
-it); this module only counts those rows, so every place that removes one (the catalog, the levels
-place) shows the same table. ``goes`` is deleted with the item; ``loses`` stays and is left
-without it. A count is ``{what, count}``: ``what`` is a word the page has a sentence for.
+it); this module only counts those rows, so every place that removes one shows the same table.
+``goes`` is deleted with the item; ``loses`` stays and is left without it. A count is ``{what, count}``: ``what`` is a word the page has a sentence for.
 """
 
 from __future__ import annotations
 
-import json
 from typing import Literal, TypedDict
 
 from sqlalchemy import ColumnElement, func, or_
@@ -25,7 +23,6 @@ from .db import (
     CharacterRelation,
     CharacterSound,
     DialogLine,
-    Level,
     QuestStep,
     QuestStepWho,
     Scene,
@@ -55,13 +52,6 @@ class Removal(TypedDict):
 
 def _rows(session: Session, model: type[SQLModel], *where: ColumnElement[bool]) -> int:
     return session.exec(select(func.count()).select_from(model).where(*where)).one()
-
-
-def _docs(session: Session, *where: ColumnElement[bool]) -> list[dict]:
-    """The levels' documents (``{sprites, props, markers, tiles}``), as kept."""
-    return [
-        json.loads(doc or "{}") or {} for doc in session.exec(select(Level.doc).where(*where)).all()
-    ]
 
 
 def _ties(session: Session, character_id: str) -> int:
@@ -95,24 +85,17 @@ def _counts(pairs: list[tuple[str, int]]) -> list[Count]:
 
 def _character(session: Session, character: Character) -> Removal:
     """Its slots, scenes, items, sounds, ties, spoken lines, recordings, the sounds to be made for
-    it and their takes go (cascades); its variations (kept unlinked, and without its voice), story steps, dialog lines
-    and the sprites placed in levels stay, without it."""
+    it and their takes go (cascades); its variations (kept unlinked, and without its voice), story
+    steps and dialog lines stay, without it."""
     owned = col(Animation.character_id) == character.id
-    slots = set(session.exec(select(Animation.id).where(owned)).all())
     sounds = select(Sound.id).where(col(Sound.character_id) == character.id)
-    placed = sum(
-        1
-        for doc in _docs(session)
-        for sprite in doc.get("sprites") or []
-        if isinstance(sprite, dict) and sprite.get("animation_id") in slots
-    )
     return {
         "kind": "character",
         "id": character.id,
         "name": character.name,
         "goes": _counts(
             [
-                ("animations", len(slots)),
+                ("animations", _rows(session, Animation, owned)),
                 ("scenes", _rows(session, Scene, col(Scene.character_id) == character.id)),
                 (
                     "items",
@@ -155,32 +138,20 @@ def _character(session: Session, character: Character) -> Removal:
                     _rows(session, DialogLine, col(DialogLine.speaker_id) == character.id),
                 ),
                 ("borrowed_voices", _borrowed(session, character.id)),
-                ("level_sprites", placed),
             ]
         ),
     }
 
 
 def _area(session: Session, area: Area) -> Removal:
-    """Its backgrounds and its level go (cascades), with everything placed in the level; the
-    story steps that happen there stay, without a place."""
-    docs = _docs(session, col(Level.area_id) == area.id)
-    held = {
-        key: sum(len(doc.get(key) or []) for doc in docs)
-        for key in ("sprites", "props", "markers", "tiles")
-    }
+    """Its backgrounds go (a cascade); the story steps that happen there stay, without a place."""
     return {
         "kind": "area",
         "id": area.id,
         "name": area.name,
         "goes": _counts(
             [
-                ("level", len(docs)),
                 ("backgrounds", _rows(session, Background, col(Background.area_id) == area.id)),
-                ("sprites", held["sprites"]),
-                ("props", held["props"]),
-                ("markers", held["markers"]),
-                ("tile_layers", held["tiles"]),
             ]
         ),
         "loses": _counts(

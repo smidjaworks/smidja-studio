@@ -1,7 +1,6 @@
-// Removing a character or an area, asked the same way wherever it is removed (the catalog, the
-// levels place): the shared RemoveDialog with the server's count of what goes with it (its
-// slots, scenes, items and sounds; its level, backgrounds and what was placed) and of what stays and is
-// left without it (story steps, dialog lines, sprites in levels, cards on boards).
+// Removing a character or an area, in the catalog: the shared RemoveDialog with the server's count of
+// what goes with it (its slots, scenes, items and sounds; its backgrounds) and of what stays and is
+// left without it (story steps, dialog lines, cards on boards).
 
 import type { JSX } from "preact";
 import * as api from "../lib/api.js";
@@ -21,16 +20,10 @@ const SAID: Record<Count["what"], string> = {
   items: w("items it holds"),
   sounds: w("sounds"),
   relations: w("ties to other characters"),
-  level: w("its level"),
   backgrounds: w("backgrounds (its layers)"),
-  sprites: w("placed sprites"),
-  props: w("placed props"),
-  markers: w("markers"),
-  tile_layers: w("tile layers"),
   variations: w("variations, characters of their own from now on"),
   story_steps: w("story steps it is in"),
   dialog_lines: w("dialog lines left without a speaker"),
-  level_sprites: w("its sprites placed in levels"),
   voice_lines: w("lines it says outside dialogs"),
   recordings: w("recordings of its voice and lines"),
   made_sounds: w("sounds to be made for it"),
@@ -48,7 +41,7 @@ const rows = (kind: Kind, counts: ReadonlyArray<Count>): [string, number][] =>
 
 const STAYS: Record<Kind, string> = {
   character: w("The pictures and sounds in assets stay."),
-  area: w("The pictures in assets stay, and so does a scene already exported to the Godot game."),
+  area: w("The pictures in assets stay."),
 };
 
 type CatalogRemoveDialogProps = {

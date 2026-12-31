@@ -102,9 +102,7 @@ Assigned by index, so the same character keeps its colour. Plum dusk uses dark's
 | `--on-media-veil`     | the dim over a picture outside a crop being drawn                  |
 | `--checker-ground`    | the see-through squares behind a picture with no background        |
 | `--checker-panel`     | the same, smaller and lighter, for a swatch on a panel             |
-| `--mark-fill`         | a level's marker (a spawn, an exit) on the level's art             |
-| `--mark-ink`          | the marker's outline and label on that fill                        |
-| `--mark-box`          | play mode's box around the player; the three alike every theme     |
+| `--mark-ink`          | the outline of a point marked on a frame; alike in every theme     |
 | `--window-close`      | the desktop window's close on hover: Windows' own red, every theme |
 | `--window-close-text` | the close's glyph on that red                                      |
 | `--shadow-panel`      | a panel's shadow; none in the dark themes                          |
@@ -179,9 +177,7 @@ and pasted; the shapes and fonts are listed here too because they are tokens.
 | `--on-media-bg`       | `rgba(20, 22, 26, .66)`        | `rgba(20, 22, 26, .66)`         | `rgba(20, 22, 26, .66)`          |
 | `--on-media-text`     | `#e6e6e8`                      | `#e6e6e8`                       | `#e6e6e8`                        |
 | `--on-media-veil`     | `rgba(0, 0, 0, .25)`           | `rgba(0, 0, 0, .25)`            | `rgba(0, 0, 0, .25)`             |
-| `--mark-fill`         | `#f6e27a`                      | `#f6e27a`                       | `#f6e27a`                        |
 | `--mark-ink`          | `#1d1a14`                      | `#1d1a14`                       | `#1d1a14`                        |
-| `--mark-box`          | `#4ad0e5`                      | `#4ad0e5`                       | `#4ad0e5`                        |
 | `--window-close`      | `#c42b1c`                      | `#c42b1c`                       | `#c42b1c`                        |
 | `--window-close-text` | `#ffffff`                      | `#ffffff`                       | `#ffffff`                        |
 | `--shadow-panel`      | `none`                         | `none`                          | `0 1px 2px rgba(0, 0, 0, .03)`   |
@@ -214,10 +210,9 @@ A few colours belong to something else and are not tokens:
   colour picker), which are data;
 - white on a solid accent (`.btn.danger`, a checked switch's thumb, a
   suggested cell's number) and on a picture's dark caption (`.lightbox .cap`);
-- thin white or black lines and washes laid over a picture or a level's art, which must read
-  on whatever is under them, not on the theme: the level's grid, cut lines and ghosts, a
-  brush's ring, the colour picker's point, the stepper's interrupted stripes, a play button's
-  lift over a track tile, a swatch's hairline;
+- thin white or black lines and washes laid over a picture, which must read on whatever is
+  under them, not on the theme: a brush's ring, the colour picker's point, the stepper's
+  interrupted stripes, a play button's lift over a track tile, a swatch's hairline;
 - black behind a clip and in compare, white behind a picture that asks for it
   (`#000`, `#fff`): the media's own backdrop, not the chrome's.
 

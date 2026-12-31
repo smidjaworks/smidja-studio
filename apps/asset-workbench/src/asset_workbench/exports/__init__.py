@@ -5,9 +5,8 @@ workbench-export writes it.
 - ``handoff.py``: the catalog's work items for an artist, as Markdown or CSV.
 - ``board/``: a board as one zip, a module per format (``@board_format``).
 - The catalog's own exports are its area's, in ``features/catalog/exports/``: ``game.py`` (the
-  finished animations, packed into a game's folder), ``level.py`` (a level in no engine's words,
-  written by its engine's adapter: Godot, Tiled, JSON) and ``engines.py`` (the engines they write
-  for, a registry of export adapters).
+  finished animations, packed into a game's folder), ``sounds.py`` (the sounds and lines in use)
+  and ``engines.py`` (the engines they write for, a registry of export adapters).
 
 A new export is a module here (or in its area's ``features/<area>/exports/`` when it reads
 that area's services) that reads what it needs (the snapshot, the registry, the

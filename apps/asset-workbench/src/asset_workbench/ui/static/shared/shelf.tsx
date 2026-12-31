@@ -1,5 +1,5 @@
-// The shelf (board dialogs canvas 2026-12-21, B): what is kept, beside a canvas it is placed on (the
-// board, a level). A canvas is filled from a shelf, a field from a dialog (PickerDialog): the canvas
+// The shelf (board dialogs canvas 2026-12-21, B): what is kept, beside the canvas it is placed
+// on (the board). A canvas is filled from a shelf, a field from a dialog (PickerDialog): the canvas
 // stays in view, a click adds and the shelf stays open for the next one, and a drag puts a thing in
 // its place (shelf_drag.ts). It is a docked Drawer: a column of its page, closed by its ×.
 //

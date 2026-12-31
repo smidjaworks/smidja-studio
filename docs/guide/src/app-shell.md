@@ -104,13 +104,12 @@ The rail down the left edge lists the places of the open game, in three groups.
 **plan** is what the game needs:
 
 - [catalog](app-catalog.md): the list of what the game needs, and how far along each part is.
-- [levels](app-level.md): the levels of the game, put together from backgrounds, characters and props.
 - [story](app-story.md): what the game tells, as acts, quests and steps.
 - [sound](app-sound.md): how each character sounds, and the lines they say, recorded. It is there once you turn it on.
 
 At the foot of the rail is [game](app-game.md): how much [disk](app-disk.md) the game takes, its pipelines, its footage folders, its tags, what the models behind its art allow, and **about**, where the game's view is set. Under it is **guide**, these docs as a place of their own.
 
-Recipes, levels, story and sound are marked *experimental* with a small flask: they work, but may still change or be removed. The board's chat and its web search are experimental too, and so is rendering on Comfy Cloud. You can turn them, and the catalog, off in settings › **features**.
+Recipes, story and sound are marked *experimental* with a small flask: they work, but may still change or be removed. The board's chat and its web search are experimental too, and so is rendering on Comfy Cloud. You can turn them, and the catalog, off in settings › **features**.
 
 When you open a game it comes back to where you left off. A new game started from an idea, with nothing made yet, opens on the board.
 
@@ -209,7 +208,7 @@ Under **workbench**:
 - **window**: where another game opens when you pick it from your game's menu: **ask** each time (the start), **this window** or **new window**. Ticking **remember my choice** in the question sets it; set it back to **ask** here.
 - **appearance**: the theme, dark mode and the **language**, English or Czech. The themes are **plum dusk** and **light**, and dark mode lies over either; picking a theme turns dark mode off, so that you see your pick. Picking a language reloads the page. This guide stays in English when the app is in Czech. **where your studio is**, in the EU or elsewhere, decides what the game's **licences** tab says a model's licence lets you do: see [Models and licences](app-licences.md). **selection tiles show** chooses the pictures on the selection tab's rules in edit: see [Selection tiles](#selection-tiles) below.
 - **palettes**: the saved colour palettes that every game shares. Rename or remove one, or **import palette…** from a file written by the [extract-palette](tool-palette-extractor.md) tool.
-- **features**: every place of the rail, and the parts of a place that can be switched. Recipes, the catalog, levels, the story and sound can be turned off; the other places are always on. Recipes and sound are off until you turn them on, and sound works only with the catalog on. The board's chat is a switch here too, and so is its web search, which is off until turned on and works only with the chat on. **Comfy Cloud** is one as well, off until you turn it on; it adds the **API key** field to the ComfyUI host dialog. A place you turn off disappears everywhere: from the rail, from the Ctrl+K box (its characters and assets too) and from the keys and behaviour sections. The page reloads when you flip a switch. Turning a place back on brings everything back; nothing is lost.
+- **features**: every place of the rail, and the parts of a place that can be switched. Recipes, the catalog, the story and sound can be turned off; the other places are always on. Recipes and sound are off until you turn them on, and sound works only with the catalog on. The board's chat is a switch here too, and so is its web search, which is off until turned on and works only with the chat on. **Comfy Cloud** is one as well, off until you turn it on; it adds the **API key** field to the ComfyUI host dialog. A place you turn off disappears everywhere: from the rail, from the Ctrl+K box (its characters and assets too) and from the keys and behaviour sections. The page reloads when you flip a switch. Turning a place back on brings everything back; nothing is lost.
 - **keys**: every keyboard shortcut, place by place. Click a key and press the new one to change it. A few keys are fixed (Escape, Enter, the arrows and a held space): they are greyed, show a lock and cannot be changed.
 - **behaviour**: sizes, steps and delays the places use, such as how far one zoom step goes. The players' seek is under **playback**.
 - **log**: whether the title bar shows the log button, and with **keep what agents said** whether the log keeps each turn of the board's chat word for word.

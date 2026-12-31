@@ -1,8 +1,8 @@
 // The undo history a page keeps of its own state (pick, animate, compose): what it looked like
 // before each change, oldest first, and what undo stepped back over; and the keys that step
 // through it. It sits in lib/ so any layer may keep one (it came from the build stages'
-// stage_hooks); the board and the level editor keep theirs in one too. Edit keeps its own, per
-// frame and in ops, because its states are pixels.
+// stage_hooks); the board keeps its own in one too. Edit keeps its own, per frame and in ops,
+// because its states are pixels.
 
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { useKeymap } from "./keymap.js";

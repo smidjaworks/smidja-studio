@@ -978,7 +978,7 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   `source.anim`), not a kind of its own: everything a picture does (make…, its colours, the zip,
   the list, a model's `add_picture`) holds for it, and a board from before reads unchanged. What
   a sheet plays is asked of the catalog area by library id (`GET /catalog/played`, over the
-  drawing a level's sprite uses), since the board is base code and never reads an atlas; the
+  drawing a catalog slot plays by), since the board is base code and never reads an atlas; the
   one thing the board's own route reads of one is a frame's size, through `gallery.manifest_of`,
   which moved to base for it. Choices made while building, none drawn on the canvas: the switch
   is drawn only while the board holds something that plays; it is one pref for every game, not

@@ -3,7 +3,7 @@
 A state's `id` is its board's file name on the canvas, `page` the canvas page it sits on, `scene`
 the game under it (landing: no game open; empty: a new game; filled: tests/atlas/seed.py; godot:
 a game in a Godot project). A route
-may name the filled scene's ids: {area} (the level), {quest}, {item} (the first render).
+may name the filled scene's ids: {quest}, {item} (the first render).
 Adding a state is a line here; `act` drives the page (acts.py) once the route has loaded.
 """
 
@@ -177,7 +177,7 @@ SHELL = [
     s("shell-game-sources", "shell", "the game's sources", "#/board", chain(GAME_MENU, item(re.compile("^sources")))),
     s("shell-open-folder", "shell", "open a folder", "#/board",
       chain(GAME_MENU, item(re.compile("open a folder")))),
-    s("shell-experimental", "shell", "experimental menu", "#/levels",
+    s("shell-experimental", "shell", "experimental menu", "#/story",
       button("experimental", within=".page-head")),
     s("shell-toasts", "shell", "toasts", "#/board", evaluate(TOASTS)),
     s("shell-toasts-working", "shell", "toasts › work running", "#/board", evaluate(WORKING)),
@@ -531,24 +531,6 @@ CATALOG = [
     s("catalog-card-menu", "catalog", "a character's menu", "#/catalog/relations", rclick(".rel-page .rel-node", has_text="Old Tinker")),
 ]  # fmt: skip
 
-LEVEL = "#/levels?level={area}"
-LEVELS = [
-    s("levels-new", "levels", "new level", "#/levels", button("make a level"), scene="empty"),
-    s("levels-card-menu", "levels", "a level's menu", "#/levels", button(re.compile("^more for Whispering"))),
-    s("levels-remove", "levels", "remove a level", "#/levels",
-      chain(button(re.compile("^more for Whispering")), item("remove…"))),
-    s("levels-open", "levels", "Whispering Woods 1-1", LEVEL),
-    s("levels-play", "levels", "play mode", LEVEL, segment("mode", "play")),
-    s("levels-budget", "levels", "budget mode", LEVEL, segment("mode", "budget")),
-    s("levels-add-menu", "levels", "add to the level", LEVEL, rclick_at(".lv-stage", 200, 100)),
-    s("levels-prop", "levels", "the shelf · props", LEVEL, chain(rclick_at(".lv-stage", 200, 100), item(re.compile("^prop")))),
-    s("levels-add-character", "levels", "the shelf · characters", LEVEL,
-      chain(button("+ add", within=".lv-list-foot"), item("character or NPC…"))),
-    s("levels-export", "levels", "export level", LEVEL, button("export…")),
-    s("levels-split", "levels", "split a picture into layers", LEVEL,
-      chain(button("more for the layers", within=".lv-list-foot"), item(re.compile("^split a picture")))),
-]  # fmt: skip
-
 STEP_ROW = lambda page: (
     page.locator(".story-card").get_by_role("row", name=re.compile("talk to the miller")).click()
 )
@@ -744,7 +726,6 @@ STATES: list[State] = [
     *ASSETS,
     *PROMPTS,
     *CATALOG,
-    *LEVELS,
     *STORY,
     *VOICES,
     *EFFECTS,

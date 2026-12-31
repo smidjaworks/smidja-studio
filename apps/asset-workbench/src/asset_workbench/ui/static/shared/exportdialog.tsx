@@ -63,7 +63,7 @@ type ConflictChoiceProps = { keep: string; value: Conflicts; onChange: (value: C
 
 // What to do with a file changed in a game's folder since the workbench wrote it: keep it or replace
 // it, under one caption (dialog consistency canvas 2026-11-18, 4A). `keep` names the copy kept
-// ("keep Godot's", "keep the game's"). The level and the game export ask the same.
+// ("keep Godot's", "keep the game's").
 export function ConflictChoice({ keep, value, onChange }: ConflictChoiceProps): JSX.Element {
   const label = t("files changed since the workbench wrote them");
   return (

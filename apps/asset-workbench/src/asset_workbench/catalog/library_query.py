@@ -21,7 +21,7 @@ Collections are such strings kept under a name. The keys, and what each keeps:
 - ``size:`` square, tall, wide, or ``>=512`` (its longer side); ``w:`` and ``h:`` ``>=512``,
   ``<300``, ``=64`` against the width and height in px.
 - ``bytes:`` ``>2mb``, ``<500kb``, ``>=1000`` against the file's size.
-- ``used:`` catalog, frameset, level, board, or none (used by none of them).
+- ``used:`` catalog, frameset, board, or none (used by none of them).
 - ``from:<id>`` made from that asset (its history); ``like:<id>`` in the same look group as that
   asset (the gallery's *by look*); ``character:<name>`` a picture of that catalog character.
 """
@@ -38,7 +38,7 @@ from .prompt_query import TERM
 KINDS = LIBRARY_KINDS
 STATES = ("to_review", "kept", "dropped")
 YES = {"yes", "true", "1", "on"}
-USES = ("catalog", "frameset", "level", "board", "none")
+USES = ("catalog", "frameset", "board", "none")
 SHAPES = ("square", "tall", "wide")
 # What ``state:`` reads, by what may be typed.
 STATE_WORDS = {

@@ -2,7 +2,7 @@
 
 The catalog is the list of what your game needs and how far along each part is: the characters and their animations, the backgrounds of each area, and the props and other things besides. Come here to say what the game should have, to see what is still missing, to link finished work to the thing it was made for, and to hand the result on, either as a to-do list for an artist or as files in your game's folder. To see a character made and given her walk, watch [Into the catalog](guide.md#into-the-catalog) in the guide.
 
-Each game keeps its own catalog. The place is on the rail, and settings › features can turn it off; the [Levels](app-level.md) and the [Story](app-story.md) stand on it and go off with it.
+Each game keeps its own catalog. The place is on the rail, and settings › features can turn it off; the [Story](app-story.md) stands on it and goes off with it.
 
 ## How the catalog keeps count
 
@@ -44,7 +44,7 @@ A character has a name, a description, a role (player, npc, enemy, boss or other
 
 The fields you change wait for **save**. Until then the form says *not saved* and the character's row in the list carries a dot. What you typed is kept while you look at another character, another tab or another place, so nothing is lost by wandering off, and closing the window with changes not saved asks first. **revert** puts the form back as it was saved. The template and what the character requires are the exception: those are written at once.
 
-**Standing height** is how tall the character stands in the game's own pixels. It matters because sheets are drawn at all sizes: the frame places bring a character's frames to this height, the line-up checks against it, and a level draws the character this tall. You can type it, or take it from what exists: **use median** takes the middle height of the frame sets linked to the character, and **measure the portrait** measures how tall the character stands in its portrait, which works before any frame set is linked.
+**Standing height** is how tall the character stands in the game's own pixels. It matters because sheets are drawn at all sizes: the frame places bring a character's frames to this height, and the line-up checks against it. You can type it, or take it from what exists: **use median** takes the middle height of the frame sets linked to the character, and **measure the portrait** measures how tall the character stands in its portrait, which works before any frame set is linked.
 
 Under the form, five sections fold to one line each; click a section's title to open or fold it:
 
@@ -54,7 +54,7 @@ Under the form, five sections fold to one line each; click a section's title to 
 - **frame sets**: the frame sets that belong to the character, and on a character with variations each variation's sets under its name. A click on a set opens it in the frame places, and **in assets →** shows every set of the game, where **by character** draws the same tree (see [Frame sets](app-framesets.md)). A set is given to a character with **belongs to…** on it.
 - **from the board**: the idea boards the character came from. A character made on the [idea board](app-board.md) links back to it, with **open on the board →**, and **link a board…** links another.
 
-**remove…** is in the **⋯** menu beside **save**. It first counts what goes with the character (its animation slots, scenes, the items it holds and its sounds) and what is left without it (story steps, dialog lines, sprites placed in levels, cards on boards). Removing an area counts its level and what was placed in it the same way, here and in the levels.
+**remove…** is in the **⋯** menu beside **save**. It first counts what goes with the character (its animation slots, scenes, the items it holds and its sounds) and what is left without it (story steps, dialog lines, cards on boards). Removing an area counts its backgrounds and the story steps that happen there the same way.
 
 ### A character's views
 
@@ -259,7 +259,7 @@ Every character has an **items** section in its details, with a row for each slo
 
 A preset, such as *Parallax forest*, makes one background to draw for each of its layers, all starting as missing. Layers the area already has are left alone, and you can add layers one by one as well. A variant of a background, such as *night* or *rain*, gets a row of its own. Click a cell to set its status, link its picture and write notes.
 
-An area's backgrounds are the layers of its level: see [Levels](app-level.md).
+The app does not lay out levels. You put one together outside it, in your engine or in a level editor such as [Tiled](https://www.mapeditor.org/), from the backgrounds and sprites you made here. For Tiled there is a command that writes the tilesets from your pictures: see [tilesets for Tiled](app-terminal.md#tilesets-for-tiled).
 
 ## Assets
 

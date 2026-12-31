@@ -46,7 +46,7 @@ def test_every_module_of_the_page_is_known_to_some_area():
 
 def test_a_shared_module_picks_the_areas_of_the_places_that_import_it():
     assert areas(f"{PAGE}/shared/replace_set.tsx") >= {"frames", "page", "ui"}
-    assert areas(f"{PAGE}/panels/level/split.tsx") == {"catalog", "export", "page", "ui"}
+    assert areas(f"{PAGE}/panels/story/story.tsx") == {"catalog", "page", "ui"}
     assert areas(f"{PAGE}/stages/assets/assets.tsx") == {"gallery", "page", "ui"}
 
 

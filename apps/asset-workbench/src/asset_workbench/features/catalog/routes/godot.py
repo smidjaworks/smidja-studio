@@ -21,7 +21,6 @@ from ....web.deps import get_catalog, get_gallery, get_registry, get_studio
 from ..catalog_assign import atlas_reader
 from ..catalog_service import CatalogService
 from ..exports import godot_sync
-from ..exports import level as level_export
 
 router = APIRouter()
 BASE = "/catalog/export/godot"
@@ -34,9 +33,7 @@ def _catalog(
     return godot_sync.Catalog(
         rows=cast(Snapshot, snapshot),
         snapshot=snapshot,
-        level_of=service.level,
         registry=registry,
-        picture_of=level_export.picture_files(registry, gallery),
         entry_of=gallery.entry,
         atlas_of=atlas_reader(gallery),
         sounds=service.sounds,
@@ -77,7 +74,6 @@ def sync(
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
 ) -> godot_sync.Synced:
-    """Write the sheets, the sounds and every level into the project's art
-    folder; a file changed in Godot
-    since the last sync is kept as it is and said in ``kept``."""
+    """Write the sheets and the sounds into the project's art folder; a file changed in Godot since
+    the last sync is kept as it is and said in ``kept``."""
     return godot_sync.sync(studio, _catalog(service, registry, gallery))

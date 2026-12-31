@@ -2,8 +2,8 @@
 // 404s stay as they are:
 //
 //   #/projects[/<id>]/generate[/<step>]      #/projects[/<id>]/compose[/<step>]
-//   #/board   #/catalog[/<tab>]   #/assets   #/prompts   #/game[?tab=<tab>]   #/levels[?level=<area id>]
-//   #/sound[?side=voices|effects]   #/settings[/<section>]   #/jobs
+//   #/board   #/catalog[/<tab>]   #/assets   #/prompts   #/game[?tab=<tab>]
+//   #/story[?quest=<id>]   #/sound[?side=voices|effects]   #/settings[/<section>]   #/jobs
 //
 // Settings is the app's own dialog, not a place of the rail (it is no item of nav.json): it opens
 // with a game or none, over the place shown, and cannot be turned off. Its section is named by

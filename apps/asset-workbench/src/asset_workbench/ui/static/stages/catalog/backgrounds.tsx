@@ -28,7 +28,10 @@ function layerNames(backgrounds: ReadonlyArray<Background>): string[] {
   return names;
 }
 
-// The area the tab opens on (its name in coverage's matrix), once.
+// The list's row of an area not added yet.
+export const NEW_AREA = "new";
+
+// The area the tab opens on (its name in coverage's matrix, *make…* of a thing the story owes), once.
 let wanted: string | null = null;
 export const showArea = (areaId: string): void => { wanted = areaId; };
 
@@ -44,19 +47,19 @@ function areaStatus(data: CatalogData, areaId: string): string {
 }
 
 export function BackgroundsTab({ data, act, open }: BackgroundsTabProps): JSX.Element {
-  const [chosen, setChosen] = useState<string>(() => { const first = wanted ?? data.areas[0]?.id ?? "new"; wanted = null; return first; });
+  const [chosen, setChosen] = useState<string>(() => { const first = wanted ?? data.areas[0]?.id ?? NEW_AREA; wanted = null; return first; });
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const shown = data.areas.filter((a) => matches(a.name, query) && (status === "all" || areaStatus(data, a.id) === status));
   const area = data.areas.find((a) => a.id === chosen) ?? null;
   const tools = <><CatSearch label={t("find an area")} value={query} onQuery={setQuery} />
     <Segmented label={t("status")} value={status} onChange={setStatus} options={AREA_STATUSES} />
-    <CatAdd noun={t("area")} onAdd={() => setChosen("new")} /></>;
+    <CatAdd noun={t("area")} onAdd={() => setChosen(NEW_AREA)} /></>;
   return (
     <CatFrame tools={tools}><div class="cat-split">
-      <AreaList data={data} shown={shown} chosen={area ? chosen : "new"} onChoose={setChosen} />
+      <AreaList data={data} shown={shown} chosen={area ? chosen : NEW_AREA} onChoose={setChosen} />
       <AreaDetail key={area ? [area.id, area.name, area.kind, area.notes].join("|") : "new"} data={data} area={area} act={act} open={open}
-        onDone={(id) => setChosen(id ?? data.areas.find((a) => a.id !== chosen)?.id ?? "new")}
+        onDone={(id) => setChosen(id ?? data.areas.find((a) => a.id !== chosen)?.id ?? NEW_AREA)}
         onCancel={data.areas.length ? () => setChosen(data.areas[0].id) : null} />
     </div></CatFrame>
   );

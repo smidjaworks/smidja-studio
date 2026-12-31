@@ -49,7 +49,6 @@ def test_headings_name_runs_in_the_rails_order():
         "assets",
         "prompts",
         "catalog",
-        "levels",
         "story",
         "sound",
         "game",

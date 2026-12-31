@@ -1,7 +1,7 @@
 [project]
 name = "export-godot"
 version = "1.0.0"
-description = "Godot 4 export adapter: a packed sheet as SpriteFrames, a level as a .tscn scene and its TileSets"
+description = "Godot 4 export adapter: a packed sheet as SpriteFrames, a sound as an AudioStreamRandomizer"
 license = "MIT"
 readme = "README.md"
 authors = [

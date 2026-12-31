@@ -1,17 +1,15 @@
 [project]
 name = "export-tiled"
 version = "1.0.0"
-description = "Tiled export adapter: a level as a .tmx map, tilesets and a project's types"
+description = "What Tiled reads: tilesets and a project's types"
 license = "MIT"
 readme = "README.md"
 authors = [
     { name = "ppincak", email = "peter.pincak@hotmail.com" }
 ]
 requires-python = ">=3.11"
-# Standard library and the neutral model only: a writer reads the model and answers text.
-dependencies = [
-    "export-model>=1.0.0",
-]
+# Standard library only: a writer reads what it is given and answers text.
+dependencies = []
 
 [dependency-groups]
 dev = [
@@ -26,9 +24,6 @@ build-backend = "hatchling.build"
 # uv trusts the system certificate store rather than its own bundled roots,
 # so installs also work behind a TLS-inspecting proxy.
 system-certs = true
-
-[tool.uv.sources]
-export-model = { path = "../export-model", editable = true }
 
 [tool.basedpyright]
 # The type check (tests/test_types.py): src only, at this level; CONTRIBUTING.md#types.

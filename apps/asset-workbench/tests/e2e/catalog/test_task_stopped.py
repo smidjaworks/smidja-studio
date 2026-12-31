@@ -5,7 +5,6 @@ page loaded next says so. ComfyUI is the suite's fake, held mid-run."""
 
 from __future__ import annotations
 
-import json
 import re
 import threading
 
@@ -15,20 +14,14 @@ from playwright.sync_api import expect
 
 from e2e.conftest import close_jobs, eventually, import_set, open_jobs, switch_game
 
-# Named for the picture it splits (the first in the picker), as its job on the render line is.
-WHAT = "split · "
+# Named for the picture it reads (the first in the picker), as its job on the render line is.
+WHAT = "describe · "
 
 
-def _held_split(workbench, page):
-    """A split started in the page and held inside ComfyUI, its dialog closed: the fake's clients,
-    and the event that lets the run go on."""
-    from catalog.test_level_layers import LAYERED
-
-    (workbench.home.parent / "workflows" / "qwen-layered.json").write_text(
-        json.dumps(LAYERED), encoding="utf-8"
-    )
+def _held_describe(workbench, page):
+    """A picture described from the page and held inside ComfyUI, its dialog closed: the fake's
+    clients, and the event that lets the run go on."""
     render(workbench, count=1)
-    _, made = post_json(workbench.base, "/levels/new", {"name": "Moss Cave"})
     reached, release, passed = threading.Event(), threading.Event(), threading.Event()
 
     def hold(_queued):
@@ -37,13 +30,13 @@ def _held_split(workbench, page):
         passed.set()
 
     clients = capture_comfy(workbench, on_wait=hold)
-    page.goto(workbench.base + f"/#/levels?level={made['area_id']}")
-    page.locator(".lv-list-foot").get_by_role("button", name="more for the layers").click()
-    page.get_by_role("menuitem", name="split a picture into layers…").click()
-    dialog = page.get_by_role("dialog", name="split a picture into layers")
+    # By its hash: what is opened next is then no reload, which would cut the task off.
+    page.goto(workbench.base + "/#/projects/generate/prompts")
+    page.get_by_role("button", name="from an image").click()
+    dialog = page.get_by_role("dialog", name="describe an image")
     dialog.locator(".ptile-pick").first.click()
     dialog.get_by_role("button", name="use this picture").click()
-    dialog.get_by_role("button", name="split", exact=True).click()
+    dialog.get_by_role("button", name="describe", exact=True).click()
     expect(dialog).to_contain_text("close this and it goes on")
     eventually(reached.is_set)
     page.keyboard.press("Escape")
@@ -56,7 +49,7 @@ def _library(workbench) -> list[str]:
 
 
 def _ended_keeping_nothing(workbench, page, held, before) -> None:
-    """ComfyUI was interrupted once the page let go; let to end, the run kept no layer."""
+    """ComfyUI was interrupted once the page let go; let to end, the run kept nothing."""
     clients, release, passed = held
     eventually(lambda: any(client.interrupted for client in clients))
     release.set()
@@ -66,7 +59,7 @@ def _ended_keeping_nothing(workbench, page, held, before) -> None:
 
 
 def test_the_pills_stop_gives_the_task_up_and_the_server_stops_with_it(workbench, page):
-    held = _held_split(workbench, page)
+    held = _held_describe(workbench, page)
     before = _library(workbench)
 
     pill = page.locator(".jobs-pill")
@@ -88,7 +81,7 @@ def test_another_game_opened_stops_a_running_task_and_says_so(workbench, page, t
     meadow = tmp_path / "meadow"
     meadow.mkdir()
     _, entry = post_json(workbench.base, "/projects/add", {"path": str(meadow)})
-    held = _held_split(workbench, page)
+    held = _held_describe(workbench, page)
     before = _library(workbench)
 
     switch_game(page, "meadow")
@@ -97,7 +90,7 @@ def test_another_game_opened_stops_a_running_task_and_says_so(workbench, page, t
     ).to_be_visible()
     expect(page.locator(".jobs-pill")).to_have_text("jobs")
 
-    # Nothing of the split lands anywhere: not in the game that asked, not in the one now open.
+    # Nothing of the describe lands anywhere: not in the game that asked, not in the one now open.
     _ended_keeping_nothing(workbench, page, held, before)
     opened = game_base(workbench, entry["id"])
     assert page.url.startswith(f"{opened}/")
@@ -109,7 +102,7 @@ def test_a_frame_set_of_the_open_game_leaves_the_task_running(workbench, page, t
     _, own = post_json(workbench.base, "/projects/add", {"path": str(workbench.project)})
     open_game(workbench, own["id"])
     import_set(workbench, tmp_path, lambda n: Image.new("RGBA", (8, 8), (n, 0, 0, 255)))
-    clients, release, _ = _held_split(workbench, page)
+    clients, release, _ = _held_describe(workbench, page)
 
     page.goto(f"{workbench.base}/#/assets?state=all&kind=frameset")
     page.get_by_role(

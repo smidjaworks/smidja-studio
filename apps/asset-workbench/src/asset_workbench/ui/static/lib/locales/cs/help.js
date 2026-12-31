@@ -71,4 +71,5 @@ export default {
   "On: a clip you point at in a grid plays aloud at the shared volume, but stays silent while something else is playing.": "Zapnuto: klip, na který ukážeš v mřížce, hraje nahlas se společnou hlasitostí, ale mlčí, dokud hraje něco jiného.",
   "What this copy runs on and where it keeps things, read from your computer and sent nowhere; copy details puts it all on the clipboard for a bug report.": "Na čem tahle kopie běží a kam si co ukládá, přečtené z tvého počítače a nikam neposlané; zkopírovat podrobnosti to celé dá do schránky pro hlášení chyby.",
   "Which of the set's versions go: the ticked ones are removed with their frames, and a locked one stays, with the reason, because something still uses it.": "Které verze sady odejdou: zaškrtnuté se smažou i se svými snímky a zamčená zůstává, s důvodem, protože ji ještě něco používá.",
+  "forward": "dopředu",
 };

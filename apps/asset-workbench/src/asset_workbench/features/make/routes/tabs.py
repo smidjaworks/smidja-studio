@@ -87,7 +87,7 @@ def rename_tab(tab_id: str, body: NameBody, studio: Studio = Depends(get_studio)
 
 @router.delete("/generate/tabs/{tab_id}")
 def close_tab(tab_id: str, studio: Studio = Depends(get_studio)) -> dict:
-    # A describe or a split on the line is no render of the tab's.
+    # A describe on the line is no render of the tab's.
     busy = any(
         e.get("tab", "1") == tab_id and e["state"] in LIVE and e["kind"] not in CALLED
         for e in studio.renders.state()["entries"]

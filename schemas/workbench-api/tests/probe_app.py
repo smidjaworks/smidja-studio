@@ -845,27 +845,6 @@ def probe_catalog_characters(s: Session, ctx: Shared) -> None:
     )
     s.call("POST", "/catalog/backgrounds/save", body={"name": "sky"})  # 400: an area is needed
     s.call("POST", "/catalog/backgrounds/save", body={"id": background["id"], "scroll": 0.2})
-    s.call("GET", "/levels/overview.json")
-    s.call(
-        "GET", "/levels/level.json", f"/levels/level.json?area={area['id']}"
-    )  # never saved: the defaults
-    s.call(
-        "POST",
-        "/levels/save",
-        body={
-            "area_id": area["id"],
-            "actor_h": 40,
-            "markers": [{"name": "spawn", "x": 32, "y": 288}],
-            "sprites": [
-                {"animation_id": cell["animations"][0]["id"], "x": 300, "y": 296, "flip": True}
-            ],
-        },
-    )
-    tiles = s.call(
-        "POST",
-        "/catalog/backgrounds/save",
-        body={"area_id": area["id"], "name": "woods tiles", "type": "tileset"},
-    )
     vars(ctx).update(
         kinds=kinds,
         template=template,
@@ -874,112 +853,30 @@ def probe_catalog_characters(s: Session, ctx: Shared) -> None:
         area=area,
         preset=preset,
         background=background,
-        tiles=tiles,
     )
 
 
-def probe_made_by(s: Session, scene: Path) -> None:
+def probe_made_by(s: Session, background: str) -> None:
     """What made an exported file, by its path and by the file."""
+    game = s.game
+    file = Path(tempfile.mkdtemp()) / "sky.tres"
+    marks = f'"game": "{game}",\n"kind": "picture",\n"background": "{background}"'
+    file.write_text(
+        f'[gd_resource type="Resource" format=3]\n\n[resource]\nmetadata/smidja = {{\n{marks}\n}}\n',
+        encoding="utf-8",
+    )
     made_by = "/catalog/made-by.json?path="
-    s.call("GET", "/catalog/made-by.json", made_by + urllib.parse.quote(str(scene)))
+    s.call("GET", "/catalog/made-by.json", made_by + urllib.parse.quote(str(file)))
     s.call("GET", "/catalog/made-by.json", made_by + "res%3A%2F%2F..%2Fgone.png")  # 404
-    handed = base64.b64encode(scene.read_bytes()).decode()
-    s.call("POST", "/catalog/made-by", body={"name": scene.name, "data": handed})
+    handed = base64.b64encode(file.read_bytes()).decode()
+    s.call("POST", "/catalog/made-by", body={"name": file.name, "data": handed})
     s.call("POST", "/catalog/made-by", body={"name": "notes.txt", "data": "aGk="})  # 400
 
 
-def probe_catalog_levels(s: Session, ctx: Shared) -> None:
-    area, tiles, background, preset, kinds, goblin = (
-        ctx.area,
-        ctx.tiles,
-        ctx.background,
-        ctx.preset,
-        ctx.kinds,
-        ctx.goblin,
-    )
-    s.call(
-        "POST",
-        "/levels/save",
-        body={
-            "area_id": area["id"],
-            "tiles": [
-                {
-                    "name": "ground",
-                    "tileset_id": tiles["id"],
-                    "src": 32,
-                    "collision": "one_way",
-                    "cells": [[0, 21, 0, 0], [1, 21, 1, 0]],
-                    "solid": [[0, 0]],
-                }
-            ],
-        },
-    )
-    s.call(
-        "POST",
-        "/levels/save",
-        body={"area_id": area["id"], "tiles": [{"name": "ground", "collision": "bouncy"}]},
-    )  # 400
-    game = Path(tempfile.mkdtemp())
-    (game / "project.godot").write_text("config_version=5\n", encoding="utf-8")
-    s.call("POST", "/levels/export/plan", body={"area_id": area["id"], "folder": str(game)})
-    s.call(
-        "POST", "/levels/export/plan", body={"area_id": area["id"], "folder": str(game.parent)}
-    )  # 400: no project.godot
-    s.call("POST", "/levels/export", body={"area_id": area["id"], "folder": str(game)})
-    probe_made_by(s, next(game.rglob("*.tscn")))
-    s.call(
-        "POST",
-        "/levels/save",
-        body={"area_id": area["id"], "export": {"folder": str(game), "live": True}},
-    )
-    (game / "project.godot").unlink()
-    s.call(
-        "POST",
-        "/levels/save",
-        body={"area_id": area["id"], "export": {"folder": str(game), "live": True}},
-    )  # the live write's error
-    s.call(
-        "POST",
-        "/levels/save",
-        body={"area_id": area["id"], "export": {"folder": "", "live": False}},
-    )
-    s.call("GET", "/levels/level.json", f"/levels/level.json?area={area['id']}")
-    s.call("GET", "/levels/level.json", "/levels/level.json?area=nope")  # 404
-    s.call("POST", "/levels/save", body={"area_id": area["id"], "budget_mb": 16})
-    s.call("GET", "/levels/budget.json", f"/levels/budget.json?area={area['id']}")
-    s.call("GET", "/levels/budget.json", "/levels/budget.json?area=nope")  # 404
-    s.call(
-        "GET", "/levels/seam.json", f"/levels/seam.json?background={background['id']}"
-    )  # 400: no picture
-    s.call("GET", "/levels/seam.json", "/levels/seam.json?background=nope")  # 404
-    s.call(
-        "POST", "/levels/mend", body={"background_id": background["id"], "strip": 32}
-    )  # 400: no picture
-    s.call("POST", "/levels/mend", body={"background_id": "nope"})  # 404
-    splitters = s.call("GET", "/levels/split.json")["workflows"]
-    s.call(
-        "POST", "/levels/split", body={"area_id": area["id"], "workflow": "global:none.json"}
-    )  # 400: no picture
-    if splitters:
-        s.call(
-            "POST",
-            "/levels/split",
-            body={
-                "area_id": area["id"],
-                "workflow": splitters[0]["ref"],
-                "upload": {
-                    "name": "hills.png",
-                    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-                },
-            },
-        )  # 502: no ComfyUI
-    s.call("POST", "/levels/save", body={"area_id": area["id"], "tile": 1})  # 400
-    made = s.call(
-        "POST", "/levels/new", body={"name": "Moss Cave", "preset_id": preset["id"], "w": 1280}
-    )
-    s.call("POST", "/levels/new", body={"name": "Moss Cave"})  # 400: the name is taken
-    s.call("GET", "/levels/overview.json")
-    s.call("POST", "/catalog/areas/remove", body={"id": made["area_id"]})
+def probe_catalog_lists_and_assets(s: Session, ctx: Shared) -> None:
+    background, preset, kinds, goblin = ctx.background, ctx.preset, ctx.kinds, ctx.goblin
+    s.call("GET", "/catalog/export/game/engines.json")
+    probe_made_by(s, background["id"])
     s.call("POST", "/catalog/backgrounds/remove", body={"id": background["id"]})
     s.call("POST", "/catalog/layer-presets/remove", body={"id": preset["id"]})
     rule = s.call(
@@ -1175,7 +1072,7 @@ def session(s: Session, root: Path) -> None:
     probe_sets_and_disk(s, ctx)
     probe_palettes_and_recipes(s)
     probe_catalog_characters(s, ctx)
-    probe_catalog_levels(s, ctx)
+    probe_catalog_lists_and_assets(s, ctx)
     probe_story(s, ctx)
     probe_catalog_ties_and_games(s, root, ctx)
 

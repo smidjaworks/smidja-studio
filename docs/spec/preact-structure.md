@@ -37,7 +37,7 @@ static/
   shared/                           domain-aware pieces used by more than one stage
   stages/                           one module (or folder) per step of the flow
   panels/                           the shell's surfaces and the places that are not steps: activity, jobs,
-                                    log, settings, board, levels, story, recipes, game, the guide
+                                    log, settings, board, story, recipes, game, the guide
 ```
 
 **Dependency direction** (a layer may import only from layers above it in this list):
@@ -70,7 +70,7 @@ first one has, it moves down to `shared/`.
    stage; when a stage passes about 300 lines or three parts, make it a folder
    (`stages/build/` plus its parts) and let one entry file be the only one the
    rest of the app imports (`build/build.tsx`, `catalog/catalog.tsx`,
-   `panels/board/board.tsx`, `panels/level/levels.tsx`, `panels/settings/settings.tsx`,
+   `panels/board/board.tsx`, `panels/settings/settings.tsx`,
    `stages/prompts/prompts.tsx`, `stages/generate/generate.tsx`). Generate's older parts
    predate the rule and sit flat as `stages/generate_*.tsx`.
 

@@ -364,4 +364,5 @@ export default {
   "sound {n} of {count}": "zvuk {n} z {count}",
   "the sound before": "předchozí zvuk",
   "the next sound": "další zvuk",
+  "{n} files": { one: "{n} soubor", few: "{n} soubory", other: "{n} souborů" },
 };

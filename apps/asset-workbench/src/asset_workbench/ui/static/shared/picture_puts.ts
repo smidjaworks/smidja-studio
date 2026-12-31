@@ -1,5 +1,5 @@
-// Putting a picture a shelf offers where the place takes it (the board, a level): a kept one by its
-// id, a file read and sent. `ask` is the place's own: it sends the picture, puts what comes back at
+// Putting a picture a shelf offers on the board: a kept one by its
+// id, a file read and sent. `ask` is the board's own: it sends the picture, puts what comes back at
 // `spot` (null: where the place likes), says a failure and answers whether it was put, so only a
 // picture that landed is remembered as used.
 //

@@ -40,7 +40,6 @@ from ..db import (
     ItemSlot,
     LayerPreset,
     LayerPresetLayer,
-    Level,
     Scene,
     SceneCue,
     SceneLayer,
@@ -59,7 +58,6 @@ from ..db.base import now
 from ..db.character import VARIATION_NAME_MAX
 from ..db.story import Act, Dialog, DialogLine, Quest, QuestRelation, QuestStep, QuestStepWho
 from ..removal import Removal, removal
-from ..rows import AreaRow
 from .items import ItemFieldsSent, ItemRepository, item_row
 from .mapper import link_fields, next_position, row
 from .part import one_of
@@ -88,7 +86,6 @@ TABLES: tuple[type[SQLModel], ...] = (
     LayerPreset,
     LayerPresetLayer,
     Background,
-    Level,
     AssetType,
     Asset,
     ItemSlot,
@@ -158,22 +155,6 @@ ANIMATION_FIELDS = (
     "notes",
 )
 SCENE_FIELDS = ("name", "status", "priority", "length_ms", "notes")
-# A level's numbers: (smallest, largest) each may be.
-LEVEL_LIMITS = {
-    "w": (16, 65536),
-    "h": (16, 65536),
-    "view_w": (16, 8192),
-    "view_h": (16, 8192),
-    "tile": (4, 256),
-    "actor_h": (4, 2048),
-}
-LEVEL_MAX_ITEMS = 2000
-LEVEL_MAX_TILE_LAYERS = 16
-# The memory a level may load, in MB, until the user sets another.
-LEVEL_BUDGET_MB = 32
-LEVEL_MAX_CELLS = 200_000
-# What a tile layer's solid tiles are to the game: a wall, a floor stood on from above, or nothing.
-TILE_COLLISIONS = ("solid", "one_way", "none")
 
 
 def _ref_key_of(link: Mapping[str, object]) -> tuple[str, str, str | None]:
@@ -350,66 +331,6 @@ def _check_background_fields(data: Sent) -> None:
         data["tileable"] = bool(data["tileable"])
     if data.get("scroll") is not None:
         data["scroll"] = _scroll(data["scroll"])
-
-
-def _whole_between(raw: str | float, field: str, low: int, high: int) -> int:
-    try:
-        value = int(raw)
-    except (TypeError, ValueError):
-        raise Invalid("catalog.not_whole", "{field} must be a whole number", field=field) from None
-    if not low <= value <= high:
-        raise Invalid(
-            "catalog.out_of_range",
-            "{field} is between {low} and {high}",
-            field=field,
-            low=low,
-            high=high,
-        )
-    return value
-
-
-def _level_export(sent: Sent, doc: Sent) -> Sent:
-    folder = str(sent.get("folder") or "").strip()
-    if len(folder) > 1024:
-        raise Invalid(
-            "level.folder_too_long", "the game folder is at most {max} characters", max=1024
-        )
-    engine = str(sent.get("engine") or "").strip()
-    return {
-        "folder": folder,
-        "engine": engine or (doc.get("export") or {}).get("engine") or "godot",
-        "live": bool(sent.get("live")) and bool(folder),
-    }
-
-
-def _tile_cells(
-    layer: Sent, tile: int
-) -> tuple[int, dict[tuple[int, int], tuple[int, int]], list[tuple[int, int]]]:
-    """A tile layer's tile size, painted cells and solid tiles, checked."""
-    try:
-        src = int(tile if layer.get("src") is None else layer["src"])
-        cells = {(int(c[0]), int(c[1])): (int(c[2]), int(c[3])) for c in layer.get("cells") or []}
-        solid = sorted({(int(t[0]), int(t[1])) for t in layer.get("solid") or []})
-    except (TypeError, ValueError, IndexError):
-        raise Invalid(
-            "level.cells_malformed",
-            "a tile layer's cells are [x, y, tile x, tile y] and its solid tiles [tile x, tile y], whole numbers",
-        ) from None
-    if not 1 <= src <= 1024:
-        raise Invalid(
-            "level.tile_size_range",
-            "a tileset's tile is between {low} and {high} px",
-            low=1,
-            high=1024,
-        )
-    if any(min(*at, *t) < 0 or max(at) > 16383 or max(t) > 1023 for at, t in cells.items()):
-        raise Invalid(
-            "level.cell_range",
-            "a cell is at 0 to {max_at} and names a tile at 0 to {max_tile}",
-            max_at=16383,
-            max_tile=1023,
-        )
-    return src, cells, solid
 
 
 def _standing_height(data: Sent) -> int | None:
@@ -589,7 +510,6 @@ class CatalogRepository(
                 row(p, layers=layers[p.id])
                 for p in s.exec(select(LayerPreset).order_by(col(LayerPreset.name))).all()
             ],
-            "levels": [self._level_row(level) for level in s.exec(select(Level)).all()],
             **self.story_rows(),
             "asset_types": [
                 row(t)
@@ -1535,231 +1455,6 @@ class CatalogRepository(
         self._s.delete(self._get(Background, background_id, "background"))
         self._s.flush()
         TagRepository(self._s).prune()
-
-    # ---- levels -----------------------------------------------------------------------
-
-    def _level_row(self, level: Level) -> dict:
-        data = row(level)
-        try:
-            doc = json.loads(data.pop("doc") or "{}")
-        except ValueError:
-            doc = {}
-        for key in ("sprites", "props", "markers", "tiles"):
-            data[key] = doc.get(key) or []
-        data["export"] = {
-            "folder": "",
-            "engine": "godot",
-            "live": False,
-            **(doc.get("export") or {}),
-        }
-        data["budget_mb"] = int(doc.get("budget_mb") or LEVEL_BUDGET_MB)
-        return data
-
-    def area(self, area_id: str) -> AreaRow | None:
-        """The area ``area_id`` as the snapshot lists it, or None when there is none."""
-        found = self._s.get(Area, area_id)
-        return None if found is None else cast(AreaRow, row(found))
-
-    def level(self, area_id: str) -> dict:
-        """The area's level; one that was never saved answers the defaults, unsaved (``id`` null)."""
-        self._get(Area, area_id, "area")
-        found = self._s.exec(select(Level).where(Level.area_id == area_id)).first()
-        if found is None:
-            return {**self._level_row(Level(area_id=area_id)), "id": None}
-        return self._level_row(found)
-
-    def save_level(self, data: dict) -> dict:
-        """Make or change an area's level: its numbers, and the lists sent (each replaced whole)."""
-        area_id = str(data.get("area_id") or "")
-        self._get(Area, area_id, "area")
-        item = self._s.exec(select(Level).where(Level.area_id == area_id)).first() or Level(
-            area_id=area_id
-        )
-        for key, (low, high) in LEVEL_LIMITS.items():
-            if data.get(key) is not None:
-                setattr(item, key, _whole_between(data[key], key, low, high))
-        try:
-            doc = json.loads(item.doc or "{}")
-        except ValueError:
-            doc = {}
-        if data.get("sprites") is not None:
-            doc["sprites"] = self._level_sprites(data["sprites"])
-        if data.get("props") is not None:
-            doc["props"] = self._level_props(data["props"])
-        if data.get("markers") is not None:
-            doc["markers"] = self._level_markers(data["markers"])
-        if data.get("tiles") is not None:
-            doc["tiles"] = self._level_tiles(area_id, data["tiles"], item.tile)
-        if data.get("budget_mb") is not None:
-            doc["budget_mb"] = _whole_between(data["budget_mb"], "budget_mb", 1, 65536)
-        if data.get("export") is not None:
-            doc["export"] = _level_export(data["export"], doc)
-        item.doc = json.dumps(doc, separators=(",", ":"))
-        item.updated = now()
-        self._s.add(item)
-        self._flush("level")
-        return self._level_row(item)
-
-    def _level_sprites(self, sprites) -> list[dict]:
-        if len(sprites) > LEVEL_MAX_ITEMS:
-            raise Invalid(
-                "level.too_many",
-                "a level holds at most {max} {things}",
-                max=LEVEL_MAX_ITEMS,
-                things="sprites",
-            )
-        out = []
-        for sprite in sprites:
-            # A slot removed since the page read it leaves its sprite in place, pointing at nothing.
-            slot = sprite.get("animation_id") or None
-            if slot is not None and self._s.get(Animation, slot) is None:
-                slot = None
-            try:
-                scale = float(1 if sprite.get("scale") is None else sprite["scale"])
-                x, y = int(sprite.get("x") or 0), int(sprite.get("y") or 0)
-            except (TypeError, ValueError):
-                raise Invalid(
-                    "level.sprite_not_number",
-                    "a sprite's x and y are whole numbers, its scale a number",
-                ) from None
-            if not 0.05 <= scale <= 20:
-                raise Invalid(
-                    "level.sprite_scale_range",
-                    "a sprite's scale is between {low} and {high}",
-                    low=0.05,
-                    high=20,
-                )
-            out.append(
-                {
-                    "animation_id": slot,
-                    "name": " ".join(str(sprite.get("name") or "").split())[:64],
-                    "x": x,
-                    "y": y,
-                    "scale": scale,
-                    "flip": bool(sprite.get("flip")),
-                }
-            )
-        return out
-
-    def _level_props(self, props) -> list[dict]:
-        """Props as kept: a library entry's id (not checked here: the library is not the catalog's), where,
-        how big, and whether they stand in front of the characters and are stood on."""
-        if len(props) > LEVEL_MAX_ITEMS:
-            raise Invalid(
-                "level.too_many",
-                "a level holds at most {max} {things}",
-                max=LEVEL_MAX_ITEMS,
-                things="props",
-            )
-        out = []
-        for prop in props:
-            picture = str(prop.get("picture") or "").strip() or None
-            if picture is not None and len(picture) > 64:
-                raise Invalid("level.prop_not_entry", "a prop's picture is a library entry's id")
-            try:
-                scale = float(1 if prop.get("scale") is None else prop["scale"])
-                x, y = int(prop.get("x") or 0), int(prop.get("y") or 0)
-            except (TypeError, ValueError):
-                raise Invalid(
-                    "level.prop_not_number",
-                    "a prop's x and y are whole numbers, its scale a number",
-                ) from None
-            if not 0.01 <= scale <= 20:
-                raise Invalid(
-                    "level.prop_scale_range",
-                    "a prop's scale is between {low} and {high}",
-                    low=0.01,
-                    high=20,
-                )
-            out.append(
-                {
-                    "picture": picture,
-                    "name": " ".join(str(prop.get("name") or "").split())[:64],
-                    "x": x,
-                    "y": y,
-                    "scale": scale,
-                    "flip": bool(prop.get("flip")),
-                    "front": bool(prop.get("front")),
-                    "solid": bool(prop.get("solid")),
-                }
-            )
-        return out
-
-    def _level_markers(self, markers) -> list[dict]:
-        if len(markers) > LEVEL_MAX_ITEMS:
-            raise Invalid(
-                "level.too_many",
-                "a level holds at most {max} {things}",
-                max=LEVEL_MAX_ITEMS,
-                things="markers",
-            )
-        out = []
-        for marker in markers:
-            try:
-                x, y = int(marker.get("x") or 0), int(marker.get("y") or 0)
-            except (TypeError, ValueError):
-                raise Invalid(
-                    "level.marker_not_number", "a marker's x and y are whole numbers"
-                ) from None
-            out.append({"name": _name(marker, "marker")[:64], "x": x, "y": y})
-        return out
-
-    def _layer_tileset(self, layer: Sent, area_id: str) -> str | None:
-        """A tileset is one of the area's tileset backgrounds; one removed since leaves the cells, drawn as nothing."""
-        tileset = layer.get("tileset_id") or None
-        if tileset is None:
-            return None
-        found = self._s.get(Background, tileset)
-        if found is None:
-            return None
-        if found.area_id != area_id or found.type != "tileset":
-            raise Invalid(
-                "level.tileset_elsewhere",
-                "a tile layer's tileset is a tileset background of the same area",
-            )
-        return tileset
-
-    def _level_tiles(self, area_id: str, layers, tile: int) -> list[dict]:
-        if len(layers) > LEVEL_MAX_TILE_LAYERS:
-            raise Invalid(
-                "level.too_many",
-                "a level holds at most {max} {things}",
-                max=LEVEL_MAX_TILE_LAYERS,
-                things="tile layers",
-            )
-        out, total = [], 0
-        for layer in layers:
-            tileset = self._layer_tileset(layer, area_id)
-            collision = layer.get("collision") or "none"
-            if collision not in TILE_COLLISIONS:
-                raise Invalid(
-                    "level.collision_unknown",
-                    "a tile layer's collision is one of {allowed}",
-                    allowed=", ".join(TILE_COLLISIONS),
-                )
-            src, cells, solid = _tile_cells(layer, tile)
-            total += len(cells)
-            if total > LEVEL_MAX_CELLS:
-                raise Invalid(
-                    "level.too_many",
-                    "a level holds at most {max} {things}",
-                    max=LEVEL_MAX_CELLS,
-                    things="painted cells",
-                )
-            out.append(
-                {
-                    "name": _name(layer, "tile layer")[:64],
-                    "tileset_id": tileset,
-                    "src": src,
-                    "collision": collision,
-                    "cells": [
-                        [x, y, *cells[(x, y)]]
-                        for x, y in sorted(cells, key=lambda at: (at[1], at[0]))
-                    ],
-                    "solid": [list(t) for t in solid if min(t) >= 0],
-                }
-            )
-        return out
 
     # ---- asset types and assets -----------------------------------------------------
 

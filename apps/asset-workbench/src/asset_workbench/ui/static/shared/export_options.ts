@@ -1,6 +1,6 @@
 // What every part that reads the game export's remembered options must agree on: the dialog that keeps
-// them (shared/game_export/), the Godot tab's switch, the licences tab, a level's export, and on the
-// server the Godot sync (features/catalog/exports/godot_sync.py), which reads the same preference. The
+// them (shared/game_export/), the Godot tab's switch, the licences tab, and on the server the
+// Godot sync (features/catalog/exports/godot_sync.py), which reads the same preference. The
 // defaults are each reader's own: the licences check asks for every sheet on purpose.
 
 import { flushPrefs, ownPref, setPref } from "../lib/prefs.js";

@@ -29,7 +29,6 @@ def test_the_model_and_its_adapters_are_found():
         "export_model",
         "export_godot",
         "export_tiled",
-        "export_json",
     }
 
 

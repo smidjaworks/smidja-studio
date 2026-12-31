@@ -28,7 +28,7 @@ info:
     the prefix is refused, 409 `game.unnamed`. The routes that belong to no game never need it:
     `/health`, `/system.json`, `/busy`, `/quit`, `/projects*`, `/settings*`, `/features*`, the
     providers and connections, `/checks*`, `/audit*`, the guide and the static files.
-    An address the server writes into an answer (a level's pictures, an item's history
+    An address the server writes into an answer (a slot's sheet, an item's history
     thumbnails) carries the request's prefix when it had one, so it names the same game.
     The build
     stages also need an open frame set (`POST /build/frames/open`), and refuse with 409
@@ -171,8 +171,6 @@ tags:
     description: The build half's input, made from renders, a folder of images or a video.
   - name: Disk
     description: What each project takes on disk, and the intermediates that can be made again and pruned.
-  - name: Levels
-    description: Each area of the catalog drawn as a level, with its parallax layers, the characters and props placed in it and its markers.
   - name: Story
     description: The game's story as acts, quests and their steps; what each step still needs from the catalog; the map of how the quests hang together through the flags they give and need; a step's dialog as a screenplay of lines and the flow read from them.
   - name: Voices
@@ -768,32 +766,6 @@ paths:
     $ref: ./paths/disk@prune-plan.yaml
   /disk/prune:
     $ref: ./paths/disk@prune.yaml
-  /levels/overview.json:
-    $ref: ./paths/levels@overview.json.yaml
-  /levels/level.json:
-    $ref: ./paths/levels@level.json.yaml
-  /levels/save:
-    $ref: ./paths/levels@save.yaml
-  /levels/new:
-    $ref: ./paths/levels@new.yaml
-  /levels/engines.json:
-    $ref: ./paths/levels@engines.json.yaml
-  /levels/export/plan:
-    $ref: ./paths/levels@export@plan.yaml
-  /levels/export:
-    $ref: ./paths/levels@export.yaml
-  /levels/budget.json:
-    $ref: ./paths/levels@budget.json.yaml
-  /levels/seam.json:
-    $ref: ./paths/levels@seam.json.yaml
-  /levels/mend:
-    $ref: ./paths/levels@mend.yaml
-  /levels/split.json:
-    $ref: ./paths/levels@split.json.yaml
-  /levels/split:
-    $ref: ./paths/levels@split.yaml
-  /levels/picture:
-    $ref: ./paths/levels@picture.yaml
   /story/overview.json:
     $ref: ./paths/story@overview.json.yaml
   /story/quest.json:
@@ -1010,6 +982,8 @@ paths:
     $ref: './paths/catalog@characters@{character_id}@portrait-height.json.yaml'
   /catalog/export:
     $ref: ./paths/catalog@export.yaml
+  /catalog/export/game/engines.json:
+    $ref: ./paths/catalog@export@game@engines.json.yaml
   /catalog/export/game/plan:
     $ref: ./paths/catalog@export@game@plan.yaml
   /catalog/export/game/licences:

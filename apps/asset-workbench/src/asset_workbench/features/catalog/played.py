@@ -1,6 +1,6 @@
 """What a library entry plays, for a place that points at one by its library id and draws it live
 (a picture on a board): an animation file plays as it is; a sheet plays one of its named
-animations, cut from its picture as a level's sprite is (``levels.drawing``). Read on every ask
+animations, cut from its picture as a slot's is (``slot_drawing.drawing``). Read on every ask
 from the entry and the atlas beside it, so a sheet saved again plays as it is now."""
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import NotRequired, TypedDict
 
 from .catalog_assign import sheet_animations
-from .levels import drawing
+from .slot_drawing import drawing
 
 
 class MadeOn(TypedDict):

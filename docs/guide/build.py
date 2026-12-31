@@ -121,7 +121,6 @@ GROUPS = [
         "Plan",
         [
             ("catalog", "Catalog", "what the game needs, and exporting it to the game"),
-            ("level", "Levels", "each area as a level, exported to Godot, Tiled or JSON"),
             ("story", "Story", "acts, quests and their steps, what each owes, and the map"),
             ("sound", "Sound", "a voice for each character, their lines recorded and picked"),
             ("game", "Game", "a game's folder: pipelines, footage sources, tags, licences, Godot"),
@@ -1361,8 +1360,8 @@ def index_body(number: dict[str, int]) -> str:
     )
     return f"""<h1 id="docs">Instruction booklet</h1>
 <p class="lede">Smidja Studio helps you make the art for a 2D game. You describe what you need,
-it renders pictures, clips and music, and you turn the ones you like into sprite sheets,
-animations and levels your engine can load. It runs on your own computer in a window of its own,
+it renders pictures, clips and music, and you turn the ones you like into sprite sheets and
+animations your engine can load. It runs on your own computer in a window of its own,
 and each game you work on is a folder on your disk.</p>
 <p>If you are new, start with the guide: it follows one character from a first idea to a
 finished sprite sheet. The other pages explain each part of the app on its own, for when you

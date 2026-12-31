@@ -1,8 +1,8 @@
 // Settings › features (canvas "Features on and off" 2026-11-03, F1): every place of the rail, in
 // the rail's order, each a row with the rail's icon and words, the version it came in and its
 // switch; then the parts of a place (the board's chat), each under its place's icon. Only the
-// catalog, the levels, the story and the board's chat can be turned off (those last three are
-// experimental); every other place is locked on, its switch drawn disabled with a lock, since
+// catalog, the story and the board's chat can be turned off (those last two are experimental);
+// every other place is locked on, its switch drawn disabled with a lock, since
 // the flow runs through it. Turning one goes to the server (state/flags.tsx), and the page
 // reloads, drawn afresh from the new switches.
 //
@@ -83,7 +83,7 @@ function FeatureName({ feature }: FeatureNameProps): JSX.Element {
 
 type FeatureRowProps = { feature: Feature; crumb?: Children };
 
-// A feature switched on that is off all the same says what it stands on (levels and story on the
+// A feature switched on that is off all the same says what it stands on (the story on the
 // catalog, web search on the board's chat): "off while catalog is off".
 function heldBack(feature: Feature, features: ReadonlyArray<Feature>): string {
   if (!feature.on || feature.enabled || !feature.blocked_by.length) return "";

@@ -517,19 +517,6 @@ ErrorCode:
     - catalog.scroll_not_number
     - catalog.scroll_range
     - catalog.out_of_range
-    - level.folder_too_long
-    - level.too_many
-    - level.sprite_not_number
-    - level.sprite_scale_range
-    - level.prop_not_entry
-    - level.prop_not_number
-    - level.prop_scale_range
-    - level.marker_not_number
-    - level.tileset_elsewhere
-    - level.collision_unknown
-    - level.cells_malformed
-    - level.tile_size_range
-    - level.cell_range
     - story.too_long
     - story.too_many
     - story.flags_not_list
@@ -962,9 +949,6 @@ ErrorCode:
     - project.missing
     - game.merge_into_merged
     - game.merge_none_left
-    - level.split_needs_picture
-    - level.split_made_nothing
-    - level.split_not_picture
     - project.no_folder
     - project.folder_gone
     - project.moving
@@ -1033,15 +1017,6 @@ ErrorCode:
     - game.missing
     - game.is_open
     - game.prompt_missing
-    - level.background_missing
-    - level.background_no_picture
-    - level.folder_shared
-    - level.nothing_to_mend
-    - level.split_choose_one
-    - level.split_too_large
-    - level.split_no_project
-    - level.split_not_on_disk
-    - level.area_missing
     - settings.key_provider_unknown
     - settings.name_empty
     - settings.host_unknown
@@ -1237,7 +1212,7 @@ HeldBack:
     why: {type: string}
     said:
       $ref: './catalog.yaml#/GameExportSaid'
-      description: A sheet's or a sound's reason as its export row says it; left out for a level's picture.
+      description: A sheet's or a sound's reason as its export row says it.
     words: {type: string, description: What is heard in a line held back; left out for anything else.}
     speaker: {type: string, description: 'Who says that line, a variation by its full name.'}
     dialog: {type: string, description: The name of the dialog that line is of; left out for one outside dialogs.}

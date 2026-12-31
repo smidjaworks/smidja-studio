@@ -27,11 +27,9 @@ export function stateBadge(state: RowState): Badge {
 
 // What a file is, as the table says it: Godot's own resource names stay as Godot writes them.
 export function whatWord(what: SyncRow["what"]): string {
-  if (what === "SpriteFrames" || what === "TileSet") return what;
+  if (what === "SpriteFrames") return what;
   if (what === "sheet") return t("sheet");
   if (what === "atlas") return t("atlas");
-  if (what === "level") return t("level");
-  if (what === "picture") return t("picture");
   if (what === "sound") return tc("export", "sound");
   if (what === "line") return tc("export", "line");
   if (what === "take") return tc("export", "take");
@@ -80,7 +78,7 @@ export function sourceName({ hit, key }: SyncSource): string {
 }
 
 // What a source's files are, by the one that says it best (a sheet, not its atlas).
-const BEST: ReadonlyArray<SyncRow["what"]> = ["level", "sheet", "TileSet", "picture", "SpriteFrames", "atlas", "manifest"];
+const BEST: ReadonlyArray<SyncRow["what"]> = ["sheet", "SpriteFrames", "atlas", "manifest"];
 export const whatOf = (rows: ReadonlyArray<SyncRow>): SyncRow["what"] =>
   BEST.find((what) => rows.some((row) => row.what === what)) ?? rows[0].what;
 
@@ -174,15 +172,14 @@ export function rememberGame(studio: Studio | null): void {
   if (was?.folder !== openGodot?.folder || was?.art !== openGodot?.art) tellFollowers();
 }
 
-// The open Godot game's folders: the project (a level export's) and its art folder (the game
-// export's); null for any other game.
+// The open Godot game's folders: the project and its art folder (the game export's); null for any other game.
 export const godotFolders = (): OpenGodot | null => openGodot;
 
-// The folder an export starts on in a Godot game: `own` when it is inside the project, else
-// `start` (the project or its art folder). Any other game keeps `own`.
-export function startFolder(own: string, which: "folder" | "art"): string {
+// The folder an export starts on in a Godot game: `own` when it is inside the project, else the
+// art folder. Any other game keeps `own`.
+export function startFolder(own: string): string {
   if (!openGodot || isInFolder(own, openGodot.folder)) return own;
-  return openGodot[which];
+  return openGodot.art;
 }
 
 // ---- who follows the open Godot game (the status panel's row, shared/godot_status.ts) ----

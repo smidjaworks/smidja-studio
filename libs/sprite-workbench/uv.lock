@@ -191,12 +191,8 @@ dev = [
 name = "export-tiled"
 version = "1.0.0"
 source = { editable = "../export-tiled" }
-dependencies = [
-    { name = "export-model" },
-]
 
 [package.metadata]
-requires-dist = [{ name = "export-model", editable = "../export-model" }]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8.3.0" }]

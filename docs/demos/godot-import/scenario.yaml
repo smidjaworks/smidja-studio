@@ -1,3 +1,4 @@
+# Cannot be filmed again as it stands: it shows the levels place, which left the app on 2026-12-31 (ADR 0016).
 title: "Smidja Studio into Godot"
 covers: the game export and the level export, Godot engine (TODO item 6)
 viewport: {width: 1440, height: 860}

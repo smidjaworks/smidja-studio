@@ -19,7 +19,7 @@ const KNOBS_PREF = "knobs";
 
 // The knobs no one place owns (lib/knobs.js): what the canvases share.
 defineKnobs("canvas", {
-  zoom_step: { default: 1.25, label: w("zoom step"), hint: w("the board's and a level's zoom buttons; edit has its own"), kind: "number", min: 1.1, max: 2, step: 0.05, unit: "×" },
+  zoom_step: { default: 1.25, label: w("zoom step"), hint: w("the board's zoom buttons; edit has its own"), kind: "number", min: 1.1, max: 2, step: 0.05, unit: "×" },
 });
 
 type KeyScope = { id: string; name: string; feature?: string };
@@ -41,8 +41,6 @@ export const SCOPES: ReadonlyArray<KeyScope> = [
   scope("viewer.crop", w("viewer: a crop")),
   scope("players", w("players")),
   scope("lists", w("lists")),
-  scope("level", w("level"), "levels"),
-  scope("level.play", w("level play"), "levels"),
   scope("story.step", w("story: a step"), "story"),
   scope("story.map", w("story: the map"), "story"),
   scope("story.flow", w("story: a dialog's flow"), "story"),

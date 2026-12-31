@@ -48,10 +48,8 @@
   /* The see-through squares behind a picture with no background, sized where used. */
   --checker-ground: repeating-conic-gradient(var(--bg-panel-raised) 0% 25%, var(--bg-app) 0% 50%);
   --checker-panel: repeating-conic-gradient(var(--bg-panel-hover) 0 25%, var(--bg-panel) 0 50%);
-  /* A level's markers and boxes sit on the level's art, so they are not themed either. */
-  --mark-fill: #f6e27a;
+  /* The outline of a point marked on a frame sits on the frame's art, so it is not themed either. */
   --mark-ink: #1d1a14;
-  --mark-box: #4ad0e5;
   /* The desktop window's close on hover (ui/window_controls.tsx): Windows' own red, on every theme. */
   --window-close: #c42b1c;
   --window-close-text: #ffffff;
@@ -5003,10 +5001,9 @@ button.cat-sheet-pic:focus-visible { outline: 2px solid var(--accent-info); outl
 /* Transport's counter, "6 / 11", after its three buttons. */
 .anim-transport .anim-at { margin-left: 8px; font-family: var(--font-mono); }
 
-/* Things dragged into another order (ui/reorder.tsx, sheet canvas O1): the grip a row is held by
-   (the level list's .lv-grip is the same grip), the one held faded, an accent line where it lands:
-   above or below a row, before or after a tile. */
-.reorder-grip, .lv-grip { width: 10px; flex: none; display: inline-flex; color: var(--text-tertiary); cursor: grab; opacity: 0; }
+/* Things dragged into another order (ui/reorder.tsx, sheet canvas O1): the grip a row is held by,
+   the one held faded, an accent line where it lands: above or below a row, before or after a tile. */
+.reorder-grip { width: 10px; flex: none; display: inline-flex; color: var(--text-tertiary); cursor: grab; opacity: 0; }
 .reorder-row { display: flex; align-items: center; gap: 6px; }
 .reorder-row > :not(.reorder-grip) { flex: 1; min-width: 0; }
 .reorder-row:hover .reorder-grip, .reorder-row:focus-within .reorder-grip { opacity: 1; }
@@ -5160,165 +5157,6 @@ button.cat-sheet-pic:focus-visible { outline: 2px solid var(--accent-info); outl
 .lineup-ghost { align-self: stretch; flex: 1; display: flex; padding: 8px 10px 20px; background: none; border: 0; cursor: pointer; color: inherit; font: inherit; }
 .lineup-ghost .empty-slot { flex: 1; }
 .lineup-ghost:hover .empty-slot { border-color: var(--accent-info); }
-
-/* ---- levels place (panels/level/levels.tsx, stages/levels/) ---------------------------------- */
-.lv-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
-.lv-card { position: relative; overflow: hidden; background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
-.lv-card:hover, .lv-card:has(.lv-card-open:focus-visible) { border-color: var(--accent-brand); }
-.lv-card-open { display: flex; flex-direction: column; width: 100%; text-align: left; padding: 0; border: none; background: none;
-  cursor: pointer; font: inherit; color: inherit; }
-.lv-card-open:focus-visible { outline: none; }
-.lv-card-menu { position: absolute; top: 8px; right: 8px; border-radius: var(--radius-sm); background: var(--bg-panel); }
-.lv-card-pic { position: relative; height: 140px; background: var(--bg-panel-raised); overflow: hidden; }
-.lv-card-pic.empty-slot { border-radius: 0; border-width: 0 0 1px; background: var(--bg-panel); }
-.lv-card-layer { position: absolute; inset: 0; background-size: auto 100%; background-repeat: repeat-x; image-rendering: pixelated; }
-.lv-card-body { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; }
-.lv-card-title { display: flex; align-items: baseline; gap: 8px; }
-.lv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.lv-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-/* The inspector is too narrow for two number fields side by side: 1920 showed as 19. */
-.lv-inspect .lv-form-row { grid-template-columns: minmax(0, 1fr); }
-.lv-inspect .knob { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
-
-.lv-editor { min-height: 0; }
-.lv-head { display: flex; align-items: baseline; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
-.lv-title { margin: 0; font-size: 17px; font-weight: 600; color: var(--text-primary); }
-.lv-saved { margin-left: auto; }
-.lv-saved.warn { color: var(--accent-warn); }
-.lv-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 240px minmax(0, 1fr) 280px; }
-.lv-body.with-shelf { grid-template-columns: 240px minmax(0, 1fr) 384px; }
-.lv-body > .shelf { min-height: 0; border-top: 0; }
-.lv-side { overflow-y: auto; background: var(--bg-bar); border-right: 1px solid var(--border-subtle); }
-.lv-side.right { border-right: none; border-left: 1px solid var(--border-subtle); }
-/* The list down the left (canvas 2026-10-25, LD): a view switch, a find field, a tree of groups, + add at its foot. */
-.lv-list { display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 0; overflow: hidden; }
-.lv-tree { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; margin: 0 -4px; padding: 0 4px; }
-.lv-list > .fseg button { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
-.lv-list > input.select { width: 100%; max-width: none; }
-.lv-tree > .hint { padding: 8px 6px; }
-.lv-tree-group { display: flex; flex-direction: column; gap: 1px; }
-.lv-group { display: flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 6px; border: none; background: none; cursor: pointer;
-  font: 600 11px var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); text-align: left; }
-.lv-group:hover { color: var(--text-primary); }
-.lv-group-name { flex: 1; min-width: 0; }
-.lv-chev { width: 10px; flex: none; display: inline-flex; color: var(--text-tertiary); transition: transform .12s; }
-.lv-chev.open { transform: rotate(90deg); }
-.lv-plane { display: flex; align-items: center; gap: 6px; justify-content: space-between; margin: 4px 0; padding: 6px 8px; cursor: pointer;
-  border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: none; font: inherit; font-size: 12px; color: var(--text-secondary); }
-.lv-plane:hover { color: var(--text-primary); border-color: var(--accent-brand); }
-/* .lv-grip is drawn by the one grip rule, .reorder-grip's (ui/reorder.tsx, above). */
-.lv-row:hover .lv-grip, .lv-row.on .lv-grip { opacity: 1; }
-.lv-row.drop { box-shadow: inset 0 2px 0 var(--accent-brand); }
-.lv-thumb { width: 28px; height: 18px; flex: none; border-radius: 3px; background: var(--bg-panel-raised) center / cover no-repeat;
-  border: 1px solid var(--border-subtle); }
-.lv-thumb.none { border-style: dashed; border-color: var(--accent-warn); }
-.lv-thumb.tile { background-size: auto 200%; background-position: 0 0; image-rendering: pixelated; }
-.lv-many { width: 100%; border: none; background: none; cursor: pointer; font: inherit; text-align: left; }
-.lv-row-detail.warn { color: var(--accent-warn); }
-.lv-list-foot { display: flex; align-items: center; gap: 6px; padding: 8px 0 10px; border-top: 1px solid var(--border-subtle); }
-.lv-list-foot > :first-child { flex: 1; }
-.lv-prop-pic { display: flex; align-items: center; gap: 10px; }
-.lv-prop-pic .lv-thumb { width: 56px; height: 40px; background-size: contain; }
-.empty-state.lv-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 380px; padding: 16px;
-  pointer-events: none; }
-.lv-editor .cap { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); }
-.lv-row { display: flex; align-items: center; gap: 6px; border-radius: var(--radius-sm); padding: 0 6px; min-height: 28px; }
-.lv-row.on { background: var(--bg-panel-raised); box-shadow: inset 2px 0 0 var(--accent-brand); }
-.lv-row-name { flex: 1; min-width: 0; text-align: left; font: inherit; font-size: 12.5px; color: var(--text-body); background: none; border: none;
-  padding: 4px 0; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lv-row-detail { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); white-space: nowrap; }
-.lv-eye { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 1.5px solid var(--text-secondary); background: var(--text-secondary);
-  padding: 0; cursor: pointer; }
-.lv-eye.off { background: none; }
-.lv-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-app); }
-.lv-tools { display: flex; align-items: center; gap: 16px; padding: 8px 14px; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
-.lv-view { position: relative; flex: 1; min-height: 0; overflow: auto; padding: 12px; }
-.lv-stage { position: relative; overflow: hidden; border-radius: 4px; background: var(--bg-panel-raised); touch-action: none; user-select: none; }
-.lv-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; image-rendering: pixelated; }
-.lv-layer { position: absolute; inset: 0; pointer-events: none; }
-.lv-grid { position: absolute; inset: 0; pointer-events: none; opacity: .35;
-  background-image: linear-gradient(to right, rgba(255,255,255,.35) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.35) 1px, transparent 1px); }
-.lv-sprite { position: absolute; cursor: grab; }
-.lv-sprite > span { position: absolute; background-repeat: no-repeat; image-rendering: pixelated; }
-.lv-sprite.none { border: 1px dashed var(--accent-warn); background: color-mix(in srgb, var(--accent-warn) 15%, transparent); }
-.lv-sprite.unapproved { opacity: .75; }
-.lv-sprite.on { outline: 1px solid var(--accent-brand); outline-offset: 1px; }
-.lv-prop { position: absolute; cursor: grab; background: center / 100% 100% no-repeat; }
-.lv-prop.none { border: 1px dashed var(--accent-warn); background: color-mix(in srgb, var(--accent-warn) 15%, transparent); }
-.lv-prop.on { outline: 1px solid var(--accent-brand); outline-offset: 1px; }
-.lv-stage.painting .lv-prop { pointer-events: none; opacity: .55; }
-.lv-marker { position: absolute; width: 0; height: 0; cursor: grab; }
-.lv-marker::before { content: ""; position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--mark-fill); border: 1px solid var(--mark-ink); }
-.lv-marker > span { position: absolute; left: 6px; top: -18px; font: 600 9px var(--font-mono); color: var(--mark-ink); background: var(--mark-fill); border-radius: 3px;
-  padding: 0 4px; line-height: 13px; white-space: nowrap; }
-.lv-marker.on::before { outline: 1px solid var(--accent-brand); outline-offset: 2px; }
-.lv-camera { position: absolute; pointer-events: none; outline: 2px solid var(--accent-brand); outline-offset: -1px; }
-.lv-strip-row { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-top: 1px solid var(--border-subtle); }
-.lv-strip { position: relative; flex: 1; height: 36px; border-radius: 4px; cursor: pointer; background-color: var(--bg-panel-raised);
-  background-size: auto 100%; background-repeat: repeat-x; touch-action: none; }
-.lv-strip:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
-.lv-strip-cut { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(0, 0, 0, .35); }
-.lv-strip-cam { position: absolute; top: 0; bottom: 0; border: 2px solid var(--accent-brand); border-radius: 4px; box-sizing: border-box; }
-.lv-inspect { display: flex; flex-direction: column; gap: 12px; padding: 14px; }
-.lv-inspect .hint { margin: 0; }
-.lv-slot { display: flex; align-items: center; gap: 10px; padding: 6px 8px; text-align: left; font: inherit; color: inherit; cursor: pointer;
-  background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
-.lv-slot:hover { border-color: var(--accent-brand); }
-.lv-slot-pic { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--bg-panel-raised); }
-.lv-slot-pic > span { display: block; background-repeat: no-repeat; image-rendering: pixelated; }
-.lv-slot-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.lv-main > .key-hints { position: static; z-index: auto; margin: 0; flex: none; }
-.lv-tiles { position: absolute; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
-.lv-stage.painting { cursor: crosshair; }
-.lv-stage.painting .lv-sprite, .lv-stage.painting .lv-marker { pointer-events: none; opacity: .55; }
-.lv-ghost { position: absolute; pointer-events: none; outline: 1px solid var(--accent-brand); background: rgba(255, 255, 255, .12); }
-.lv-ghost.erase { outline-color: var(--accent-danger); background: rgba(0, 0, 0, .25); }
-.lv-palette { position: relative; max-width: 100%; border-radius: 4px; cursor: pointer; image-rendering: pixelated; background-repeat: no-repeat;
-  background-color: var(--bg-panel-raised); touch-action: none; user-select: none;
-  box-shadow: inset 0 0 0 1px var(--border-subtle); }
-.lv-palette::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .3;
-  background-image: linear-gradient(to right, var(--text-secondary) 1px, transparent 1px), linear-gradient(to bottom, var(--text-secondary) 1px, transparent 1px);
-  background-size: var(--cell) var(--cell); }
-.lv-pal-pick { position: absolute; pointer-events: none; outline: 2px solid var(--accent-brand); outline-offset: -1px; z-index: 1; }
-.lv-pal-solid { position: absolute; pointer-events: none; background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--accent-warn) 55%, transparent) 0 2px, transparent 2px 5px); }
-.lv-head .btn.small { margin-left: 12px; align-self: center; }
-.lv-live { color: var(--accent-ok); border-color: var(--accent-ok); }
-.lv-live.warn { color: var(--accent-warn); border-color: var(--accent-warn); }
-.lv-stage.playing { cursor: default; }
-.lv-stage.playing .lv-sprite { cursor: default; }
-.lv-box { position: absolute; pointer-events: none; outline: 1px solid var(--mark-box); background: color-mix(in srgb, var(--mark-box) 12%, transparent); }
-.lv-finding { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--bg-panel-raised);
-  border-left: 3px solid var(--border-strong); font-size: 12.5px; }
-.lv-finding.warn { border-left-color: var(--accent-warn); }
-.lv-finding.ok { border-left-color: var(--accent-ok); }
-.lv-budget { display: flex; flex-direction: column; gap: 14px; padding: 20px 24px; overflow: auto; }
-.lv-budget-total { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.lv-budget-total b { font-size: 26px; font-weight: 600; color: var(--text-primary); }
-.lv-budget-bar { position: relative; display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--bg-panel-raised); }
-.lv-budget-limit { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--accent-warn); }
-.lv-budget-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); }
-.lv-budget-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
-.lv-budget .k-sheet { background: var(--accent-brand); }
-.lv-budget .k-background { background: var(--accent-info); }
-.lv-budget .k-tileset { background: var(--accent-ok); }
-.lv-budget .k-prop { background: var(--accent-warn); }
-.lv-cost-bar { width: 30%; }
-.lv-cost-bar span { display: block; height: 8px; border-radius: 4px; }
-.lv-head .fseg { margin-left: 12px; align-self: center; }
-
-/* levels: a layer's seam, and splitting a picture into layers */
-.lv-seam { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
-.lv-seam-edges { display: flex; height: 64px; border-radius: 4px; overflow: hidden; background: var(--bg-panel-raised); }
-.lv-seam-edges span { flex: 1; background-size: auto 100%; background-repeat: no-repeat; }
-.lv-seam-edges i { width: 2px; background: var(--accent-ok); }
-.lv-seam-edges i.warn { background: var(--accent-warn); }
-.lv-split-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.lv-split-list li { display: flex; align-items: center; gap: 12px; }
-.lv-split-list .grow { flex: 1; min-width: 0; }
-.lv-split-thumb { width: 96px; height: 64px; flex: none; border-radius: 4px; overflow: hidden;
-  background: var(--checker-panel) 0 0 / 12px 12px; }
-.lv-split-thumb img { width: 100%; height: 100%; object-fit: contain; }
-.lv-split-list li > :last-child { width: 200px; flex: none; }
 
 /* ---- ui/panel_grip ------------------------------------------------------------------------ */
 /* A side panel's right edge, dragged to set its width (ui/panel_grip.tsx, board list width canvas

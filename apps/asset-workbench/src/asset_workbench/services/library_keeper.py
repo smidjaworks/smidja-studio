@@ -1,9 +1,8 @@
 """Keeping a file in the library: written whole, linked to what it was made from, appended.
 
-Three places keep things in the library (a kept render, a packed sheet or animation, a level's
-picture). Each makes its own entry, since each names it its own way (an assets row's id, the
+Two places keep things in the library (a kept render, a packed sheet or animation). Each makes its own entry, since each names it its own way (an assets row's id, the
 file's, a new one), and hands it here; writing the file, the link back and the append are the
-same for all of them.
+same for both.
 """
 
 from __future__ import annotations

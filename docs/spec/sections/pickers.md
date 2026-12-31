@@ -16,15 +16,12 @@ hand-built pickers with four tile markups, three thumbnail sizes and three kinds
 | catalog: a character's references              | `stages/catalog/references_dialog.tsx` (`ReferencesDialog`) | side list of places, picked under the picture; shift-click   | several | its board, its references, renders, assets, frame sets, boards, disk |
 | catalog: assign a sheet to a slot              | `shared/assign_dialog.tsx` (`PickerBody inline`)            | picks a library sheet, then its animation; inline            | one     | assets (sheets)                                                      |
 | board: what is kept, added to it               | `panels/board/shelf.tsx` (`ShelfPictures`)                  | a shelf: a click adds, a drag places, it stays open          | one     | assets, renders, disk; its animations tab: assets                    |
-| levels: a prop or a background layer added     | `panels/level/shelf.tsx` (`ShelfPictures`)                  | a shelf: a click adds, a drag places, it stays open          | one     | assets, renders, disk                                                |
-| levels: another picture for a prop or a layer  | `panels/level/picture.tsx` (`PicturePicker`)                | choose, then use                                             | one     | renders, assets, disk                                                |
-| levels: the picture to split                   | `panels/level/split.tsx` (`PicturePicker`)                  | choose, then use                                             | one     | renders, assets, disk                                                |
 | sheet: a picture on the sheet                  | `stages/build/pack/pack_picture.tsx` (`PicturePicker`)      | choose, then use; one cell, an animation of one frame        | one     | renders, assets, disk                                                |
 | match size: the reference                      | `shared/match_size_side.tsx` (`PickOneDialog`)              | a click picks and closes                                     | one     | assets                                                               |
 
 **A dialog fills a field, a shelf fills a canvas.** Where a picture goes into one place (a portrait, a
-source, another picture for a prop) it is chosen in a dialog, or inline in the step it belongs to.
-Where things are put on a canvas (the board, a level) they come from the shelf beside it
+source) it is chosen in a dialog, or inline in the step it belongs to.
+Where things are put on a canvas (the board) they come from the shelf beside it
 (`Shelf`, `shared/shelf.tsx`; *The shelf*, below).
 
 The assets place's own selection is not a picker (it selects to act on, with `ImageTile` cards).
@@ -74,8 +71,8 @@ inline (**C**) in compose's drawer and the assign dialog.
   the head. A one-click picker (`PickOneDialog`) has cancel only. A disk file is used once and is
   not remembered, except by generate's source image, which keeps it in the project (`generate.md`).
 - **Two panes** (D18, approved 2026-12-19): every picker in a dialog (`PickerDialog`, and the dialogs
-  around `PicturePicker`: the sheet, the board, the levels, refine, describe and split) is a
-  `Dialog size="tool"` (1120, describe's and split's second step too) whose body is a
+  around `PicturePicker`: the sheet, the board, refine and describe) is a
+  `Dialog size="tool"` (1120, describe's second step too) whose body is a
   `TwoPane`. The bar is two plain lines: where from (the places' tabs, renders · assets) with
   *from disk…* at its end, a button that opens the system's own file window (no disk tab, no list the
   app draws); then search · all / starred · tags, *show…* and S / M / L. The grid takes the room left

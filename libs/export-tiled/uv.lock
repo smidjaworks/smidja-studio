@@ -11,25 +11,9 @@ wheels = [
 ]
 
 [[package]]
-name = "export-model"
-version = "1.0.0"
-source = { editable = "../export-model" }
-
-[package.metadata]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "jsonschema", specifier = ">=4.23.0" },
-    { name = "pytest", specifier = ">=8.3.0" },
-]
-
-[[package]]
 name = "export-tiled"
 version = "1.0.0"
 source = { editable = "." }
-dependencies = [
-    { name = "export-model" },
-]
 
 [package.dev-dependencies]
 dev = [
@@ -37,7 +21,6 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "export-model", editable = "../export-model" }]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8.3.0" }]

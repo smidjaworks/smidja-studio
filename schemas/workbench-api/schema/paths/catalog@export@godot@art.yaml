@@ -3,7 +3,7 @@ post:
   - Catalog
   summary: Keep the game's art folder
   description: >-
-    The folder inside the Godot project that sync writes the sheets and levels to (`art` by
+    The folder inside the Godot project that sync writes the sheets and sounds to (`art` by
     default), kept per game. Refused (`godot.bad_art`) for a path above the project or inside
     `smidja/`. Answers the project as `GET /catalog/export/godot.json` does.
   operationId: saveGodotArt

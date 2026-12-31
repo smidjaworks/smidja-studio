@@ -97,7 +97,7 @@ function useAreaForm(area: Area | null, act: Act, onDone: (id: string | null) =>
     setSaving(false);
     if (saved) { forget(); onDone(saved.id); }
   };
-  const remove = () => area && act(api.catalog.areas.remove(area.id), t("removed {name}, its backgrounds and its level", { name: area.name }))
+  const remove = () => area && act(api.catalog.areas.remove(area.id), t("removed {name} and its backgrounds", { name: area.name }))
     .then((ok) => { if (ok) { tellOwnerGone({ kind: "area", id: area.id }); onDone(null); } });
   return { draft, set, save, remove, revert: forget, isSaving, isChanged: isUnsaved };
 }

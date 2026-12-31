@@ -1,6 +1,6 @@
 """What the catalog's tables say of the library's entries: which ones they link to, and which
 pictures a character is drawn from. The assets place reads them (``used:catalog``,
-``used:level``, ``character:``; ``features/gallery/assets.py``) without knowing the tables.
+``character:``; ``features/gallery/assets.py``) without knowing the tables.
 
 Every table read here is in the catalog's first migration, and a catalog file is brought to the
 head before any session reads it (``services/catalog_database.py``), so a missing table is a
@@ -8,8 +8,6 @@ broken catalog and says so.
 """
 
 from __future__ import annotations
-
-import json
 
 from sqlalchemy import text
 from sqlmodel import Session
@@ -41,16 +39,6 @@ def catalog_links(session: Session) -> set[str]:
     found: set[str] = set()
     for query in _LINKS:
         found |= {r[0] for r in session.execute(text(query)) if r[0]}
-    return found
-
-
-def level_pictures(session: Session) -> set[str]:
-    """The library entries a level places as a prop."""
-    found: set[str] = set()
-    for (doc,) in session.execute(text("SELECT doc FROM levels")):
-        for prop in (json.loads(doc or "{}") or {}).get("props", []) or []:
-            if isinstance(prop, dict) and prop.get("picture"):
-                found.add(str(prop["picture"]))
     return found
 
 

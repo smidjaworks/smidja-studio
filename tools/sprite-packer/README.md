@@ -239,8 +239,8 @@ A tileset has one of two kinds of tiles:
 
 - **`tiles`** are cut out of pictures at `at` (x, y), each one `tile` large, and laid side by side
   into `<name>.png`, tile 0 the first from the left; `<name>.tsj` names it. A tile's class is its
-  `name`. `collision` (`solid`, `one_way`, or left out) marks it as `export_tiled` marks a level's
-  solid tiles: bools of that name and a box.
+  `name`. `collision` (`solid`, `one_way`, or left out) marks it with
+  a bool of that name and a box the tile's size.
 - **`pictures`** are tiles where they lie, never copied: a `picture`, a `rect` (x, y, width, height)
   of one, or every picture directly in a `folder`, in natural order. A picture named by an entry of
   its own wins over a folder that holds it; the same picture and rect twice is refused. `class` and
@@ -484,9 +484,6 @@ wrong with a list. `write_sheet(..., exports=["godot"], fps=10)` writes the expo
 sheet; `write_exports(atlas, "sheet.png", ["aseprite"])` writes them later from
 an atlas already on disk, and `render_export(atlas, "godot")` returns the text without
 writing anything.
-
-A whole 2D level (a `.tscn` and its `TileSet`s) is not this tool's: it is the Godot adapter's,
-`libs/export-godot` (`level_scene`, `tileset`, `tile_map_data`).
 
 `write_sheet(..., paths=[...])` packs those files, in that order, in place of the folder's: idle
 and run from two folders on one sheet.

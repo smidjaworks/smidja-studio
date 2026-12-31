@@ -1,11 +1,10 @@
-"""Sync a game that lives in a Godot project into it: the sheets, the sounds and every level, in one
-go.
+"""Sync a game that lives in a Godot project into it: the sheets and the sounds, in one go.
 
 A game opened on a Godot project keeps its work in ``smidja/`` (ADR 0006, ``godot_project.py``);
 what the game loads goes to the project's art folder (``art/`` by default, kept per game in
-``.asset-workbench/godot.json`` with when it was last synced). Sync is the two exports at once,
-each through its own ``workbench_export.GameFolder`` so either export run by hand into the same
-place plans the same files:
+``.asset-workbench/godot.json`` with when it was last synced). Sync is the game export through a
+``workbench_export.GameFolder``, so the export run by hand into the same place plans the same
+files:
 
     <project>/<art>/<id>.png, .json, .tres   the game export's sheets (``game.py``), the .tres
                                              naming its png as ``res://<art>/<id>.png``
@@ -14,14 +13,14 @@ place plans the same files:
     <project>/<art>/sounds/, voices/         the sounds and the lines (``sounds.py``), a .tres
                                              naming its takes by their ``res://`` paths
     <project>/<art>/sounds.json             their list, merged into what is there
-    <project>/<art>/levels/<level>/...      each saved level (``level.py``), its ledger beside it
 
 The sheets are written with the options the game export was last run with in this game (its
 ``export.game`` preference: pattern, which, variations, whether a height that drifts is held back,
-whether the sounds go, which they do until it says no; never its folder or engine). A sheet or a sound left out is said in ``held``, with why. A file
-changed in Godot since it was synced is kept, and said; nothing is ever written outside the
-project's art folder. The plan packs the sheets as sync would, so a file whose bytes are the
-same is *unchanged*, and reads nothing it would not write.
+whether the sounds go, which they do until it says no; never its folder or engine). A sheet or a
+sound left out is said in ``held``, with why. A file changed in Godot since it was synced is kept, and said; nothing is ever written outside the
+project's art folder, and a file there that sync does not list (the levels an earlier version wrote
+under ``levels/``, ADR 0016) is never touched. The plan packs the sheets as sync would, so a file
+whose bytes are the same is *unchanged*, and reads nothing it would not write.
 """
 
 from __future__ import annotations
@@ -44,7 +43,6 @@ from ....services.registry import Registry
 from ....studio import Studio
 from ..catalog_service import SoundsRead
 from . import game as game_export
-from . import level as level_export
 from . import made_by, marks, told
 from .families import families
 from .sounds import SoundExportRow
@@ -82,9 +80,9 @@ class SyncRow(TypedDict):
 
 
 class Held(TypedDict):
-    """A sheet, a sound or a level's picture that does not go, and why; ``said`` is a sheet's or a
-    sound's reason as its export row says it, for the page's own words. A line has its ``words``,
-    who says it (``speaker``, a full name) and the name of its ``dialog``."""
+    """A sheet or a sound that does not go, and why; ``said`` is its reason as its export row says
+    it, for the page's own words. A line has its ``words``, who says it (``speaker``, a full name)
+    and the name of its ``dialog``."""
 
     name: str
     why: str
@@ -117,15 +115,13 @@ Found = dict[str, object]
 
 @dataclass(frozen=True)
 class Catalog:
-    """What sync reads of the game: the catalog's rows (the sheets), its snapshot, each saved
-    level by its area, how a link's picture, a library entry and a library sheet's atlas are
-    found, and the sounds and lines, read when they go or a file is asked about."""
+    """What sync reads of the game: the catalog's rows (the sheets), its snapshot, how a library
+    entry and a library sheet's atlas are found, and the sounds and lines, read when they go or a
+    file is asked about."""
 
     rows: Snapshot
     snapshot: Found
-    level_of: Callable[[str], Found]
     registry: Registry
-    picture_of: Callable[[Found | None], Path | None]
     entry_of: Callable[[str], Found | None]
     atlas_of: Callable[[str], Found | None]
     sounds: Callable[[], SoundsRead]
@@ -133,12 +129,6 @@ class Catalog:
     def names(self) -> made_by.Names:
         """What a file's marks are looked up in."""
         return made_by.Names(self.snapshot, self.entry_of, self.registry, self.sounds)
-
-    def level_areas(self) -> list[str]:
-        """The areas whose level was saved, in the catalog's order."""
-        saved = self.snapshot.get("levels")
-        found = cast("list[Found]", saved) if isinstance(saved, list) else []
-        return [str(level["area_id"]) for level in found]
 
 
 @dataclass
@@ -326,40 +316,15 @@ def _sounds(
     ], [held_sound(row) for row in export.held()]
 
 
-def _levels(studio: Studio, catalog: Catalog, art: str) -> list[_Part]:
-    """Each saved level, under the art folder, its ledger beside its scene."""
-    parts: list[_Part] = []
-    for area_id in catalog.level_areas():
-        files = level_export.files_for(
-            catalog.snapshot,
-            catalog.level_of(area_id),
-            area_id,
-            catalog.picture_of,
-            catalog.entry_of,
-            under=art,
-            game=game_id(studio),
-        )
-        ledger = f"{(files.primary or '').rsplit('/', 1)[0]}/{LEDGER}"
-        parts.append(_Part(studio.game_folder, ledger, files, ""))
-    return parts
-
-
 def _what(part: _Part, path: str) -> str:
     """What a file of a part is, by its path: a word the tab shows."""
     if path in part.origins:
         if not path.endswith(".tres"):
             return "take"
         return "line" if path.startswith(f"{VOICE_FOLDER}/") else "sound"
-    path = f"{part.under}/{path}" if part.under else path
     name = path.rsplit("/", 1)[-1]
     if name in (game_export.MANIFEST, SOUNDS):
         return "manifest"
-    if "/levels/" in f"/{path}":
-        if name.endswith(".tscn"):
-            return "level"
-        if name.endswith(".tres"):
-            return "SpriteFrames" if "/sprites/" in path else "TileSet"
-        return "picture"
     if name.endswith(".tres"):
         return "SpriteFrames"
     return "atlas" if name.endswith(".json") else "sheet"
@@ -408,9 +373,7 @@ def _row(part: _Part, row: Row, names: made_by.Names) -> SyncRow:
 
 
 def _parts(studio: Studio, catalog: Catalog, staged: Path) -> tuple[list[_Part], list[Held]]:
-    art = art_of(studio)
-    parts, held = _exported(studio, catalog, art, staged)
-    return [*parts, *_levels(studio, catalog, art)], held
+    return _exported(studio, catalog, art_of(studio), staged)
 
 
 def _answer(
@@ -445,8 +408,8 @@ def plan(studio: Studio, catalog: Catalog) -> SyncPlan:
 
 
 def sync(studio: Studio, catalog: Catalog) -> Synced:
-    """Write the sheets, the sounds and every level into the project's art folder. A file changed in Godot
-    since the last sync is kept as it is and said in ``kept``; the time of the sync is kept."""
+    """Write the sheets and the sounds into the project's art folder. A file changed in Godot since
+    the last sync is kept as it is and said in ``kept``; the time of the sync is kept."""
     project = require(studio)
     with tempfile.TemporaryDirectory(prefix="godot-sync-") as staging:
         parts, held = _parts(studio, catalog, Path(staging))
@@ -465,14 +428,6 @@ def sync(studio: Studio, catalog: Catalog) -> Synced:
         lambda now: {**now, "synced": stamp, "written": len(written)}
     )
     return {**answer, "synced": stamp, "written": written, "kept": kept}
-
-
-def level_under(studio: Studio | None, folder: str, engine: str) -> str:
-    """Where a level export into ``folder`` puts its level: under the art folder when that is the
-    open Godot game's own project, so the export and sync write the same files; else ""."""
-    if studio is None or not studio.godot or engine != level_export.LEVEL_ENGINE:
-        return ""
-    return art_of(studio) if sources.same_path(folder.strip(), studio.game_folder) else ""
 
 
 def _is_art_folder(studio: Studio | None, folder: str) -> bool:

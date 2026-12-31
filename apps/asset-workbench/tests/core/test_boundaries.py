@@ -132,7 +132,7 @@ BASE = [
     "services/media_knobs",
     "services/pipeline_takes",
     "services/model_service",
-    # One picture handed to a ComfyUI run: describe, suggest tags, split a level's picture.
+    # One picture handed to a ComfyUI run: describe, suggest tags.
     "services/picture_file",
     "services/picture_in",
     # A library picture's character measured: the catalog's portrait and the assets' match size.

@@ -124,7 +124,7 @@ function trackedRow(job: TrackedJob, state: JobState, review: RunReview): JobRow
       buttons: [...(isHeld ? [resumeLine(renders)] : []), takeOffButton({ isHeld, isDisabled: job.cancelling, onClick: () => cancel(job.id) })],
     });
   }
-  // A describe or a split on the line stops at once; it has no image to pause after.
+  // A describe on the line stops at once; it has no image to pause after.
   const isRender = job.render && !isCalled(job.entry);
   const controls = isRender ? renderButtons(job, renders) : [{ label: t("stop"), isDisabled: job.cancelling, onClick: () => cancel(job.id) }];
   const standing = standingWord(job);

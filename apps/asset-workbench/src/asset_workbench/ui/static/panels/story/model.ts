@@ -3,7 +3,6 @@
 // character's portrait as a small picture.
 
 import { t } from "../../lib/i18n.js";
-import { placeHref } from "../../lib/route.js";
 import type { Portrayed } from "../../shared/story_rows.js";
 
 export { kindWords, portraitUrl } from "../../shared/story_rows.js";
@@ -30,16 +29,18 @@ const STAGING_WORDS: Record<string, () => string> = { overlay: () => t("overlay"
 // A quest's kind, and a step's staging, in the page's words (the raw value when it has none).
 export const stagingWords = (staging: string): string => (STAGING_WORDS[staging] ? STAGING_WORDS[staging]() : staging);
 
-// How a character is opened in the catalog: the shell's way, handed over by the place (story.tsx).
-let openCharacter: ((id: string) => void) | null = null;
-export const setCharacterOpener = (open: ((id: string) => void) | null): void => { openCharacter = open; };
+// How a character and an area (null: a new one) are opened in the catalog: the shell's ways, handed
+// over by the place (story.tsx).
+export type CatalogWays = { onOpenCharacter: (id: string) => void; onOpenArea: (id: string | null) => void };
+let ways: CatalogWays | null = null;
+export const setCatalogWays = (opened: CatalogWays | null): void => { ways = opened; };
 
-// Where *make…* goes for an owed thing: a background is made in levels (an area that is not there
-// yet too); a portrait in the catalog, on the character that lacks it; a character the catalog
-// lacks in the catalog; a flag or a dialog is only named.
+// Where *make…* goes for an owed thing, all of it in the catalog: a background to its area, an area
+// that is not there yet to the form of a new one, a portrait to the character that lacks it, a
+// character the catalog lacks to its characters; a flag or a dialog is only named.
 export function makeOwed(item: Owed): void {
-  if (item.kind === "background") location.hash = placeHref("levels", { level: item.id });
-  else if (item.kind === "area") location.hash = "#/levels";
-  else if (item.kind === "portrait" && openCharacter) openCharacter(item.id);
-  else if (item.kind === "portrait" || item.kind === "character") location.hash = "#/catalog";
+  if (item.kind === "background") ways?.onOpenArea(item.id);
+  else if (item.kind === "area") ways?.onOpenArea(null);
+  else if (item.kind === "portrait") ways?.onOpenCharacter(item.id);
+  else if (item.kind === "character") location.hash = "#/catalog/characters";
 }

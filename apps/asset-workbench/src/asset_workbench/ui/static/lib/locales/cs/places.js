@@ -89,7 +89,6 @@ export default {
   // ---- elsewhere in the shell ----
   "describing": "popisování",
   "results": "výsledky",
-  "splitting": "rozdělování",
 
   // ---- the log dock (panels/log/); the trail's sources and actions stay its own words ----
   "all of job {id}": "vše z úlohy {id}",

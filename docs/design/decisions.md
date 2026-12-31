@@ -1607,6 +1607,12 @@ an anvil would cover what can still be read. The cover's words come from what th
 nothing is translated yet when it shows. It gives way after ten seconds with nothing new: a sign that
 covers the window must not outlive its news.
 
+## Levels leave for an app of their own (2026-12-31)
+
+The levels place, its editor, play mode and level export are gone: laying out a level is an editor's work and gets
+its own app ([ADR 0016](../adr/0016-levels-in-an-app-of-their-own.md)), while areas, their backgrounds and the
+tilesets for Tiled stay here. What the story owes an area is now made in the catalog, on that area.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

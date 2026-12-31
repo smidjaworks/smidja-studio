@@ -1,5 +1,5 @@
-"""A game in a Godot project (ADR 0006): its work in smidja/, and sync writing the sheets and every
-level into the project's art folder, planned first, a file changed in Godot kept."""
+"""A game in a Godot project (ADR 0006): its work in smidja/, and sync writing the sheets and the
+sounds into the project's art folder, planned first, a file changed in Godot kept."""
 
 from __future__ import annotations
 
@@ -337,28 +337,20 @@ def test_the_game_export_into_the_art_folder_writes_what_sync_writes(bare_workbe
     assert plan["counts"]["unchanged"] == 4
 
 
-def test_a_saved_level_is_synced_under_the_art_folder_as_its_export_writes_it(
-    bare_workbench, tmp_path
-):
-    from export.test_level_export import _level
-
+def test_the_levels_an_earlier_version_synced_are_left_as_they_are(bare_workbench, tmp_path):
+    """ADR 0016: sync writes no levels any more, and takes away none of those it wrote."""
     folder = _godot(tmp_path)
     _open(bare_workbench, folder)
-    wb = SimpleNamespace(**{**vars(bare_workbench), "project": folder / "smidja"})
-    area = _level(wb)
+    _approved_idle(bare_workbench, tmp_path, folder / "smidja")
+    cave = folder / "art" / "levels" / "moss_cave"
+    cave.mkdir(parents=True)
+    held = {"moss_cave.tscn": b"[gd_scene format=3]\n", "sky.png": b"png", ".workbench.json": b"{}"}
+    for name, data in held.items():
+        (cave / name).write_bytes(data)
 
     _, plan = post_json(bare_workbench.base, "/catalog/export/godot/plan", {})
-    scene = "res://art/levels/moss_cave/moss_cave.tscn"
-    assert _rows(plan)[scene]["what"] == "level"
-    post_json(bare_workbench.base, "/catalog/export/godot", {})
+    status, done = post_json(bare_workbench.base, "/catalog/export/godot", {})
 
-    written = (folder / "art" / "levels" / "moss_cave" / "moss_cave.tscn").read_text(
-        encoding="utf-8"
-    )
-    assert 'path="res://art/levels/moss_cave/' in written
-    assert (folder / "art" / "levels" / "moss_cave" / ".workbench.json").is_file()
-    # The level export into the game's own project plans the same files, unchanged.
-    _, again = post_json(
-        bare_workbench.base, "/levels/export/plan", {"area_id": area, "folder": str(folder)}
-    )
-    assert again["scene"] == scene and again["counts"]["new"] == 0
+    assert status == 200, done
+    assert not any("/levels/" in path for path in (*_rows(plan), *done["written"]))
+    assert {file.name: file.read_bytes() for file in cave.iterdir()} == held

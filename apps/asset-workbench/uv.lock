@@ -94,14 +94,10 @@ dependencies = [
     { name = "comfy-batch" },
     { name = "contact-sheet" },
     { name = "export-godot" },
-    { name = "export-json" },
     { name = "export-model" },
-    { name = "export-tiled" },
     { name = "export-unity" },
     { name = "fastapi" },
     { name = "keyring" },
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "palette-extractor" },
     { name = "pillow" },
     { name = "prompt-forge" },
@@ -140,13 +136,10 @@ requires-dist = [
     { name = "comfy-batch", editable = "../../tools/comfy-batch" },
     { name = "contact-sheet", editable = "../../tools/contact-sheet" },
     { name = "export-godot", editable = "../../libs/export-godot" },
-    { name = "export-json", editable = "../../libs/export-json" },
     { name = "export-model", editable = "../../libs/export-model" },
-    { name = "export-tiled", editable = "../../libs/export-tiled" },
     { name = "export-unity", editable = "../../libs/export-unity" },
     { name = "fastapi", specifier = ">=0.121.0,<0.163" },
     { name = "keyring", specifier = ">=25.0.0" },
-    { name = "numpy", specifier = ">=2.1.0" },
     { name = "palette-extractor", editable = "../../tools/palette-extractor" },
     { name = "pillow", specifier = ">=11.0.0" },
     { name = "prompt-forge", editable = "../../tools/prompt-forge" },
@@ -646,23 +639,6 @@ requires-dist = [{ name = "export-model", editable = "../../libs/export-model" }
 dev = [{ name = "pytest", specifier = ">=8.3.0" }]
 
 [[package]]
-name = "export-json"
-version = "1.0.0"
-source = { editable = "../../libs/export-json" }
-dependencies = [
-    { name = "export-model" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "export-model", editable = "../../libs/export-model" }]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "jsonschema", specifier = ">=4.23.0" },
-    { name = "pytest", specifier = ">=8.3.0" },
-]
-
-[[package]]
 name = "export-model"
 version = "1.0.0"
 source = { editable = "../../libs/export-model" }
@@ -679,12 +655,8 @@ dev = [
 name = "export-tiled"
 version = "1.0.0"
 source = { editable = "../../libs/export-tiled" }
-dependencies = [
-    { name = "export-model" },
-]
 
 [package.metadata]
-requires-dist = [{ name = "export-model", editable = "../../libs/export-model" }]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8.3.0" }]

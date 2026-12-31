@@ -17,12 +17,12 @@ SearchHit:
   description: >
     One thing that fits. `kind` says what it is and how the page opens it: a project by its
     id, a character or asset by its catalog id, a frame set by its name in `project` (a
-    folder), a library entry or a saved prompt by its id. A level (by its area) and a background
-    come only from what made a file (`MadeBy`).
+    folder), a library entry or a saved prompt by its id. A background
+    comes only from what made a file (`MadeBy`).
   properties:
     kind:
       type: string
-      enum: [project, character, asset, frameset, library, prompt, level, background]
+      enum: [project, character, asset, frameset, library, prompt, background]
     id:
       type: string
     label:
@@ -44,8 +44,8 @@ SearchHit:
       type: string
       description: >
         The feature the hit belongs to (settings › features), when it is one that can be
-        turned off: `catalog` on a character or an asset, `levels` on a level. The palette leaves a hit out while
-        its feature is not enabled; a hit without one is always shown.
+        turned off: `catalog` on a character or an asset. The palette leaves a hit out
+        while its feature is not enabled; a hit without one is always shown.
       examples:
         - catalog
   required: [kind, id, label, detail]

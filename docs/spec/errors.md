@@ -28,7 +28,7 @@ A refused body lists every bad field in `errors`, each with its `field`
 (dotted: `items.3.name`); the error itself is the first of them. The status
 keeps saying what kind of failure it is (400, 404, 409, 502, 500, see
 `service.yaml`); `code` is the finer word. An answer's own `error` field (the
-ComfyUI health, the LLM test, a level's live export, a prompt run that stopped
+ComfyUI health, the LLM test, a prompt run that stopped
 part-way) holds the same object. A render's per-image `error` is still
 ComfyUI's text as a string.
 
@@ -40,6 +40,9 @@ ComfyUI's text as a string.
   its code if it still means the same; a new meaning is a new code.
   A code no longer raised stays registered (in `CODES`, `ErrorCode` and the Czech), marked
   `retired:` with the code that says it now, so an answer kept from before still reads.
+  The one exception is `level.*`: the levels left for an app of their own
+  ([ADR 0016](../adr/0016-levels-in-an-app-of-their-own.md)) and nothing keeps their answers, so
+  those codes are gone, and are not to be used again.
 - When nothing more specific was said, a handler's fallback answers. A bare
   builtin (`KeyError`, `ValueError`, `TypeError`, `IndexError`) is not among
   them in the app: one that reaches a handler is a bug, `internal`, logged with

@@ -60,8 +60,8 @@ function godotLine({ plan, error }: PlanRead): string {
 
 function godotTone({ plan, error }: PlanRead): StatusSource["tone"] {
   if (error || !plan) return "unknown";
-  // A sheet left out is to be put right; a level's picture (an unpainted layer) may just not be made yet.
-  return writes(plan) || plan.held.some((one) => one.said) ? "warn" : "ok";
+  // What is left out is to be put right.
+  return writes(plan) || plan.held.length > 0 ? "warn" : "ok";
 }
 
 function useGodotFeed(): StatusSource[] {

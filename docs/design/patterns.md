@@ -54,7 +54,7 @@ says how every view is laid out.
 
 ## A place
 
-A place (assets, prompts, catalog, levels, game) is one column (the
+A place (assets, prompts, catalog, game) is one column (the
 board is a canvas, below):
 
 1. `PageHead`: title, count and what the page is on line one; its search
@@ -123,7 +123,7 @@ Concise (desktop look canvas 2026-12-04, G):
   subtitle, no key hints.
 - A chooser or a tool whose body is a grid of pictures or clips is `wide` too (a `Dialog` prop):
   its width follows the window, min(1600px, 94vw). The pickers (`PickerDialog`, a picture for
-  the board, a level, the sheet, refine), make moves, change view, missing directions and
+  the board, the sheet, refine), make moves, change view, missing directions and
   normalise are.
 - Only the ctrl+K palette (620px, near the top) sets its own width, and review and compare take
   the whole window; settings is `page`. Nothing else sets a width or a height:
@@ -153,10 +153,10 @@ Concise (desktop look canvas 2026-12-04, G):
   *close*. The foot holds words only: a tick, a choice or
   a field that changes what the yes does is the body's. `tests/ui/test_design_system.py` holds
   both, its `FOOT_CONTROLS_KEPT` the few feet not moved yet.
-- An export dialog (a level, game assets, the board, images, the gaps hand-off) chooses its
+- An export dialog (game assets, the board, images, the gaps hand-off) chooses its
   engine or format in the body, first, as chips under a caption (*engine*, *format*, *how to
   export*), with one hint for the chosen one on what it writes; never a select in the header,
-  and the title stays plain (*export level*). What it will write folds under *what will be
+  and the title stays plain (*export game assets*). What it will write folds under *what will be
   written*, its line the counts. Where it writes into a game's folder, a file changed
   there since is asked under one caption, *files changed since the workbench wrote them*
   (`ConflictChoice`, `shared/exportdialog.tsx`). Dialog consistency canvas 2026-11-18, 4A.
@@ -400,7 +400,7 @@ on a 2px left edge in the state colour.
     bar and the count when known, and never a toast saying the same; a game opening is the opening
     cover, the anvil in the middle of the window; inline or in a slot beside a
     12px ring in `--accent-info`;
-  - could not load: `CouldNotLoad`, what could not be read (*the levels could not be read*), why
+  - could not load: `CouldNotLoad`, what could not be read (*the story could not be read*), why
     in the person's words (`errorText`) and *try again*, tinted `--accent-danger-bg`, where the
     answer would have been; never only a toast while the place waits on `Loading`. A read that
     fails once something is shown stays a toast.
@@ -419,7 +419,7 @@ from the board… →" over what the make would read, and only once the board ha
 
 ## Canvases
 
-The board, the level editor and the edit workspace are canvases: the work fills
+The board and the edit workspace are canvases: the work fills
 the space, chrome floats over it.
 
 - A left strip of things or layers, a right panel of the selection's properties,

@@ -1,4 +1,4 @@
-"""ComfyUI work that is not a render -- a describe, a split -- takes its turn on the render line
+"""ComfyUI work that is not a render -- a describe -- takes its turn on the render line
 (jobs/comfy_turn.py): first come first served behind the renders already waiting, followed by
 its id, taken off like a render, its answer kept on the job, and dropped by a restart."""
 
@@ -203,13 +203,13 @@ def test_with_no_game_open_the_work_runs_at_once(tmp_path):
         None,
         Comfy(),
         ProgressBoard(),
-        lambda client, job: {"layers": []},
-        kind="split",
-        label="split · fox.png",
+        lambda client, job: {"items": []},
+        kind=DESCRIBE,
+        label="describe · fox.png",
         body={},
     )
 
-    assert answer == {"layers": []}
+    assert answer == {"items": []}
 
 
 def test_a_describe_is_never_put_in_line_as_a_render(tmp_path):

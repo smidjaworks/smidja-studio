@@ -1,8 +1,8 @@
 """The catalog's exports: its finished sheets to a game (``game.py``) with the sounds in use
-(``sounds.py``; what a row of either says is ``told.py``), a level for each engine
-(``level.py``), and the engines they write for (``engines.py``). See ``exports/__init__.py``.
+(``sounds.py``; what a row of either says is ``told.py``), and the engines they write for
+(``engines.py``). See ``exports/__init__.py``.
 
-What both exports ask of what they are sent is checked here once: the game's folder chosen
+What an export asks of what it is sent is checked here once: the game's folder chosen
 (``chosen_folder``) and there (``game_root``), and what to do with a file changed in the game
 (``check_conflicts``)."""
 

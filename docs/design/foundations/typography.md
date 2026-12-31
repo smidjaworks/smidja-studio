@@ -59,7 +59,7 @@ list, so a new size has to be argued for here first.
 | size   | status        | note                                                                                             |
 | ------ | ------------- | ------------------------------------------------------------------------------------------------ |
 | 8px    | drift         | the rail's flow arrow, edit's tool keys; an icon, 10.5                                           |
-| 9px    | drift         | the build steps' badges, a level marker's letter; take 10.5                                      |
+| 9px    | drift         | the build steps' badges; take 10.5                                                               |
 | 9.5px  | drift         | `.place-badge`; take 10.5 bold                                                                   |
 | 10px   | drift         | badges and tool keys; take 10.5                                                                  |
 | 10.5px | scale         | micro                                                                                            |
@@ -72,9 +72,7 @@ list, so a new size has to be argued for here first.
 | 14px   | scale         | panel title                                                                                      |
 | 15px   | drift         | `.shape-title`, `.empty-state h2`, the catalog's and a drawer's h2, `.cmdk-input`; take 14 or 16 |
 | 16px   | scale         | stage title                                                                                      |
-| 17px   | drift         | `.lv-title`; take 16                                                                             |
 | 18px   | drift         | the empty state's icon square; sized by its icon                                                 |
 | 20px   | display       | `.activity-stats b`, a big number                                                                |
 | 24px   | display       | `.hero h1`, the welcome page                                                                     |
-| 26px   | display drift | `.lv-budget-total b`; take 24                                                                    |
 | 32px   | display       | `.bd-page-small`, a page's title below 45% zoom                                                  |

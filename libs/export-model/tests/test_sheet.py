@@ -3,26 +3,17 @@ from pathlib import Path
 
 import jsonschema
 import pytest
-from referencing import Registry, Resource
 
-from export_model import KINDS, played, schema_text, sheet_of, whole_sheet
+from export_model import played, schema_text, whole_sheet
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
-def _validator(kind: str) -> jsonschema.Draft202012Validator:
-    """``kind``'s schema, able to follow a $ref to another kind's (a level holds sheets)."""
-    schemas = {k: json.loads(schema_text(k)) for k in KINDS}
-    registry = Registry().with_resources(
-        (s["$id"], Resource.from_contents(s)) for s in schemas.values()
-    )
-    jsonschema.Draft202012Validator.check_schema(schemas[kind])
-    return jsonschema.Draft202012Validator(schemas[kind], registry=registry)
-
-
 @pytest.fixture(scope="module")
 def validator():
-    return _validator("sheet")
+    schema = json.loads(schema_text("sheet"))
+    jsonschema.Draft202012Validator.check_schema(schema)
+    return jsonschema.Draft202012Validator(schema)
 
 
 def _atlas(name: str = "atlas.json") -> dict:
@@ -68,43 +59,3 @@ def test_a_sheet_without_animations_plays_whole_under_its_name():
     with pytest.raises(ValueError, match="fps"):
         played(atlas, fps=0)
     assert whole_sheet(2, "a", fps=8)["durations"] == [125, 125]
-
-
-def test_a_level_holding_its_sheets_is_a_level():
-    validator = _validator("level")
-    level = _atlas("level.json")
-    validator.validate(level)
-    level["sheets"][0]["atlas"]["frames"][0].pop("source")
-    with pytest.raises(jsonschema.ValidationError):
-        validator.validate(level)
-
-
-@pytest.mark.parametrize(
-    "spoil",
-    [
-        lambda lv: lv.update(version=2),
-        lambda lv: lv["layers"][0].update(picture="/abs/sky.png"),
-        lambda lv: lv["tiles"][0].update(id="Ground Layer"),
-        lambda lv: lv["sprites"][0].pop("pivot"),
-    ],
-    ids=["another version", "absolute path", "unsafe id", "no pivot"],
-)
-def test_a_level_that_is_not_one_is_refused(spoil):
-    level = _atlas("level.json")
-    spoil(level)
-    with pytest.raises(jsonschema.ValidationError):
-        _validator("level").validate(level)
-
-
-def test_an_atlas_cut_to_the_model_names_its_picture_and_no_folder(validator):
-    atlas = _atlas()
-    atlas["source"] = {"dir": "D:/frames/walk", "count": 3}
-    atlas["sets"] = [{"set": "walk", "folder": "D:/frames/walk"}]
-
-    cut = sheet_of(atlas, "levels/cave/sprites/fox.png")
-
-    validator.validate(cut)
-    assert set(cut) == {"sheet", "frames", "animations"}
-    assert cut["sheet"] == {**atlas["sheet"], "file": "fox.png"}
-    assert cut["frames"] == atlas["frames"] and cut["animations"] == atlas["animations"]
-    assert "someone" not in json.dumps(cut)

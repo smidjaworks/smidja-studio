@@ -1,5 +1,5 @@
 """What removing a character or an area takes with it, counted before anyone is asked
-(``GET /catalog/removal``): the one table the catalog and the levels place both show."""
+(``GET /catalog/removal``): the one table every place that removes one shows."""
 
 from __future__ import annotations
 
@@ -19,12 +19,11 @@ def _removal(wb, kind, item_id):
 
 def _slot(wb, character_id, kind="idle"):
     kinds = {a["name"]: a["id"] for a in get_json(wb.base, "/catalog.json")["anim_types"]}
-    _, saved = post_json(
+    post_json(
         wb.base,
         "/catalog/animations/save",
         {"character_id": character_id, "anim_type_id": kinds[kind], "direction": ""},
     )
-    return saved["animations"][0]["id"]
 
 
 def _step(wb, **body):
@@ -40,7 +39,7 @@ def _step(wb, **body):
 def test_a_character_takes_its_slots_and_scenes_and_leaves_the_story_without_it(workbench):
     tinker = make_character(workbench.base, "Old Tinker")
     make_character(workbench.base, "Young Tinker", variant_of=tinker["id"])
-    slot = _slot(workbench, tinker["id"])
+    _slot(workbench, tinker["id"])
     post_json(
         workbench.base, "/catalog/scenes/save", {"character_id": tinker["id"], "name": "hammering"}
     )
@@ -48,12 +47,6 @@ def test_a_character_takes_its_slots_and_scenes_and_leaves_the_story_without_it(
     _, dialog = post_json(workbench.base, "/story/dialogs/save", {"step_id": step["id"]})
     for text in ("Old Tinker: Keys are for people who pay.", "old tinker: Off with you."):
         post_json(workbench.base, "/story/lines/save", {"dialog_id": dialog["id"], "text": text})
-    level = post_json(workbench.base, "/levels/new", {"name": "mill yard"})[1]["area_id"]
-    post_json(
-        workbench.base,
-        "/levels/save",
-        {"area_id": level, "sprites": [{"animation_id": slot, "name": "tinker", "x": 1, "y": 2}]},
-    )
     _, hammer = post_json(workbench.base, "/catalog/assets/save", {"name": "Hammer"})
     hand = {s["name"]: s["id"] for s in get_json(workbench.base, "/catalog.json")["item_slots"]}
     post_json(
@@ -82,7 +75,6 @@ def test_a_character_takes_its_slots_and_scenes_and_leaves_the_story_without_it(
         "variations": 1,
         "story_steps": 1,
         "dialog_lines": 2,
-        "level_sprites": 1,
         "board_cards": 1,
         "borrowed_voices": 0,
     }
@@ -90,50 +82,22 @@ def test_a_character_takes_its_slots_and_scenes_and_leaves_the_story_without_it(
     assert len(get_json(workbench.base, "/catalog.json")["characters"]) == 2
 
 
-def test_an_area_takes_its_level_and_what_was_placed_and_leaves_its_steps_no_place(workbench):
-    area = post_json(workbench.base, "/levels/new", {"name": "Whispering Woods"})[1]["area_id"]
-    post_json(
-        workbench.base,
-        "/catalog/backgrounds/save",
-        {"area_id": area, "name": "far hills", "type": "parallax"},
-    )
-    backgrounds = [
-        b for b in get_json(workbench.base, "/catalog.json")["backgrounds"] if b["area_id"] == area
-    ]
-    slot = _slot(workbench, make_character(workbench.base, "Moss Imp")["id"])
-    sprite = {"animation_id": slot, "name": "imp", "x": 300, "y": 296}
-    post_json(
-        workbench.base,
-        "/levels/save",
-        {
-            "area_id": area,
-            "sprites": [sprite, {**sprite, "x": 400}],
-            "markers": [{"name": "spawn", "x": 32, "y": 288}],
-        },
-    )
+def test_an_area_takes_its_backgrounds_and_leaves_its_steps_no_place(workbench):
+    _, made = post_json(workbench.base, "/catalog/areas/save", {"name": "Whispering Woods"})
+    area = made["id"]
+    for name in ("far hills", "near trees"):
+        post_json(
+            workbench.base,
+            "/catalog/backgrounds/save",
+            {"area_id": area, "name": name, "type": "parallax"},
+        )
     _step(workbench, area_id=area)
 
     found = _removal(workbench, "area", area)
 
     assert found["name"] == "Whispering Woods"
-    assert _counts(found["goes"]) == {
-        "level": 1,
-        "backgrounds": len(backgrounds),
-        "sprites": 2,
-        "props": 0,
-        "markers": 1,
-        "tile_layers": 0,
-    }
-    assert len(backgrounds) >= 1
+    assert _counts(found["goes"]) == {"backgrounds": 2}
     assert _counts(found["loses"]) == {"story_steps": 1}
-
-
-def test_an_area_never_drawn_as_a_level_has_no_level_to_lose(workbench):
-    _, area = post_json(workbench.base, "/catalog/areas/save", {"name": "Moss Cave"})
-
-    found = _removal(workbench, "area", area["id"])
-
-    assert _counts(found["goes"])["level"] == 0 and _counts(found["loses"]) == {"story_steps": 0}
 
 
 def _refused(wb, path):

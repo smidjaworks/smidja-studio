@@ -84,7 +84,7 @@ export default {
   "where": "kde",
   "not said": "neurčeno",
   "no areas yet": "zatím žádné oblasti",
-  "make a level": "založ úroveň",
+  "add an area": "přidej oblast",
   "staging": "podání",
   "how the beat is shown": "jak se krok ukáže",
   "needs": "potřebuje",
@@ -109,7 +109,7 @@ export default {
   "steps from writing…": "kroky z textu…",
   "a step opens under its row; ↑ ↓ walk the steps": "krok se otevře pod svým řádkem; ↑ ↓ procházejí kroky",
   // ---- what is owed -----------------------------------------------------------------------
-  "{name} has no background with a picture yet: make one in levels": "{name} zatím nemá pozadí s obrázkem: vytvoř ho v úrovních",
+  "{name} has no background with a picture yet: add one in the catalog": "{name} zatím nemá pozadí s obrázkem: přidej ho v katalogu",
   "{name} has no portrait yet: make one in the catalog": "{name} zatím nemá portrét: vytvoř ho v katalogu",
   "no quest gives {name} yet: give it in a step of some quest": "vlajku {name} zatím žádný úkol nedává: dej ji v kroku některého úkolu",
   "{n} owed": { one: "chybí {n}", few: "chybí {n}", other: "chybí {n}" },
@@ -210,7 +210,7 @@ export default {
   "a jump to another dialog": "skok do jiného dialogu",
   "drag a block to place it (kept) · drag the plane to pan · the wheel zooms · click a block for its card": "tažením blok umístíš (zůstane) · tažením plochy posouváš · kolečko přibližuje · klepnutí na blok otevře jeho kartu",
   "{name} is not a character of the catalog yet: make one there": "{name} ještě není postava katalogu: založ ji tam",
-  "{name} is not an area yet: make a level for it": "{name} ještě není oblast: založ pro ni úroveň",
+  "{name} is not an area yet: add it in the catalog": "{name} ještě není oblast: přidej ji v katalogu",
   "no dialog is named {name}: name one so, or write it": "žádný dialog se nejmenuje {name}: pojmenuj tak některý, nebo ho napiš",
   // ---- a character's story view in the catalog (make from canvas 2026-11-15, 6B) ----------
   "in the story": "v příběhu",
@@ -234,4 +234,5 @@ export default {
   "by expression": "podle výrazu",
   "A line in a dialog that starts with its name shows here.": "Řádek dialogu, který začíná jejím jménem, se ukáže tady.",
   "its lines": "její řádky",
+  "the map": "mapa",
 };

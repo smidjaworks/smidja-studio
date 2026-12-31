@@ -6,12 +6,11 @@ part of a place (kind ``part``, under its place): the board's chat, its web sear
 Cloud as generate's ComfyUI, and the sound place's effects. The sound place is the feature
 ``voices``, the name it came in under, so what was turned on stays on. The guide
 is a place too (the docs beside the app), at the rail's foot below the game. Only the
-recipes, the catalog, the levels, the story, the board's chat, its web search, Comfy Cloud, the
-voices and the sound effects can be turned off; every other place is locked on, since the flow
-runs through it. The levels and the story stand on the catalog (a level is one of its areas, a step is where its characters are), as the
-voices do, so each requires it: with the catalog off they are not enabled, whatever their own
-switch. The sound effects require the voices too: the voice server they are made by is set up there.
-The recipes, the levels, the story, the board's chat, its web search, Comfy Cloud, the voices and
+recipes, the catalog, the story, the board's chat, its web search, Comfy Cloud, the voices and the
+sound effects can be turned off; every other place is locked on, since the flow runs through it.
+The story stands on the catalog (a step is where its characters are), as the voices do, so each
+requires it: with the catalog off they are not enabled, whatever their own switch. The sound effects require the voices too: the voice server they are made by is set up there.
+The recipes, the story, the board's chat, its web search, Comfy Cloud, the voices and
 the sound effects are experimental; the recipes, web search, Comfy Cloud, the voices and the sound
 effects are off until they are turned on. A switch is kept in
 ``settings.json`` under ``features`` only while it differs from the default
@@ -67,12 +66,6 @@ FEATURES = Registry(
         _place("assets", "what the game made and keeps", locked=True),
         _place("prompts", "the open game's saved prompts and styles", locked=True),
         _place("catalog", "what the game needs and which of it exists"),
-        _place(
-            "levels",
-            "each area of the catalog as a level",
-            requires=("catalog",),
-            experimental=True,
-        ),
         _place("story", "acts, quests and their steps", requires=("catalog",), experimental=True),
         _place(
             VOICES,

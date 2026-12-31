@@ -211,7 +211,7 @@ flowchart TB
 - **How many tools.** An agent reads the whole list before it starts, so: a new thing to do joins the
   tool of its kind (`what`, `kind`, `action`) before it is a tool, reads never share one with writes
   (a client asks before a write), words are short, and the relay leaves `outputSchema` out, which was
-  a third of the list. `--tools` narrows it further. Story, levels and the recipes' own controls are
+  a third of the list. `--tools` narrows it further. Story and the recipes' own controls are
   left out on purpose (the user, 2026-12-22).
 - **`chat_only: true`** is its opposite: the part is `web`. A tool never has both marks (the
   generator refuses it), and a test holds the marks and the parts to agree.
@@ -626,7 +626,7 @@ The app's side:
   needs=("board",))`) and takes its own from the caller (`boards_of(caller)`). A caller is
   offered only the tools whose parts it carries, and a call without one is `agent.no_part`. The
   board's is `board`: the live boards, or the scratch copy of ask first (`caller_on(boards)`). A
-  tool of another place (the library, a level) registers with that place's part and reaches
+  tool of another place (the library, the story) registers with that place's part and reaches
   agents through the same routes; the board's chat is not offered it until its caller carries
   the part.
 - `may`: what else a caller is allowed, in the app's words. `files` is naming a file on this

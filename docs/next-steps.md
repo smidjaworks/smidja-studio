@@ -53,8 +53,8 @@ the H3 card note); `THIRD_PARTY_NOTICES.md` and the vendored Preact's licence.
     *Release*) builds the setup, tags it and attaches it with the notes to the tag's GitHub release.
 
 Built since the ideas were written, so gone from here: 13A ctrl+K, 4A make the missing directions
-(mirror, Qwen edit of one frame, H3 clip), and 6A/6B/6C-budget/10A/10B/10C as the levels place
-(play, Godot export with live link, budget, parallax with split and seam mend, tile layers).
+(mirror, Qwen edit of one frame, H3 clip). 6A/6B/6C-budget/10A/10B/10C were the levels place, gone
+since levels are made in Smidja Level ([ADR 0016](adr/0016-levels-in-an-app-of-their-own.md)).
 
 ## Shared building blocks
 
@@ -197,13 +197,14 @@ Sizes: S days, M about a week, L several weeks.
 ### From the platformer gap report (2026-11-21)
 
 [docs/research/platformer-gaps-2026-11-21.md](research/platformer-gaps-2026-11-21.md): what a 2D
-platformer studio needs that is not built or listed above. Levels are laid out in **Tiled**; Smidja
-works with it and does not become a tile editor (user, 2026-11-21). Not picked yet; each is a canvas first.
+platformer studio needs that is not built or listed above. Levels are laid out in
+**Tiled** or Smidja Level; the studio makes what they are made of and is no level editor
+([ADR 0016](adr/0016-levels-in-an-app-of-their-own.md)). Not picked yet; each is a canvas first.
 
 | Code | Idea                     | Size | How, in short                                                                                                                                                                                                                                                                                                                                                                                 |
 | ---- | ------------------------ | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PG1  | autotile tilesets        | M    | 16- and 47-tile blob templates; a pipeline renders a seamless tileset into one (seam mend, edge check); Tiled `.tsx` Wang sets with a collision object per tile; Godot `TileSet` terrains                                                                                                                                                                                                     |
-| PG2  | Tiled round trip         | M    | built 2026-12-27, from a list a game keeps (`tiled-set`, `files_tiled_set`): tilesets as files of their own and the types of a `.tiled-project`. Left: both from the catalog, written through `GameFolder`; sprites as `.tx` templates; a `.tmx` read back (mtime) into the level for play and the Godot export; any page of the app. Tiled owns the layout                                   |
+| PG2  | Tiled round trip         | M    | built 2026-12-27, from a list a game keeps (`tiled-set`, `files_tiled_set`): tilesets as files of their own and the types of a `.tiled-project`. Left: both from the catalog, written through `GameFolder`; sprites as `.tx` templates; any page of the app. Tiled owns the layout                                   |
 | PG3  | hitboxes and events out  | M    | per-frame shapes, points and events (5B) in export-model; Godot `Area2D`/`CollisionShape2D` keyed in an `AnimationPlayer`, method tracks; Unity and JSON the same                                                                                                                                                                                                                             |
 | PG4  | animation states         | M    | parts (`_start`, `_loop`, `_end`) exported chained, plus a starter Godot `AnimationTree` / Unity Animator                                                                                                                                                                                                                                                                                     |
 | PG5  | sketch to asset          | M    | a drawing on the board or in edit plus a prompt to Qwen Edit or a scribble/lineart ControlNet, a *follow the drawing* slider; pixel art drawn small, rendered large, downscaled and palette snapped                                                                                                                                                                                           |
@@ -212,7 +213,7 @@ works with it and does not become a tile editor (user, 2026-11-21). Not picked y
 | PG8  | parallax from a panorama | M    | outpaint sideways until it loops, split by depth or Qwen-Image-Layered into far/middle/near, seam mended                                                                                                                                                                                                                                                                                      |
 | PG9  | image to 3D directions   | L    | TRELLIS.2 / Pixal3D (native in ComfyUI 0.34) mesh from the portrait, rendered in 8 directions with one camera and light; baked normals feed 2A/2B                                                                                                                                                                                                                                             |
 | PG10 | SFX and voices           | M    | built: the sound place, its voices and effects, and their agent tools (ADR 0014, 0015; [sound](spec/sections/sound.md)). Left: a dialog heard in its script; training a voice; mouth movement. A sound pipeline kind (Stable Audio, free under US$1M; MMAudio is non-commercial) |
-| PG11 | provenance, the rest     | S    | game › licences traces the exported sheets, sounds and lines: trace a level's tiles too, and offer the licence column (B1, canvas 5Qf9Da5Y)                                                                                                                                                                                                                                                     |
+| PG11 | provenance, the rest     | S    | game › licences traces the exported sheets, sounds and lines: offer the licence column (B1, canvas 5Qf9Da5Y)                                                                                                                                                                                                                                                     |
 | PG14 | Apache starters          | S    | 3 of the 4 starters are restricted (Qwen-Image 2.1 research only, MiniMax H3 not in the EU, Music 3 a credit): ship Qwen-Image 2512/Edit 2511 and Wan 2.2 ones. A new starter needs its model's `starters` in `model_licences.json` (a test fails until then), which makes it *supported* in settings › models                                                                                |
 | PG12 | more scenery             | M    | biome/weather variants by Qwen Edit, props from the catalog's list fit to the grid, looping H3 scenery as animated tiles                                                                                                                                                                                                                                                                      |
 | PG13 | GameMaker adapter        | M    | a `libs/export-gamemaker` adapter with golden files                                                                                                                                                                                                                                                                                                                                           |
@@ -362,7 +363,7 @@ supported, the window by hand on GNOME and KDE first and packaging last, is its 
   caption strip, moving between monitors of different DPI, a dialog's scrim leaving the window
   buttons pressable, and the jobs pill's and the game menu's popovers not dragging. Not built:
   Windows 11's snap layouts on hovering maximise (needs WebView2 composition hosting, which in
-  Wails 3.1.0 drops OS file drops); places other than assets, board, prompts and levels say no
+  Wails 3.1.0 drops OS file drops); places other than assets, board and prompts say no
   count yet (generate, edit, sheet, layers, catalog, story, recipes).
 - **The assets' details view and details pane** (*Desktop look 2026-12-04*, row L):
   not looked at by eye in the real window, nor in the light and dark themes; the pane on a narrow
@@ -451,7 +452,7 @@ supported, the window by hand on GNOME and KDE first and packaging last, is its 
   read, and a real smidja-search one (only fakes ran). Live runs owed:
   Ollama and LM Studio (DeepSeek was run), and pictures to a model that sees them (`Table.pictures` is off in the chat until a model says
   it sees).
-- Real ComfyUI/LLM runs never made: Qwen-Image-Layered split for levels, Qwen palette obedience,
+- Real ComfyUI/LLM runs never made: Qwen palette obedience,
   MiniMax Music 3 pipeline, prompt chat-edit, describe-from-image, change view (assets and catalog).
 - Make from canvas 2026-11-15, left: a place's own viewer *show* choice made before the *make
   from this* section does not gain it until reset; a dialog session over about 42,000 characters
@@ -510,7 +511,7 @@ Its fixes are on main (177f50027). These would change the look, so each waits fo
 - **Hints in edit, pick and pack** (`build.css` `.hint`): its 24px side padding also lands on shared parts
   (`.layers-empty`, `.ask-peek-sent`) → their own padding.
 - **A cut-off run on the jobs page** (`panels/jobs/line_rows.ts` `waitingRow`): looks like any waiting row → held, as its siblings.
-- **Dragged rows** (story outline, level list, swatches): native drag → `ReorderList` with its grip.
+- **Dragged rows** (story outline, swatches): native drag → `ReorderList` with its grip.
 - **Make moves' first step** (`stages/build/moves_ask.tsx`): *← the picture*, *cancel*, *render* → `DialogFoot`'s one quiet button, × to cancel.
 - **Describe and refine**: a caption by hand over a `Segmented` → `Captioned`.
 - **Restoring a catalog backup**: a red strip under the buttons → `ConfirmDialog` (a failed restore must keep it open).
@@ -561,7 +562,7 @@ so they need new defaults and a migration), about 160 more capitalised one-sente
    and budget while coverage, gaps and steps are lowercase.
 5. **Case**: one-sentence hints capitalised (jobs, prompts, assets, edit, layers, change view); catalog
    tabs in Title Case; OptionCard titles ("Pick frames", "Download a zip"); the kind list ("Sprite",
-   "Prop" next to "character"); prune's option labels; level findings ("No idle").
+   "Prop" next to "character"); prune's option labels.
 6. **One thing, several names**: a picture (seed 0 / prompt-000_0 / image 2 of 18 / a sprite variation 1 /
    prompt 02 · seed 1); pipeline and workflow; relation, tie and relates; test, check now and check
    again; guide and Docs; game and project (the palette's foot); everywhere and GLOBAL; normalise and
@@ -574,14 +575,13 @@ so they need new defaults and a migration), about 160 more capitalised one-sente
 8. **Menus**: the tile's ⋯ menu and the viewer's make menu differ in entries, heads and order; "drop"
    under KEEP; tick rows with a trailing ✓, not a box; "show…" opens a menu; one-row menus (sheet's
    + add, assets' saved ▾); edit… uses duplicate's icon.
-9. **One state, several colours**: missing is red in the catalog and warn yellow in levels; in
-   progress is blue there and yellow in levels; kept and rendered are both mono green in generate.
+9. **One state, several colours**: kept and rendered are both mono green in generate.
 10. **One job, several shapes**: export (text, tonal menu, filled, tonal), zoom (− % + fit; fit 1× 2× 4×;
     fit only; a minimap), "+ add" (sizes, variants, verbs), a connection's state (in the field, a pill,
     a line, a dot), counts (plain, pill, parentheses), dates (Nov 23, 2026-11-21, 04:31 PM, 2m).
 11. **The frame places' heads**: edit a set bar and version, sheet a SHEET bar and a title row, layers
     its set bar out of view and "0 layers" while a base layer is listed.
-12. **Dashed buttons** beyond the two hand-offs: `.cat-sheet-more`, `.lv-plane`, the landing's new-game card.
+12. **Dashed buttons** beyond the two hand-offs: `.cat-sheet-more`, the landing's new-game card.
 13. **Clipped placeholders** in narrow inputs (generate rewrite and refine, a recipe's step); sizes
     written "WxH" / "768x768" instead of ×.
 
@@ -640,10 +640,6 @@ direction· no sheet"; "anim type" vs "animation types"; the cell drawer's "play
 anim"; the game export dialog's subtitle, twice-said folder rule and missing "+ to review" control;
 variation copy assumes the character's gender ("her picture").
 
-**Levels.** Play: capitalised finding titles, one sentence four times, the sprite drawn twice under
-"spawn". The add menu has icons on every row, the board's has keys. Export says the folder rule
-three times; "live link" has no control. Three yes words for picking a picture.
-
 **Story.** Unlabelled status and owed pills; the owed pill stretched in the steps table; the kind as
 radio chips, the state as a Segmented; "act 1 act 1"; the dialog view's
 underlined breadcrumb; ♪ ▣ and 🔊 as icons.
@@ -693,7 +689,6 @@ underlined breadcrumb; ♪ ▣ and 🔊 as icons.
 | Id                  | Where                                                                                                                 | What is left                                                                                                                                                                                                                                            |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | U1, U9              | `catalog/directions.ts`, `use_run.ts`, `app/review.ts` and others                                                     | hand-rolled fetches left where `useAnswer` would do (the log's sessions and usage, assets review and gaps are done)                                                                                                                                     |
-| U3, U4              | `panels/level/export.tsx` / `shared/game_export/`                                                                     | the two export plans and the dialog shell are copies (the engines are shared)                                                                                                                                                                           |
 | U5, U7, U8          | `panels/log/log_state.ts`, `sessions.tsx`; nine hand-wired Escapes; `build/moves.tsx`, `prompts/describe_dialog.tsx`  | `useDebouncedValue`; `onEscape` on `TextField`/`TextArea`; two `.dialog-footer`s not on `DialogFoot`                                                                                                                                                    |
 | U11                 | `lib/locales/cs/`                                                                                                     | one Czech under several English keys (search settings …)                                                                                                                                                                                                |
 | U12-U14, E1, E2, E4 | `style.css`, `build.css`                                                                                              | one-flex rule bodies left in `build.css`, the landing and open (the rest take `.row`, `.stack`, `.gap-N`, `.one-line`); 39 raw `border-radius: 6px/8px`; the Drawer re-padded per instance; `.pdiff`/`.plib-diff`, raw checker gradients in `build.css` |
@@ -701,7 +696,7 @@ underlined breadcrumb; ♪ ▣ and 🔊 as icons.
 | U17                 | `build/compose.tsx` 408, `lib/hooks.ts` 509, `board/kinds.tsx` 376, `board/chat.tsx` 336                              | files grown past ~250 lines                                                                                                                                                                                                                             |
 | C2, C16             | `state/progress_model.ts`                                                                                             | `"en-US"` outside `lib/format.ts`                                                                                                                                                                                                                       |
 | D5                  | `ui/check_grid.tsx`                                                                                                   | an inline toggle                                                                                                                                                                                                                                        |
-| reorder             | `panels/story/outline.tsx`, `panels/level/list.tsx`                                                                   | still on `useReorderDrag`, not `ReorderList` (component-catalog §7)                                                                                                                                                                                     |
+| reorder             | `panels/story/outline.tsx`                                                                                            | still on `useReorderDrag`, not `ReorderList` (component-catalog §7)                                                                                                                                                                                     |
 | colours             | `style.css`, `build.css`                                                                                              | 29 hard-coded `#000`, `#172dd7`, `#17181c`, `rgba(0,0,0,.6)` …; drift.md lists only `#fff` on an accent                                                                                                                                                 |
 | UI-P2               | `style.css` `.rc-planner`                                                                                             | the planner band is 380px where the pinned chat is 440 (design first)                                                                                                                                                                                   |
 | UI-P6, UI-W4        | `.page-head`; `panels/board/chat.tsx`                                                                                 | each place pads `PageHead`; the chat's *none* where voice says *deselect*                                                                                                                                                                               |
@@ -729,19 +724,16 @@ underlined breadcrumb; ♪ ▣ and 🔊 as icons.
 
 ### From the plans that were built (`.claude/plans/`, removed)
 
-- **Export adapters:** no exported `.tmx` has been opened in Tiled (what `tiled-set` writes was, by
-  the command line of 1.12.2, never yet in its window). A synced Godot project (a sheet's
-  SpriteFrames, and a level scene with its Parallax2D, TileMapLayer, TileSet and AnimatedSprite2D)
-  was imported and loaded in Godot 4.5.1, headless, on 2026-11-22: all loaded, nothing under
-  `smidja/` imported. Not yet looked at in the editor or played. A tile picture smaller than the
-  tile size makes Godot refuse the tile ("outside the texture"); the level export could refuse it
-  first. No sheet has been imported into a real Unity project: check there that its `.meta` gives
+- **Export adapters:** what `tiled-set` writes was opened by Tiled's command line (1.12.2), never yet
+  in its window. A synced Godot project's SpriteFrames were imported and loaded in Godot 4.5.1,
+  headless, on 2026-11-22: all loaded, nothing under `smidja/` imported. Not yet looked at in the
+  editor or played. No sheet has been imported into a real Unity project: check there that its `.meta` gives
   point filtering, whether `nPOTScale: 0` and `textureCompression: 0` have to be written too, and
-  note the version here. Unity and Aseprite level adapters would be new features.
+  note the version here.
 - **Board chat:** *undo this turn* (row 2 of the canvas) is not built (board.md).
 - **Tools for an agent only** (`mcp_only`, agent-tools.md), what is left: layers composed onto a set
   (the layers place works on the open set only, so it needs a way to name one first), a job queued on
-  the page retried, disk use read. Skipped on purpose (2026-12-22): story and levels, a recipe run
+  the page retried, disk use read. Skipped on purpose (2026-12-22): the story, a recipe run
   controlled. Never: settings and keys, opening or closing games, updates, quit, the disk prune, a
   catalog restore.
 - **workbench-mcp:** the outside-change toast could name the writer from the batch's `client` (a

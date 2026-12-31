@@ -243,4 +243,8 @@ export default {
   "a vision model says what it sees in the pictures": "vizuální model řekne, co na obrázcích vidí",
   "the writer proposes one closer to what you want": "pisatel navrhne prompt bližší tomu, co chceš",
   "round 1 shows here: its renders beside what the model saw in them, and the prompt it proposes": "tady se ukáže kolo 1: jeho obrázky vedle toho, co v nich model viděl, a prompt, který navrhne",
+  "1 of 2 · choose a picture": "1 ze 2 · vyber obrázek",
+  "2 of 2 · ask": "2 ze 2 · zeptej se",
+  "change picture": "změnit obrázek",
+  "use this picture": "použít tento obrázek",
 };

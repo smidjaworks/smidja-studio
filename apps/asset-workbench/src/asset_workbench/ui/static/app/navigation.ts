@@ -12,6 +12,7 @@ import { workingWhile } from "../ui/banner.js";
 import type { Toaster } from "../ui/banner.js";
 import { gameNameAt, openingText, openingTextOf } from "../shared/game_names.js";
 import { sameFolder } from "../lib/system.js";
+import { NEW_AREA, showArea } from "../stages/catalog/backgrounds.js";
 import { showItem } from "../stages/catalog/catalog.js";
 import { showCharacter } from "../stages/catalog/characters.js";
 import type { View as CatalogView } from "../stages/catalog/character_head.js";
@@ -34,8 +35,8 @@ export type Lineage = Omit<CatalogLineage, "set"> & { set?: string; sheet?: stri
 // A palette hit, with what was typed to find it.
 type PaletteHit = Schema<"SearchHit"> & { q?: string };
 
-// What the address had open of the game left: another game has no such level, quest or dialog.
-const LAST_GAMES = { level: null, quest: null, dialog: null };
+// What the address had open of the game left: another game has no such quest or dialog.
+const LAST_GAMES = { quest: null, dialog: null };
 
 // Another game opened by `work`: under the opening cover from the click (lib/boot.ts); past the
 // cover's patience, a working toast.
@@ -157,6 +158,13 @@ function placeVisits(core: ShellCore) {
       place.setPlace("catalog");
       core.asks.revisit();
     },
+    // An area in the catalog's backgrounds, or, with none named, the form of a new one.
+    openArea: (id: string | null) => {
+      showArea(id ?? NEW_AREA);
+      core.catalog.setTab("backgrounds");
+      place.setPlace("catalog");
+      core.asks.revisit();
+    },
   };
 }
 
@@ -189,8 +197,6 @@ function openHit(core: ShellCore, go: Visits, hit: PaletteHit, step?: string | n
     go.openFrameSet({ project_path: hit.project as string, set: hit.id }, step || "pick"); // a set's hit names its project
   } else if (["character", "asset", "background"].includes(hit.kind)) {
     go.openInCatalog(hit.kind, hit.id);
-  } else if (hit.kind === "level") {
-    go.visitPlace("levels", { level: hit.id });
   } else if (hit.kind === "library") {
     // Narrowed by what was typed, so the entry is among what the library shows, and opened.
     go.visitPlace("assets", { q: hit.q, item: hit.id, state: "all" });

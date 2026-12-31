@@ -114,4 +114,5 @@ export default {
   "crop {n} frames · save v{v}": { one: "oříznout {n} snímek · uložit v{v}", few: "oříznout {n} snímky · uložit v{v}", other: "oříznout {n} snímků · uložit v{v}" },
   "{n} frames · v{v} goes, its number is not used again": { one: "{n} snímek · v{v} zmizí, jeho číslo se znovu nepoužije", few: "{n} snímky · v{v} zmizí, jeho číslo se znovu nepoužije", other: "{n} snímků · v{v} zmizí, jeho číslo se znovu nepoužije" },
   "{n} frames · a new version, v{v} stays as it is": { one: "{n} snímek · nová verze, v{v} zůstane, jak je", few: "{n} snímky · nová verze, v{v} zůstane, jak je", other: "{n} snímků · nová verze, v{v} zůstane, jak je" },
+  "box": "obdélník",
 };

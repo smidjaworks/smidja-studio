@@ -36,7 +36,8 @@ log = logging.getLogger(__name__)
 # the params its message is built from. A Refusal raised with a code not here, or with other
 # params, fails test_every_refusal_is_a_known_code; the schema's ErrorCode names the same.
 # A code is never reused: one no longer raised stays, marked ``retired:`` with the code that
-# says it now, so a page or an answer kept from before still reads.
+# says it now, so a page or an answer kept from before still reads. The ``level.`` codes left with
+# the levels (ADR 0016) and are not to be used again.
 CODES: dict[str, tuple[str, ...]] = {
     **STAGE_CODES,
     "busy": (),
@@ -53,7 +54,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "llm.no_model": (),
     "llm.key_withheld": (),
     "llm.no_key": ("provider",),
-    "export.failed": (),
+    "export.failed": (),  # retired: only a level written on every save said it
     "write.failed": (),
     "board.missing": ("id",),
     "sync.bad_op": ("index", "why"),
@@ -222,19 +223,6 @@ CODES: dict[str, tuple[str, ...]] = {
     "catalog.scroll_not_number": (),
     "catalog.scroll_range": ("low", "high"),
     "catalog.out_of_range": ("field", "low", "high"),
-    "level.folder_too_long": ("max",),
-    "level.too_many": ("max", "things"),
-    "level.sprite_not_number": (),
-    "level.sprite_scale_range": ("low", "high"),
-    "level.prop_not_entry": (),
-    "level.prop_not_number": (),
-    "level.prop_scale_range": ("low", "high"),
-    "level.marker_not_number": (),
-    "level.tileset_elsewhere": (),
-    "level.collision_unknown": ("allowed",),
-    "level.cells_malformed": (),
-    "level.tile_size_range": ("low", "high"),
-    "level.cell_range": ("max_at", "max_tile"),
     "story.too_long": ("what", "max"),
     "story.too_many": ("max", "things"),
     "story.flags_not_list": ("what",),
@@ -283,7 +271,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "catalog.export.group_unknown": (),
     "catalog.export.include_unknown": (),
     "catalog.has_content": (),
-    "catalog.area_missing": (),
+    "catalog.area_missing": (),  # retired: catalog.missing (the levels asked for an area)
     "catalog.assign.not_a_sheet": (),
     "catalog.assign.no_such_animation": ("animation",),
     "library.entry_missing": (),  # retired: library.missing
@@ -673,9 +661,6 @@ CODES: dict[str, tuple[str, ...]] = {
     "project.missing": ("id",),
     "game.merge_into_merged": ("name",),  # retired: the one-off merge into games is gone
     "game.merge_none_left": (),  # retired: the one-off merge into games is gone
-    "level.split_needs_picture": (),
-    "level.split_made_nothing": (),
-    "level.split_not_picture": (),
     "project.no_folder": ("path",),
     "project.folder_gone": ("path",),
     "project.moving": (),
@@ -744,15 +729,6 @@ CODES: dict[str, tuple[str, ...]] = {
     "game.missing": ("id",),
     "game.is_open": (),
     "game.prompt_missing": (),
-    "level.background_missing": ("id",),
-    "level.background_no_picture": ("name",),
-    "level.folder_shared": ("name", "other", "folder"),
-    "level.nothing_to_mend": ("name",),
-    "level.split_choose_one": (),
-    "level.split_too_large": (),
-    "level.split_no_project": (),  # retired: project.none_open
-    "level.split_not_on_disk": (),
-    "level.area_missing": ("id",),  # retired: catalog.area_missing
     "settings.key_provider_unknown": ("allowed",),
     "settings.name_empty": (),
     "settings.host_unknown": ("id",),

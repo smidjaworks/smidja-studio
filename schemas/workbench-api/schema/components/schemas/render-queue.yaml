@@ -11,15 +11,14 @@ RenderKind:
 
 LineKind:
   type: string
-  enum: [queue, retry, more, prompts, items, edit, describe, split, cast, record, effect]
+  enum: [queue, retry, more, prompts, items, edit, describe, cast, record, effect]
   description: >
     What a job of the render line is: a render (`RenderKind`), or ComfyUI work that is not a
     render and takes its turn on the line all the same, `describe` (a picture read by the
     describe pipeline: `POST /prompts/describe`, a likeness check, tag suggestions, grouping by
-    look, clip prompts from pictures, the refine loop and the recipes' describe step) or `split`
-    (`POST /levels/split`). Those two are put in line by their own routes, never by
-    `POST /renders`; their `body` says what they read (`picture`, `workflow`, a split's
-    `area`). They answer their caller, which waits for them; one still in line when the server
+    look, clip prompts from pictures, the refine loop and the recipes' describe step). It is put
+    in line by those routes, never by `POST /renders`; its `body` says what it reads (`picture`,
+    `workflow`). It answers its caller, which waits for it; one still in line when the server
     stops ends `stopped` as it starts again, with `error` *cut off by a restart*. `cast`
     (`POST /voices/cast`), `record` (`POST /voices/record`) and `effect`
     (`POST /sound-effects/make`) are the voice server's work, on the same graphics card: they make
@@ -195,10 +194,9 @@ RenderEntry:
         - type: object
           additionalProperties: true
           description: >
-            A `describe`'s or a `split`'s answer, kept whole: what the model said (`items`,
-            `prose`, `raw`, `instruction`, as a `Description`; `written`, as a `WrittenPrompt`,
-            for a prompt written by a pipeline's enhancer), or the layers kept (`workflow`,
-            `layers`, as a `LevelSplit`).
+            A `describe`'s answer, kept whole: what the model said (`items`, `prose`, `raw`,
+            `instruction`, as a `Description`; `written`, as a `WrittenPrompt`, for a prompt
+            written by a pipeline's enhancer).
     error:
       type: [string, 'null']
     failure:
@@ -219,7 +217,7 @@ RenderEntry:
       type: array
       description: >
         The images it has made so far, before a restart and since, for the jobs page's pane
-        (`GET /generate/thumb/{id}`). Empty for a describe or a split.
+        (`GET /generate/thumb/{id}`). Empty for a describe.
       items:
         type: string
   required:

@@ -13,22 +13,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from .level import Level
 from .sheet import DEFAULT_FPS, Sheet
 from .sound import Sound
 
-KINDS = ("sheet", "level", "sound")
-
-
-def level_path(folder: str, ending: str) -> str:
-    """A level's own file in its folder, named after the folder:
-    ``level_path("levels/cave", ".tmx")`` -> ``levels/cave/cave.tmx``."""
-    return f"{folder}/{folder.rsplit('/', 1)[-1]}{ending}"
-
-
-def by_path(path: str) -> str:
-    """How most games name a file of their folder: by its ``/`` path, as it is."""
-    return path
+KINDS = ("sheet", "sound")
 
 
 class RenderSheet(Protocol):
@@ -53,29 +41,6 @@ class SheetWriter:
 
     file_of: Callable[[str], str]
     render: RenderSheet
-
-
-@dataclass(frozen=True)
-class LevelFiles:
-    """What an adapter adds for a level: ``files`` (a ``/`` path under the game's folder -> its
-    text) and ``primary``, the one the game opens (the scene)."""
-
-    files: dict[str, str]
-    primary: str
-
-
-@dataclass(frozen=True)
-class LevelWriter:
-    """An engine's description of a level (``export_model.Level``).
-
-    ``pictures`` are the endings the engine imports as they are; the host writes any other
-    picture as a ``.png`` before naming it in the level. ``render`` answers the adapter's own
-    files; ``reference(path)`` is how the game names a file under its folder (``res://...``),
-    by its path unless the engine says otherwise."""
-
-    pictures: tuple[str, ...]
-    render: Callable[[Level], LevelFiles]
-    reference: Callable[[str], str] = by_path
 
 
 @dataclass(frozen=True)
@@ -107,7 +72,6 @@ class Adapter:
     name: str
     label: str
     sheet: SheetWriter | None = None
-    level: LevelWriter | None = None
     sound: SoundWriter | None = None
     recognises: Callable[[Path], bool] | None = None
     marks: MarkWriter | None = None

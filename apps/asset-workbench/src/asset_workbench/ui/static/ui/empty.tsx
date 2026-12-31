@@ -181,7 +181,7 @@ type CouldNotLoadProps = {
 };
 
 // A read failed, so the place has nothing to show. `title` says what could not be read ("the
-// levels could not be read"), the line why (`errorText(error)`, or children), `onRetry` reads it
+// story could not be read"), the line why (`errorText(error)`, or children), `onRetry` reads it
 // again (`retry` names it). In the place's content, where what it read would be; an `alert`.
 export function CouldNotLoad({ title, error, onRetry = null, retry = t("try again"), inline = false, className = "", children }: CouldNotLoadProps): JSX.Element {
   const action = onRetry && <button type="button" class="btn tonal" onClick={onRetry}>{retry}</button>;

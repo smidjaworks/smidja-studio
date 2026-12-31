@@ -132,9 +132,10 @@ export function createDrafts<T extends object>({ asks = () => true }: { asks?: (
   return { of, has: (key) => held.has(idOf(key)), keep, forget, forgetWhere, move, useChanges: changes.useChanges };
 }
 
-// A thing that may be removed or renamed at a place that knows nothing of the forms about it: an area
-// at the levels, a frame set by the dialogs every place shares. Who removed it tells; a store of
-// drafts about such things listens, so nothing typed for one that is gone is held, and asked about.
+// A thing that may be removed or renamed at a place that knows nothing of the forms about it: a frame
+// set by the dialogs every place shares, an area with the backgrounds that go with it. Who removed it
+// tells; a store of drafts about such things listens, so nothing typed for one that is gone is held,
+// and asked about.
 export type Owner = { kind: "area"; id: string } | { kind: "set"; id: string; now?: string; game?: string };
 const ownerListeners = new Set<(owner: Owner) => void>();
 export const onOwnerGone = (hear: (owner: Owner) => void): void => { ownerListeners.add(hear); };

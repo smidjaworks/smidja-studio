@@ -1,5 +1,5 @@
 // A save sent a moment after the last change (lib/send_soon.ts): what goes, when, and in which
-// order, on the way out too. That the level and the prompts use it is tests/e2e/'s.
+// order, on the way out too. That the layers and the prompts use it is tests/e2e/'s.
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
@@ -81,7 +81,7 @@ test("a save that failed holds up nothing", async () => {
 test("what was changed in one game is never sent once the address names another", async () => {
   const { sent, save } = server();
   const sender = createSendSoon(500);
-  sender.soon(save("first's level"));
+  sender.soon(save("first's layers"));
   inGame("second");
   sender.leave();
   await settled();

@@ -1,8 +1,7 @@
-"""One picture handed to a ComfyUI run (describe it, suggest its tags, split it into layers).
+"""One picture handed to a ComfyUI run (describe it, suggest its tags).
 
 The page names it as a render of the open game, a library entry or a dropped file; the run takes
-its bytes and a file name whose suffix tells ComfyUI what it is. Which of them a place offers,
-and how it refuses a picture that will not do, is the place's own: the codes are handed in.
+its bytes and a file name whose suffix tells ComfyUI what it is.
 """
 
 from __future__ import annotations
@@ -30,40 +29,6 @@ class PictureIn(NamedTuple):
     entry_id: str | None
 
 
-def one_picture(
-    gallery: GalleryService,
-    image_of: Callable[[str], Mapping[str, object]],
-    *,
-    render_id: str | None = None,
-    library_id: str | None = None,
-    upload: Upload | None = None,
-    prefix: str,
-    not_read: Callable[[Refused], Refusal],
-    not_a_picture: Refusal,
-) -> PictureIn:
-    """The picture named by ``upload``, else ``render_id`` (``image_of`` finds the render), else
-    ``library_id``; the caller has made sure one is named. A dropped file is refused as
-    ``not_read`` says (``uploads.DROPPED_FILE``); a render or an entry that is no picture as
-    ``not_a_picture``; one whose file is gone is ``source.file_gone``."""
-    if upload is not None:
-        data = uploads.read(uploads.DROPPED_FILE, upload.name, upload.data, not_read).data
-        suffix = Path(upload.name).suffix.lower() or ".png"
-        return PictureIn(data, f"{prefix}{suffix}", upload.name, None)
-    entry_id = None
-    if render_id:
-        file = Path(str(image_of(render_id)["file"]))
-    else:
-        entry = gallery.require(library_id or "")
-        file, entry_id = Path(entry["file"]), str(entry["id"])
-    if media_of(file.name) != "image":
-        raise not_a_picture
-    if not file.is_file():
-        raise Gone("source.file_gone", "that image's file is gone")
-    return PictureIn(
-        file.read_bytes(), f"{prefix}{file.suffix.lower() or '.png'}", file.name, entry_id
-    )
-
-
 def _not_described(refused: Refused) -> Refusal:
     """Why a dropped file is not read to be described, in the API's codes."""
     if refused.reason is Reason.TOO_LARGE:
@@ -80,18 +45,27 @@ def picture_to_describe(
     upload: Upload | None = None,
     prefix: str,
 ) -> PictureIn:
-    """``one_picture`` for the describe model (a describe, a tag suggestion), refused in
-    describe's words."""
-    return one_picture(
-        gallery,
-        image_of,
-        render_id=render_id,
-        library_id=library_id,
-        upload=upload,
-        prefix=prefix,
-        not_read=_not_described,
-        not_a_picture=Invalid(
+    """The picture named by ``upload``, else ``render_id`` (``image_of`` finds the render), else
+    ``library_id``; the caller has made sure one is named. Refused in describe's words: a dropped
+    file that will not do (``uploads.DROPPED_FILE``), a render or an entry that is no picture; one
+    whose file is gone is ``source.file_gone``."""
+    if upload is not None:
+        data = uploads.read(uploads.DROPPED_FILE, upload.name, upload.data, _not_described).data
+        suffix = Path(upload.name).suffix.lower() or ".png"
+        return PictureIn(data, f"{prefix}{suffix}", upload.name, None)
+    entry_id = None
+    if render_id:
+        file = Path(str(image_of(render_id)["file"]))
+    else:
+        entry = gallery.require(library_id or "")
+        file, entry_id = Path(entry["file"]), str(entry["id"])
+    if media_of(file.name) != "image":
+        raise Invalid(
             "describe.not_a_picture",
             "describe reads a picture, and that is a video clip or an audio track",
-        ),
+        )
+    if not file.is_file():
+        raise Gone("source.file_gone", "that image's file is gone")
+    return PictureIn(
+        file.read_bytes(), f"{prefix}{file.suffix.lower() or '.png'}", file.name, entry_id
     )

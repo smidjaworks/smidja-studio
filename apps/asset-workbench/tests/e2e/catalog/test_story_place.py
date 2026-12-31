@@ -83,6 +83,31 @@ def test_a_quest_is_made_its_step_filled_in_the_unfolded_row_and_mapped(workbenc
     expect(page.locator(".story-card")).to_contain_text("talk to the miller")
 
 
+def test_a_background_and_an_area_owed_are_made_in_the_catalog(workbench, page):
+    """*make…* on an owed background opens the catalog's backgrounds on its area; with no area yet,
+    the step's field leads to the form of a new one."""
+    _, quest = post_json(workbench.base, "/story/quests/save", {"name": "the miller's key"})
+    step = {"quest_id": quest["id"], "goal": "talk to the miller"}
+    _, saved = post_json(workbench.base, "/story/steps/save", step)
+    story = workbench.base + f"/#/story?quest={quest['id']}"
+    page.goto(story)
+    page.locator(".story-card").get_by_role("row", name="talk to the miller").click()
+    form = page.get_by_role("region", name="step 1")
+    form.get_by_role("link", name="add an area").click()
+    expect(page.locator(".cat-detail h2")).to_have_text("new area")
+
+    post_json(workbench.base, "/catalog/areas/save", {"name": "Whispering Woods"})
+    _, yard = post_json(workbench.base, "/catalog/areas/save", {"name": "mill yard"})
+    post_json(
+        workbench.base, "/story/steps/save", {**step, "id": saved["id"], "area_id": yard["id"]}
+    )
+    page.goto(story)
+    page.reload()
+    page.locator(".owed-strip").first.get_by_role("button", name="mill yard").click()
+    expect(page.locator(".place-catalog")).to_have_attribute("aria-current", "page")
+    expect(page.locator(".cat-detail h2")).to_have_text("mill yard")
+
+
 def test_a_quests_name_is_renamed_where_it_stands(workbench, page):
     """The quest card's title is an InlineName: a click makes it a field with the name selected,
     Esc gives up, Enter keeps the new name."""

@@ -31,11 +31,11 @@ import type { NamingAsk } from "./outline.js";
 import { QuestCard } from "./quest.js";
 import { StoryMap } from "./map.js";
 import { DialogPage } from "./dialog.js";
-import { NAME_MAX, setCharacterOpener } from "./model.js";
-import type { Overview } from "./model.js";
+import { NAME_MAX, setCatalogWays } from "./model.js";
+import type { CatalogWays, Overview } from "./model.js";
 
-// `onOpenCharacter` opens a character in the catalog: where *make…* goes for a portrait it owes.
-type StoryPlaceProps = { version: number; onChanged: () => void; onOpenCharacter?: (id: string) => void };
+// `onOpenCharacter` and `onOpenArea` open one in the catalog: where *make…* goes for what it owes.
+type StoryPlaceProps = { version: number; onChanged: () => void } & CatalogWays;
 
 // The one-line dialog asking for a name: what it names, and what it saves.
 function useNaming(onChanged: () => void, go: (id: string) => void) {
@@ -134,8 +134,8 @@ function DialogOpen({ dialogId, version, onChanged }: { dialogId: string; versio
   );
 }
 
-export function StoryPlace({ version, onChanged, onOpenCharacter }: StoryPlaceProps): JSX.Element {
-  useEffect(() => { setCharacterOpener(onOpenCharacter || null); return () => setCharacterOpener(null); }, [onOpenCharacter]);
+export function StoryPlace({ version, onChanged, onOpenCharacter, onOpenArea }: StoryPlaceProps): JSX.Element {
+  useEffect(() => { setCatalogWays({ onOpenCharacter, onOpenArea }); return () => setCatalogWays(null); }, [onOpenCharacter, onOpenArea]);
   const view = useHashParam("view") === "map" ? "map" : "outline";
   const open = useHashParam("quest");
   const dialogOpen = useHashParam("dialog");

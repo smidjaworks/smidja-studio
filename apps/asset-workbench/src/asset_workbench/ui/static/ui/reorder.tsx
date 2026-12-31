@@ -173,7 +173,7 @@ type GripProps = {
   grip?: ReorderItem["grip"];
 };
 
-// The grip a row is held by: the level list's dots, one rule for every list.
+// The grip a row is held by, one rule for every list.
 export function Grip({ title, grip = {} }: GripProps): JSX.Element {
   return (
     <span class="reorder-grip" aria-hidden="true" title={title || t("drag to reorder")} {...grip}>

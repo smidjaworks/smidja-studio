@@ -14,7 +14,7 @@ move with every edit, so search for the selector.
 ## Colour
 
 Fixed 2026-11-05: pictures' washes and marks, edit's HUD, the selection's ants and the anchors'
-handles take the `--on-media-*` pair; a level's markers and play box take `--mark-*`; warn washes
+handles take the `--on-media-*` pair; warn washes
 mix `--accent-warn`; code wells take `--bg-panel-raised`; light theme's brand text is dark
 (6.2:1 on the orange) and dark theme's `--accent-info` is `#5e8cf5` (4.6:1 on a hovered panel,
 5.2:1 on a panel). What is left:
@@ -98,11 +98,9 @@ G) still find, after the sweep of 2026-12-04. Each needs more than a layout chan
   made with a look at those pages.
 - **Reads that fail as a toast.** Desktop look canvas 2026-12-04 (A4) moved the places' first
   reads to `CouldNotLoad`: the board, recipes, assets, frame sets, edit/sheet/layers, the catalog,
-  levels, the story and its map, game › disk, licences and Godot, the log's sessions, settings ›
-  models and › features; one level's editor and a quest's and a dialog's card followed on
-  2026-12-25. Still a toast, with `Loading` left standing or the card closed: a level's seam, budget
-  and split (`panels/level/inspectors.tsx`, `budget.tsx`, `split.tsx`), and the log's usage
-  tab (`usage_state.ts`). Parts inside a dialog keep their toast (copy from another game, the
+  the story and its map, game › disk, licences and Godot, the log's sessions, settings ›
+  models and › features; a quest's and a dialog's card followed on 2026-12-25. Still a toast, with
+  `Loading` left standing: the log's usage tab (`usage_state.ts`). Parts inside a dialog keep their toast (copy from another game, the
   make dialog's catalog, the engines, the workflow lists, a set's versions, the prompt browser's
   versions, recolour's plan (`shared/recolour_picture.tsx`), the game export's and the gaps
   export's previews (`shared/game_export/`, `stages/catalog/gaps_export.tsx`): each is a change of a
@@ -111,8 +109,8 @@ G) still find, after the sweep of 2026-12-04. Each needs more than a layout chan
 - **Tables not on `DataTable`.** `DataTable` (`ui/data_table.tsx`, 2026-12-04) is the page's
   one table, `.ptable`'s look. Still written by hand: the prompts table (`stages/prompts/table.tsx`,
   `.ptable`: a `tbody` a prompt with its editor under it, which `DataTable` would need a row's
-  fold for), the disk's (`panels/disk.tsx`, `.disk-table`), the game's export, lineup and a level's
-  budget (`.game-table`), a model's uses (`.use-table`, settings › models and the licences tab), the
+  fold for), the disk's (`panels/disk.tsx`, `.disk-table`), the game's export and lineup
+  (`.game-table`), a model's uses (`.use-table`, settings › models and the licences tab), the
   pipelines' and the tags' tables. Each moves onto `DataTable` when it next needs a sort, keys or
   a selection, and takes its look then.
 - **Matrices drawn as div grids.** Seven places draw a matrix (rows by columns of cells) as a

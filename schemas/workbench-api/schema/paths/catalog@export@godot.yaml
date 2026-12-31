@@ -4,7 +4,7 @@ post:
   summary: Sync the game into its Godot project
   description: >-
     Write what the plan lists into the project's art folder, each part through its folder's
-    ledger as the game and level exports write it. A file changed in Godot since it was synced is
+    ledger as the game export writes it. A file changed in Godot since it was synced is
     kept as it is and named in `kept`. The time of the sync is kept with the game. Refused for a
     game that is not in a Godot project.
   operationId: syncGodot

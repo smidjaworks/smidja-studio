@@ -112,7 +112,7 @@ function StepFirstColumn({ step, areas, characters, save, onOpenDialog, onWriteD
         <Labelled label={t("where")}>
           <SelectBox label={t("where")} value={step.area_id || ""} options={areaOptions} searchable={areas.length > 6}
             onChange={(e) => save({ area_id: e.currentTarget.value || null })} />
-          {areas.length === 0 && <span class="hint">{t("no areas yet")} <GoTo href="#/levels">{t("make a level")}</GoTo></span>}
+          {areas.length === 0 && <span class="hint">{t("no areas yet")} <GoTo href="#/catalog/backgrounds">{t("add an area")}</GoTo></span>}
         </Labelled>
         <Labelled label={t("staging")} hint={t("how the beat is shown")}>
           <Segmented label={t("staging")} value={step.staging} options={STAGINGS.map((staging) => [staging, stagingWords(staging)])} onChange={(staging) => save({ staging })} />

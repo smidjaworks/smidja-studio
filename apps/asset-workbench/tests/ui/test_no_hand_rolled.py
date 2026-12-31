@@ -177,7 +177,7 @@ PATTERNS = {
     # board 3 of the UI consistency canvas (2026-10-26): every empty and loading look is ui/empty.tsx's
     "an empty state, slot or no-match of its own (ui/empty.tsx)": (
         r'class="[^"]*(empty|empty-state|empty-inline|empty-slot|empty-glyph|no-match|placeholder|cat-empty|rail-empty|log-empty'
-        r"|bd-empty|lv-empty|hist-empty|anim-empty|pick-detail-empty)",
+        r"|bd-empty|hist-empty|anim-empty|pick-detail-empty)",
         {
             "app:ui/empty.tsx",
             "app:shared/pickdetail.tsx",  # the pane's own `empty` state around an EmptySlot
@@ -255,7 +255,6 @@ PATTERNS = {
         {
             "app:ui/reorder.tsx",  # useReorder itself
             "app:lib/hooks.ts",  # useReorderDrag, the drag of lists in several groups
-            "app:panels/level/list_rows.tsx",  # its groups through useReorderDrag (component-catalog §7)
             "app:panels/story/outline.tsx",  # its acts and quests through useReorderDrag (§7)
             "app:ui/panel_tabs.tsx",  # a tab dragged to another dock, not rows into an order
             "app:ui/panel_tabs_dock.tsx",  # the same, on the dock's strip
@@ -264,7 +263,6 @@ PATTERNS = {
             "app:shared/pick_tile.tsx",
             "app:shared/shelf_sounds.tsx",
             "app:panels/board/character_pick.tsx",
-            "app:panels/level/shelf.tsx",
             "app:stages/catalog/relation_cast.tsx",  # a cast row dragged onto the relations map
         },
     ),

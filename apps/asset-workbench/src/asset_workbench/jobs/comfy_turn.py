@@ -1,9 +1,9 @@
-"""ComfyUI work that is not a render -- a describe, a split into layers -- taken in its turn.
+"""ComfyUI work that is not a render -- a describe -- taken in its turn.
 
 ComfyUI is one GPU, and the render line is what serialises it: a describe asked while renders
-wait goes after them, first come first served, as a job of the line's own (``describe``,
-``split``: :attr:`Line.CALLED`). The caller waits for its answer here, as ``render_and_wait``
-waits for a render; the page follows the job by its id like any job of the line, sees its place,
+wait goes after them, first come first served, as a job of the line's own (``describe``:
+:attr:`Line.CALLED`). The caller waits for its answer here, as ``render_and_wait`` waits for a
+render; the page follows the job by its id like any job of the line, sees its place,
 and can take it off.
 
 With no game open there is no line, and nothing renders: the work runs at once.
@@ -24,9 +24,8 @@ if TYPE_CHECKING:
 
 # What a line job's ``work`` answers when it was stopped before it answered.
 STOPPED = {"stopped": True}
-# The kinds of ComfyUI work in turn on the render line.
+# The kind of ComfyUI work in turn on the render line.
 DESCRIBE = "describe"
-SPLIT = "split"
 
 
 def in_turn(
@@ -102,6 +101,6 @@ def node_phase(graph: Mapping[str, object], job: Job) -> Callable[[str], None]:
 
 
 def taken_off() -> Conflict:
-    """What a caller still waiting answers when its describe or split was taken off the line, or
-    stopped, before it answered."""
+    """What a caller still waiting answers when its describe was taken off the line, or stopped,
+    before it answered."""
     return Conflict("line.taken_off", "it was taken off the line before it answered")

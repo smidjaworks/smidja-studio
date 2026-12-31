@@ -41,7 +41,7 @@ function usePlan(body: Body, ticks: Ticks) {
 // A game in a Godot project opens on its art folder unless the folder kept is inside the project already.
 function useOptions() {
   const [stored, setStored] = usePref(EXPORT_PREF, DEFAULTS, { valid: isKept });
-  const [opened] = useState(() => startFolder(stored.folder || "", "art"));
+  const [opened] = useState(() => startFolder(stored.folder || ""));
   const [isFolderChosen, setFolderChosen] = useState(false);
   const [sounds, setSounds] = useState(soundsGo);
   const options: Options = { ...DEFAULTS, ...stored, sounds, folder: isFolderChosen ? stored.folder || "" : opened };

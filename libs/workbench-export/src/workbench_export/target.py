@@ -66,7 +66,7 @@ def _hash(data: bytes) -> str:
 
 class GameFolder:
     """A folder to write a ``FileSet`` into. ``ledger`` is the ledger's path under the folder: a
-    level keeps one beside its scene, so its history goes with it."""
+    part of an export may keep one beside its files, so its history goes with it."""
 
     def __init__(self, root: str | Path, *, ledger: str = LEDGER):
         self.root = Path(root).expanduser()

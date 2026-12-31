@@ -363,15 +363,56 @@ Animation:
     draw:
       description: >-
         What the slot plays when it is linked to a sheet that is still there and has no animation
-        file of its own: the animation `anim_name` names on the sheet (or every frame), as a level
-        draws it. Null when the sheet's atlas has nothing to draw. Only in `GET /catalog.json`.
+        file of its own: the animation `anim_name` names on the sheet (or every frame), for a
+        page to draw it. Null when the sheet's atlas has nothing to draw. Only in `GET /catalog.json`.
       oneOf:
-        - $ref: 'levels.yaml#/SlotDrawing'
+        - $ref: '#/SlotDrawing'
         - type: 'null'
     notes: {type: string}
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}
   required: [id, character_id, asset_id, anim_type_id, direction, status, priority, source, frames, fps, frame_w, frame_h, sheet_ref, anim_name, anim_ref, notes, created, updated]
+
+SlotDrawing:
+  type: object
+  description: >-
+    What a slot draws, read from its sheet's atlas in the library: the sheet's picture, and the
+    frames of the animation the slot names (or every frame), each a rectangle of the sheet, where it
+    sits in its untrimmed frame (`ox`, `oy`, `sw`, `sh`) and its pivot there.
+  properties:
+    image: {type: string}
+    sheet_w: {type: [integer, 'null']}
+    sheet_h: {type: [integer, 'null']}
+    frames:
+      type: array
+      items:
+        type: object
+        properties:
+          x: {type: integer}
+          y: {type: integer}
+          w: {type: integer}
+          h: {type: integer}
+          ox: {type: integer}
+          oy: {type: integer}
+          sw: {type: integer}
+          sh: {type: integer}
+          pivot:
+            type: array
+            items: {type: integer}
+        required: [x, y, w, h, ox, oy, sw, sh, pivot]
+    durations:
+      type: array
+      items: {type: integer}
+    loop: {type: boolean}
+  required: [image, sheet_w, sheet_h, frames, durations, loop]
+
+SheetEngine:
+  type: object
+  description: An engine a game export can write its sheets for.
+  properties:
+    name: {type: string, description: What `engine` of an export names (`godot`).}
+    label: {type: string, description: What a person reads (`Godot`).}
+  required: [name, label]
 
 SceneLayer:
   type: object
@@ -688,9 +729,6 @@ Catalog:
     backgrounds:
       type: array
       items: {$ref: '#/Background'}
-    levels:
-      type: array
-      items: {$ref: 'levels.yaml#/Level'}
     layer_presets:
       type: array
       items: {$ref: '#/LayerPreset'}
@@ -753,7 +791,7 @@ Catalog:
               type: array
               items: {$ref: 'story.yaml#/DialogLine'}
           required: [lines]
-  required: [anim_types, templates, characters, animations, scenes, areas, backgrounds, levels, layer_presets, tag_rules, asset_types, assets, item_slots, item_type_id, exists, summary, game, character_relations, acts, quests, quest_relations, dialogs]
+  required: [anim_types, templates, characters, animations, scenes, areas, backgrounds, layer_presets, tag_rules, asset_types, assets, item_slots, item_type_id, exists, summary, game, character_relations, acts, quests, quest_relations, dialogs]
 
 RelationKind:
   type: string
@@ -1308,7 +1346,7 @@ Played:
         sheet names none (every frame plays in order) or the entry is no sheet.
     draw:
       oneOf:
-      - $ref: 'levels.yaml#/SlotDrawing'
+      - $ref: '#/SlotDrawing'
       - type: 'null'
     made_on:
       type: object
@@ -2631,14 +2669,8 @@ RemovalCount:
         - variations
         - story_steps
         - dialog_lines
-        - level_sprites
         - board_cards
-        - level
         - backgrounds
-        - sprites
-        - props
-        - markers
-        - tile_layers
         - voice_lines
         - recordings
         - made_sounds
@@ -2665,16 +2697,15 @@ CatalogRemoval:
       type: array
       description: >-
         Deleted with it. A character: its animation slots, scenes, items held, sounds and ties to
-        other characters. An area: its
-        level, its backgrounds, and the sprites, props, markers and tile layers placed in the level.
+        other characters. An area: its backgrounds.
       items:
         $ref: '#/RemovalCount'
     loses:
       type: array
       description: >-
         Stays, without it. A character: its variants (characters of their own from then on),
-        the story steps it is in, the dialog lines it speaks, its sprites placed in levels and
-        its cards on boards. An area: the story steps that happen there.
+        the story steps it is in, the dialog lines it speaks and its cards on
+        boards. An area: the story steps that happen there.
       items:
         $ref: '#/RemovalCount'
   required: [kind, id, name, goes, loses]

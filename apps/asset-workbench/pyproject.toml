@@ -26,12 +26,10 @@ dependencies = [
     "workbench-audit>=0.1.0",
     # Writing exports out: names, the game folder that keeps what was edited there, bundles.
     "workbench-export>=0.1.0",
-    # The engines an export writes for (a level's Godot scene, a sheet's engine file), as
-    # adapters of the neutral export model; sprite-packer offers the same ones.
+    # The engines an export writes for (a sheet's and a sound's engine file), as adapters of the
+    # neutral export model; sprite-packer offers the same ones.
     "export-godot>=1.0.0",
-    "export-json>=1.0.0",
     "export-model>=1.0.0",
-    "export-tiled>=1.0.0",
     "export-unity>=1.0.0",
     # The agent tools: the registry that checks a call, a model's turn with them, the chat kept.
     "workbench-agent>=2.0.0",
@@ -62,8 +60,6 @@ dependencies = [
     # A palette's "from an image" and an edit's snap back to its colours read them with it,
     # so the page and the command line choose the same colours.
     "palette-extractor>=1.0.0",
-    # A level layer's seam is read in Lab by palette-extractor's to_lab, which takes an array.
-    "numpy>=2.1.0",
     # The catalog (coverage of characters, backgrounds and assets) is a per-project
     # SQLite file: SQLModel entities, with Alembic migrations that run when it opens.
     "sqlmodel>=0.0.22",
@@ -98,7 +94,7 @@ markers = [
     "catalog: the catalog (tests/catalog/, tests/e2e/catalog/)",
     "core: the shell, server, settings and CLI (tests/core/, tests/e2e/core/)",
     "frames: build, pick, edit, pack, animate, compose (tests/frames/, tests/e2e/frames/)",
-    "export: what is written out of the workbench: bundles, hand-off, game sheets, Godot levels (tests/export/, tests/e2e/export/)",
+    "export: what is written out of the workbench: bundles, hand-off, game sheets and sounds (tests/export/, tests/e2e/export/)",
     "gallery: the gallery (tests/gallery/, tests/e2e/gallery/)",
     "llm: the LLM client (tests/llm/)",
     "make: prompts and generate (tests/make/, tests/e2e/make/)",
@@ -152,10 +148,9 @@ workbench-sync = { path = "../../libs/workbench-sync", editable = true }
 sprite-workbench = { path = "../../libs/sprite-workbench", editable = true }
 contact-sheet = { path = "../../tools/contact-sheet", editable = true }
 palette-extractor = { path = "../../tools/palette-extractor", editable = true }
-# The export adapters; aseprite only through sprite-packer, repeated for uv as below.
+# The export adapters; aseprite and tiled only through sprite-packer, repeated for uv as below.
 export-aseprite = { path = "../../libs/export-aseprite", editable = true }
 export-godot = { path = "../../libs/export-godot", editable = true }
-export-json = { path = "../../libs/export-json", editable = true }
 export-tiled = { path = "../../libs/export-tiled", editable = true }
 export-model = { path = "../../libs/export-model", editable = true }
 export-unity = { path = "../../libs/export-unity", editable = true }

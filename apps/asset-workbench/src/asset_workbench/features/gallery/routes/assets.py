@@ -109,8 +109,8 @@ def uses(
     service: AssetsService = Depends(get_assets),
     studio: Studio | None = Depends(request_studio),
 ) -> Uses:
-    """How many of these assets the catalog, a board, a level or a frame set still uses: what
-    the remove dialog says before anything goes. Nothing changes."""
+    """How many of these assets the catalog, a board or a frame set still uses: what the
+    remove dialog says before anything goes. Nothing changes."""
     return service.uses(studio, body.ids)
 
 

@@ -23,7 +23,6 @@ the decisions already made without re-reading the whole app.
 | animate                | sheet                   | [animate.md](animate.md)     | the sheet's named animations: timing, loop seam, preview files     |
 | compose                | layers                  | [compose.md](compose.md)     | layers riding one of the open sheet's animations, made a set       |
 | catalog                | catalog                 | [catalog.md](catalog.md)     | the catalog page, game export (data model: `../catalog.md`)        |
-| levels                 | levels                  | [level.md](level.md)         | each catalog area as a level: parallax, sprites, markers           |
 | story                  | story                   | [story.md](story.md)         | acts, quests and steps; what each owes the catalog; the map        |
 | sound                  | voices, effects         | [sound.md](sound.md)         | voices and their lines; sound effects; takes made and picked        |
 | log                    | the log dock            | [log.md](log.md)             | the audit trail: what is recorded, `@audited`, the bottom dock     |

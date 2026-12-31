@@ -6,9 +6,10 @@ them), by the path the last syncs wrote it at (``godot-origins.json``, kept by `
 have no place to say it, so they are found by their path alone.
 
 Each answer is a hit as the search gives one (``/search.json``), so the page opens it the same way:
-the catalog's slot (its character or asset), level or background first, then the frame set and the
+the catalog's slot (its character or asset) or background first, then the frame set and the
 picture in the assets it was made from. A sound or a line is its character's; nobody's sound is the
-track in the assets it plays. What was removed since has no hit. A file of another
+track in the assets it plays. What was removed since has no hit, nor has the scene of a level an
+earlier version wrote (ADR 0016); the pictures of one still say what they are of. A file of another
 listed game answers that game alone, for only its own window can open what is in it.
 """
 
@@ -78,12 +79,11 @@ class Names:
         return next((row for row in rows if row["id"] == row_id), None) if row_id else None
 
     def main(self, said: marks.Marks) -> Hit | None:
-        """The one thing a file is of: its slot, level or background, whose sound it is, else its
-        picture or track."""
+        """The one thing a file is of: its slot or background, whose sound it is, else its picture
+        or track."""
         found = (
             self._slot(said.get("animation"))
-            or self._named("areas", "level", said.get("level"), "levels")
-            or self._named("backgrounds", "background", said.get("background"), "catalog")
+            or self._background(said.get("background"))
             or self._heard(said)
         )
         return found or self._picture(said.get("asset"))
@@ -149,16 +149,16 @@ class Names:
         hit = next((hit for track in tracks if (hit := self._picture(track))), None)
         return {**hit, "label": sound["name"]} if hit and sound else None
 
-    def _named(self, table: str, kind: str, row_id: str | None, feature: str) -> Hit | None:
-        row = self._row(table, row_id)
+    def _background(self, background_id: str | None) -> Hit | None:
+        row = self._row("backgrounds", background_id)
         if row is None:
             return None
         return {
-            "kind": kind,
+            "kind": "background",
             "id": str(row["id"]),
             "label": str(row["name"]),
-            "detail": kind,
-            "feature": feature,
+            "detail": "background",
+            "feature": "catalog",
         }
 
     def _picture(self, asset_id: str | None) -> Hit | None:

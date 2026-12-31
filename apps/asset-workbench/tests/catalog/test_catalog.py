@@ -118,7 +118,7 @@ def test_the_migrations_run_from_an_empty_file_and_a_second_run_changes_nothing(
     with engine.connect() as connection:
         assert connection.execute(text("select count(*) from anim_types")).scalar() == 7
         assert (
-            connection.execute(text("select version_num from alembic_version")).scalar() == "0007"
+            connection.execute(text("select version_num from alembic_version")).scalar() == "0008"
         )
 
 
@@ -225,7 +225,7 @@ def test_an_upgrade_cut_off_leaves_the_file_as_it_was_and_the_next_open_finishes
     monkeypatch.setattr(sqlite_upgrade, "_upgrading", whole)
     upgrade(engine, path)
     engine.dispose()
-    assert _revision(path) == "0007"
+    assert _revision(path) == "0008"
 
 
 def test_an_older_file_is_copied_before_it_is_upgraded_and_a_current_one_is_not(tmp_path):
@@ -239,7 +239,7 @@ def test_an_older_file_is_copied_before_it_is_upgraded_and_a_current_one_is_not(
 
     copies = list((tmp_path / "backups").iterdir())
     assert [c.name for c in copies] == ["c-0004.sqlite3"]
-    assert (_revision(copies[0]), _revision(path)) == ("0004", "0007")
+    assert (_revision(copies[0]), _revision(path)) == ("0004", "0008")
 
 
 def test_a_comma_in_an_older_lines_expression_becomes_its_intent(tmp_path):

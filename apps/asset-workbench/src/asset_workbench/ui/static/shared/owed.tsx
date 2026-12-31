@@ -6,7 +6,7 @@
 // of zero it draws a small tick instead, so a row that owes nothing reads as done.
 //
 // `OwedStrip` is the list itself (`.owed-strip`): each owed thing as a chip with its kind's icon
-// and name, a button that makes it where `onMake(item)` can (a background in levels, a portrait in
+// and name, a button that makes it where `onMake(item)` can (a background, a portrait, an area in
 // the catalog); a flag nobody gives is not made, only named. An item is the server's `Owed`:
 // `{kind: "background" | "portrait" | "flag" | "character" | "area" | "dialog", id, name}`, the
 // last three what a dialog's line can owe (a speaker no character is named as, a background
@@ -23,11 +23,11 @@ export type Owed = Schema<"Owed">;
 type OwedKind = { Icon: ComponentType<IconProps>; title: (name: string) => string; makes: boolean };
 
 const KINDS: Record<string, OwedKind> = {
-  background: { Icon: IconImage, title: (name) => t("{name} has no background with a picture yet: make one in levels", { name }), makes: true },
+  background: { Icon: IconImage, title: (name) => t("{name} has no background with a picture yet: add one in the catalog", { name }), makes: true },
   portrait: { Icon: IconUser, title: (name) => t("{name} has no portrait yet: make one in the catalog", { name }), makes: true },
   flag: { Icon: IconFlag, title: (name) => t("no quest gives {name} yet: give it in a step of some quest", { name }), makes: false },
   character: { Icon: IconUser, title: (name) => t("{name} is not a character of the catalog yet: make one there", { name }), makes: true },
-  area: { Icon: IconImage, title: (name) => t("{name} is not an area yet: make a level for it", { name }), makes: true },
+  area: { Icon: IconImage, title: (name) => t("{name} is not an area yet: add it in the catalog", { name }), makes: true },
   dialog: { Icon: IconQuote, title: (name) => t("no dialog is named {name}: name one so, or write it", { name }), makes: false },
 };
 

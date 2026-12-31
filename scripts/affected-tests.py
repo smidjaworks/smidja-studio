@@ -130,14 +130,6 @@ SOURCE_AREAS: list[tuple[tuple[str, ...], set[str]]] = [
     ),
     ((r"features/catalog/catalog_assign\.py",), {"catalog", "export"}),
     ((r"features/catalog/character_sizes\.py",), {"catalog", "export", "frames"}),
-    # The level editor: its tests are the catalog's, and the level export reads it.
-    (
-        (
-            r"features/catalog/(levels|level_layers|level_budget|routes/levels)\.py",
-            r"ui/static/panels/level[_/]",
-        ),
-        {"catalog", "export"},
-    ),
     # The story place: its tests are the catalog's.
     ((r"ui/static/panels/story",), {"catalog"}),
     # The one way into tags: assets, renders, looks, prompts, sheets and the tags tab go through it.
@@ -161,8 +153,8 @@ SOURCE_AREAS: list[tuple[tuple[str, ...], set[str]]] = [
     ((r"features/catalog/catalog_links\.py",), {"catalog", "frames"}),
     # A library picture's character measured: the portrait's height (catalog), match size (gallery).
     ((r"services/picture_size\.py",), {"catalog", "gallery"}),
-    # One picture handed to a ComfyUI run: describe (make, refine), suggest tags, a level's split.
-    ((r"services/picture_in\.py",), {"make", "refine", "gallery", "catalog"}),
+    # One picture handed to a ComfyUI run: describe (make, refine), suggest tags.
+    ((r"services/picture_in\.py",), {"make", "refine", "gallery"}),
     # Chat edits, palettes and motion: what they tell the model is pinned by core's golden test.
     ((r"features/make/(prompt_chat|palette_use|motion_service)\.py",), {"core", "make"}),
     ((r"providers\.py", r"services/llm_service\.py"), {"llm", "make", "refine"}),
@@ -201,7 +193,8 @@ SOURCE_AREAS: list[tuple[tuple[str, ...], set[str]]] = [
         {"frames"},
     ),
     # What each place takes of the files handed in: import and the library's sounds (gallery),
-    # a source picture (make), describe (refine), a board picture (core), a level's (catalog).
+    # a source picture (make), describe (refine), a board picture (core), a file whose maker is
+    # asked (catalog).
     ((r"uploads\.py",), {"core", "gallery", "make", "catalog", "refine"}),
     # The agent tools' registry and their list (written from workbench-api): the board tools'.
     ((r"agent_tools\.(py|json)",), {"core"}),
@@ -450,15 +443,13 @@ LIB_DEPENDENTS = {
     # The marks sit on the renders, the LLM and ComfyUI clients and every changing request.
     "workbench-audit": (set(), {"core", "make", "refine", "llm"}),
     "workbench-export": (set(), {"export"}),
-    # The export adapters: sprite-packer writes its engine files through them, the level and
-    # game exports too; the model under them reaches every adapter.
+    # The export adapters: sprite-packer writes its engine files through them, the game
+    # export too; the model under them reaches every adapter.
     "export-model": (
         {
             "libs/export-godot",
             "libs/export-unity",
             "libs/export-aseprite",
-            "libs/export-tiled",
-            "libs/export-json",
             "tools/sprite-packer",
             "libs/sprite-workbench",
         },
@@ -467,12 +458,10 @@ LIB_DEPENDENTS = {
     "export-godot": ({"tools/sprite-packer", "libs/sprite-workbench"}, {"frames", "export"}),
     "export-unity": ({"tools/sprite-packer", "libs/sprite-workbench"}, {"frames", "export"}),
     "export-aseprite": ({"tools/sprite-packer", "libs/sprite-workbench"}, {"frames", "export"}),
-    # The level export writes through it, and sprite-packer's tiled-set.
+    # What sprite-packer's tiled-set writes.
     "export-tiled": ({"tools/sprite-packer", "libs/sprite-workbench"}, {"frames", "export"}),
-    # A level adapter the level export writes through.
-    "export-json": (set(), {"export"}),
     # Every file handed in is checked through it (uploads.py): import and the library's sounds,
-    # a source picture, a board picture, describe, a level's split and picture.
+    # a source picture, a board picture, describe.
     "workbench-files": (set(), {"core", "gallery", "make", "catalog", "refine"}),
     # The rail, the router and the palette are drawn from what is enabled; settings answer it.
     "workbench-flags": (set(), {"core", "ui"}),

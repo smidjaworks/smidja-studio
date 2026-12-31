@@ -235,7 +235,7 @@ export function usePolling(read: () => void, turn: number, ms: number, isOn = tr
 
 // ---- rows dragged into another order ----
 
-export type ReorderRow = {
+type ReorderRow = {
   over: boolean;
   start: (event: DragEvent) => void;
   hover: (event: DragEvent) => void;

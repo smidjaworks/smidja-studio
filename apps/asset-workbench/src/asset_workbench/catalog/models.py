@@ -8,8 +8,6 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from ..web.wire import Upload
-
 
 class Link(BaseModel):
     kind: str
@@ -396,104 +394,6 @@ class DumpBody(BaseModel):
     tables: dict
 
 
-class LevelSpriteBody(BaseModel):
-    # A slot of the catalog (its sheet and animation are what is drawn); null keeps a sprite whose slot went.
-    animation_id: str | None = None
-    name: str = ""
-    x: int = 0
-    y: int = 0
-    scale: float = 1.0
-    flip: bool = False
-
-
-class LevelPropBody(BaseModel):
-    # A library picture placed as it is (a crate, a tree); null keeps a prop whose picture went.
-    picture: str | None = None
-    name: str = ""
-    x: int = 0
-    y: int = 0
-    scale: float = 1.0
-    flip: bool = False
-    # Drawn over the characters rather than behind them.
-    front: bool = False
-    # Stood on in play and in the game (a StaticBody2D round it in Godot).
-    solid: bool = False
-
-
-class LevelMarkerBody(BaseModel):
-    name: str
-    x: int = 0
-    y: int = 0
-
-
-class LevelTileLayerBody(BaseModel):
-    name: str
-    tileset_id: str | None = None
-    src: int | None = None
-    collision: str = "none"
-    cells: list[list[int]] = []
-    solid: list[list[int]] = []
-
-
-class LevelExportBody(BaseModel):
-    # The game's folder (Godot's holds project.godot); `engine` writes it (left out, kept);
-    # `live` writes the level there on every save.
-    folder: str = ""
-    engine: str | None = None
-    live: bool = False
-
-
-class LevelBody(BaseModel):
-    area_id: str
-    w: int | None = None
-    h: int | None = None
-    view_w: int | None = None
-    view_h: int | None = None
-    tile: int | None = None
-    actor_h: int | None = None
-    # Sent, the list is replaced; left out, it is kept.
-    sprites: list[LevelSpriteBody] | None = None
-    props: list[LevelPropBody] | None = None
-    markers: list[LevelMarkerBody] | None = None
-    tiles: list[LevelTileLayerBody] | None = None
-    export: LevelExportBody | None = None
-    budget_mb: int | None = None
-
-
-class NewLevelBody(BaseModel):
-    name: str
-    kind: str = "level"
-    preset_id: str | None = None
-    w: int | None = None
-    h: int | None = None
-    tile: int | None = None
-
-
-class LevelSplitBody(BaseModel):
-    """One picture through a workflow that answers its layers: a library entry or a dropped file."""
-
-    area_id: str
-    workflow: str
-    render_id: str | None = None
-    library_id: str | None = None
-    upload: Upload | None = None
-
-
-class LevelPictureBody(BaseModel):
-    """A picture to place in a level (a prop, a background layer): a render, a library entry or a dropped file."""
-
-    area_id: str
-    render_id: str | None = None
-    library_id: str | None = None
-    upload: Upload | None = None
-
-
-class LevelMendBody(BaseModel):
-    background_id: str
-    # How many px at each edge are blended into the picture's middle.
-    strip: int = Field(64, ge=4, le=1024)
-
-
 class ActBody(BaseModel):
     id: str | None = None
     name: str | None = None
@@ -570,12 +470,3 @@ class DialogLineBody(BaseModel):
 class LineOrderBody(BaseModel):
     dialog_id: str
     ids: list[str]
-
-
-class LevelWriteBody(BaseModel):
-    area_id: str
-    folder: str
-    # The engine whose adapter writes the level (features/catalog/exports/level.py level_engines).
-    engine: str = "godot"
-    # What to do with a file changed in Godot since the workbench wrote it: write nothing (ask), leave it (keep), or replace it.
-    conflicts: str = "ask"

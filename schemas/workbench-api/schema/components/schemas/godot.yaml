@@ -110,7 +110,7 @@ GodotSyncRow:
         description: The file as the game names it (`res://art/knight/walk_down.tres`).
       what:
         type: string
-        enum: [sheet, atlas, SpriteFrames, TileSet, level, picture, sound, line, take, manifest]
+        enum: [sheet, atlas, SpriteFrames, sound, line, take, manifest]
         description: >-
           `sound` and `line` are the engine's file of one, `take` a recording it plays. A manifest
           is `assets.json` or `sounds.json`.
@@ -151,9 +151,9 @@ GodotSyncPlan:
       type: array
       description: >-
         What does not go and why: every sheet the export's plan holds back (its height drifts, its
-        set is gone or empty, its id is taken, it is a flip or plays several sets' frames), every
-        sound or line it does not tick (its file is gone, the line changed since it was recorded),
-        and a level's sprite whose slot is gone or not approved.
+        set is gone or empty, its id is taken, it is a flip or plays several sets' frames), and
+        every sound or line it does not tick (its file is gone, the line changed since it was
+        recorded).
       items: {$ref: './common.yaml#/HeldBack'}
     synced:
       type: [string, 'null']

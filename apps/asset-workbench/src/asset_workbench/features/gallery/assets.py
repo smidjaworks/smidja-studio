@@ -57,12 +57,10 @@ class PictureCharacter(TypedDict):
 
 class Uses(TypedDict):
     """How many of some assets are used, by where: catalog entries that link to them, boards
-    that show them, levels that place them, frame sets built from them, other games that list
-    their very file."""
+    that show them, frame sets built from them, other games that list their very file."""
 
     catalog: int
     board: int
-    level: int
     frameset: int
     other_games: int
 
@@ -264,7 +262,6 @@ class AssetsService:
         ids = {p["id"] for p in picked}
         session = repo.session
         catalog = library_uses.catalog_links(session)
-        level = library_uses.level_pictures(session)
         board = studio.boards.library_refs() if studio is not None else set()
         refs = self._refs(picked)
         frameset = {
@@ -280,7 +277,6 @@ class AssetsService:
         }
         return {
             "catalog": catalog & ids,
-            "level": level & ids,
             "board": board & ids,
             "frameset": frameset,
         }
@@ -519,12 +515,11 @@ class AssetsService:
         elsewhere = shown_elsewhere(studio.folder, [row["file"] for row in rows]) if studio else ()
         with self._db_of(studio).reading() as session:
             if session is None:
-                return {"catalog": 0, "board": 0, "level": 0, "frameset": 0, "other_games": 0}
+                return {"catalog": 0, "board": 0, "frameset": 0, "other_games": 0}
             used = self._used(LibraryRepository(session), picked, studio)
         return {
             "catalog": len(used["catalog"]),
             "board": len(used["board"]),
-            "level": len(used["level"]),
             "frameset": len(used["frameset"]),
             "other_games": len(elsewhere),
         }

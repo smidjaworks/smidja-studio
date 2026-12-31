@@ -10,9 +10,8 @@ trimmed rectangle sat in it). An animation plays frames by index, each for its m
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from pathlib import Path
-from typing import NotRequired, TypedDict, cast
+from typing import NotRequired, TypedDict
 
 SCHEMA_VERSION = 1
 DEFAULT_FPS = 12.0
@@ -52,17 +51,6 @@ class Sheet(TypedDict):
     sheet: SheetImage
     frames: list[Frame]
     animations: NotRequired[list[Animation]]
-
-
-def sheet_of(atlas: Mapping[str, object], picture: str) -> Sheet:
-    """An atlas as a file that travels with ``picture`` (its ``/`` path or name) may hold it: what
-    this model describes, the picture named by its own name. Whatever else the atlas carries
-    stays behind, such as the folders its frames were packed from."""
-    held = cast("Sheet", atlas)
-    file = picture.rsplit("/", 1)[-1]
-    sheet: Sheet = {"sheet": {**held["sheet"], "file": file}, "frames": held["frames"]}
-    animations = held.get("animations")
-    return sheet if animations is None else {**sheet, "animations": animations}
 
 
 def whole_sheet(count: int, name: str, *, fps: float, loop: bool = True) -> Animation:

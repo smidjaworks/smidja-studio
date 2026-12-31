@@ -101,7 +101,7 @@ frame set's frames by hand, and picking again from its set menu; every save a ve
 **sheet** (a sprite sheet and the animations it carries) and **layers** (frame sets laid over
 each other, made into a new set). *Kept*: the **assets** (renders to review, kept pictures,
 sheets, animations and, behind their *frame sets* chip, the game's frame sets) and **prompts**.
-*Plan*: the **catalog**, its **levels**, the **story**, its **sound**, who speaks and what they say (off until
+*Plan*: the **catalog**, the **story**, its **sound**, who speaks and what they say (off until
 settings › features turns it on) and the **game** itself (disk, pipelines, footage sources). The rail is `ui/static/lib/nav.json`; the specs say what each place does
 ([docs/spec/sections](../../docs/spec/sections/README.md), [shell](../../docs/spec/sections/shell.md)).
 Generate ends on a **review N in assets →** button; going on from a render to its frames is the
@@ -129,7 +129,6 @@ comes after the game's `/games/<id>/`:
 | `#/assets?state=&kind=&q=&sort=&item=<id>`              | the assets, filtered, with an item open   |
 | `#/prompts`                                             | the prompts place                         |
 | `#/board`                                               | the board                                 |
-| `#/levels?level=<area id>`                              | the levels place, on a level              |
 | `#/sound?side=voices&line=<line id>`                   | the sound place, on a line; `#/voices` too |
 | `#/game?tab=<tab>`                                      | the game place, on a tab (`#/disk` too)   |
 | `#/settings/<section>`                                  | the settings dialog, on a section         |
@@ -178,7 +177,7 @@ render settings; they share the game's one render line.
 
 **The render line.** Every render goes through one line per game on the server
 (`features/make/render_queue.py`, `/renders`), one at a time in the order asked, and so does the other
-work ComfyUI does (describing a picture, splitting a level). The page only watches: a reload, a dropped
+work ComfyUI does (describing a picture). The page only watches: a reload, a dropped
 connection or another place leaves it going. It can be paused, stopped now or after the image it is on,
 and retried; a render a restart cut short opens the line paused, and **resume** makes just the images
 that were left. It is kept in `.asset-workbench/render_queue.json`. The jobs page (`#/jobs`) shows it
@@ -656,7 +655,7 @@ new one; the disk place's *Thumbnails* rule clears them all, and they are made a
 (prompts saved, batches rendered, images kept) is in the home's `~/.asset-workbench/catalog.sqlite3`,
 so the games page's calendar counts every game. A Godot game's art goes in the project's art folder
 (`art/` unless the game › Godot tab says another), where *sync to Godot* writes the sheets,
-SpriteFrames and levels; `.asset-workbench/godot.json` keeps that folder and the last sync.
+SpriteFrames and sounds; `.asset-workbench/godot.json` keeps that folder and the last sync.
 Projects and settings live in
 `~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
 
@@ -717,7 +716,7 @@ icons, the banner), `state/` (the job provider), `shared/` (lightbox, marks, job
 the build hand-off, used by more than one stage), `stages/` (one per step; `stages/build/`
 holds the build pages' shell, `stages/assets/` the assets place, `stages/catalog/` the catalog's
 tabs) and `panels/` (activity, settings, the log, ctrl+K, and the other places that are not steps:
-board, recipes, prompts, levels, story, sound, game, the guide), under `app.tsx` and its `app/`.
+board, recipes, prompts, story, sound, game, the guide), under `app.tsx` and its `app/`.
 [`spec/preact-structure.md`](../../docs/spec/preact-structure.md) explains the layout and where a
 new file goes; `tests/ui/test_ui_layers.py` fails on an import that points the wrong way.
 [`spec/component-catalog.md`](../../docs/spec/component-catalog.md) says which shared component a

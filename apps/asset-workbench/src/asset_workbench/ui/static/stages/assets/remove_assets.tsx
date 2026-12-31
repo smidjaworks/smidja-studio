@@ -1,5 +1,5 @@
 // "Remove for good" on one asset or a selection: the shared RemoveDialog, saying first where the
-// chosen are still used (the catalog, a board, a level: what `used:` finds, counted by the
+// chosen are still used (the catalog, a board: what `used:` finds, counted by the
 // server), since those are left with a missing picture. Removing stays allowed, also when what
 // uses them cannot be read: the dialog says it does not know, not that nothing uses them.
 
@@ -22,7 +22,6 @@ function usedRows(uses: Uses | null, isFailed: boolean): UsedRow[] | null {
   const rows: Array<[string, number]> = [
     [t("linked in the catalog"), uses.catalog],
     [t("on a board"), uses.board],
-    [t("placed in a level"), uses.level],
   ];
   return rows.filter(([, count]) => count > 0);
 }
@@ -30,7 +29,7 @@ function usedRows(uses: Uses | null, isFailed: boolean): UsedRow[] | null {
 // What stays, in words: the files (those another game lists too among them), and the frame sets
 // built from the chosen; first, when what uses them could not be read, that it is not known.
 function staysLine(uses: Uses | null, isFailed: boolean): string {
-  const unknown = isFailed ? t("What uses them could not be read: a catalog slot, a board or a level may be left with a missing picture or sound.") : "";
+  const unknown = isFailed ? t("What uses them could not be read: a catalog slot or a board may be left with a missing picture or sound.") : "";
   const sets = uses && uses.frameset > 0
     ? tn(uses.frameset, "The frame set built from {n} of them keeps its frames.", "The frame sets built from {n} of them keep their frames.")
     : "";

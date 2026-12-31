@@ -24,7 +24,6 @@ RAIL = [
     "assets",
     "prompts",
     "catalog",
-    "levels",
     "story",
     "sound",
     "game",
@@ -69,22 +68,22 @@ def test_a_place_turned_off_is_nowhere_and_comes_back_when_turned_on(workbench, 
 
 
 def test_a_run_keeps_its_heading_while_one_of_its_places_is_on(workbench, page):
-    turn(workbench, levels=False)
+    turn(workbench, story=False)
     open_board(page, workbench)
     expect(page.locator(".places .place-head")).to_have_text(["make", "kept", "plan"])
-    expect(page.locator(".place-story")).to_have_class(re.compile(r"\bplace\b"))
-    assert "levels" not in page.evaluate(COMMANDS_JS)
+    expect(page.locator(".place-catalog")).to_have_class(re.compile(r"\bplace\b"))
+    assert "story" not in page.evaluate(COMMANDS_JS)
 
-    # The catalog off takes the levels and the story with it (they stand on it), so every
-    # place of the run is off: its heading goes too, and the foot takes none.
-    turn(workbench, levels=True, catalog=False)
+    # The catalog off takes the story with it (it stands on it), so every place of the run is
+    # off: its heading goes too, and the foot takes none.
+    turn(workbench, story=True, catalog=False)
     page.reload()
     commands = page.evaluate(COMMANDS_JS)
     assert "catalog" not in commands
     assert not [c for c in commands if c.startswith("catalog:")]
     expect(page.locator(".places .place-head")).to_have_text(["make", "kept"])
     expect(page.locator(".places .place-label")).to_have_text(
-        [p for p in ON_RAIL if p not in ("catalog", "levels", "story")]
+        [p for p in ON_RAIL if p not in ("catalog", "story")]
     )
 
 
@@ -121,17 +120,17 @@ def test_the_section_lists_every_place_and_locks_the_fixed_ones(workbench, page)
     places = dialog.get_by_role("group", name="places")
     expect(places.locator(".set-row-name")).to_have_text([re.compile(p) for p in RAIL])
     expect(places.locator(".set-added")).to_have_text(["added in 1.0.0"] * len(RAIL))
-    expect(places.locator(".badge.warn")).to_have_text(["experimental"] * 4)
+    expect(places.locator(".badge.warn")).to_have_text(["experimental"] * 3)
     for place in RAIL:
         if place in ("recipes", "sound"):
             expect(switch_of(dialog, place)).not_to_be_checked()  # off until turned on
         else:
             expect(switch_of(dialog, place)).to_be_checked()
-        if place in ("catalog", "recipes", "levels", "story", "sound"):
+        if place in ("catalog", "recipes", "story", "sound"):
             expect(switch_of(dialog, place)).to_be_enabled()
         else:
             expect(switch_of(dialog, place)).to_be_disabled()
-    expect(places.locator(".switch.locked")).to_have_count(len(RAIL) - 5)
+    expect(places.locator(".switch.locked")).to_have_count(len(RAIL) - 4)
     expect(places.locator(".switch.locked").first).to_contain_text("always on")
 
 
@@ -187,19 +186,18 @@ def test_with_the_catalog_off_the_palette_finds_none_of_its_characters(workbench
     expect(box.locator(".cmdk-label", has_text="Moss Imp")).to_have_count(1)
 
 
-def test_levels_and_story_go_with_the_catalog_and_their_rows_say_why(workbench, page):
+def test_the_story_goes_with_the_catalog_and_its_row_says_why(workbench, page):
     turn(workbench, catalog=False)
     open_board(page, workbench)
-    gone = ("catalog", "levels", "story")
+    gone = ("catalog", "story")
     expect(page.locator(".places .place-label")).to_have_text([p for p in ON_RAIL if p not in gone])
-    assert not [c for c in page.evaluate(COMMANDS_JS) if c in ("levels", "story")]
+    assert "story" not in page.evaluate(COMMANDS_JS)
 
-    # Their own switches are still on: each row says what holds it back.
+    # Its own switch is still on: the row says what holds it back.
     dialog = open_features(page)
-    for place in ("levels", "story"):
-        expect(switch_of(dialog, place)).to_be_checked()
-        row = dialog.locator(".set-row").filter(
-            has=page.get_by_role("checkbox", name=place, exact=True)
-        )
-        expect(row).to_contain_text("off while catalog is off")
-    expect(dialog.get_by_text("off while catalog is off")).to_have_count(2)
+    expect(switch_of(dialog, "story")).to_be_checked()
+    row = dialog.locator(".set-row").filter(
+        has=page.get_by_role("checkbox", name="story", exact=True)
+    )
+    expect(row).to_contain_text("off while catalog is off")
+    expect(dialog.get_by_text("off while catalog is off")).to_have_count(1)

@@ -321,8 +321,8 @@ Tabs:
     as the tab, only her and those she is tied to, her card in the middle, and *open the whole map
     in catalog › relations →*. With no tie, an `EmptyState`.
   A slot plays its animation file (`anim_ref`) when it has one, else the animation its
-    sheet names: `GET /catalog.json` gives such a slot `draw` (`features/catalog/levels.py` `drawing`, what a
-    level draws), and `shared/anim_decode.ts` cuts the frames from the sheet (`sheetAnimUrl`), so the
+    sheet names: `GET /catalog.json` gives such a slot `draw` (`features/catalog/slot_drawing.py`
+    `drawing`), and `shared/anim_decode.ts` cuts the frames from the sheet (`sheetAnimUrl`), so the
     reel, the line-up and the player play it as they play a file. Until 2026-10-28 they played
     `anim_ref` only, and a sheet assigned by hand showed under *sheets* but never in the reel.
 - **Sounds** (TODO canvas 2026-11-06, S1 + S2): a character's sounds, each a library track, on
@@ -622,7 +622,7 @@ held back with how to export it anyway. *in the game* is the plan's `write` for 
 *update* or *changed*, empty until a folder is chosen. With no row the empty state stands where the
 list would, under the filter it names. *assets.json* is the manifest the export keeps. The right
 column (320), in the order it is decided: engine (those that write sheets, from
-`GET /levels/engines.json?writes=sheet`: Godot, Unity; then plain), as chips captioned *engine*, the
+`GET /catalog/export/game/engines.json`: Godot, Unity; then plain), as chips captioned *engine*, the
 chosen one's hint saying what it writes (*each sheet as a SpriteFrames resource*), game folder (for Unity with the hint that it is one under
 the project's `Assets/`),
 *files changed since the workbench wrote them* (only while some are, `ConflictChoice`, with how
@@ -651,7 +651,7 @@ no animation made from a frame set is approved yet (a status is set by hand, so 
 one), none is approved or to review, or, under *all*, none is linked to a frame set. With a folder chosen, a sheet whose file was changed in the
 game since it was exported says *changed in game*, one whose file the workbench never wrote *not
 written here*; the dialog then counts them and asks *keep the game's* (the default) or *replace*,
-under the caption *files changed since the workbench wrote them*, as the level's export does
+under the caption *files changed since the workbench wrote them*
 (`ConflictChoice` in `shared/exportdialog.tsx`). The foot counts
 the ticked files: new, to update, changed. A sheet whose bytes are the same is not written again.
 Nothing outside the game folder is written (an id is `a-z 0-9 _ -` parts). Plan and write both
@@ -662,8 +662,7 @@ one that names none plays every frame at the slot's fps. **Which frames**: a slo
 animation packs the version of the set its sheet was packed from (the atlas's `source.dir`), what the
 sheet plays; any other the version its link names, else the set's current one, as every place shows
 it. The row's count, size, height, pivots and boxes are read from that same folder
-(`_frames_folder`; `catalog_links.linked_frames` for the readers with no sheet: a character's sizes,
-a level's pictures). A set from before versions, not opened since, is read as opening it would show
+(`_frames_folder`; `catalog_links.linked_frames` for a reader with no sheet: a character's sizes). A set from before versions, not opened since, is read as opening it would show
 it (`chain.shown_frames`), without reading it in. Each exported sheet carries one animation,
 named after its id. A row's state and note come with `said`, a stable key for each (a slot's
 status, `set_gone`, `height_off`, `id_taken`, `changed_in_game` ...) and the values their English
@@ -791,9 +790,9 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `refs
   `assets/from-images` and `backgrounds/from-images` keep only the one chosen (`portrait`) in the
   library; a background takes `area_id` or `area_name` (a new area). The kinds come from the
   catalog (its asset types, the layer types), so a type added in setup is offered at once.
-- Game export and the level's export to Godot write one way (2026-10-25): both go through
+- Game export and the sync to Godot write one way (2026-10-25): both go through
   workbench-export's `GameFolder`, a sha256 ledger of what was written. The game export's ledger is
-  `.workbench.json` at the folder's root, a level's beside its scene. The *replace existing files*
+  `.workbench.json` at the folder's root. The *replace existing files*
   switch is gone; `replace: true` in a body still means `conflicts: replace`. A game exported before
   this has no ledger, so its sheets read *not written here* until one export replaces them.
 - Make the missing directions (feature ideas canvas 4A·3, 2026-10-24) is built on edit with a pipeline:
@@ -841,15 +840,13 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `refs
   that asks with the shared `ConfirmDialog`, saying what uses the item and what goes with it;
   the two-press inline confirm and the at-once delete of an unused item (6B above) are gone.
 - 2026-10-24, canvas 1A: that question is the shared `RemoveDialog` (`ConfirmButton` builds it; the
-  button says *remove character*, *remove reference*, ...). An area removed here is a level gone too.
+  button says *remove character*, *remove reference*, ...).
 - 2026-11-15: a character and an area are asked about with one table wherever they are removed
-  (`shared/catalog_removal.tsx` `CatalogRemoveDialog`; `RemoveInMore` opens it, the levels
-  place draws the same dialog). The server counts it (`GET /catalog/removal?kind=character|area&id=`,
+  (`shared/catalog_removal.tsx` `CatalogRemoveDialog`; `RemoveInMore` opens it). The server counts it (`GET /catalog/removal?kind=character|area&id=`,
   `catalog/removal.py`): `goes` is what the foreign keys cascade (a character's animation slots,
-  scenes, the items it holds and sounds; an area's level, backgrounds and the sprites, props, markers and tile layers
-  placed in the level), `loses` what stays without it, drawn in the warning colour (a character's
+  scenes, the items it holds and sounds; an area's backgrounds), `loses` what stays without it, drawn in the warning colour (a character's
   variants, which become characters of their own, the story steps it is in, the dialog lines left
-  without a speaker, its sprites placed in levels, its cards on boards; an area's story steps,
+  without a speaker, its cards on boards; an area's story steps,
   left without a place). Rows that count nothing are not drawn. Before, the catalog said only
   *its animations go with it* and *its backgrounds go with it*.
 - 2026-12-19, "Dialogs, one set" D5: the question is 440 wide and its red button names what goes

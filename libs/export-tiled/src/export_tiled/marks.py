@@ -1,5 +1,5 @@
-"""What a solid tile carries, whichever file its tileset is written in: the bools ``solid`` (and
-``one_way``) and a box the tile's size. ``tmx.py`` says it in XML, ``tileset.py`` in JSON."""
+"""What a solid tile carries in its tileset: the bools ``solid`` (and ``one_way``) and a box the
+tile's size."""
 
 from __future__ import annotations
 

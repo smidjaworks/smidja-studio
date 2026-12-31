@@ -79,10 +79,6 @@ AssetUses:
       type: integer
       minimum: 0
       description: Shown or played on a board of the open game, removed boards too.
-    level:
-      type: integer
-      minimum: 0
-      description: Placed in a level as a prop.
     frameset:
       type: integer
       minimum: 0
@@ -93,7 +89,7 @@ AssetUses:
       description: >-
         Its very file is listed by another game too (copied there before copying brought the
         file), so removing it leaves the file on the disk.
-  required: [catalog, board, level, frameset, other_games]
+  required: [catalog, board, frameset, other_games]
 
 LibraryKind:
   type: string

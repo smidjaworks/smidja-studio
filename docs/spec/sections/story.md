@@ -24,7 +24,7 @@ speaker no character is named as, a portrait, a background naming an area the ca
 one with no picture, a jump to a dialog that is not there.
 
 ## What the person sees
-- A **place** on the rail (*story*, `lib/nav.json`, route `#/story`), under levels. Its head
+- A **place** on the rail (*story*, `lib/nav.json`, route `#/story`), under the catalog. Its head
   (`PageHead`): the counts, the story's owed count (`OwedChip`), a `Segmented` *outline* / *map*
   kept in the address (`?view=map`), *+ quest* and *+ act* (the shared `NameDialog`).
 - The **outline** (1D, `panels/story/outline.tsx`), down the left: the acts as group heads (a
@@ -65,10 +65,9 @@ one with no picture, a jump to a dialog that is not there.
   was not ticked. What the writer wrote waits on the page until it is added (the dialog closed
   and opened again shows it); a reload would lose it, so the browser asks first while some waits
   (`lib/unsaved.ts`).
-- **Make…** on an owed thing goes where it is made: a background to the area's level
-  (`#/levels?level=<area>`), an area the catalog lacks to levels, a portrait to the catalog with
-  the character that lacks it open (the shell's `openInCatalog`, handed to the place as
-  `onOpenCharacter`), a character the catalog lacks to the catalog; a flag nobody gives and a
+- **Make…** on an owed thing goes where it is made, all of it in the catalog: a background to its
+  area, an area the catalog lacks to the form of a new one (`onOpenArea`, handed to the place by
+  the shell), a portrait to the character that lacks it (`onOpenCharacter`), a character the catalog lacks to the catalog; a flag nobody gives and a
   dialog that is not there are only named.
 - **From the catalog**: a character's *story* view there (`docs/spec/sections/catalog.md`) reads
   the same rows filtered to it and links back here (`#/story?quest=`, `?dialog=`).

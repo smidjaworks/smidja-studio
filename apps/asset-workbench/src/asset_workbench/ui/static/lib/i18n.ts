@@ -78,7 +78,7 @@ export function t(english: string, params: Params = {}): string {
   return fill(words == null ? english : form(words, Number(params.n ?? 1)), params);
 }
 
-// t() for an English word that says two things: `context` (a place, "level") picks which. The
+// t() for an English word that says two things: `context` (a place, "export") picks which. The
 // catalog keys it "context|english"; English reads the word as it is. gettext's pgettext.
 export function tc(context: string, english: string, params: Params = {}): string {
   const words = catalog.ui[`${context}|${english}`];

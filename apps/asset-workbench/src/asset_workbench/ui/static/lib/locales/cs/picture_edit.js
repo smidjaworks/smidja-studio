@@ -35,7 +35,7 @@ export default {
   "open in the editor →": "otevřít v editoru →",
   "kept as a new asset": "ponecháno jako nový podklad",
   "replaced; the picture it showed waits in dropped": "nahrazeno; obrázek, který ukazoval, čeká mezi zahozenými",
-  "The changed picture takes its place: its tags, its star and whatever uses it (the catalog, a board, a level) show it from now on. The picture it shows now is not lost: it is kept as “{name} · before”, dropped, to restore from dropped.": "Změněný obrázek zaujme jeho místo: jeho štítky, hvězdička i všechno, co ho používá (katalog, nástěnka, úroveň), od teď ukazují ten nový. Obrázek, který ukazuje teď, se neztratí: zůstane jako „{name} · before“ mezi zahozenými, odkud ho jde obnovit.",
+  "The changed picture takes its place: its tags, its star and whatever uses it (the catalog, a board) show it from now on. The picture it shows now is not lost: it is kept as “{name} · before”, dropped, to restore from dropped.": "Změněný obrázek zaujme jeho místo: jeho štítky, hvězdička i všechno, co ho používá (katalog, nástěnka), od teď ukazují ten nový. Obrázek, který ukazuje teď, se neztratí: zůstane jako „{name} · before“ mezi zahozenými, odkud ho jde obnovit.",
   // ---- the edit page of one picture ----------------------------------------------------
   "the picture could not be opened": "obrázek nejde otevřít",
   "the picture has no frame to edit": "obrázek nemá snímek k úpravě",

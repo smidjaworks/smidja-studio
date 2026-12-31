@@ -2,7 +2,7 @@
 
 A picker is the dialog that opens whenever the app asks you to choose a picture it already holds: a source image to generate from, a portrait for a character, another picture for a prop. It looks and works the same in every place, so once you know it here you know it everywhere.
 
-The board and a level are filled from a shelf instead, which stays open beside them while you add things: see [the board](app-board.md#the-shelf).
+The board is filled from a shelf instead, which stays open beside it while you add things: see [the board](app-board.md#the-shelf).
 
 ## Choosing a picture
 
@@ -52,7 +52,6 @@ You meet the picker in these places:
 - [Sheet](app-pack.md): a picture to put on the sheet.
 - [Catalog](app-catalog.md): a character's portrait and reference pictures, and a sheet to assign to a slot.
 - [The idea board](app-board.md): a picture, which may also be a kept animation, or a sound, which offers only the tracks kept in assets.
-- [Levels](app-level.md): a picture for the level, and the picture to split into layers.
 
 ## Keys
 

@@ -74,7 +74,7 @@ export function jobLine(job: Pick<TrackedJob, "phase" | "elapsed_ms">): string {
   return joined(job.phase, job.elapsed_ms ? clock(job.elapsed_ms) : "");
 }
 
-// What a render's entry says of how it went; a describe's or a split's answer is none of that.
+// What a render's entry says of how it went; a describe's answer is none of that.
 export const renderResultOf = (entry: RenderEntry): Schema<"RenderEntryResult"> =>
   (isCalled(entry) ? null : entry.result as Schema<"RenderEntryResult"> | null) || {};
 
@@ -110,9 +110,9 @@ export const isInLine = (entry: Pick<RenderEntry, "state">): boolean =>
   entry.state === "waiting" || entry.state === "running" || entry.state === "interrupted";
 // Cut off by a restart: it has no place in the line until the line is resumed.
 export const isCutOff = (job: Pick<TrackedJob, "entry">): boolean => job.entry?.state === "interrupted";
-// Work that is no render but waits its turn on the line all the same (a describe, a split, the voice
+// Work that is no render but waits its turn on the line all the same (a describe, the voice
 // server's): it shows on no stage of its own, and stops at once, with no image to finish first.
-const CALLED: ReadonlyArray<string> = ["describe", "split", "cast", "record", "effect"];
+const CALLED: ReadonlyArray<string> = ["describe", "cast", "record", "effect"];
 // The voice server's: voices made for a character, its lines recorded, or sound effects made.
 const BY_VOICE_SERVER: ReadonlyArray<string> = ["cast", "record", "effect"];
 export const isVoiceWork = (entry: Pick<RenderEntry, "kind"> | null | undefined): boolean => BY_VOICE_SERVER.includes(entry?.kind ?? "");

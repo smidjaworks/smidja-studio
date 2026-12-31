@@ -243,11 +243,10 @@ def test_what_was_typed_for_an_area_removed_is_not_asked_about(workbench, page):
     detail = page.locator(".cat-detail")
     detail.get_by_role("textbox", name="notes").fill("mist at dawn")
     expect(detail.get_by_role("status")).to_have_text("not saved")
-    page.locator(".place-levels").click()
-    page.locator(".lv-card").get_by_role("button", name="more for Whispering Woods").click()
+    detail.get_by_role("button", name="more for Whispering Woods").click()
     page.get_by_role("menuitem", name="remove…").click()
     page.get_by_role("alertdialog", name="remove Whispering Woods?").get_by_role(
         "button", name="remove Whispering Woods"
     ).click()
-    expect(page.locator(".lv-card")).to_have_count(0)
+    expect(page.locator(".cat-item", has_text="Whispering Woods")).to_have_count(0)
     assert _reload_asks(page) == []

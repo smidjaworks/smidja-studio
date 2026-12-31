@@ -19,8 +19,8 @@
   renders them (images, clips, music), and you keep the best in the game's assets.
 - **Build**: turn renders, a video or a folder of frames into clean cutouts, a sprite sheet and
   an animation. Pick frames, remove the background, edit by hand, pack.
-- **Plan**: a catalog of what the game needs against what exists, levels, a story, and voices that
-  speak its lines. Exports go straight into a Godot project.
+- **Plan**: a catalog of what the game needs against what exists, a story, and voices that speak
+  its lines. Exports go straight into a Godot project.
 - **Local**: the app runs on your computer, with no account and no telemetry. Your work goes only
   to the services you connect ([what is sent where](SECURITY.md)). Every step is also a
   command-line tool you can script.
@@ -181,7 +181,7 @@ apps/workbench-mcp/     an MCP server (Go) that offers an agent the app's board 
 apps/desktop-shell/     the installed app's window (Go, Wails v3): starts the server, shows its page
 tools/                  the fourteen command-line tools
 libs/                   sprite-workbench (the build stages), the workbench-* libraries, and
-                        export-model with one export-* adapter per engine
+                        export-model with one export-* adapter per engine, and export-tiled
 schemas/workbench-api/  the app's HTTP API as an OpenAPI 3.1 schema, and its agent tools
 docs/                   design system, specs, decisions, next steps, and guide/: the user docs
                         and guide the app and the site show

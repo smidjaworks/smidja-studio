@@ -57,7 +57,7 @@ A step owes whatever the catalog does not have for it yet:
 - a flag it needs that no quest gives;
 - whatever the lines of its dialog owe: a speaker who is not a character yet, a character with no portrait, a background that names an area the catalog lacks or one with no picture, or a jump to a dialog that is not there.
 
-What is owed shows as chips: on the step, along the foot of the quest's card, on the quest's row, and as one count for the whole story in the head. A chip takes you where the thing is made. A missing background opens the area's [level](app-level.md), a missing area opens the levels, and a missing portrait opens the catalog on that character. A flag nobody gives and a dialog that is not there are only named, since you fix those here.
+What is owed shows as chips: on the step, along the foot of the quest's card, on the quest's row, and as one count for the whole story in the head. A chip takes you where the thing is made. All of it is in the [catalog](app-catalog.md): a missing background opens the area it belongs to, a missing area opens the form of a new one, and a missing portrait opens that character. A flag nobody gives and a dialog that is not there are only named, since you fix those here.
 
 If you later remove a character or an area in the catalog, its steps stay, without it. The catalog counts them before it removes anything.
 

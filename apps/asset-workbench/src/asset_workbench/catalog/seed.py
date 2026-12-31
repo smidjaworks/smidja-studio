@@ -129,7 +129,6 @@ def empty_catalog() -> dict:
         "scenes": [],
         "areas": [],
         "backgrounds": [],
-        "levels": [],
         "acts": [],
         "quests": [],
         "quest_relations": [],

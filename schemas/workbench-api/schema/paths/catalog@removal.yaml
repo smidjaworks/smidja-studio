@@ -3,8 +3,8 @@ get:
   - Catalog
   summary: What removing a character or an area takes with it
   description: >-
-    Counted from the catalog before anyone is asked, so every place that removes one (the
-    catalog, the levels place) shows the same table: what goes with it, and what stays and is
+    Counted from the catalog before anyone is asked, so every place that removes one
+    shows the same table: what goes with it, and what stays and is
     left without it. Nothing changes.
   operationId: getCatalogRemoval
   parameters:

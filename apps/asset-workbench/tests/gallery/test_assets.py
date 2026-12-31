@@ -470,7 +470,7 @@ def test_uses_counts_where_the_assets_to_remove_are_still_used(workbench):
     )
     post_json(workbench.base, "/build/frames/build", {"render_ids": [d], "name": "deer"})
 
-    none = {"catalog": 0, "board": 0, "level": 0, "frameset": 0, "other_games": 0}
+    none = {"catalog": 0, "board": 0, "frameset": 0, "other_games": 0}
     status, one = post_json(workbench.base, "/assets/uses", {"ids": [a]})
     assert status == 200 and one == {**none, "catalog": 1}
     status, every = post_json(workbench.base, "/assets/uses", {"ids": [a, b, c, d]})

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from export_godot import ADAPTER, level_scene, randomizer, sprite_frames, tileset
+from export_godot import ADAPTER, randomizer, sprite_frames
 
 GOLDEN = Path(__file__).parent / "golden"
 
@@ -39,12 +39,6 @@ CASES = {
     "fox_whole.tres": lambda: sprite_frames(_bare(), animation="walk", fps=10, loop=False),
     # A sheet synced into a Godot project names its png by res:// path (the app's godot_sync).
     "fox_res.tres": lambda: sprite_frames(_res("res://art/knight/fox.png")),
-    "tileset.tres": lambda: tileset("res://t/woods.png", (16, 16), (3, 2), solid=[[0, 0], [2, 1]]),
-    "tileset_one_way.tres": lambda: tileset(
-        "res://t/woods.png", (16, 8), (2, 1), solid=[[0, 0]], one_way=True
-    ),
-    "tileset_plain.tres": lambda: tileset("res://t/woods.png", (8, 8), (2, 2)),
-    "level.tscn": lambda: level_scene(_json("level.json")),
     "jump.tres": lambda: randomizer(_sound("jump_1.wav", "jump_2.wav", "jump_3.ogg")),
     # One take is a list of one: another made later changes no path the game loads.
     "jump_one.tres": lambda: randomizer(_sound("jump_1.wav", loop=True)),

@@ -432,7 +432,7 @@ export const assets = {
   state: (ids: string[], state: BodyOf<"setAssetState">["state"], progressId?: ProgressId): Promise<Answer<"setAssetState">> => postJson("/assets/state", { ids, state }, watching(progressId)),
   mark: (ids: string[], change: Omit<BodyOf<"markAssets">, "ids">): Promise<Answer<"markAssets">> => postJson("/assets/mark", { ids, ...change }),
   remove: (ids: string[]): Promise<Answer<"removeAssets">> => postJson("/assets/remove", { ids }),
-  // How many of these the catalog, a board, a level or a frame set still uses: said before a remove.
+  // How many of these the catalog, a board or a frame set still uses: said before a remove.
   uses: (ids: string[]): Promise<Answer<"assetUses">> => postJson("/assets/uses", { ids }),
   // Pictures and sounds from disk (base64), kept at once: what became of each, in order.
   importFiles: (files: BodyOf<"importAssets">["files"], tags: string[] = []): Promise<Answer<"importAssets">> => postJson("/assets/import", { files, tags }),
@@ -908,33 +908,6 @@ export const agent = {
   forget: (id: string): Promise<Answer<"forgetAgentSession">> => sendJson("DELETE", `/agent/sessions/${encodeURIComponent(id)}`),
 };
 
-// The levels place: every catalog area as a level, one level to edit, and a new one.
-// A layer's scroll is a background's field, saved with `catalog.backgrounds.save`.
-export const levels = {
-  overview: (): Promise<Answer<"getLevelsOverview">> => getJson("/levels/overview.json"),
-  level: (area: string): Promise<Answer<"getLevel">> => getJson("/levels/level.json" + query({ area })),
-  save: (body: BodyOf<"saveLevel">, leaving?: Leaving): Promise<Answer<"saveLevel">> =>
-    post("/levels/save", body, {}, leaving).then((response) => response.json()),
-  make: (body: BodyOf<"newLevel">): Promise<Answer<"newLevel">> => postJson("/levels/new", body),
-  // The engines a level (Godot, Tiled, JSON) or a game export's sheets (Godot, Unity) are written for.
-  engines: (writes: "level" | "sheet" = "level"): Promise<Answer<"listLevelEngines">> =>
-    getJson("/levels/engines.json" + query({ writes })),
-  // Into a game with an engine: what a write would do to each file, and the write (`conflicts`: keep
-  // or replace a file changed there). A save with the live link on also writes, and says so as `exported`.
-  exportPlan: (body: BodyOf<"planLevelExport">): Promise<Answer<"planLevelExport">> => postJson("/levels/export/plan", body),
-  // What the level loads in memory, biggest first, against its budget.
-  budget: (area: string): Promise<Answer<"getLevelBudget">> => getJson("/levels/budget.json" + query({ area })),
-  // A layer's picture: whether its edges meet, and mending them into a new library picture.
-  seam: (background: string): Promise<Answer<"getLevelSeam">> => getJson("/levels/seam.json" + query({ background })),
-  mend: (body: BodyOf<"mendLevelSeam">): Promise<Answer<"mendLevelSeam">> => postJson("/levels/mend", body),
-  // One picture through a workflow that answers layers; each comes back as a library picture.
-  splitState: (): Promise<Answer<"getLevelSplitState">> => getJson("/levels/split.json"),
-  split: (body: BodyOf<"splitLevelPicture">, progressId?: ProgressId, signal?: AbortSignal): Promise<Answer<"splitLevelPicture">> => postJson("/levels/split", body, watching(progressId), signal),
-  // A picture to place (a prop, a background layer) as a library entry: {entry_id, w, h, name}.
-  picture: (body: BodyOf<"chooseLevelPicture">): Promise<Answer<"chooseLevelPicture">> => postJson("/levels/picture", body),
-  export: (body: BodyOf<"exportLevel">): Promise<Answer<"exportLevel">> => postJson("/levels/export", body),
-};
-
 // The story place: the outline, one quest's card, the map; a save, remove and reorder per kind.
 export const story = {
   overview: (): Promise<Answer<"getStoryOverview">> => getJson("/story/overview.json"),
@@ -1008,6 +981,8 @@ export const catalog = {
   history: (kind: string, id: string): Promise<Answer<"getCatalogHistory">> => getJson("/catalog/history.json" + query({ kind, id })),
   // The hand-off as a file: format md|csv, group character|area|none, include gaps|all.
   exportFile: (params: Record<string, QueryValue>): Promise<Blob> => getBlob("/catalog/export" + query(params)),
+  // The engines a game export's sheets are written for (Godot, Unity).
+  gameEngines: (): Promise<Answer<"listGameExportEngines">> => getJson("/catalog/export/game/engines.json"),
   // Game assets: the sheets an export would write (nothing is written), and the export. The body is
   // engine, folder, pattern, which, frame_data, manifest, hold_drift, replace and the ticked `only`.
   gamePlan: (body: BodyOf<"planGameExport">): Promise<Answer<"planGameExport">> => postJson("/catalog/export/game/plan", body),
@@ -1015,7 +990,7 @@ export const catalog = {
   gameLicences: (body: BodyOf<"checkGameLicences">): Promise<Answer<"checkGameLicences">> => postJson("/catalog/export/game/licences", body),
   gameExport: (body: BodyOf<"exportGameAssets">): Promise<Answer<"exportGameAssets">> => postJson("/catalog/export/game", body),
   // A game in a Godot project: its project and art folder, what a sync would write (nothing is
-  // written), and the sync, the sheets and every level into the art folder.
+  // written), and the sync, the sheets and the sounds into the art folder.
   godot: {
     read: (): Promise<Answer<"readGodotGame">> => getJson("/catalog/export/godot.json"),
     art: (art: string): Promise<Answer<"saveGodotArt">> => postJson("/catalog/export/godot/art", { art }),

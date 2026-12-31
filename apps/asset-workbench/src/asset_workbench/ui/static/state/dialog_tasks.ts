@@ -1,5 +1,5 @@
 // Work a session dialog waits for that is not on the render line (gaps canvas 2026-11-15, row 7):
-// the writer, a vision model, a split into layers, a build. The dialog starts it here and can then
+// the writer, a vision model, a build. The dialog starts it here and can then
 // be closed: the work goes on, the title bar's jobs pill holds a strip for it with the button that
 // opens the dialog again, and a toast says once when it has ended. What it answered is given to
 // `onDone`, which writes it into the session's state (dialog_sessions.ts), so the dialog opened

@@ -157,16 +157,15 @@ programs, the look, the log) stays in the title bar's settings.
   - the plan (`POST /catalog/export/godot/plan`) as a `.game-table` (`shared/godot_table.tsx`,
     canvas 2026-12-22, A2): a row per thing in the game the files come from (each plan row's
     `made_by`, a search hit), its name a `.cat-link-btn` that opens it as the palette would, what it
-    is (sheet, TileSet, level, picture, manifest), its files on one line (`res://art/fox/walk .json
+    is (sheet, sound, manifest), its files on one line (`res://art/fox/walk .json
     .png .tres`) and a badge: *new* and *update* `info`, *unchanged* `mini`, *changed in Godot · kept*
     `warn`. Files that differ show the one to look at first and how many (*1 · changed in Godot ·
     kept*). A `TreeFold` unfolds a source to a row per file, each with its own badge; the one in the
     head unfolds or folds them all. A sheet, a sound and a line of one name are three rows; a
     character's lines in one dialog are one (*Ember · the mill*, *lines*, its folder with how many lines
     and takes; G2). `assets.json` is *every sheet*, `sounds.json` *every sound*; what was removed since, *no longer
-    in the game*. Under the table, *not going* (a line held back has its words, its speaker and its dialog; `NotGoing`, `shared/not_going.tsx`, the level
-    export's too) lists what the sync leaves out and why, the plan's `held`: a sheet held back
-    for any reason in the game export's own words, and what a level leaves out.
+    in the game*. Under the table, *not going* (a line held back has its words, its speaker and its dialog; `NotGoing`, `shared/not_going.tsx`) lists what the sync leaves out and why, the plan's `held`: a sheet held back
+    for any reason in the game export's own words.
   - a file dropped on the tab (`shared/godot_find.ts`, C1; a `DropVeil`, *drop to find what made it*)
     is asked what made it (`POST /catalog/made-by`): a toast *idle.png comes from Moss Imp · idle*
     with *open*. Of several, the first is asked.
@@ -175,16 +174,17 @@ programs, the look, the log) stays in the title bar's settings.
   (`export.game`, *hold back sets whose height drifts* among them; a sheet ticked by hand there is
   not remembered), into the art folder, with the sounds and the recorded lines unless the
   game's kept options leave them out (`sounds`: a missing one is on, as `GET /catalog/export/godot.json`
-  answers it; `POST /preferences` keeps it, for the tab as for the dialog), plus every saved level under `<art>/levels/<slug>/`,
-  through `GameFolder` with conflicts `keep`. Two levels of one slug stop it, naming both
-  (`level.folder_shared`), and what was synced under a name's old spelling stays
-  ([catalog](../catalog.md#export)). The merged `assets.json` and `sounds.json` are replaced. A file changed
+  answers it; `POST /preferences` keeps it, for the tab as for the dialog),
+  through `GameFolder` with conflicts `keep`. What was synced under a name's old spelling stays
+  ([catalog](../catalog.md#export)), and so do the levels an earlier version wrote under
+  `<art>/levels/` ([ADR 0016](../../adr/0016-levels-in-an-app-of-their-own.md)): sync writes what it
+  lists and never takes a file away. The merged `assets.json` and `sounds.json` are replaced. A file changed
   in Godot is never written over. Each file says what it was made from, by id
   (`features/catalog/exports/marks.py`: the game, the slot, the frame set, the picture in the
-  assets, the level or background): XMP in a picture, `metadata/smidja` in a `.tres` or `.tscn`, a
-  `smidja` key in an atlas, so a file moved in Godot can still be traced. The game and level
-  exports write the same. `exports/made_by.py` turns the ids back into hits, for a path pasted in the
-  palette ([shell](shell.md)) and a dropped file: the slot, level or background, whose sound or line
+  assets): XMP in a picture, `metadata/smidja` in a `.tres` or `.tscn`, a
+  `smidja` key in an atlas, so a file moved in Godot can still be traced. The game export
+  writes the same. `exports/made_by.py` turns the ids back into hits, for a path pasted in the
+  palette ([shell](shell.md)) and a dropped file: the slot, the background (a level's picture from an earlier version), whose sound or line
   it is (nobody's: the track it plays), the frame set, the picture; for another listed game's file, that game. A file that lost its ids is found by the path a
   sync wrote it at, kept in `godot-origins.json`; so is a sound's take, a wav having no place for ids. A path outside the project is read only when it is
   whole and on this computer. Done, a toast says *synced 5 files to Knight Quest* (*; 2 not going* when some are left out), and the
@@ -258,8 +258,8 @@ one. The tables are the catalog's
 
 ## Decisions and open
 - 2026-10-29: how the game is seen is the game's, not each character's (one camera per game;
-  an override can come when a real case asks). The level editor stays a side view (parallax,
-  one-way platforms, gravity in play): a top-down or isometric level is a design of its own.
+  an override can come when a real case asks). How a level is laid out for it is the level
+  editor's, an app of its own ([ADR 0016](../../adr/0016-levels-in-an-app-of-their-own.md)).
 - Canvas 2026-10-24 (https://claude.ai/artifact/6Vo81qc9LfrKQFgZKnW61G): 2A (a place at the rail's foot) over a dialog off the
   game tab (2B) or a split settings dialog (2C); 4A (one table, scope a column) over two shelves
   (4B) or badges on the chooser (4C).

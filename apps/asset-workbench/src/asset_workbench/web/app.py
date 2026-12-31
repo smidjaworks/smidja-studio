@@ -23,7 +23,6 @@ from ..checks.kinds import app_checks, every_of
 from ..features.catalog.routes import (
     catalog,
     godot,
-    levels,
     made_by,
     sound_effects,
     story,
@@ -160,7 +159,6 @@ ROUTERS = (
     recolour_picture.router,
     disk.router,
     search.router,
-    levels.router,
     godot.router,
     made_by.router,
     story.router,
@@ -207,7 +205,6 @@ NOT_CHANGES = (
     "/generate/palette/extract",
     # A pipeline writing a prompt from a change, to read before the render; nothing is kept.
     "/generate/written-prompt",
-    "/levels/export/plan",
     # The contact sheet's dialog measuring its figures; nothing is written.
     "/library/figures",
     "/settings/test",

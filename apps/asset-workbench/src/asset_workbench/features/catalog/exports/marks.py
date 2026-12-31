@@ -11,12 +11,14 @@ Ids and a set's version number only, never a name, a date or a path: a game fold
 compares bytes, so a date would make every file an update each time, and a rename would write
 files again whose pictures did not change. Names are looked up from the ids.
 
-``game`` and ``kind`` (``sheet``, ``level``, ``background``, ``tileset``, ``prop``, ``sound``,
-``line``) are always there. The rest is what is known: ``animation`` (the catalog's slot), ``set`` and ``version`` (the
-frame set, and the version when the slot names one), ``asset`` (the picture in the assets),
-``level`` (the area) and ``background`` (the catalog's background or tileset). The engine's file of
-a sound has its ``character`` and ``action`` (the animation's type), or nobody's ``sound``; a line's
-has its ``character``, ``line`` and ``dialog``. A take itself, a wav, has no place for them.
+``game`` and ``kind`` (``sheet``, ``sound``, ``line``) are always there. The rest is what is known:
+``animation`` (the catalog's slot), ``set`` and ``version`` (the frame set, and the version when the
+slot names one) and ``asset`` (the picture in the assets). The engine's file of a sound has its
+``character`` and ``action`` (the animation's type), or nobody's ``sound``; a line's has its
+``character``, ``line`` and ``dialog``. A take itself, a wav, has no place for them.
+
+The files of the levels an earlier version wrote (ADR 0016) are still read: their pictures say the
+catalog's ``background`` or the ``asset`` they were copied from, their scene only its ``level``.
 """
 
 from __future__ import annotations

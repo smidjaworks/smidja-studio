@@ -9,7 +9,7 @@ The page only asks (``POST /renders``) and watches (``GET /renders``, and ``GET
 - a render cut off because ComfyUI stopped answering does not fail: it is held on the line
   (``interrupted``, as a restart leaves it) and the line pauses (``reason`` ``comfy``), so
   **resume**, once ComfyUI is back, waits on the image it was on by its prompt id and picks up
-  what ComfyUI made meanwhile, then makes the rest. A describe or a split has nothing to go on
+  what ComfyUI made meanwhile, then makes the rest. A describe has nothing to go on
   from: it fails, and the line pauses only when renders wait behind it;
 - a job asked for one of the saved ComfyUI hosts, or whose pipeline runs on one, says it
   (``host``) from the moment it is in line, and goes there when its turn comes whichever host is
@@ -18,7 +18,7 @@ The page only asks (``POST /renders``) and watches (``GET /renders``, and ``GET
 - a voice job (``VOICE_KINDS``) makes takes, not images, on the same graphics card: it waits its
   turn here, goes on after a restart with the takes it had not made, and one the voice server
   failed fails alone, since the renders behind it do not need that server;
-- a describe or a split (``CALLED``) waits its turn here with its work, as ``jobs/comfy_turn.py``
+- a describe (``CALLED``) waits its turn here with its work, as ``jobs/comfy_turn.py``
   puts it.
 
 What a render *is* -- which images, made how -- is the runner's business (``RenderJobs``),
@@ -35,7 +35,7 @@ from typing import cast
 from comfy_batch import Unreachable
 from sprite_workbench.web.errors import Missing, Refusal, error_body
 
-from ...jobs.comfy_turn import DESCRIBE, SPLIT
+from ...jobs.comfy_turn import DESCRIBE
 from ...jobs.line import ENDED, MAX_WAITING, RENDER_LINE, STATES, WAIT_S, Filed, Line
 from ...jobs.voice_turn import TAKE_KEYS, VOICE_KINDS, take_left, takes_of
 from ...services.comfy_service import Failure, comfy_failure
@@ -47,7 +47,7 @@ __all__ = ["CALLED", "ENDED", "KINDS", "MAX_WAITING", "STATES", "WAIT_S", "Rende
 KINDS = ("queue", "retry", "more", "prompts", "items", "edit")
 # ComfyUI work that is not a render, put in line with its work (``jobs/comfy_turn.py``): it
 # waits its turn like a render, and a restart ends it stopped.
-CALLED = (DESCRIBE, SPLIT)
+CALLED = (DESCRIBE,)
 # An item's own status that means it still has to be made.
 UNFINISHED = ("queued", "running")
 # What an image is, enough to make it again exactly, and the ComfyUI prompt it was queued as: a
@@ -127,8 +127,8 @@ class RenderQueue(Line):
         return TAKE_KEYS if kind in VOICE_KINDS else super().item_keys(kind)
 
     def pictures_of(self, entry: Mapping[str, object]) -> list[str]:
-        """The images a render has made so far, before a restart and since; a describe, a split
-        or a voice job makes none."""
+        """The images a render has made so far, before a restart and since; a describe or a
+        voice job makes none."""
         if entry.get("kind") in (*CALLED, *VOICE_KINDS):
             return []
         return _made_so_far(dict(entry))

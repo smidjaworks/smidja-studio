@@ -53,7 +53,7 @@ SOURCE_PICTURES = Registry(
     otherwise=Kind("picture", "image", max_bytes=MAX_UPLOAD_BYTES, probe=opens_as_picture),
 )
 # A file dropped where a picture is wanted and whoever takes it next says whether it is one (the
-# board keeps it with Pillow, describe and a level's split send it to ComfyUI): the picture's
+# board keeps it with Pillow, describe sends it to ComfyUI): the picture's
 # limit, and nothing asked of its bytes here.
 DROPPED_FILE = Registry((), otherwise=Kind("file", "image", max_bytes=MAX_UPLOAD_BYTES))
 

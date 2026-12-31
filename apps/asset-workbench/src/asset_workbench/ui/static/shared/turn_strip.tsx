@@ -118,7 +118,7 @@ type ReplaceAskProps = { label: string; onYes: () => Promise<boolean>; onClose: 
 export function ReplaceAsk({ label, onYes, onClose }: ReplaceAskProps): JSX.Element {
   return (
     <ConfirmDialog title={t("replace {name}?", { name: label })} action={t("replace")} onConfirm={onYes} onClose={onClose}
-      body={t("The changed picture takes its place: its tags, its star and whatever uses it (the catalog, a board, a level) show it from now on. The picture it shows now is not lost: it is kept as “{name} · before”, dropped, to restore from dropped.", { name: label })} />
+      body={t("The changed picture takes its place: its tags, its star and whatever uses it (the catalog, a board) show it from now on. The picture it shows now is not lost: it is kept as “{name} · before”, dropped, to restore from dropped.", { name: label })} />
   );
 }
 

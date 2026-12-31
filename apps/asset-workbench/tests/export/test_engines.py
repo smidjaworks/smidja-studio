@@ -10,7 +10,6 @@ import yaml
 from conftest import get_json
 
 from asset_workbench.features.catalog.exports.engines import ENGINES, sheet_engines, sheet_suffixes
-from asset_workbench.features.catalog.exports.level import level_engines
 from sprite_packer import ENGINES as PACKED
 
 SCHEMAS = Path(__file__).resolve().parents[4] / "schemas/workbench-api/schema/components/schemas"
@@ -25,25 +24,12 @@ def test_the_pack_stage_can_write_every_engine_offered():
 
 
 def test_the_api_offers_the_same_engines():
-    def engines(file: str, body: str) -> tuple[str, ...]:
-        schema = yaml.safe_load((SCHEMAS / file).read_text(encoding="utf-8"))
-        engine = schema[body]["properties"]["engine"]
-        for one in engine.get("oneOf", [engine]):
-            ref = one.get("$ref", "")
-            if ref.startswith("#/"):
-                return tuple(schema[ref[2:]]["enum"])
-            if "enum" in one:
-                return tuple(one["enum"])
-        raise AssertionError(f"{file} {body}.engine names no engines")
-
-    assert engines("catalog.yaml", "GameExportBody") == sheet_engines()
-    assert engines("levels.yaml", "LevelWriteBody") == level_engines() == ("godot", "tiled", "json")
-
-
-def test_the_level_engines_listed_are_those_that_write_levels(workbench):
-    listed = get_json(workbench.base, "/levels/engines.json")
-    assert [e["name"] for e in listed] == list(level_engines())
-    assert listed[1]["label"] == "Tiled"
+    schema = yaml.safe_load((SCHEMAS / "catalog.yaml").read_text(encoding="utf-8"))
+    engine = schema["GameExportBody"]["properties"]["engine"]
+    refs = [one.get("$ref", "") for one in engine.get("oneOf", [engine])]
+    named = [schema[ref[2:]]["enum"] for ref in refs if ref.startswith("#/")]
+    inline = [one["enum"] for one in engine.get("oneOf", [engine]) if "enum" in one]
+    assert [tuple(names) for names in (*named, *inline)] == [sheet_engines()]
 
 
 def test_a_sheet_s_files_end_as_its_engine_names_them():
@@ -53,7 +39,7 @@ def test_a_sheet_s_files_end_as_its_engine_names_them():
 
 
 def test_the_game_export_is_offered_the_sheet_engines_and_adds_plain(workbench):
-    listed = get_json(workbench.base, "/levels/engines.json?writes=sheet")
+    listed = get_json(workbench.base, "/catalog/export/game/engines.json")
     assert (*[e["name"] for e in listed], "plain") == sheet_engines()
     assert [e["label"] for e in listed] == ["Godot", "Unity"]
 

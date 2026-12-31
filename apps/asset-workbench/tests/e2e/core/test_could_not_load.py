@@ -30,18 +30,18 @@ def _refuse(route):
 
 # The refused read is provoked on purpose.
 @pytest.mark.allow_problems
-def test_the_levels_place_says_it_could_not_read_them_and_reads_them_again(workbench, page):
-    page.route("**/levels/overview.json", _refuse)
-    page.goto(workbench.base + "/#/levels")
-    failed = page.get_by_role("alert").filter(has_text="the levels could not be read")
+def test_the_story_says_it_could_not_be_read_and_is_read_again(workbench, page):
+    page.route("**/story/overview.json", _refuse)
+    page.goto(workbench.base + "/#/story")
+    failed = page.get_by_role("alert").filter(has_text="the story could not be read")
     expect(failed).to_be_visible()
     expect(failed).to_contain_text("the catalog file is locked")
     expect(page.locator(".toast.error")).to_have_count(0)
 
-    page.unroute("**/levels/overview.json")
+    page.unroute("**/story/overview.json")
     failed.get_by_role("button", name="try again").click()
     expect(failed).to_have_count(0)
-    expect(page.get_by_text("no levels yet")).to_be_visible()
+    expect(page.get_by_text("no quests yet")).to_be_visible()
 
 
 @pytest.mark.allow_problems
@@ -74,28 +74,6 @@ def test_a_quest_and_its_dialog_say_they_could_not_be_read_and_are_read_again(wo
     page.get_by_role("region", name="step 1").get_by_role("button", name="write one…").click()
     _failed_then_read(page, "the dialog could not be read", "**/story/dialog.json*")
     expect(page.get_by_text("no lines yet")).to_be_visible()
-
-
-@pytest.mark.allow_problems
-def test_a_level_says_it_could_not_be_read_and_one_that_is_gone_goes_back(workbench, page):
-    _, made = post_json(
-        workbench.base, "/levels/new", {"name": "Moss Cave", "w": 640, "h": 320, "tile": 32}
-    )
-    page.route("**/levels/level.json*", _refuse)
-    page.goto(workbench.base + f"/#/levels?level={made['area_id']}")
-    _failed_then_read(page, "the level could not be read", "**/levels/level.json*")
-    expect(page.locator(".lv-title")).to_have_text("Moss Cave")
-
-    gone = {"code": "catalog.area_missing", "message": "no such area", "params": {}}
-    page.route(
-        "**/levels/level.json*",
-        lambda route: route.fulfill(
-            status=404, content_type="application/json", body=json.dumps(gone)
-        ),
-    )
-    page.reload()
-    expect(page.locator(".toast.error")).to_be_visible()
-    expect(page.locator(".lv-card")).to_contain_text("Moss Cave")
 
 
 def _failed_then_read(page, words, route):

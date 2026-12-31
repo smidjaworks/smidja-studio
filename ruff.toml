@@ -72,7 +72,6 @@ known-first-party = [
     "contact_sheet",
     "export_aseprite",
     "export_godot",
-    "export_json",
     "export_model",
     "export_tiled",
     "frame_placer",

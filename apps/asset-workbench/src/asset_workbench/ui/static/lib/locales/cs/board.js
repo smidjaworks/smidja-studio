@@ -566,4 +566,6 @@ export default {
   "a character first, for its sides and moves; an asset or a background": "nejdřív postava, kvůli stranám a pohybům; podklad nebo pozadí",
   "exporting {name}…": "exportuji {name}…",
   "bringing back {name}…": "vracím {name}…",
+  "its picture is gone": "její obrázek zmizel",
+  "{name}: its picture is gone": "{name}: obrázek zmizel",
 };

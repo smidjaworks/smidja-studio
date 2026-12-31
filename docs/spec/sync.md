@@ -3,8 +3,8 @@
 A document the page edits, and that more than one writer may change (another window, a script,
 an agent), is written only by the server. Writers send **changes**, never the whole document.
 The server applies them to the document as it is at that moment, keeps it, and tells everyone
-who is listening. The board is the first document kept this way; story dialogs, catalog scenes
-and levels still save whole and are candidates for it.
+who is listening. The board is the first document kept this way; story dialogs and
+catalog scenes still save whole and are candidates for it.
 
 Code: `libs/workbench-sync` (stdlib only: the operations, the store, the bus);
 asset-workbench's `docsync.py` (one store and one bus for the process), `features/core/routes/sync.py`
@@ -108,7 +108,7 @@ The page's own copy changes freely.
 ## Adopting it for another document
 
 1. Give the document's model a `Shape` (its collections and its cleaner), and have its writes go
-   through `docsync.STORE` with a key like `"level/<area>"`.
+   through `docsync.STORE` with a key like `"dialog/<id>"`.
 2. Add a `PATCH` beside its read, answering `rev`, `epoch` and `scope` the same way, with its
    schema in `schemas/workbench-api/`.
 3. On the page, build a `Wire` (`read`, `send`) and hold a `SyncedDoc`. Decide what an outside

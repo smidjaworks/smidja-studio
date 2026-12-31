@@ -122,7 +122,7 @@ answer on Windows and in the Docker image. Bumping the pin: change it in every c
 - **The levels.** `standard` everywhere to start; a project moves to `strict` once it is clean
   there, and never back. Strict is the goal: no `Unknown`, so no bare `dict` or `list` in a
   signature and no unannotated parameter. Strict today: every lib but sprite-workbench
-  (export-model, -json, -unity, -aseprite, -tiled, -godot, and workbench-agent, -audit, -core,
+  (export-model, -unity, -aseprite, -tiled, -godot, and workbench-agent, -audit, -core,
   -events, -export, -files, -flags, -llm, -prompts, -sync, -websearch); the tools and the app
   are at standard.
 - **Signatures at standard.** A project at `standard` still checks its signatures as strict
@@ -253,7 +253,7 @@ Copy the shape above. The details that are easy to miss:
   consumers, sprite-workbench and asset-workbench, point at the tools they drive
   with `[tool.uv.sources]` path entries — a new tool does not get to do that
   unless it, too, is a consumer rather than a stage. The one library a tool may
-  take is an export adapter (`libs/export-model` and `libs/export-<engine>`):
+  take is an export one (`libs/export-model` and `libs/export-<engine>`):
   sprite-packer's `--export` and its `tiled-set` write through them, so an
   engine's format lives in one place. Nothing else.
 - `examples/` holds `README.md`, an `input/` of committed sample images, a

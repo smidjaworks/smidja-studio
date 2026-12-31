@@ -39,7 +39,8 @@ libs/
   workbench-voice/        voices, spoken lines and sound effects: the client of smidja-voice, held to its contract
   workbench-websearch/    web search and page reading behind one interface: Tavily, smidja-search
   export-model/           an export in no engine's words, and the engine Adapter
-  export-{godot,unity,aseprite,tiled,json}/   one engine adapter each
+  export-{godot,unity,aseprite}/   one engine adapter each
+  export-tiled/           tilesets and a project's types for Tiled: what sprite-packer's tiled-set writes
 docs/                     design/ (design system), spec/ (conventions), adr/ (decisions), demos/,
                           research/, guide/ (the user docs and guide: sources, build.py, the built html/)
                           two sets: everything but guide/ is for whoever changes the code,
@@ -66,7 +67,7 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
   sprite-workbench, workbench-core, workbench-events, workbench-agent,
   workbench-audit, workbench-export, workbench-files, workbench-fs, workbench-flags, workbench-llm,
   workbench-prompts, workbench-sync, workbench-voice, workbench-websearch, export-model,
-  export-godot, export-unity, export-tiled and export-json, all through uv path sources. It repeats
+  export-godot and export-unity, all through uv path sources. It repeats
   sprite-workbench's (frame-sizer and sprite-cleaner among them) and sprite-packer's own path sources (the export
   adapters too), since uv reads those from the root project only.
 - Only asset-workbench takes workbench-core, `sqlmodel` and `alembic` (the
@@ -145,7 +146,8 @@ Tools:
 - a command line or a flag: [cli-conventions](docs/spec/cli-conventions.md)
 - many single pictures cut from one list (`cut-list`): [sprite-workbench](libs/sprite-workbench/README.md#a-list-of-pictures-cut-list)
 - tilesets and types for Tiled from one list (`tiled-set`): [sprite-packer](tools/sprite-packer/README.md#tilesets-for-tiled),
-  the files' format [export-tiled](libs/export-tiled/README.md#tilesets-and-types-of-their-own)
+  the files' format [export-tiled](libs/export-tiled/README.md#tilesets-and-types-of-their-own); the levels
+  themselves are made in Smidja Level, an app of its own ([ADR 0016](docs/adr/0016-levels-in-an-app-of-their-own.md))
 - a ComfyUI workflow or pipeline: [comfy-batch](tools/comfy-batch/README.md),
   [samples/workflows](samples/workflows/README.md), [generate](docs/spec/sections/generate.md)
 

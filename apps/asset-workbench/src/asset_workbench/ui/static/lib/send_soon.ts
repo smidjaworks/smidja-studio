@@ -47,11 +47,6 @@ export function createSendSoon(ms: number): SendSoon {
   };
 }
 
-// The saves still on their way when what made them was closed.
-let leftBehind: Promise<unknown> = Promise.resolve();
-// When those have landed: what is read again right after closing it is read as it was saved.
-export const whenLeftSent = (): Promise<unknown> => leftBehind;
-
 // The save of what a component edits (above), for as long as it is drawn and until its last save
 // has landed.
 export function useSendSoon(ms: number): (send: Send) => void {
@@ -70,11 +65,10 @@ export function useSendOnLeaving(sender: Pick<SendSoon, "flush" | "leave">): voi
     const stopWaiting = beforeProjectChange(() => latest.current.flush());
     window.addEventListener("pagehide", leave);
     return () => {
-      const sent = latest.current.flush().finally(() => {
+      void latest.current.flush().finally(() => {
         window.removeEventListener("pagehide", leave);
         stopWaiting();
       });
-      leftBehind = Promise.allSettled([leftBehind, sent]);
     };
   }, []);
 }

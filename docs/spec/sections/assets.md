@@ -267,7 +267,7 @@ step and the library place of before are this one place.
   While the tile is pointed at or focused its picture's lower right corner holds
   the enlarge button (not at S, where the tile is its picture alone). Everything else is the
   right-click menu's. Remove is offered only there and in the selection bar; its `RemoveDialog` (`remove_assets.tsx`) first asks `/assets/uses` and, when the
-  catalog links to the asset, a board shows it or a level places it, says so in the warning colour
+  catalog links to the asset, or a board shows it, says so in the warning colour
   with how many of the chosen each uses, since those are left with a missing picture or sound; a
   frame set built from one keeps its frames; a file another game lists too stays on the disk, said
   with how many; when `/assets/uses` cannot be read it says it does not
@@ -1146,7 +1146,7 @@ picture dropped from disk links to nothing.
 
 ## Routes
 `features/gallery/routes/`: `assets.py` (`assets.json?q=&sort=&limit=&offset=`,
-`assets/{facets,state,mark,remove}`, `assets/uses` (`{ids}` in, `{catalog, board, level,
+`assets/{facets,state,mark,remove}`, `assets/uses` (`{ids}` in, `{catalog, board,
 frameset, other_games}` out: how many of them each still uses, what `used:` finds, and how many
 files another game lists; it changes nothing and is
 not in the audit trail), `assets/import` and `assets/import/check`: `{files: [{name,

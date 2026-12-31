@@ -11,7 +11,6 @@ from PIL import Image
 from asset_workbench import game_ids
 from asset_workbench.features.catalog.exports import marks
 from export.test_godot_sync import _approved_idle, _godot, _open
-from export.test_level_export import _game, _level
 
 
 def _picture(kind: str, **options) -> tuple[bytes, Image.Image]:
@@ -63,26 +62,15 @@ def test_a_synced_sheet_s_files_name_their_slot_and_set_and_sync_again_writes_no
     assert again["written"] == []
 
 
-def test_a_level_s_files_name_the_level_and_what_each_picture_is(workbench, tmp_path):
-    game = _game(tmp_path)
-    area = _level(workbench)
-
-    status, done = post_json(
-        workbench.base, "/levels/export", {"area_id": area, "folder": str(game)}
+def test_the_files_of_the_levels_an_earlier_version_wrote_are_still_read(tmp_path):
+    said = {"game": "g1", "kind": "level", "level": "a1"}
+    held = ",\n".join(f'"{key}": "{value}"' for key, value in said.items())
+    (tmp_path / "cave.tscn").write_text(
+        '[gd_scene format=3]\n\n[node name="Cave" type="Node2D"]\n'
+        f"metadata/smidja = {{\n{held}\n}}\n",
+        encoding="utf-8",
     )
-
-    assert status == 200, done
-    folder = game / "levels/moss_cave"
-    scene = marks.read(folder / "moss_cave.tscn")
-    assert scene["kind"] == "level" and scene["level"] == area
-    tiles, tileset = (
-        marks.read(folder / "tiles" / n) for n in ("cave_tiles.png", "cave_tiles_ground.tres")
-    )
-    assert tiles["kind"] == "tileset" and tiles == tileset and tiles["background"]
-    assert marks.read(folder / "backgrounds/sky.png")["kind"] == "background"
-    sheet = marks.read(folder / "sprites/moss_imp_anim.png")
-    assert sheet["kind"] == "sheet" and sheet["animation"] and sheet["asset"]
-    assert marks.read(folder / "sprites/moss_imp_anim.tres") == sheet
+    assert marks.read(tmp_path / "cave.tscn") == said
 
 
 def test_a_file_that_says_nothing_or_is_gone_reads_as_nothing(tmp_path):

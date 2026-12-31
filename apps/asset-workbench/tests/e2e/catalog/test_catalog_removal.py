@@ -1,9 +1,7 @@
-"""Removing a character or an area asks with one table, wherever it is removed: what goes with
+"""Removing a character or an area asks with one table: what goes with
 it and what stays without it, counted by the server (``GET /catalog/removal``)."""
 
 from __future__ import annotations
-
-import re
 
 from conftest import get_json, post_json
 from playwright.sync_api import expect
@@ -59,37 +57,21 @@ def test_removing_a_character_says_its_scenes_go_and_the_story_is_left_without_i
     assert get_json(workbench.base, "/catalog.json")["characters"] == []
 
 
-def test_an_area_is_asked_about_with_the_same_table_in_the_catalog_and_the_levels(workbench, page):
-    area = post_json(workbench.base, "/levels/new", {"name": "Whispering Woods"})[1]["area_id"]
-    _, imp = post_json(
-        workbench.base,
-        "/catalog/characters/save",
-        {"name": "Moss Imp", "role": "enemy", "directions": 1},
+def test_an_area_is_asked_about_with_what_goes_and_what_is_left_without_it(workbench, page):
+    _, area = post_json(
+        workbench.base, "/catalog/areas/save", {"name": "Whispering Woods", "kind": "biome"}
     )
-    sprite = {"animation_id": _slot(workbench, imp["id"]), "name": "imp", "x": 300, "y": 296}
     post_json(
-        workbench.base,
-        "/levels/save",
-        {"area_id": area, "sprites": [sprite], "markers": [{"name": "spawn", "x": 32, "y": 288}]},
+        workbench.base, "/catalog/backgrounds/save", {"area_id": area["id"], "name": "far trees"}
     )
-    _step(workbench, area_id=area)
-
-    def table_of(question):
-        expect(question.get_by_role("button", name=re.compile("^remove "))).to_be_enabled()
-        rows = question.get_by_role("row")
-        return [" ".join(text.split()) for text in rows.all_inner_texts()]
-
+    _step(workbench, area_id=area["id"])
     open_catalog(workbench, page, "backgrounds")
     page.get_by_role("button", name="more for Whispering Woods").click()
     page.get_by_role("menuitem", name="remove…").click()
     question = page.get_by_role("alertdialog", name="remove Whispering Woods?")
-    in_catalog = table_of(question)
-    assert "its level 1" in in_catalog and "placed sprites 1" in in_catalog
-    assert "markers 1" in in_catalog and "story steps that happen there 1" in in_catalog
-    question.get_by_role("button", name="cancel").click()
 
-    page.goto(workbench.base + "/#/levels")
-    page.locator(".lv-card").get_by_role("button", name="more for Whispering Woods").click()
-    page.get_by_role("menuitem", name="remove…").click()
-
-    assert table_of(page.get_by_role("alertdialog", name="remove Whispering Woods?")) == in_catalog
+    goes = question.get_by_role("table", name="what goes with it")
+    expect(goes.get_by_role("row", name="backgrounds (its layers) 1")).to_be_visible()
+    left = question.get_by_role("table", name="what uses it")
+    expect(left.get_by_role("row", name="story steps that happen there 1")).to_be_visible()
+    expect(question).to_contain_text("The pictures in assets stay.")

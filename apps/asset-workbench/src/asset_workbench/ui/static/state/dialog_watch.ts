@@ -222,7 +222,7 @@ function taskStrip(session: DialogSession, task: SessionTask, followed: TrackedJ
   const title = wordsOf(session)?.title(session) || session.kind;
   const job: TrackedJob = {
     ...freshJob("task:" + session.id, title, null),
-    // Its job waiting its turn on the render line (a describe, a split): the strip says its place.
+    // Its job waiting its turn on the render line (a describe): the strip says its place.
     queued: !!(task.running && followed?.queued), place: followed?.place, entry: followed?.entry,
     running: task.running, done: followed?.done ?? task.done, total: followed?.total ?? task.total,
     phase: followed?.phase ?? null, elapsed_ms: followed?.elapsed_ms || Date.now() - task.startedAt,

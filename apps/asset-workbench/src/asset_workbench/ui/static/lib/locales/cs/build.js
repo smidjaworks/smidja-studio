@@ -580,4 +580,7 @@ export default {
   "open lately": "nedávno otevřené",
   "open one you had open, or one from assets": "otevři některou z nedávno otevřených, nebo jinou z podkladů",
   "closed {when}": "zavřeno {when}",
+  "attack": "útok",
+  "jump": "skok",
+  "replace": "nahradit",
 };

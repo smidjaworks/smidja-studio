@@ -25,7 +25,7 @@ body)`` raises for a job that cannot run, and ``run(entry_id, kind, body, keep)`
 the board job ``entry_id`` and answers. A line of a kind of work subclasses this for the parts
 that are its own (the render line: which images were left, what a stopped render answers).
 
-A job of a **called** kind (``CALLED``: the render line's describe and split) is handed its work
+A job of a **called** kind (``CALLED``: the render line's describe) is handed its work
 with it (:meth:`Line.call`): a function of the job's id, run in its turn, whose answer is kept
 whole as the job's ``result`` for whoever reads it. The work lives in memory only: such a job
 still in line when the server stops ends stopped as the line opens again (``RESTARTED``), since

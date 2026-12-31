@@ -116,17 +116,6 @@
     }
   },
   {
-    "id": "levels",
-    "feature": "levels",
-    "label": "levels",
-    "icon": "level",
-    "path": "#/levels",
-    "title": "each area of the catalog as a level: its parallax, who stands where, its markers",
-    "guide": {
-      "page": "app-level"
-    }
-  },
-  {
     "id": "story",
     "feature": "story",
     "label": "story",

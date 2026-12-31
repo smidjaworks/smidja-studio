@@ -2,8 +2,8 @@
 // 2026-11-15, 4A): edit… (an instruction, or a picture's prompt rewritten), change view, make moves and a cell's missing directions;
 // and recolour (5A), which renders nothing and is drawn here only so any place can open it.
 // So are the dialogs that wait for a model (state/dialog_tasks.ts: steps from writing, prompts
-// from the board, and split a picture into layers and describe an image, which wait their turn on
-// the render line): closed while it works, the pill opens them again.
+// from the board, and describe an image, which waits its turn on the render line): closed while it
+// works, the pill opens them again.
 // A place opens one through state/dialog_sessions.ts (`openRotate`, `openMoves`, `openEdit`,
 // `openDirections`); the jobs pill's strip and the toasts open it again, from any place and after
 // a reload. A dialog that renders registers here: its words for the pill (`registerDialogWords`)
@@ -44,8 +44,6 @@ import type { FrameEditLive, FrameEditOpen } from "../shared/set_make.js";
 import { REDRAW, showRedraw } from "../stages/build/edit/redraw/session.js";
 import type { RedrawOpen } from "../stages/build/edit/redraw/session.js";
 import { useBanner, workingWhile } from "../ui/banner.js";
-import { LevelSplitDialog, SPLIT } from "../panels/level/split.js";
-import type { SplitLive, SplitOpen } from "../panels/level/split.js";
 import { BOARD_PROMPTS, PromptsDialog } from "../panels/board/prompts_dialog.js";
 import type { PromptsLive, PromptsOpen } from "../panels/board/prompts_dialog.js";
 import { DESCRIBE, DescribeDialog } from "../stages/prompts/describe_dialog.js";
@@ -95,17 +93,10 @@ registerDialogWords(REDRAW, {
   title: (session) => t("redraw · {set}", { set: (session.props as RedrawOpen).set }),
   reopen: () => t("choose the frames…"),
 });
-// The picture a describe or a split reads, once one is chosen: its strip and its row on the line say it.
+// The picture a describe reads, once one is chosen: its strip and its row on the line say it.
 const pickedOf = (session: DialogSession): string | null =>
   (session.state as { picked?: { name?: string } | null } | null)?.picked?.name || null;
 
-registerDialogWords(SPLIT, {
-  title: (session) => {
-    const picked = pickedOf(session);
-    return picked ? t("split · {name}", { name: picked }) : t("split into layers · {name}", { name: (session.props as SplitOpen).area.name });
-  },
-  reopen: () => t("place the layers…"),
-});
 registerDialogWords(BOARD_PROMPTS, {
   title: (session) => {
     const open = session.props as PromptsOpen;
@@ -217,15 +208,6 @@ function RedrawDrawn({ session, shell }: DrawnProps): null {
   return null;
 }
 
-// Split a picture into layers: the split is a task; once its layers are placed, done. The editor
-// that opened it hears, when it is still there.
-function SplitDrawn({ session, live }: DrawnProps): JSX.Element {
-  const onPlaced = (): void => { forgetSession(session.id); (live as SplitLive | null)?.onPlaced(); };
-  // Closed on its results, it is over (they stay in assets); closed before, it is kept as it was.
-  const onClose = (): void => ((session.state as { results?: unknown } | null)?.results ? forgetSession(session.id) : closeDialog());
-  return <LevelSplitDialog sessionId={session.id} open={session.props as SplitOpen} onPlaced={onPlaced} onClose={onClose} />;
-}
-
 // Prompts from the board: the writer is a task; seen once written, the session is done.
 function BoardPromptsDrawn({ session, live }: DrawnProps): JSX.Element {
   return <PromptsDialog sessionId={session.id} open={session.props as PromptsOpen} live={live as PromptsLive | null}
@@ -242,7 +224,6 @@ function DescribeDrawn({ session, live }: DrawnProps): JSX.Element {
 const DRAWN: Record<string, (props: DrawnProps) => JSX.Element | null> = {
   [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [VARIATION]: VariationDrawn, [DIRECTIONS]: DirectionsDrawn,
   [RECOLOUR]: RecolourDrawn, [STEPS]: StepsDrawn, [FRAME_EDIT]: FrameEditDrawn, [REDRAW]: RedrawDrawn,
-  [SPLIT]: SplitDrawn,
   [BOARD_PROMPTS]: BoardPromptsDrawn, [DESCRIBE]: DescribeDrawn,
 };
 

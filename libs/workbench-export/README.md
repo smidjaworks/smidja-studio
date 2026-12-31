@@ -7,9 +7,8 @@ changed. It is a library only: no command, no pages, and no dependencies but
 [workbench-fs](../workbench-fs/README.md), which writes its files whole.
 
 asset-workbench's exports are its users (`src/asset_workbench/exports/`). The engine file formats
-(Godot `.tres`/`.tscn`, Unity `.meta`, Tiled, plain JSON) are not here: the export adapters write
-them (`libs/export-model`, `libs/export-godot`, `libs/export-unity`, `libs/export-aseprite`,
-`libs/export-tiled`, `libs/export-json`).
+(Godot `.tres`, Unity `.meta`, Aseprite `.json`) are not here: the export adapters write
+them (`libs/export-model`, `libs/export-godot`, `libs/export-unity`, `libs/export-aseprite`).
 
 ## What it holds
 
@@ -45,11 +44,11 @@ make_id(
 from workbench_export import FileSet, GameFolder, Held
 
 files = FileSet(
-    files={"levels/cave/cave.tscn": scene_bytes, "levels/cave/tiles/rock.png": Path("rock.png")},
-    held=[Held("ghost", "its slot is gone")],
-    primary="levels/cave/cave.tscn",
+    files={"fox/walk.tres": engine_bytes, "fox/walk.png": Path("walk.png")},
+    held=[Held("ghost", "its set is gone")],
+    primary="fox/walk.tres",
 )
-target = GameFolder(game_dir, ledger="levels/cave/.workbench.json")
+target = GameFolder(game_dir)
 target.plan(files)  # rows: path, size, state, recorded; counts; held
 target.write(files, "ask")  # stops on a changed file; "keep" leaves it, "replace" writes it
 ```

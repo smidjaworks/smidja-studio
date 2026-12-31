@@ -157,7 +157,6 @@ def test_the_rail_names_its_runs(workbench, page):
             "assets",
             "prompts",
             "catalog",
-            "levels",
             "story",
             "game",
             "guide",
@@ -270,14 +269,12 @@ def test_another_game_in_this_window_keeps_the_place_shown(workbench, page, tmp_
     expect(page).to_have_url(re.compile(rf"/games/{other}/"))
 
 
-def test_another_game_in_this_window_shows_its_own_catalog_and_levels(workbench, page, tmp_path):
+def test_another_game_in_this_window_shows_its_own_catalog(workbench, page, tmp_path):
     # As one of the games listed: a folder from the command line is not in the menu to come back to.
     _, own = post_json(workbench.base, "/projects/add", {"path": str(workbench.project)})
     open_game(workbench, own["id"])
     add_project(workbench, tmp_path / "meadow")
-    _, area = post_json(
-        workbench.base, "/catalog/areas/save", {"name": "Whispering Woods", "kind": "biome"}
-    )
+    post_json(workbench.base, "/catalog/areas/save", {"name": "Whispering Woods", "kind": "biome"})
     open_stage(page, workbench, "prompts")
     first = shown_game(page).inner_text()
     page.locator(".place-catalog").click()
@@ -291,14 +288,13 @@ def test_another_game_in_this_window_shows_its_own_catalog_and_levels(workbench,
 
     switch_game(page, first)
     expect(page.locator(".cat-detail h2")).to_have_text("Whispering Woods")
-    page.locator(".place-levels").click()
-    page.evaluate(f"location.hash = '#/levels?level={area['id']}'")
-    expect(page.locator(".lv-title")).to_have_text("Whispering Woods")
 
-    # The level open is the first game's: the other shows its list, which is empty.
-    switch_game(page, "meadow")
-    expect(page.get_by_text("no levels yet")).to_be_visible()
-    expect(page).not_to_have_url(re.compile("level="))
+
+def test_an_old_address_to_the_levels_opens_a_place_that_exists(workbench, page):
+    page.goto(workbench.base + "/#/levels?level=whispering-woods")
+    page.wait_for_url(re.compile(r"#/projects/"))
+    expect(page.locator(".places [aria-current=page]")).to_have_count(1)
+    expect(page.locator(".toast.error")).to_have_count(0)
 
 
 def test_generate_shows_its_steps_edit_and_sheet_are_places_and_generate_comes_back_to_its_step(

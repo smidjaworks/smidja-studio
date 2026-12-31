@@ -1,10 +1,10 @@
 // What is dragged from a shelf (shelf.tsx) onto the canvas beside it: which thing it is, as data a
-// drop reads. A picture or a sound by its source and id, a character or a slot by its id. The
+// drop reads. A picture or a sound by its source and id, a character by its id. The
 // canvas asks `carriesHeld` while it is dragged over it and `heldIn` once it is let go.
 
 const HELD = "application/x-smidja-held";
 
-export type HeldThing = { what: "picture" | "sound" | "character" | "slot"; id: string; kind?: string };
+export type HeldThing = { what: "picture" | "sound" | "character"; id: string; kind?: string };
 
 // The dragstart handler of a tile or a row of a shelf.
 export const holds = (thing: HeldThing) => (event: DragEvent): void => {

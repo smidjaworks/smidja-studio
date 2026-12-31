@@ -344,16 +344,16 @@ per setup, shown on every generate step.
 - Progress is watched through the progress board (`GET /progress/{id}`, `X-Progress-Id`). Every
   part of a render says what its pipeline makes (`media`) from the start, so the count reads
   *clip 2 / 3* or *track 2 / 3* for a video or an audio pipeline, *image 2 / 3* otherwise.
-- **Describe and split take their turn on the render line** (TODO canvas 2026-11-16, QA;
-  `jobs/comfy_turn.py`, `in_turn`). They are jobs of the line's own (`describe`, `split`:
-  `Line.CALLED`), put in line by their routes with their work (`Line.call`) under the request's
+- **A describe takes its turn on the render line** (TODO canvas 2026-11-16, QA;
+  `jobs/comfy_turn.py`, `in_turn`). It is a job of the line's own (`describe`:
+  `Line.CALLED`), put in line by its route with its work (`Line.call`) under the request's
   `X-Progress-Id`, first come first served: behind the renders already waiting, ahead of those
   asked after. The request waits for the job (`Line.wait`), as `render_and_wait` waits for a
   render; the page follows it on the line by that id, with its place (*number 2 in line*), and
   takes it off as a render (`DELETE /renders/{id}`, or a stop of its job, `POST
   /progress/{id}/cancel`), which answers the request 409 `line.taken_off`. A running one stops at
   once (ComfyUI interrupted) whatever stop was asked. Its answer is kept whole as the entry's
-  `result` (what the model said; a split's layers). Every describe goes this way: the describe
+  `result` (what the model said). Every describe goes this way: the describe
   dialog, the board's make, describing a character's portrait, a likeness check (the pick page's
   and the hand-off sheet's), grouping by look, tag suggestions, clip prompts from pictures, the
   refine loop and the recipes' describe step; one that describes several pictures puts each in
@@ -374,7 +374,7 @@ the first of these that says one:
 2. the host its pipeline runs on: `PUT /generate/workflows/host` `{ref, host}`, kept in
    settings.json as `pipeline_hosts` (`{ref: host id}`; a game's own pipeline under the game's id
    too, so a folder opened elsewhere brings no host with it), said as a pipeline's `host`. A
-   describe, a split and a prompt written by an enhancer go by their pipeline too;
+   describe and a prompt written by an enhancer go by their pipeline too;
 3. the host in use, as everything did before there was a choice.
 
 - 1 and 2 are written on the job as it is put in line (the entry's `host`) and hold whichever host

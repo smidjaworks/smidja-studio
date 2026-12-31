@@ -51,8 +51,8 @@ class FoxComfy(FakeComfyClient):
 
 def fill(workbench, page: Page) -> dict[str, str]:
     """Renders, the frame set deer-walk (several versions) with its sheet and animation, Moss Imp
-    and Old Tinker tied in the catalog, two boards, a quest, a level, a track, two clips; recipes
-    on. Answers the ids the states' routes name: {area}, {quest}, {item}, {track}."""
+    and Old Tinker tied in the catalog, two boards, a quest and its area, a track, two clips; recipes
+    on. Answers the ids the states' routes name: {quest}, {item}, {track}."""
     workbench.fakes.comfy = FoxComfy
     _cut_set(workbench.base)  # first: building deer-walk then makes that the current set
     built(workbench)
@@ -64,7 +64,7 @@ def fill(workbench, page: Page) -> dict[str, str]:
     _board(workbench.base)
     _ideas_first(workbench.base, page)
     _cast(workbench.base)
-    _level(workbench, page)  # first: it makes the area the quest's step is in
+    _area(workbench.base)  # first: the quest's step is in it
     _quest(workbench, page)
     _track(workbench)
     _clips(workbench)
@@ -127,12 +127,10 @@ def _ideas_first(base: str, page: Page) -> None:
 
 
 def ids(base: str) -> dict[str, str]:
-    catalog = get_json(base, "/catalog.json")
     story = get_json(base, "/story/overview.json")
     images = get_json(base, "/generate/images.json")["images"]
     quests = [q for act in story["acts"] for q in act["quests"]]
     return {
-        "area": str(catalog["areas"][0]["id"]),
         "quest": str(quests[0]["id"]),
         "item": str(images[0]["id"]),
         "track": str(next(image["id"] for image in images if image.get("media") == "audio")),
@@ -216,17 +214,11 @@ def _quest(workbench, page: Page) -> None:
     expect(form).to_have_count(0)
 
 
-def _level(workbench, page: Page) -> None:
-    page.goto(workbench.base + "/#/levels")
-    page.get_by_role("button", name="make a level").click()
-    dialog = page.get_by_role("dialog", name="new level")
-    dialog.get_by_role("textbox", name="name").fill("Whispering Woods 1-1")
-    dialog.get_by_role("button", name="make the level").click()
-    expect(page.locator(".lv-title")).to_have_text("Whispering Woods 1-1")
-    page.locator(".lv-list-foot").get_by_role("button", name="+ add").click()
-    page.get_by_role("menuitem", name="character or NPC…").click()
-    page.locator(".lv-slot").filter(has_text="Moss Imp").click()
-    expect(page.locator(".lv-sprite")).to_have_count(1)
-    page.locator(".lv-list-foot").get_by_role("button", name="+ add").click()
-    page.get_by_role("menuitem", name="marker").click()
-    expect(page.locator(".lv-saved")).to_have_text("saved")
+def _area(base: str) -> None:
+    """Whispering Woods 1-1, with a background to draw for each layer of the first preset."""
+    status, area = post_json(
+        base, "/catalog/areas/save", {"name": "Whispering Woods 1-1", "kind": "level"}
+    )
+    assert status == 200, area
+    preset = get_json(base, "/catalog.json")["layer_presets"][0]["id"]
+    post_json(base, "/catalog/layer-presets/apply", {"area_id": area["id"], "preset_id": preset})

@@ -633,14 +633,6 @@ export function IconFlag(props: IconProps): JSX.Element {
   );
 }
 
-export function IconLevel(props: IconProps): JSX.Element {
-  return (
-    <Icon {...props}>
-      <path d="m3 18 6-8 4 5 3-4 5 7z" /><path d="M3 21h18" /><circle cx="17" cy="6" r="2" />
-    </Icon>
-  );
-}
-
 // A clock turning back: what happened before (the dock's sessions).
 export function IconHistory(props: IconProps): JSX.Element {
   return (

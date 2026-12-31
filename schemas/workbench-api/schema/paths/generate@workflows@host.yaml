@@ -3,8 +3,8 @@ put:
   - Workflows
   summary: Say which ComfyUI a preset runs on
   description: >-
-    The preset runs on that saved host from now on, whichever is in use: a render, a describe or a
-    split through it goes there, and it is checked against what that ComfyUI has
+    The preset runs on that saved host from now on, whichever is in use: a render or a describe
+    through it goes there, and it is checked against what that ComfyUI has
     (`GET /generate/compat`). A null `host` follows the one in use again. What waits in line keeps
     the host it was put in line for. Refused for a host that is not saved
     (`settings.host_unknown`).

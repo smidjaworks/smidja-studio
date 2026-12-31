@@ -1,0 +1,18 @@
+get:
+  tags:
+  - Catalog
+  summary: The engines a game export can write its sheets for
+  description: >-
+    Each engine whose export adapter writes a sheet's file (Godot and Unity), in the order the
+    export dialog offers them. `plain` (the png and its atlas only) is no engine: the dialog adds
+    it itself.
+  operationId: listGameExportEngines
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: ../components/schemas/catalog.yaml#/SheetEngine

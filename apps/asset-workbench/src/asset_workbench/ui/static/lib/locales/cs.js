@@ -9,7 +9,7 @@
 // gettext, Qt's tr(), WordPress's __()), chosen so the code reads as plain English and the
 // English can never be missing. A plural is { one, few, other } (CLDR's categories, as ICU and
 // gettext's ngettext use them), keyed by the English "other" form, like gettext's msgid_plural.
-// A word one place says differently (tc("level", "play")) is keyed "level|play", like gettext's
+// A word one place says differently (tc("export", "line")) is keyed "export|line", like gettext's
 // msgctxt. The Czech says "ty" (vyber, napiš), never "vy", the errors too.
 // Changing an English sentence changes its key: move its Czech with it (tests/ui/test_i18n.py
 // fails on a sentence with no Czech and on Czech nothing asks for). The keys are one flat list;
@@ -29,7 +29,6 @@ import editTransform from "./cs/edit_transform.js";
 import errors from "./cs/errors.js";
 import gallery from "./cs/gallery.js";
 import lane from "./cs/lane.js";
-import level from "./cs/level.js";
 import lineup from "./cs/lineup.js";
 import moves from "./cs/moves.js";
 import generate from "./cs/generate.js";
@@ -41,7 +40,6 @@ import build from "./cs/build.js";
 import editStep from "./cs/edit_step.js";
 import catalog from "./cs/catalog.js";
 import shared from "./cs/shared.js";
-import levelEditor from "./cs/level_editor.js";
 import promptsStep from "./cs/prompts_step.js";
 import generateStep from "./cs/generate_step.js";
 import places from "./cs/places.js";
@@ -60,5 +58,5 @@ import pictureEdit from "./cs/picture_edit.js";
 /** @type {import("../i18n.js").Catalog} */
 export default {
   errors,
-  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...moves, ...edit, ...editTransform, ...editStrays, ...editColours, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...catalogRelations, ...story, ...lane, ...tags, ...licences, ...godot, ...compose, ...level, ...sheet, ...build, ...editStep, ...catalog, ...shared, ...levelEditor, ...promptsStep, ...generateStep, ...places, ...recipes, ...variant, ...help, ...pictureEdit, ...sound, ...gameSounds },
+  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...moves, ...edit, ...editTransform, ...editStrays, ...editColours, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...catalogRelations, ...story, ...lane, ...tags, ...licences, ...godot, ...compose, ...sheet, ...build, ...editStep, ...catalog, ...shared, ...promptsStep, ...generateStep, ...places, ...recipes, ...variant, ...help, ...pictureEdit, ...sound, ...gameSounds },
 };

@@ -57,7 +57,7 @@ dusk at 1440x860, on the isolated demo game "Sora" (`J:\smidja-demo\sora-game`),
 added there needs its line in the booklet's contents and its page in `index.html`; without the
 page's script the pages stand one under the other and the contents are links down to them.
 
-The page shows nothing experimental (what `feature_registry.py` marks so: recipes, levels, story,
+The page shows nothing experimental (what `feature_registry.py` marks so: recipes, story,
 the board's chat, web search, Comfy Cloud), so take the shots with those switched off in settings ›
 features. The sheet place and animate have no page or card either, by the owner's choice
 (2026-12-21), though the app cannot switch the sheet off and its rail shows it. All of them stay in

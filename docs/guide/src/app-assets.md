@@ -406,7 +406,7 @@ Every render, kept picture and frame set remembers what it was made from. Open o
 
 ## Removing
 
-**remove…** is the last, red entry of a tile's right-click menu and of the selection bar. It asks first, and the question says whether the catalog, a board or a level still uses what you are removing, since those would be left with a missing picture or sound. A frame set built from a picture keeps its frames. A render that is removed is deleted with its file. A kept item is forgotten, and its file stays on disk. If you copied a picture to another game in an older version of the app, that game still shows this game's file: the file then stays on disk too, and the question says so.
+**remove…** is the last, red entry of a tile's right-click menu and of the selection bar. It asks first, and the question says whether the catalog or a board still uses what you are removing, since those would be left with a missing picture or sound. A frame set built from a picture keeps its frames. A render that is removed is deleted with its file. A kept item is forgotten, and its file stays on disk. If you copied a picture to another game in an older version of the app, that game still shows this game's file: the file then stays on disk too, and the question says so.
 
 Dropping is the gentler choice: a dropped render is out of the way and can be restored from the **dropped** state.
 

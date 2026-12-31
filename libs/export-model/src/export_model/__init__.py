@@ -5,24 +5,10 @@ from importlib.resources import files
 from .adapter import (
     KINDS,
     Adapter,
-    LevelFiles,
-    LevelWriter,
     MarkWriter,
     Registry,
     SheetWriter,
     SoundWriter,
-    by_path,
-    level_path,
-)
-from .level import (
-    LEVEL_VERSION,
-    Layer,
-    Level,
-    LevelSheet,
-    Marker,
-    Prop,
-    Sprite,
-    TileLayer,
 )
 from .sheet import (
     DEFAULT_FPS,
@@ -33,7 +19,6 @@ from .sheet import (
     SheetImage,
     SourceFrame,
     played,
-    sheet_of,
     whole_sheet,
 )
 from .sound import (
@@ -63,7 +48,6 @@ def schema_text(kind: str) -> str:
 __all__ = [
     "DEFAULT_FPS",
     "KINDS",
-    "LEVEL_VERSION",
     "SCHEMAS",
     "SCHEMA_VERSION",
     "SOUNDS_VERSION",
@@ -76,15 +60,8 @@ __all__ = [
     "GameDialog",
     "GameSound",
     "GameSounds",
-    "Layer",
-    "Level",
-    "LevelFiles",
-    "LevelSheet",
-    "LevelWriter",
     "MarkWriter",
-    "Marker",
     "MemberSounds",
-    "Prop",
     "Registry",
     "Sheet",
     "SheetImage",
@@ -93,12 +70,7 @@ __all__ = [
     "SoundWriter",
     "SourceFrame",
     "SpokenLine",
-    "Sprite",
-    "TileLayer",
-    "by_path",
-    "level_path",
     "played",
     "schema_text",
-    "sheet_of",
     "whole_sheet",
 ]

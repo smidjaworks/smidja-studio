@@ -59,7 +59,8 @@ Origin:
       type: string
       description: >-
         What made it: render, more, keep, build, extract, mirror, remove-background, resize, pack,
-        animate, compose, edit, mend, split, recolour, and others as they are added.
+        animate, compose, edit, recolour, and others as they are added; `mend` and `split` on what
+        an older version made.
     at:
       type: string
       format: date-time

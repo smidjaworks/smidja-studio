@@ -8,7 +8,7 @@ turn and a flip move whole pixels, so nothing is resampled.
 What is made is kept one of two ways (``keep_picture``): **as a new asset** beside the old one,
 labelled ``<label> · edited``, tagged ``edited`` with the source's tags and linked to it in the
 item history (op ``edit``); or **in its place** (``replace``): the entry keeps its id, its marks
-and whatever uses it (the catalog, a board, a level) and shows the new picture, while the
+and whatever uses it (the catalog, a board) and shows the new picture, while the
 picture it showed is kept as an entry of its own, dropped (restorable from *dropped*), labelled
 ``<label> · before``, and linked as what the entry was made from. A replace never loses a
 picture. The edit page of one picture keeps what it drew the same two ways.

@@ -46,7 +46,7 @@ function FixedSections({ chip, facets }: { chip: ChipMaker; facets: SearchFacets
     <FilterSection title={t("date")} chips={[chip("date:today", t("today")), chip("date:yesterday", t("yesterday")), chip("date:week", t("this week"))]} />
     <FilterSection title={t("size")} chips={[chip("size:square", t("square")), chip("size:tall", t("tall")), chip("size:wide", t("wide")),
       chip("size:>=1024", t("1024 px or more"))]} />
-    <FilterSection title={t("used")} chips={[chip("used:catalog", t("in the catalog")), chip("used:level", t("in a level")), chip("used:board", t("on a board")),
+    <FilterSection title={t("used")} chips={[chip("used:catalog", t("in the catalog")), chip("used:board", t("on a board")),
       chip("used:frameset", t("in a frame set")), chip("used:none", t("unused"))]} />
   </>;
 }

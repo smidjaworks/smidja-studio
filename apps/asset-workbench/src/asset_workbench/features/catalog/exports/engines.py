@@ -8,27 +8,30 @@ through the same adapters; this list must stay within sprite-packer's ``ENGINES`
 
 from __future__ import annotations
 
+from typing import TypedDict
+
 from export_godot import ADAPTER as GODOT
-from export_json import ADAPTER as JSON
-from export_model import KINDS, Registry
-from export_tiled import ADAPTER as TILED
+from export_model import Registry
 from export_unity import ADAPTER as UNITY
 
-ENGINES = Registry([GODOT, UNITY, TILED, JSON])
+ENGINES = Registry([GODOT, UNITY])
 # No engine's file: the png and its atlas, for a game that reads the atlas itself.
 PLAIN = "plain"
 
 
-def engine_list() -> list[dict]:
-    """Each engine as the page offers it: its name, what a person reads, and what it
-    writes."""
+class Engine(TypedDict):
+    """An engine as the export dialog offers it: its name, and what a person reads."""
+
+    name: str
+    label: str
+
+
+def engine_list() -> list[Engine]:
+    """Every engine whose adapter writes sheets."""
     return [
-        {
-            "name": adapter.name,
-            "label": adapter.label,
-            "writes": [kind for kind in KINDS if adapter.writes(kind)],
-        }
+        {"name": adapter.name, "label": adapter.label}
         for adapter in ENGINES
+        if adapter.writes("sheet")
     ]
 
 

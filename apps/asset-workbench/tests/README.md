@@ -154,7 +154,7 @@ Both suites are grouped by feature area, and `tests/e2e/` repeats the same area 
 | `make/`    | prompts, generate, review, progress and ComfyUI, pipeline kinds (image, video, audio), the prompt library              |
 | `refine/`  | the refine loop, describe-from-image, likeness and looks, more like this                                               |
 | `gallery/` | the gallery, marks, thumbnails, lineage and history, the contact sheet                                                 |
-| `export/`  | what is written out: the zip and folder bundle, the game export, the Godot level export                                |
+| `export/`  | what is written out: the zip and folder bundle, the game export, the Godot sync                                        |
 | `frames/`  | frame sets and the build stages: pick, edit, pack and animate                                                          |
 | `catalog/` | the catalog (what a game needs) and its page                                                                           |
 | `llm/`     | providers, API keys and settings                                                                                       |

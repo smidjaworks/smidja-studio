@@ -10,7 +10,6 @@ import pytest
 from fastapi.routing import APIRoute
 from starlette.requests import Request
 
-from asset_workbench.features.catalog.routes import levels
 from asset_workbench.features.gallery.routes import assets
 from asset_workbench.studio import Studio
 from asset_workbench.web import deps
@@ -40,7 +39,7 @@ def _game_routes(router) -> list[APIRoute]:
 
 @pytest.mark.parametrize(
     "route",
-    [*_game_routes(assets.router), *_game_routes(levels.router)],
+    _game_routes(assets.router),
     ids=lambda r: f"{sorted(r.methods)[0]} {r.path}",
 )
 def test_a_routes_game_is_the_one_its_request_pinned(route, monkeypatch):
@@ -52,10 +51,3 @@ def test_a_routes_game_is_the_one_its_request_pinned(route, monkeypatch):
 
     assert resolvers
     assert all(call(request) is forest for call in resolvers)  # type: ignore[misc]
-
-
-def test_a_level_split_reads_no_game_but_the_requests():
-    """The split and the picture once looked a render up in whichever game was open then."""
-    for route in levels.router.routes:
-        if isinstance(route, APIRoute) and route.path in ("/split", "/picture"):
-            assert "registry" not in typing.get_type_hints(route.endpoint)

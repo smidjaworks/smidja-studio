@@ -2,8 +2,8 @@
 // (places rail canvas 2026-10-26, C). *make*: the board (the game's ideas, the first stage),
 // generate and compose (the open project's steps, one half each), joined as one flow (group "flow";
 // idea board canvas 2026-10-25, R2). *kept*, in the order the flow uses them: the open game's saved
-// prompts, the library of saved images, its frame sets. *plan*: the catalog of what the game needs
-// and the levels its areas are drawn as. At its foot, apart from the runs, the game itself: its
+// prompts, the library of saved images, its frame sets. *plan*: the catalog of what the game needs,
+// its story and its sound. At its foot, apart from the runs, the game itself: its
 // disk, pipelines and footage (canvas 2026-10-24, 2A). The tabs stay up and lit in every place;
 // choosing one keeps the place. `badges` puts a count on a place (what waits in compose).
 //
