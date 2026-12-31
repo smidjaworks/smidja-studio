@@ -662,6 +662,11 @@ def _plan_project(runs, project, rest, full):
         _whole(runs, project)
 
 
+def _is_project(folder):
+    """Whether a project is there: one taken out leaves its caches, and so its folder, behind."""
+    return any((folder / name).is_file() for name in ("pyproject.toml", "go.mod"))
+
+
 def _plan_path(runs, notes, path, full):
     if GUIDE_BUILT.match(path):
         # The app serves the built guide: its help lines and the headings a "?" opens at.
@@ -680,7 +685,7 @@ def _plan_path(runs, notes, path, full):
         notes.append(f"ignored (outside every project): {path}")
         return
     project, rest = found.groups()
-    if not (ROOT / project).is_dir():
+    if not _is_project(ROOT / project):
         notes.append(f"ignored (its project is gone): {path}")
         return
     _plan_project(runs, project, rest, full)

@@ -56,6 +56,17 @@ def test_a_tools_command_line_checks_the_guide_that_names_its_options():
     assert not affected.docs_check(["tools/frame-picker/tests/test_cli.py"])
 
 
+def test_a_project_that_is_gone_is_left_out_though_its_folder_is_still_there(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    (tmp_path / "libs/no-such-lib/src/no_such_lib/__pycache__").mkdir(parents=True)
+    monkeypatch.setattr(affected, "ROOT", tmp_path)
+
+    runs, notes = affected.plan(["libs/no-such-lib/src/no_such_lib/level.py"])
+
+    assert runs == {} and "its project is gone" in notes[0]
+
+
 def test_a_module_that_is_gone_picks_only_the_static_checks():
     assert areas(f"{PAGE}/shared/no_such_module.tsx") == {"page", "ui"}
 
