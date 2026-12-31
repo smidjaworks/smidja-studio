@@ -5,17 +5,16 @@
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { workingWhile } from "../../ui/banner.js";
 import type { Toaster } from "../../ui/banner.js";
-import { t } from "../../lib/i18n.js";
 import { closed, isMode, isSame, nearestLeft, readOpenSets, reconciled, writeOpenSets } from "./open_tabs.js";
 import type { Mode, OpenSets, Recent } from "./open_tabs.js";
 import type { BuildState } from "./build_setbar.js";
 import { afterUnmount, useTabMoves } from "./use_tab_moves.js";
 import { currentVersionOf } from "./build_state.js";
+import type { OpeningSign } from "./use_opening_sign.js";
 
 type OpenSetsFrom = {
-  state: BuildState | null; step: string; reread: () => void; leave: () => void; showBanner: Toaster;
+  state: BuildState | null; step: string; reread: () => void; leave: () => void; showBanner: Toaster; opening: OpeningSign;
   onStart?: ((step: string) => void) | null;
 };
 
@@ -38,7 +37,7 @@ function useHeldTabs() {
   return { open, held, commit };
 }
 
-export function useOpenSets({ state, step, reread, leave, showBanner, onStart }: OpenSetsFrom) {
+export function useOpenSets({ state, step, reread, leave, showBanner, opening, onStart }: OpenSetsFrom) {
   const { open, held, commit } = useHeldTabs();
   const moves = useTabMoves(state, reread, showBanner);
   useEffect(() => {
@@ -48,7 +47,9 @@ export function useOpenSets({ state, step, reread, leave, showBanner, onStart }:
     commit(reconciled(held.current, new Set(state.sets.map((set) => set.name)), active, mode));
   }, [state, step]);
   const openSet = async (name: string, mode?: Mode) => {
-    const isOpen = await moves.go(name, () => workingWhile(showBanner, t("opening {name}…", { name }), api.build.open(name)));
+    opening.start(name);
+    const isOpen = await moves.go(name, () => api.build.open(name));
+    if (!isOpen) opening.end(name);
     if (isOpen && mode && isMode(step) && mode !== step && onStart) onStart(mode);
   };
   const openTab = (name: string) => openSet(name, held.current?.sets.find((tab) => tab.name === name)?.mode);

@@ -27,6 +27,7 @@ import { ProjectStepper } from "./project_stepper.js";
 import { PlaceView } from "./place_views.js";
 import { SessionDialogs } from "./session_dialogs.js";
 import { useBootEnd } from "../lib/boot.js";
+import { openingText } from "../shared/game_names.js";
 
 type AppProps = { start: Start };
 
@@ -35,8 +36,8 @@ export function App({ start }: AppProps): JSX.Element {
   const { core } = shell;
   const gameLabel = shownGameOf(core)?.label;
   const isProjectShown = core.projects.hasFolder === true;
-  // The start's cover goes once the server has said whether a game is open (lib/boot.ts).
-  useBootEnd(core.projects.hasFolder !== null);
+  // The start's cover waits for the server to say whether a game is open, then for its place (lib/boot.ts).
+  useBootEnd(core.projects.hasFolder !== null, gameLabel ? openingText(gameLabel) : null);
   // Which of the rail's places is lit: generate or compose by the step shown, none on the landing.
   const half = halfOf(core.steps.stage);
   const railPlace = core.place.isInProjects ? (isProjectShown && half ? placeOfHalf(half) ?? null : null) : core.place.place;

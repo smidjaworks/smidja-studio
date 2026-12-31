@@ -406,7 +406,10 @@ sets opened lately as tabs), removes them, and mounts the step pages on whicheve
   `sheets/<name>.png` + `.json`, `anims/<name>.<ext>`. All gitignored.
 - The open set (`Studio.active_set`) and each set's built stages (`Studio._benches`, one
   sprite-workbench `Workbench` per set, measuring every frame on first use).
-- Measuring a new set is watched through the progress board (`measuring frames`).
+- Measuring a new set is watched through the progress board (`measuring frames`), and said once
+  (`stages/build/use_opening_sign.ts`): with no set on screen yet, a bar and a count under the place's
+  anvil (*reading the frame sets…*); with another still there, in the one toast *opening fox…*, which
+  stands from the click on the tab until the new frames show, with *jobs →* and *stop* while it measures.
 - A save belongs to the game whose set it ran on (`Studio.holds`, `Registry.studio_holding`):
   its log, library entry and catalog slots are that game's, even when another game was opened
   meanwhile (a recipe's pack); a game closed meanwhile answers `project.none_open`. A slot names

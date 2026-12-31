@@ -19,11 +19,14 @@
 //                             only a toast
 
 import type { ComponentChildren, ComponentType, CSSProperties, JSX } from "preact";
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useEffect, useLayoutEffect, useState } from "../vendor/hooks.module.js";
+import { coveredReading } from "../lib/boot.js";
+import type { Reading } from "../lib/boot.js";
 import { errorText, t } from "../lib/i18n.js";
 import { classes } from "../lib/format.js";
 import { IconAlert, IconImage, IconRing, IconSearch, IconWarn } from "./icons.js";
 import type { IconProps, IconSize } from "./icons.js";
+import { ProgressBar } from "./progress_bar.js";
 
 // An icon component, or a string drawn as it is.
 type EmptyIcon = ComponentType<IconProps> | string | null;
@@ -122,27 +125,47 @@ export function NoMatch({ title, icon = IconSearch, inline = false, onClear = nu
   );
 }
 
-// Says what it reads ("reading the sheet…"). `inline` sits where a section's list starts; `slot`
+// Says what it reads ("reading the sheet…"), and how far it is when that is known: `percent` (a bar)
+// and `note` (the count). In a place's stead it is the anvil in the middle; while the opening cover
+// is over the window (lib/boot.ts) the cover says it instead. `inline` sits where a section's list starts; `slot`
 // is a box at its picture's size (`className` sizes it). Drawn after a moment, so a quick read
 // never flashes; the anvil and the ring stand still for reduced motion.
 const LOADING_DELAY = 250;
 
-type LoadingProps = { inline?: boolean; slot?: boolean; className?: string; children?: ComponentChildren };
+type LoadingProps = Reading & { inline?: boolean; slot?: boolean; className?: string; children?: ComponentChildren };
 
-export function Loading({ inline = false, slot = false, className = "", children = t("loading…") }: LoadingProps): JSX.Element {
+// A place's read, said to the cover for as long as it is on the page.
+function useCovered(isPage: boolean, { percent, note }: Reading): void {
+  const [reading] = useState(coveredReading);
+  useLayoutEffect(() => { if (isPage) reading.read({ percent, note }); }, [percent, note]);
+  useLayoutEffect(() => () => { if (isPage) reading.end(); }, []);
+}
+
+export function Loading({ inline = false, slot = false, className = "", percent, note, children = t("loading…") }: LoadingProps): JSX.Element {
   const [isShown, setShown] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setShown(true), LOADING_DELAY);
     return () => clearTimeout(timer);
   }, []);
   const isPage = !inline && !slot;
+  useCovered(isPage, { percent, note });
   const kind = slot ? "empty-slot loading-slot" : inline ? "loading-line" : "loading";
   return (
     <div class={classes(kind, className)} role="status">
       {isShown && <>
         {isPage ? <span class="anvil small" aria-hidden="true" /> : <IconRing className="load-ring" spin={true} size="sm" />}
-        <span>{children}</span>
+        {isPage ? <LoadingWords percent={percent} note={note}>{children}</LoadingWords> : <span>{children}</span>}
       </>}
+    </div>
+  );
+}
+
+function LoadingWords({ percent, note, children }: Reading & { children: ComponentChildren }): JSX.Element {
+  return (
+    <div class="loading-words">
+      <span>{children}</span>
+      {percent != null && <ProgressBar percent={percent} label={t("how far")} />}
+      {note && <span class="loading-note">{note}</span>}
     </div>
   );
 }

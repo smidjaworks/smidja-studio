@@ -75,7 +75,7 @@ function trackRequest<T>(store: JobStore, givingUp: GivingUp, label: string, run
   const id = opts.id || newId();
   store.live.current.add(id);
   if (opts.onId) opts.onId(id);
-  store.setJobs((all) => [...all, { ...freshJob(id, label, opts.stage || null), tab: opts.tab ?? null }]);
+  store.setJobs((all) => [...all, { ...freshJob(id, label, opts.stage || null), tab: opts.tab ?? null, isSaid: opts.isSaid }]);
   const timer = pollProgress(store, givingUp, id);
   const settle = (result?: T) => {
     clearInterval(timer);

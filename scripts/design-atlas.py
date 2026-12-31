@@ -20,6 +20,7 @@ See tests/atlas/README.md in apps/asset-workbench. Standard library only.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import html
 import json
@@ -47,6 +48,8 @@ def file_of(state: dict) -> str:
 # not a document of its own, and every board carries its own theme.
 ROOT_SELECTOR = re.compile(r":root\b")
 BODY_SELECTOR = re.compile(r"(^|[\s,}(])body(?=[\s{:.,\[)])", re.MULTILINE)
+STATIC = Path(__file__).parents[1] / "apps/asset-workbench/src/asset_workbench/ui/static"
+PAGE_PICTURE = re.compile(r'url\("/([\w-]+\.png)"\)')
 EXTRAS = f"""
 /* design atlas: a board is one window of the page, and what is fixed sits in it */
 .atlas-root {{ position: relative; width: {WIDTH}px; height: {HEIGHT}px; overflow: hidden;
@@ -58,7 +61,14 @@ EXTRAS = f"""
 
 
 def rewrite(css: str) -> str:
-    return BODY_SELECTOR.sub(r"\1.atlas-root", ROOT_SELECTOR.sub(".atlas-root", css))
+    css = BODY_SELECTOR.sub(r"\1.atlas-root", ROOT_SELECTOR.sub(".atlas-root", css))
+    return PAGE_PICTURE.sub(inline_picture, css)
+
+
+def inline_picture(match: re.Match[str]) -> str:
+    """A picture the stylesheet asks the server for (the anvil), held in the stylesheet itself."""
+    data = base64.b64encode((STATIC / match.group(1)).read_bytes()).decode("ascii")
+    return f'url("data:image/png;base64,{data}")'
 
 
 def states(atlas: Path) -> list[dict]:

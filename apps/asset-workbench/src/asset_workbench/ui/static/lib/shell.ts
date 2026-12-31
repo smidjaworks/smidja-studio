@@ -43,7 +43,8 @@ export function openGameWindow(id: string): void {
   host?.postMessage(`game:open:${id}`);
 }
 
-// This window shows the game `id` from now on.
+// This window shows the game `id` from now on: the shell loads its page here. The caller covers this
+// one meanwhile (lib/boot.ts), unless the game has a window already, which is shown instead.
 export function loadGameHere(id: string): void {
   host?.postMessage(`game:here:${id}`);
 }

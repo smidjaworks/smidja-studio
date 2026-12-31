@@ -1,6 +1,7 @@
 // A tracked job no place on screen shows is said as a working toast (the long-work canvas, A):
 // picking frames from a clip in assets, keeping pictures, measuring frames, describing a board.
-// The place that shows its own job in full (`useJob`, `shown`), the render line (generate) and the
+// The place that shows its own job in full (`useJob`, `shown`; a job tracked `isSaid`, which its
+// caller says itself wherever it is), the render line (generate) and the
 // jobs page (every job) say theirs themselves: while the jobs page shows, no working toast does. The toast comes once the job has run a moment, follows its count,
 // has *jobs →* (its row on the jobs page) and *stop*, and goes when the job ends; what it made is
 // its caller's to say.
@@ -10,7 +11,7 @@ import { JobContext } from "./progress_context.js";
 import { stripDetail } from "./progress_model.js";
 import type { TrackedJob } from "./progress_model.js";
 import { WORKING_DELAY, useBanner } from "../ui/banner.js";
-import type { CloseToast, Toaster } from "../ui/banner.js";
+import type { CloseToast, ToastOptions, Toaster } from "../ui/banner.js";
 import { joined } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { JOBS_PLACE, formatRoute, hashPath } from "../lib/route.js";
@@ -23,7 +24,7 @@ const showOnJobsPage = (id: string): void => {
 // Whether the job is one this watcher says: running, not a render, not stopping, and not the job of
 // the place on screen.
 const isUnseen = (shown: string | null) => (job: TrackedJob): boolean =>
-  job.running && !job.queued && !job.render && !job.cancelling && job.stage !== shown;
+  job.running && !job.queued && !job.render && !job.cancelling && !job.isSaid && job.stage !== shown;
 
 // The unseen jobs that have run a moment by this page's clock (`since`: when each was first seen),
 // and how long until the next one has; the server's own time is not known while its request is out.
@@ -36,15 +37,18 @@ function ripe(unseen: TrackedJob[], since: Map<string, number>): { ready: Tracke
   return { ready, wait: left.length ? Math.max(0, Math.min(...left)) : null };
 }
 
-function say(showBanner: Toaster, job: TrackedJob, stop: (id: string) => void): CloseToast {
+// How a job is said in a working toast: its bar and count, the way to its row and its stop.
+export function toastOfJob(job: TrackedJob, stop: (id: string) => void): ToastOptions {
   const told = stripDetail(job, 0);
-  const detail = joined(job.phase, told.detail);
-  return showBanner.working(job.label, {
-    key: `job:${job.id}`, progress: told.known ? told.percent : null, detail,
+  return {
+    progress: told.known ? told.percent : null, detail: joined(job.phase, told.detail),
     link: { label: t("jobs →"), onClick: () => showOnJobsPage(job.id) },
     action: { label: t("stop"), onClick: () => stop(job.id) },
-  });
+  };
 }
+
+const say = (showBanner: Toaster, job: TrackedJob, stop: (id: string) => void): CloseToast =>
+  showBanner.working(job.label, { ...toastOfJob(job, stop), key: `job:${job.id}` });
 
 // Whether the jobs page is the place shown, followed as the address changes.
 function useOnJobsPage(): boolean {

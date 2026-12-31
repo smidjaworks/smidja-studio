@@ -40,6 +40,7 @@ import { NothingOpen } from "./recent_sets.js";
 import { useOpenSets } from "./use_open_sets.js";
 import { readOpenSets, readOpenSheets, reopening } from "./open_tabs.js";
 import { openSetOf } from "./build_state.js";
+import { useOpeningSign } from "./use_opening_sign.js";
 
 type BuildStageProps = {
   name: string; version: number; animationsAsk?: number; game?: string | null;
@@ -70,6 +71,8 @@ function useBuildState({ name, version, onSaved }: BuildStageProps) {
   const showBanner = useBanner();
   const track = useProgress();
   const [state, setState] = useState<BuildState | null>(null);
+  // With nothing on screen yet the place's own anvil says the read; with the last set there, a toast.
+  const opening = useOpeningSign(showBanner, state !== null);
   // Why the frame sets could not be read, while nothing read is shown.
   const [failed, setFailed] = useState<unknown>(null);
   const [tick, setTick] = useState(0);
@@ -84,7 +87,7 @@ function useBuildState({ name, version, onSaved }: BuildStageProps) {
     let isCurrent = true;
     const isWatched = fresh.current;
     fresh.current = false;
-    (isWatched ? track(t("measuring frames"), (id: string) => api.build.state(id), { stage: "build" }) : api.build.state())
+    (isWatched ? track(t("measuring frames"), (id: string) => api.build.state(id), { stage: "build", ...opening.watched }) : api.build.state())
       .then((data: BuildState) => {
         if (!isCurrent) return;
         const reopened = data.active === null && data.sets.length > 0 && !isReopened.current ? reopen(name, data) : null;
@@ -96,12 +99,17 @@ function useBuildState({ name, version, onSaved }: BuildStageProps) {
         }
         setFailed(null);
         setState(data);
+        if (isWatched) opening.end();
       })
       // With the sets shown, a failed read is a toast; with nothing shown yet, the place says it.
-      .catch((error: unknown) => { if (isCurrent && state === null) setFailed(error); else if (isCurrent) showBanner.error(error as Error); });
+      .catch((error: unknown) => {
+        if (!isCurrent) return;
+        opening.end();
+        if (state === null) setFailed(error); else showBanner.error(error as Error);
+      });
     return () => { isCurrent = false; };
   }, [name, version, tick]);
-  return { showBanner, state, failed, tick, reread, saved, fresh, leave };
+  return { showBanner, state, failed, tick, reread, saved, fresh, leave, opening };
 }
 
 type Asking = { path: unknown; resolve: (yes: boolean) => void };
@@ -191,7 +199,7 @@ function useBuildBase(props: BuildStageProps) {
   const Page = usePage(props.name).page;
   const track = useProgress();
   // The sets open as tabs; on the sheet place too, so the set open there has its tab in edit.
-  const tabs = useOpenSets({ state, step: props.name, reread: base.reread, leave: base.leave, showBanner: base.showBanner, onStart: props.onStart });
+  const tabs = useOpenSets({ state, step: props.name, reread: base.reread, leave: base.leave, showBanner: base.showBanner, opening: base.opening, onStart: props.onStart });
   return { props, track, ...base, replace, setReplace, asks, ...reads, sheets, like, Page, tabs };
 }
 
@@ -207,7 +215,7 @@ export function BuildStage(props: BuildStageProps): JSX.Element {
   const build = useBuild(props);
   const { state, asks, actions } = build;
   if (state === null && build.failed) return <CouldNotLoad title={t("the frame sets could not be read")} error={build.failed} onRetry={build.reread} />;
-  if (state === null) return <Loading>{t("reading the frame sets…")}</Loading>;
+  if (state === null) return <Loading {...build.opening.reading}>{t("reading the frame sets…")}</Loading>;
   if (state.sets.length === 0) return <StartBuild build={build} />;
   return (
     <div class="project">

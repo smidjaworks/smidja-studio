@@ -184,13 +184,19 @@ a { color: var(--accent-info); }
 }
 @media (prefers-reduced-motion: reduce) { .anvil { animation: none; background-position-x: 100%; } }
 
-/* The start (index.html's #boot, lib/boot.ts): the desktop window's splash continued until the
-   shell has what it needs, the app's ground and the anvil where the splash had it, no words. It never
-   takes the pointer; it fades, then goes. Over everything but the error a failed start shows, since a
-   failure takes it away at once. */
+/* The opening cover (index.html's #boot, lib/boot.ts): the desktop window's splash continued until the
+   game's place has read, the app's ground and the anvil in the middle of the window, where the splash
+   had it. What it says hangs under the anvil, which so never moves. It never takes the pointer; it
+   fades, then goes. Over everything but the error a failed start shows, since a failure takes it
+   away at once. */
 .boot { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center;
   background: var(--bg-app); pointer-events: none; transition: opacity .25s ease-out; }
 .boot.gone { opacity: 0; }
+.boot-words { position: absolute; top: calc(50% + 62px); left: 50%; transform: translateX(-50%); max-width: 80%; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--text-secondary); font-size: 14px; text-align: center; }
+.boot-words .progress-bar, .loading-words .progress-bar { width: 220px; max-width: 100%; }
+.boot-words .progress-bar[hidden] { display: none; }
+.boot-note, .loading-note { color: var(--text-tertiary); font-size: 12px; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .boot { transition: none; } }
 
 /* The shell: a full-height column -- fixed bars on top, one scrolling area
@@ -3038,7 +3044,11 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
   color: var(--text-tertiary); font-size: 12px; line-height: 1.4; text-align: center; }
 .empty-slot.small { flex-direction: row; justify-content: flex-start; gap: 6px; padding: 4px 8px; text-align: left; }
 .loading, .loading-line, .loading-slot { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); }
-.loading { flex-direction: column; justify-content: center; gap: 12px; padding: 56px 24px; font-size: 13px; }
+/* A place's own: the anvil in the middle of the room it has, its words hung under it. */
+.loading { flex: 1 0 auto; flex-direction: column; justify-content: center; gap: 0; padding: 56px 24px; font-size: 13px; }
+.loading::before { content: ""; flex: 1 1 0; }
+.loading-words { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.loading-words > :first-child { margin-top: 12px; }
 .loading-line { padding: 8px 0; font-size: 12.5px; }
 .loading-slot { flex-direction: row; justify-content: center; }
 .load-ring { --ring: var(--accent-info); }

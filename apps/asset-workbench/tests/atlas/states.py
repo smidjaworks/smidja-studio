@@ -44,6 +44,7 @@ from atlas.acts import (
     segment,
     select_tiles,
     song_pipeline,
+    still_measuring,
     tab,
     wait,
     writes,
@@ -776,4 +777,7 @@ STATES: list[State] = [
       "#/game?tab=sources", missing_footage),
     *HOSTS,
     *SONG,
+    # Last of all: the read they stop at goes unanswered, and its count stays what it was.
+    s("game-opening", "shell", "a game opening: the cover over the window", EDIT, still_measuring(lambda page: page.reload())),
+    s("edit-reading", "edit", "nothing read yet: the place's own anvil", "#/board", still_measuring(click(".place-edit"))),
 ]  # fmt: skip

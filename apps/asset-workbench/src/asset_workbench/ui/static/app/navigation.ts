@@ -7,7 +7,11 @@ import { hashPath, placeHref, setHashParams } from "../lib/route.js";
 import { setPref } from "../lib/prefs.js";
 import { t, tn } from "../lib/i18n.js";
 import type { PlaceParams } from "../lib/route.js";
+import { coverPlace, openingWhile } from "../lib/boot.js";
 import { workingWhile } from "../ui/banner.js";
+import type { Toaster } from "../ui/banner.js";
+import { gameNameAt, openingText, openingTextOf } from "../shared/game_names.js";
+import { sameFolder } from "../lib/system.js";
 import { showItem } from "../stages/catalog/catalog.js";
 import { showCharacter } from "../stages/catalog/characters.js";
 import type { View as CatalogView } from "../stages/catalog/character_head.js";
@@ -33,12 +37,27 @@ type PaletteHit = Schema<"SearchHit"> & { q?: string };
 // What the address had open of the game left: another game has no such level, quest or dialog.
 const LAST_GAMES = { level: null, quest: null, dialog: null };
 
+// Another game opened by `work`: under the opening cover from the click (lib/boot.ts); past the
+// cover's patience, a working toast.
+const openingGame = <T>(showBanner: Toaster, words: string, work: Promise<T>): Promise<T> =>
+  openingWhile(words, work, () => showBanner.working(words));
+
+// Something of the game at `path` opened by `work`, said as `words`: the game already open stays on
+// screen under a toast; another one opens under the cover.
+function openingIn<T>(core: ShellCore, path: string, words: string, work: Promise<T>): Promise<T> {
+  const { studio } = core.projects;
+  const isOpen = !!studio && (sameFolder(studio.folder, path) || sameFolder(studio.game_folder, path));
+  return isOpen ? workingWhile(core.showBanner, words, work) : openingGame(core.showBanner, openingText(gameNameAt(path)), work);
+}
+
 // Opening and closing projects. `keepPlace` stays in the place shown (a tab chosen); otherwise the
 // project's steps come up. `name` is a step asked for by the address; it wins over the one the
 // project was last on.
 function projectOpeners(core: ShellCore) {
   const { projects, showBanner } = core;
   const landOn = (answer: Studio, id: string, name: string | null | undefined, keepPlace = false) => {
+    // Another game's place reads everything anew: it does so under the cover, whichever way led here.
+    if (id !== core.activeId) coverPlace(openingTextOf(id, answer.game_folder));
     if (!keepPlace) core.place.setLibraryOpen(false);
     // Marked active at once, so the list read before the open never shows it as a second, unlisted tab.
     if (id !== CLI_ID) projects.setEntries((list) => list.map((entry) => ({ ...entry, is_active: entry.id === id })));
@@ -49,7 +68,7 @@ function projectOpeners(core: ShellCore) {
     projects.refresh();
   };
   const openEntry = (id: string, name?: string | null, keepPlace = false, isAnother = false) => {
-    workingWhile(showBanner, t("opening the game…"), api.projects.open(id))
+    openingGame(showBanner, openingTextOf(id), api.projects.open(id))
       .then((answer) => { if (isAnother) setHashParams(LAST_GAMES); return landOn(answer, id, name ?? core.steps.stageById[keyOf(id)], keepPlace); })
       .catch((error) => showBanner.error(error));
   };
@@ -59,7 +78,7 @@ function projectOpeners(core: ShellCore) {
     openHere: (id: string, step?: string | null) => openEntry(id, step, !step, true),
     // A game taken off the list, opened again with the label and output folder it had.
     reopen: (entry: { path: string; label: string; output_root?: string | null }) => {
-      workingWhile(showBanner, t("opening {name}…", { name: entry.label }),
+      openingGame(showBanner, openingText(entry.label),
         api.projects.openPath(entry.path, { label: entry.label, output_root: entry.output_root || undefined }))
         .then(([answer, id]) => landOn(answer, id, null))
         .catch((error) => showBanner.error(error));
@@ -96,7 +115,7 @@ function lineageOpeners(core: ShellCore, { landOn }: ProjectOpeners) {
             .then(() => (step === "compose" && lineage.base ? chooseSceneBase(lineage.base) : null))
             .then(() => Promise.all([api.state(), step ? null : api.events()]))
             .then(([answer, log]) => landOn(answer, id, step || resumeBuildStep(log ? log.events : [], set))));
-      workingWhile(showBanner, t("opening {name}…", { name: set }), opened).catch((error) => showBanner.error(error));
+      openingIn(core, pathOf(lineage), openingText(set), opened).catch((error) => showBanner.error(error));
     },
     // The project at `path` made the open one, without leaving the place shown: the catalog's
     // missing directions render on the line of the project their frame set is in.
@@ -107,7 +126,7 @@ function lineageOpeners(core: ShellCore, { landOn }: ProjectOpeners) {
       return answer;
     }),
     openRenders: (lineage: Lineage) => {
-      workingWhile(showBanner, t("opening the renders…"), api.projects.openPath(pathOf(lineage)))
+      openingIn(core, pathOf(lineage), t("opening the renders…"), api.projects.openPath(pathOf(lineage)))
         .then(([answer, id]) => { landOn(answer, id, null); core.place.setPlace("assets"); })
         .catch((error) => showBanner.error(error));
     },

@@ -7,6 +7,9 @@ import * as api from "../lib/api.js";
 import { t } from "../lib/i18n.js";
 import { inDesktopWindow } from "../lib/shell.js";
 import { pickPath } from "../lib/shell_pick.js";
+import { openingWhile } from "../lib/boot.js";
+import { folderName } from "../lib/format.js";
+import { openingText } from "../shared/game_names.js";
 import type { ShellCore } from "./core.js";
 import type { Studio } from "./projects.js";
 
@@ -33,7 +36,7 @@ async function openPicked(core: ShellCore, landOn: LandOn, asked: Door): Promise
   const godot = await api.projects.godotFolder(path).catch(() => null);
   const door = doorOf(godot, asked);
   if (godot?.project && godot.gitignore.length > 0) { core.asks.setGodotAsk({ path, door, godot }); return; }
-  const [answer, id] = await api.projects.openPath(path);
+  const [answer, id] = await openingWhile(openingText(folderName(path)), api.projects.openPath(path));
   landOpened(core, landOn, door, answer, id);
 }
 

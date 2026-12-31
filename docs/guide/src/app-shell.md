@@ -12,6 +12,8 @@ To take a game off the list, right-click its card and choose **remove from the l
 
 There is no rail of places yet, because every place belongs to a game.
 
+While a game opens, an anvil in the middle of the window is struck by a hammer, with *opening* and the game's name under it. A game with frames the app has not measured yet shows a bar and a count there too, so you can see how far it is.
+
 In the desktop app, clicking a card opens its game in this same window. Two games can still be open side by side, each in a window of its own: open the second one from [your game's menu](#your-game-s-menu). A card whose game already has a window says **window open**, and clicking it, or **show its window** in its right-click menu, brings that window to the front.
 
 ### A game that moved

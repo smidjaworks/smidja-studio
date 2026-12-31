@@ -25,6 +25,8 @@ import { useGamesInWindows } from "../lib/game_window.js";
 import { pointOf } from "../lib/pointer.js";
 import type { Point } from "../lib/pointer.js";
 import { inDesktopWindow, loadGameHere } from "../lib/shell.js";
+import { coverUntilLeft } from "../lib/boot.js";
+import { openingTextOf } from "../shared/game_names.js";
 
 type ProjectEntry = Schema<"ListedProject">;
 type Summary = Schema<"ProjectSummary">;
@@ -201,7 +203,11 @@ export function Landing({ entries, onOpen, onNew, onRemoved, onRelocate }: Landi
   const [removing, setRemoving] = useState<ProjectEntry | null>(null);
   const inWindows = useGamesInWindows(entries.length);
   // In the desktop the shell loads the game into this window, or shows the window it already has.
-  const handleOpen = (id: string): void => (inDesktopWindow() ? loadGameHere(id) : onOpen(id));
+  const handleOpen = (id: string): void => {
+    if (!inDesktopWindow()) { onOpen(id); return; }
+    if (!inWindows.has(id)) coverUntilLeft(openingTextOf(id));
+    loadGameHere(id);
+  };
   const [picked, setPicked] = useState<string | null>(null);
   const pickedDay = days.find((d) => d.date === picked);
   const litOf = (id: string) => (pickedDay ? (pickedDay.projects.includes(id) ? " lit" : " dim") : "");

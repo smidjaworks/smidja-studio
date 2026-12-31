@@ -1469,6 +1469,7 @@ start reads as one. No words, since nothing is translated yet; the theme's token
 script has already set the theme. It is not a component: one page has it, once. It never takes the
 pointer, the shell fades it out once it knows whether a game is open (`lib/boot.ts`), and an error
 before then takes it away at once, so a failed start is never hidden behind it.
+(Since 2026-12-29 it has words: *One wait, one loading sign*.)
 
 ## Wherever a place opens things, a tab row holds them (2026-12-22)
 
@@ -1587,6 +1588,19 @@ They go unless the game says no: a sound is in the list only once a take was pic
 decision; asking again would let games ship silent without a word. The sync to Godot keeps the same choice, as two
 switches of one meaning would disagree. In the lists a line is its words, not its id, which is a number of the
 script's. The sound place opens the same dialog on its sounds instead of having an export of its own.
+
+## One wait, one loading sign (2026-12-29)
+
+Opening a game was a toast, a blank page and then a small anvil high on the page, and the frame places
+struck the anvil while a toast at the top counted the same frames. Two signs for one wait read as two
+things going on. Now what is on screen decides (canvas *One loading sign*, A, C and D). A game opening
+replaces everything, so the start's cover comes back and says it: the anvil in the exact middle of the
+window, by the owner's choice, with the words, the bar and the count hung under it so it never moves
+from the splash to the place. A place with nothing to show yet says it under its own anvil, in the
+middle of its room. With something still on screen a toast does, one from the click to the end, since
+an anvil would cover what can still be read. The cover's words come from what the last page kept, as
+nothing is translated yet when it shows. It gives way after ten seconds with nothing new: a sign that
+covers the window must not outlive its news.
 
 ## Where the mockups live
 

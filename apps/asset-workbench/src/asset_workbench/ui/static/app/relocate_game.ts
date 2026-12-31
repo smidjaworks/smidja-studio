@@ -6,6 +6,8 @@
 import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
 import { inDesktopWindow, openGameWindow } from "../lib/shell.js";
+import { openingWhile } from "../lib/boot.js";
+import { openingText } from "../shared/game_names.js";
 import { workingWhile } from "../ui/banner.js";
 import type { ToastAction } from "../ui/banner.js";
 import type { ShellCore } from "./core.js";
@@ -34,7 +36,9 @@ export function relocater(core: ShellCore, landOn: LandOn) {
     const inWindow = inDesktopWindow();
     const work = api.projects.relocate(id, folder).then((moved): Promise<Opened> | Opened =>
       (inWindow ? { moved, answer: null } : api.projects.open(id).then((answer) => ({ moved, answer }))));
-    return workingWhile(core.showBanner, t("opening {name}…", { name }), work).then(({ moved, answer }) => {
+    const words = openingText(name);
+    const say = () => core.showBanner.working(words);
+    return (inWindow ? workingWhile(core.showBanner, words, work) : openingWhile(words, work, say)).then(({ moved, answer }) => {
       if (answer) landOn(answer, id, null);
       else openGameWindow(id);
       const sources: ToastAction | null = moved.sources_missing && !inWindow

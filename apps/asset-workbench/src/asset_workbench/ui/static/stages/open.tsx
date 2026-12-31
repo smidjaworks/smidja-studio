@@ -23,6 +23,9 @@ import { useAnswer } from "../lib/hooks.js";
 import { Facts } from "../ui/facts.js";
 import { Check, checkedOf } from "../ui/toggles.js";
 import { t, tw, w } from "../lib/i18n.js";
+import { openingWhile } from "../lib/boot.js";
+import { openingText } from "../shared/game_names.js";
+import { folderName } from "../lib/format.js";
 
 // A project closed from its tab, to bring back.
 type ClosedProject = { path: string; label: string };
@@ -115,7 +118,7 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
   const [gitignore, setGitignore] = useState(true);
 
   const then = way === "frames" ? onOpenedForFrames : onOpened;
-  const openFolder = () => run(() => api.projects.openPath(path, godot ? { gitignore: gitignore && godot.gitignore.length > 0 } : undefined), { onDone: ([project, id]) => then(project, id) });
+  const openFolder = () => run(() => openingWhile(openingText(folderName(path)), api.projects.openPath(path, godot ? { gitignore: gitignore && godot.gitignore.length > 0 } : undefined)), { onDone: ([project, id]) => then(project, id) });
 
   // A chooser (the one set, 2026-12-19): the path on the left; the way in and the closed games on the right.
   return <Dialog size="chooser" label={t("open a game")} locked={busy} onClose={onClose}>
@@ -141,7 +144,7 @@ type GodotOpenProps = { path: string; godot: FolderRead; onOpened: Opened; onClo
 export function GodotOpenDialog({ path, godot, onOpened, onClose }: GodotOpenProps): JSX.Element {
   const { busy, problem, run } = useAction({ inline: true });
   const [gitignore, setGitignore] = useState(true);
-  const open = () => run(() => api.projects.openPath(path, { gitignore }), { onDone: ([project, id]) => onOpened(project, id) });
+  const open = () => run(() => openingWhile(openingText(folderName(path)), api.projects.openPath(path, { gitignore })), { onDone: ([project, id]) => onOpened(project, id) });
   return <Dialog size="question" label={t("open a game")} locked={busy} onClose={onClose}>
     <DialogHeader title={t("open a game")} onClose={onClose} />
     <div class="dialog-body">

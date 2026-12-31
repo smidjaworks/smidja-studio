@@ -9,7 +9,6 @@ import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { TabStrip } from "../../ui/tab_strip.js";
 import type { StripTab } from "../../ui/tab_strip.js";
-import { workingWhile } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
 import { joined } from "../../lib/format.js";
 import { useAnswer } from "../../lib/hooks.js";
@@ -51,7 +50,8 @@ function useOpenSheets(build: BuildBase, state: BuildState, rows: SheetRow[] | n
   const openSheet = (name: string) => {
     const isSet = !!rows && !rows.some((row) => row.name === name);
     const work = (): Promise<unknown> => (isSet ? api.build.open(name) : api.build.openSheet(name));
-    return moves.go(name, () => workingWhile(build.showBanner, t("opening {name}…", { name }), work()));
+    build.opening.start(name);
+    return moves.go(name, work).then((isOpen) => { if (!isOpen) build.opening.end(name); });
   };
   const closeSheets = (names: ReadonlyArray<string>) => {
     const now = held.current;

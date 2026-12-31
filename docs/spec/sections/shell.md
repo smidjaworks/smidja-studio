@@ -11,12 +11,24 @@ draws is a table in `app/place_views.tsx` (`PLACE_VIEWS`), each make step its ow
 another branch.
 
 ## What the person sees
-- **The start** (TODO 2026-12-22, 1; `index.html`'s `#boot`, `lib/boot.ts`): while the page's modules
-  load and the shell reads what it opens on, a cover in the app's ground with the anvil
-  struck by a hammer once a second (`.anvil`; still under reduced motion), no words, where the desktop
-  window's splash had it. It never takes the pointer. The shell
-  fades it out (.25s, then removed) once the server has said whether a game is open, whatever it
-  said; an error or a refused promise before then, or app.js failing to load, takes it away at once.
+- **The opening cover** (canvas *One loading sign*, A, 2026-12-29; `index.html`'s `#boot`, `lib/boot.ts`):
+  the one sign while a game opens. The app's ground over the whole window with the anvil struck by a
+  hammer once a second (`.anvil`; still under reduced motion) in the exact middle, where the desktop
+  window's splash had it, and hung under it *opening deer-walk…*, a bar and a count when the place says
+  how far it is, so the anvil never moves.
+  - It is there as the page loads: `index.html` writes the words the last page kept for the game of
+    the address (`localStorage`, `rememberOpenings`, written with the games list); a game never listed
+    gets them once the shell knows it, the games page none.
+  - It comes back at the click as another game opens (`openingWhile`): from a card, the game's menu,
+    the palette, the open dialog, a folder, a lineage or a run in another game. In the desktop window it
+    covers the page until the shell loads the next one (`coverUntilLeft`), except for a game whose own
+    window is shown instead. Something of the game already open covers nothing: that is a working toast.
+  - It fades out (.25s, then removed) once the server has answered and no place under it still reads
+    (no `Loading` on a page for 120 ms). It never takes the pointer; the shell's body is `inert`
+    under it when it came back, while the title bar still answers.
+  - An error or a refused promise, app.js failing to load, or an opening refused takes it away at
+    once. After 10 s with nothing new it gives way: to the place's own anvil, or to a working toast
+    while the opening itself is not answered.
 - **Title bar**: the mark, the game's name and where the window stands in the middle (below), then
   right-hand actions in scope groups (option A): history, the log (only when settings › log turns
   it on; see [log](log.md)), then dark mode (the moon) and settings. Between the game's name and
@@ -989,18 +1001,22 @@ another branch.
     the words of what runs (*opening deer-walk…*), a bar when how far is known (a sliding one
     while it is not), a count, and *stop* when the work can stop. It stays until its caller takes it
     away; it never counts up. `workingWhile(toaster, text, promise)` shows one only once the
-    promise has run 400 ms, so a quick answer never flashes. Openers say it: a game, a frame set
-    from assets or the catalog, a sheet, a version made current, a copy, the renders, a set redrawn,
-    renders added to a set, a board exported or brought back.
+    promise has run 400 ms, so a quick answer never flashes. Openers say it: a frame set
+    from assets or the catalog, a version made current, a copy, the renders, a set redrawn,
+    renders added to a set, a board exported or brought back. Another game opens under the opening
+    cover instead (above).
   - **A tracked job no place on screen shows** (`state/working_toasts.tsx`) is a working toast, keyed
-    by the job, while it runs: picking frames from a clip, keeping many pictures, measuring frames,
-    a board's describe. The place that shows its own job (`useJob`) and the render line (generate,
-    the jobs page) do not; it goes when the job ends, and what it made is said by its caller.
+    by the job, while it runs: picking frames from a clip, keeping many pictures,
+    a board's describe. The place that shows its own job (`useJob`), a job its caller says (`isSaid`:
+    the frame places' measuring) and the render line (generate, the jobs page) do not; it goes when the job ends, and what it made is said by its caller.
   - **The button pressed** keeps its look (`aria-busy`, a ring before its words) and takes no
     second press: `useAction`'s `busy` on a primary button, and `run(task, {pending})` for a
     working toast too.
-  - **A place still reading** shows `Loading`, the small anvil over what it reads (*reading the
-    frames…*), never its empty state. Inline and in a slot a ring turns beside the words instead.
+  - **One wait has one sign** (canvas *One loading sign*, C and D). A place with nothing on screen yet
+    says it under its own anvil, with the bar and the count, and no toast; with something on screen
+    it is a toast, one from the click to the end ([build](build.md)).
+  - **A place still reading** shows `Loading`, the small anvil in the middle of its room over what it
+    reads (*reading the frames…*), never its empty state. Inline and in a slot a ring turns beside the words instead.
 - **Server not answering** (`state/server.tsx`): the page asks `GET /health` every 5 s (3 s while
   it is down, never while the tab is hidden). Two missed asks in a row (4 s each at most) open an
   error toast, *the workbench server is not answering*, with *check again*; it stays until the

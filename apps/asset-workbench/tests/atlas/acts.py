@@ -290,3 +290,17 @@ def missing_footage(page: Page) -> None:
     """The game's sources with a footage folder not found here (its missing row)."""
     _listed_also("/sources.json", "sources", MISSING_FOOTAGE)(page)
     page.locator(".list-row.missing").wait_for()
+
+
+def still_measuring(act: Act) -> Act:
+    """`act`, with the frame sets it reads still being measured, a third of the way."""
+    count = {"label": "measuring frames", "phase": None, "done": 412, "total": 1240, "items": []}
+
+    def run(page: Page) -> None:
+        page.unroute("**/build/state.json*")
+        page.route("**/build/state.json*", lambda route: None)
+        page.route("**/progress/*", lambda route: route.fulfill(json={**count, "elapsed_ms": 5200}))
+        act(page)
+        page.locator(".boot-note, .loading-note").filter(has_text="412").first.wait_for()
+
+    return run

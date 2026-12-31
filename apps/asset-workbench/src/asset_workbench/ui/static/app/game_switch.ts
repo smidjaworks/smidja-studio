@@ -7,6 +7,8 @@
 import { gameAddress } from "../lib/api.js";
 import { gameWindowChoice, gamesInWindows } from "../lib/game_window.js";
 import { inDesktopWindow, loadGameHere, openGameWindow, showGamesWindow } from "../lib/shell.js";
+import { coverUntilLeft } from "../lib/boot.js";
+import { openingTextOf } from "../shared/game_names.js";
 import type { ShellCore } from "./core.js";
 
 export type GameWhere = "here" | "new";
@@ -22,7 +24,7 @@ export function openGameIn(id: string, where: GameWhere, openHere: OpenHere, ste
     return;
   }
   // The desktop shell loads /games/<id>/ into this window itself (it cannot read a window's address).
-  if (inDesktopWindow()) loadGameHere(id);
+  if (inDesktopWindow()) { coverUntilLeft(openingTextOf(id)); loadGameHere(id); }
   else openHere(id, step);
 }
 

@@ -26,6 +26,8 @@ export type TrackedJob = {
   elapsed_ms: number;
   problem: string | null;
   stalled?: boolean;
+  // Said by whoever tracks it, never by a working toast.
+  isSaid?: boolean;
   // A render's, from the line.
   render?: boolean;
   project?: string | null;

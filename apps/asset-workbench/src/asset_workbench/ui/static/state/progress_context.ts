@@ -15,6 +15,8 @@ export type TrackOptions<T> = {
   tab?: string | null;
   id?: string;
   onId?: (id: string) => void;
+  // The caller says the job itself, so no working toast does.
+  isSaid?: boolean;
   outcome?: (result: T) => string | null | undefined;
 };
 // A render goes into the project's line instead of being run here: `{kind, body}` is what

@@ -31,12 +31,18 @@
 </head>
 <body>
 <div id="app"></div>
-<!-- Shown until the shell has what it needs (lib/boot.ts), so the start reads as one with the
-     desktop window's splash: the anvil struck, no words (nothing is translated yet). It never
-     takes the pointer, and any error before then takes it away, so a failure shows. -->
-<div id="boot" class="boot" aria-hidden="true"><span class="anvil"></span></div>
+<!-- Shown until the game's place has read (lib/boot.ts), so the start reads as one with the
+     desktop window's splash: the anvil struck, and under it what opens, in the words the last page
+     kept for this game (nothing is translated yet). It never takes the pointer, and any error
+     before then takes it away, so a failure shows. -->
+<div id="boot" class="boot" role="status"><span class="anvil" aria-hidden="true"></span><div class="boot-words"><span class="boot-text"></span><span class="progress-bar" hidden><span></span></span><span class="boot-note"></span></div></div>
 <script>
 (function () {
+  try {
+    var game = /^\/games\/([^/]+)/.exec(location.pathname);
+    var words = game && JSON.parse(localStorage.getItem("asset-workbench:opening") || "{}")[decodeURIComponent(game[1])];
+    if (typeof words === "string") document.querySelector(".boot-text").textContent = words;
+  } catch (error) { /* no words yet: the shell writes them */ }
   function failed() { var boot = document.getElementById("boot"); if (boot) boot.remove(); }
   window.addEventListener("error", failed);
   window.addEventListener("unhandledrejection", failed);

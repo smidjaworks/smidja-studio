@@ -396,7 +396,9 @@ on a 2px left edge in the state colour.
     whose one action (`GoTo`) goes to the missing thing; never a red error;
   - nothing matches: `NoMatch`, what hid it and the way back (*clear filters, show all N*);
   - loading: `Loading`, what it reads (*reading the sheet…*, never a bare *loading…*), drawn after
-    250 ms: on a page under the anvil struck (`.anvil.small`, 48px), inline or in a slot beside a
+    250 ms: on a page under the anvil struck (`.anvil.small`, 48px) in the middle of its room, with the
+    bar and the count when known, and never a toast saying the same; a game opening is the opening
+    cover, the anvil in the middle of the window; inline or in a slot beside a
     12px ring in `--accent-info`;
   - could not load: `CouldNotLoad`, what could not be read (*the levels could not be read*), why
     in the person's words (`errorText`) and *try again*, tinted `--accent-danger-bg`, where the

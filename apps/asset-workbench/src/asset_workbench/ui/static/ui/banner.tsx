@@ -31,7 +31,7 @@ type ToastKind = "info" | "done" | "warn" | "error" | "working";
 export type ToastAction = { label: string; onClick: () => void };
 export type ToastWhat = string | Error;
 // How a toast is shown; every field may be left out.
-type ToastOptions = {
+export type ToastOptions = {
   kind?: ToastKind; // info unless said, or error for an Error
   action?: ToastAction | null; // one button beside the text; a click on it closes the toast
   link?: ToastAction | null; // a way to where the work is shown, before the action; the toast stays
