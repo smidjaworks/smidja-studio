@@ -87,6 +87,7 @@ def test_the_pipelines_tab_says_whose_each_is_and_takes_a_kind_by_hand(workbench
     # A starter is the app's own file: it is added first, not corrected in place.
     expect(starter.get_by_role("combobox")).to_have_count(0)
     expect(starter.get_by_role("button", name="add to this game")).to_be_visible()
+    expect(page.get_by_role("link", name="ComfyUI workflow templates")).to_be_visible()
 
     # The guess is wrong for this file: say it is an image pipeline.
     fix = row.get_by_role("combobox", name="treat wan-i2v.json as")
@@ -243,8 +244,8 @@ def test_the_filter_narrows_the_rows_by_name_model_or_kind(workbench, page, tmp_
     open_stage(page, workbench, "pipeline")
     dialog = page.locator(".dialog[aria-label='choose a pipeline']")
     rows = dialog.locator(".prow-pick")
-    # wan, flux and the three starters (image, video, audio); describe is a text one.
-    expect(rows).to_have_count(5)
+    # wan, flux and the five starters (image, video, three audio); describe is a text one.
+    expect(rows).to_have_count(7)
 
     find = dialog.get_by_role("searchbox", name="filter pipelines")
     find.fill("video")
@@ -254,7 +255,7 @@ def test_the_filter_narrows_the_rows_by_name_model_or_kind(workbench, page, tmp_
     expect(dialog.get_by_role("region", name="image")).to_have_count(0)
 
     find.fill("starter")
-    expect(rows).to_have_count(3)
+    expect(rows).to_have_count(5)
     expect(rows.filter(has_text="image_qwen_image_2_1_edit.json")).to_have_count(1)
 
     find.fill("nothing like it")

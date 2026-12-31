@@ -99,12 +99,16 @@ def test_settings_models_opens_on_the_supported_ones_and_shows_every_known_one(w
     page.goto(f"{workbench.base}/#/settings/models")
 
     table = page.get_by_role("table", name="models")
-    expect(table.get_by_role("row")).to_have_count(5)  # its head and the four starters' models
+    expect(table.get_by_role("row")).to_have_count(7)  # its head and the six starters' models
     expect(page.get_by_role("note")).to_contain_text("2 of the supported models are restricted")
     expect(table.get_by_role("link", name="Qwen3-VL's page")).to_have_attribute(
         "href", "https://github.com/QwenLM/Qwen3-VL"
     )
     expect(table.get_by_role("row").filter(has_text="Qwen3-VL")).to_contain_text("commercial ok")
+
+    expect(page.get_by_role("link", name="ComfyUI workflow templates")).to_have_attribute(
+        "href", "https://github.com/Comfy-Org/workflow_templates"
+    )
 
     page.get_by_role("button", name="every known model").click()
     krea = table.get_by_role("row").filter(has_text="Krea 2")

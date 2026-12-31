@@ -15,6 +15,7 @@ import { SelectBox } from "../ui/select.js";
 import { IconComfy, IconPlus } from "../ui/icons.js";
 import { FolderField, useFolder } from "./folder_browser.js";
 import { KINDS, KindTag, PipelineIcon, kindName, kindOf } from "./pipeline_kind.js";
+import { StarterCredit } from "./starter_credit.js";
 import { RemoveDialog } from "./remove_dialog.js";
 import { useCompat, useWorkflowList } from "./edit_workflows.js";
 import { EmptyState, Loading } from "../ui/empty.js";
@@ -155,7 +156,7 @@ function PipelinesTable({ rows, workflows, pipelines, current, onRemove }: Table
           pipelines={pipelines} onRemove={() => onRemove(wf)} />)}
       </tbody>
     </table>
-    <p class="hint disk-note">{t("this game: its pipelines/ folder · everywhere: the workflow folder in settings › comfyui · starters: come with the workbench, read-only. Generate's pipeline step chooses among them.")}</p></>;
+    <p class="hint disk-note">{t("this game: its pipelines/ folder · everywhere: the workflow folder in settings › comfyui · starters: come with the workbench, read-only. Generate's pipeline step chooses among them.")} <StarterCredit /></p></>;
 }
 
 // `current` is the ref generate uses; `onCleared()` when removing it dropped the choice;

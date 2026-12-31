@@ -5,8 +5,9 @@ otherwise, that the tests load to check asset-workbench and comfy-batch read gra
 actually writes them. They are kept as exported: to change one, re-export it
 from ComfyUI, never hand-edit it.
 
-The Qwen, H3 and Music 3 ones are also the app's bundled starters: asset-workbench keeps
-identical copies in `src/asset_workbench/starters/`, so a re-export replaces both.
+All but the describe one are also the app's bundled starters: asset-workbench keeps
+identical copies in `src/asset_workbench/starters/`, so a re-export replaces both
+([which template each is from](../../apps/asset-workbench/src/asset_workbench/starters/README.md)).
 
 They come from Comfy Org's [workflow templates](https://github.com/Comfy-Org/workflow_templates),
 MIT ([its licence](../../apps/asset-workbench/src/asset_workbench/starters/LICENSE-comfy-workflow-templates)),

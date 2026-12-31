@@ -18,7 +18,8 @@ programs, the look, the log) stays in the title bar's settings.
   *copy everywhere* (a starter: *add to this game* / *add everywhere*; never into a scope that has
   one of that name), *treat as* (the kind by hand) and *remove…* ([remove dialog](../component-catalog.md)).
   The tool row filters by kind and imports into this game or everywhere. Generate's pipeline step
-  only chooses, and its *manage pipelines…* opens this tab.
+  only chooses, and its *manage pipelines…* opens this tab. The note under the table credits the
+  starters to Comfy Org's workflow templates (`shared/starter_credit.tsx`; settings › models says it too).
   - **One graph once per scope**: an import or a copy of a graph the scope already holds, under
     any name and in any key order, is refused (`pipeline.exists`, *this pipeline is here already
     as flux.json*) and nothing is written. Only the scope imported into is compared, so a preset

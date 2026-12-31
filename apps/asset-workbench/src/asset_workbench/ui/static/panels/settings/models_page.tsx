@@ -11,6 +11,7 @@ import { Segmented, counted } from "../../ui/toggles.js";
 import { CouldNotLoad, Loading } from "../../ui/empty.js";
 import { LOOK } from "../../shared/licences_model.js";
 import { ModelLinks, ModelVerdict } from "../../shared/model_links.js";
+import { StarterCredit } from "../../shared/starter_credit.js";
 import { t, tn } from "../../lib/i18n.js";
 import { SectionHead } from "./section_parts.js";
 import type { Section } from "./sections.js";
@@ -50,7 +51,7 @@ function ModelsBody({ answer }: { answer: Models }): JSX.Element {
       { value: "all", label: counted(t("every known model"), answer.models.length) }]} />
     {restricted > 0 && <div class="note-warn" role="note">{tn(restricted, "{n} of the supported models is restricted for a game you sell here. Any pipeline you add runs as well: a model marked commercial ok under every known model is a safe choice.", "{n} of the supported models are restricted for a game you sell here. Any pipeline you add runs as well: a model marked commercial ok under every known model is a safe choice.")}</div>}
     <ModelsTable models={only === "supported" ? supported : answer.models} region={answer.region} />
-    <p class="set-quiet">{t("Supported: a starter pipeline ships for it and the tests run that pipeline. Any other ComfyUI pipeline runs too; every known model lists the models whose licence was read.")}</p>
+    <p class="set-quiet">{t("Supported: a starter pipeline ships for it and the tests run that pipeline. Any other ComfyUI pipeline runs too; every known model lists the models whose licence was read.")} <StarterCredit /></p>
     <p class="set-quiet">{t("Licences read on {date}. This is a summary to help you choose, not legal advice: open the licence before you sell. The guide's Models and licences says more.", { date: answer.read })}</p>
   </>;
 }

@@ -12,7 +12,7 @@ Each row links the model's own page and the text of its licence. Read the licenc
 
 ## What the app ships, and what you download
 
-The app does not include any model. You download the models into your own ComfyUI, and the app only asks ComfyUI to run them. So the app's own licence never limits what you make. A model's licence binds you, the person who downloaded it and uses what it makes.
+The starter pipelines are Comfy Org's [workflow templates](https://github.com/Comfy-Org/workflow_templates) for ComfyUI, shared under the MIT licence. A pipeline only names its models. The app does not include any model. You download the models into your own ComfyUI, and the app only asks ComfyUI to run them. So the app's own licence never limits what you make. A model's licence binds you, the person who downloaded it and uses what it makes.
 
 A free tool does not make the game free of the rules. Selling a game on Steam or itch.io is commercial use of every picture and sound in it. A model whose licence allows only research or non-commercial use cannot be used for that game's art, however you made the game.
 

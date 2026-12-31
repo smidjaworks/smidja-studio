@@ -24,7 +24,7 @@ the H3 card note); `THIRD_PARTY_NOTICES.md` and the vendored Preact's licence.
    always on (change view, describe, chat-edit, make from source, the Godot sync) need part-level
    marks first.
 3. **A text-to-image starter.** The image starter edits pictures, so a new game with none cannot
-   render from the starters alone; three of the four starters' models also limit commercial use
+   render from the starters alone; four of the six starters' models also limit commercial use
    (PG14). Ship one text-to-image workflow on a model a mid-range card runs, under a licence that
    allows selling (pick it first), with its row in `model_licences.json`.
 4. **Upgrades of a checkout (`git pull`)**:
@@ -214,7 +214,7 @@ platformer studio needs that is not built or listed above. Levels are laid out i
 | PG9  | image to 3D directions   | L    | TRELLIS.2 / Pixal3D (native in ComfyUI 0.34) mesh from the portrait, rendered in 8 directions with one camera and light; baked normals feed 2A/2B                                                                                                                                                                                                                                             |
 | PG10 | SFX and voices           | M    | built: the sound place, its voices and effects, and their agent tools (ADR 0014, 0015; [sound](spec/sections/sound.md)). Left: a dialog heard in its script; training a voice; mouth movement. A sound pipeline kind (Stable Audio, free under US$1M; MMAudio is non-commercial) |
 | PG11 | provenance, the rest     | S    | game › licences traces the exported sheets, sounds and lines: offer the licence column (B1, canvas 5Qf9Da5Y)                                                                                                                                                                                                                                                     |
-| PG14 | Apache starters          | S    | 3 of the 4 starters are restricted (Qwen-Image 2.1 research only, MiniMax H3 not in the EU, Music 3 a credit): ship Qwen-Image 2512/Edit 2511 and Wan 2.2 ones. A new starter needs its model's `starters` in `model_licences.json` (a test fails until then), which makes it *supported* in settings › models                                                                                |
+| PG14 | Apache starters          | S    | 4 of the 6 starters are restricted (Qwen-Image 2.1 research only, MiniMax H3 not in the EU, Music 3 a credit, YuE2 a licence for companies): ship Qwen-Image 2512/Edit 2511 and Wan 2.2 ones. A new starter needs its model's `starters` in `model_licences.json` (a test fails until then), which makes it *supported* in settings › models                                                                                |
 | PG12 | more scenery             | M    | biome/weather variants by Qwen Edit, props from the catalog's list fit to the grid, looping H3 scenery as animated tiles                                                                                                                                                                                                                                                                      |
 | PG13 | GameMaker adapter        | M    | a `libs/export-gamemaker` adapter with golden files                                                                                                                                                                                                                                                                                                                                           |
 
@@ -291,7 +291,7 @@ Any workflow imports as saved, and every value of it can be set (comfy-batch's `
 `params.py`, `shared.py`; `more` of `GET /generate/params`; `list_pipelines`' `settings`). Left:
 
 - **A sweep over an added parameter (S).** The sweep's axes are the sampler's only (`fields`).
-- **A real render** of ACE-Step 1.5 and YuE2: checked against the fake ComfyUI only.
+- **A real render** of ACE-Step 1.5 and YuE2, starters since 2026-12-31: checked against the fake ComfyUI only.
 - **Rendering without a sampler the app knows (M)**: *KSampler (Efficient)*, *WanVideoSampler*, a
   hosted model's node. Such a pipeline says why it cannot render.
 - `queue_render`, `again` and a recipe's render step take no `settings` yet.

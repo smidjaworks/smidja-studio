@@ -3,16 +3,15 @@ which model each is, and what its licence lets a studio in the EU or elsewhere d
 
 from __future__ import annotations
 
-import json
-
 import pytest
 
 from asset_workbench import model_licences
 from asset_workbench.services.comfy_service import STARTER_DIR
+from comfy_batch import load_workflow
 
 
 def _starter(name: str) -> dict:
-    return json.loads((STARTER_DIR / name).read_text(encoding="utf-8"))
+    return load_workflow(STARTER_DIR / name)  # an API export, or a plain save
 
 
 @pytest.mark.parametrize(
@@ -21,6 +20,8 @@ def _starter(name: str) -> dict:
         ("image_qwen_image_2_1_edit.json", "not_commercial", "not_commercial"),
         ("video_minimax_h3_image_to_video.json", "not_here", "condition"),
         ("audio_minimax_music_3_text_to_song.json", "condition", "condition"),
+        ("audio_ace_step_1_5_text_to_song.json", "ok", "ok"),
+        ("audio_yue2_text_to_song.json", "condition", "condition"),
         ("describe-qwen3vl.json", "ok", "ok"),
     ],
 )
@@ -33,7 +34,7 @@ def test_each_starter_has_its_licences_verdict_for_the_eu_and_elsewhere(starter,
 
 def test_every_model_file_of_a_starter_is_one_the_list_knows():
     for path in sorted(STARTER_DIR.glob("*.json")):
-        uses = model_licences.of_graph(json.loads(path.read_text(encoding="utf-8")), "eu")
+        uses = model_licences.of_graph(_starter(path.name), "eu")
         assert all(use["model"] for use in uses["models"]), (path.name, uses["models"])
 
 
@@ -115,17 +116,32 @@ def test_the_supported_models_are_exactly_the_ones_a_starter_runs():
         assert (model["support"] == "starter") == bool(model.get("starters")), model["name"]
 
 
+def test_every_starter_is_credited_to_the_template_it_came_from():
+    credits = (STARTER_DIR / "README.md").read_text(encoding="utf-8")
+    for path in STARTER_DIR.glob("*.json"):
+        row = next(line for line in credits.splitlines() if line.startswith(f"| `{path.name}`"))
+        assert "https://github.com/Comfy-Org/workflow_templates/blob/" in row, path.name
+
+
 def test_the_list_puts_the_supported_models_first_with_their_verdict_for_the_region():
     rows = model_licences.rows("eu")
     supported = [r["name"] for r in rows if r["support"] == "starter"]
 
     assert [r["name"] for r in rows[: len(supported)]] == supported
-    assert supported == ["MiniMax H3", "MiniMax Music 3", "Qwen-Image 2.1", "Qwen3-VL"]
+    assert supported == [
+        "ACE-Step 1.5",
+        "MiniMax H3",
+        "MiniMax Music 3",
+        "Qwen-Image 2.1",
+        "Qwen3-VL",
+        "YuE2",
+    ]
     by_name = {r["name"]: r for r in rows}
     h3 = by_name["MiniMax H3"]
     assert h3["verdict"] == "not_here" and h3["credit"] == "MiniMax H3"
     assert "from_press" not in h3 and by_name["Qwen-Image 2.1"]["from_press"]
-    assert model_licences.rows("elsewhere")[0]["verdict"] == "condition"
+    elsewhere = {r["name"]: r for r in model_licences.rows("elsewhere")}
+    assert elsewhere["MiniMax H3"]["verdict"] == "condition"
     assert by_name["MiniMax Music 3"]["credit"] == "MiniMax-Music3"
 
 

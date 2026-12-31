@@ -1,5 +1,5 @@
 """A workflow saved from ComfyUI either way comes in and renders, and every value it holds can be
-set, whatever its model: ACE-Step 1.5 and YuE2 as their plain saves, neither known to the app."""
+set, whatever its model: ACE-Step 1.5 and YuE2 as their plain saves."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import pytest
 from conftest import SAMPLES, FakeComfyClient, TrackComfyClient, capture_comfy, get_json, post_json
 
 from asset_workbench.features.make import pipeline_settings
+from asset_workbench.services.comfy_service import STARTER_DIR
 from asset_workbench.services.media_knobs import track_knobs
 from comfy_batch import load_workflow
 from make.test_comfy_health import Down
@@ -298,3 +299,21 @@ def test_an_input_that_cannot_take_the_words_is_refused(workbench, tmp_path, sai
 @pytest.mark.parametrize(("source", "exact"), [(ACE, True), (YUE, False)], ids=["ace", "yue"])
 def test_a_length_says_whether_it_is_the_song_s_own_or_a_cap(source, exact):
     assert track_knobs(load_workflow(source))["length"]["exact"] is exact
+
+
+@pytest.mark.parametrize(
+    ("source", "words"), [(ACE, ("94", "tags")), (YUE, None)], ids=["ace", "yue"]
+)
+def test_the_song_starters_render_as_they_are(workbench, source, words):
+    """The bundled copies are the samples, plain saves, and render without being imported first."""
+    assert (STARTER_DIR / source.name).read_bytes() == source.read_bytes()
+    clients = capture_comfy(workbench, TrackComfyClient)
+    asked = {"prompt": "sea shanty", "pipeline": f"starter:{source.name}", "lyrics": LYRICS}
+
+    _made(workbench, _ok(workbench, "generate", {**asked, "seed": 7})["result"]["job_id"])
+
+    sent = _sent(clients)
+    said = [value for inputs in sent.values() for value in inputs.values()]
+    assert "sea shanty" in said and LYRICS in said
+    if words:
+        assert sent[words[0]][words[1]] == "sea shanty"
