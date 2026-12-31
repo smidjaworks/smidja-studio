@@ -50,17 +50,19 @@ made of it is in `J:\smidja-demo\idol-dance-green`: `frames/` (the clip, 24 fram
 over the sheet. The shared palette is what keeps the loop small. `game/` is the demo game the
 guide's sheet, animation and layers pictures (`docs/guide/figures/place-*.png`) were taken in.
 
-`assets/places/<place>.jpg` are the pages of the instruction booklet, one for each of six
-places of the app's rail (board, generate, edit, layers, assets, catalog): the running app in plum
+`assets/places/<place>.jpg` are the pages of the instruction booklet, one for each of seven
+places of the app's rail (board, generate, edit, layers, assets, catalog, sound): the running app in plum
 dusk at 1440x860, on the isolated demo game "Sora" (`J:\smidja-demo\sora-game`; edit on the game
-the guide's runs made, her dance at v4, and layers and assets with the dance above in it), saved as JPEG
+the guide's runs made, her dance at v4, and layers and assets with the dance above in it; sound on the game the *make her speak* run left, as her
+lines stand by character with one open), saved as JPEG
 (`ffmpeg -i shot.png -q:v 3 <place>.jpg`). Take them again when a place's look changes. A place
 added there needs its line in the booklet's contents and its page in `index.html`; without the
 page's script the pages stand one under the other and the contents are links down to them.
 
 The page shows nothing experimental (what `feature_registry.py` marks so: recipes, story,
 the board's chat, web search, Comfy Cloud), so take the shots with those switched off in settings ›
-features. The sheet place and animate have no page or card either, by the owner's choice
+features. The one exception is sound (the owner's choice, 2026-12-31): voices will be a core
+feature, so they have a page and a card, each marked *experimental* (`.exp`) until the app's mark goes. The sheet place and animate have no page or card either, by the owner's choice
 (2026-12-21), though the app cannot switch the sheet off and its rail shows it. All of them stay in
 the docs and the guide.
 

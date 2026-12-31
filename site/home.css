@@ -151,7 +151,7 @@ img { max-width: 100%; }
 .shot-fig figcaption { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
 .shot-fig figcaption .jy { font-size: 32px; line-height: 1.1; color: var(--card-big); }
 
-.fwall { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.fwall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
 .fcard { display: flex; gap: 12px; align-items: flex-start; padding: 10px; border: 2px solid var(--card-line); background: var(--card-face); color: var(--card-text); }
 .fcard:hover { border-color: var(--card-frame); color: var(--card-text); }
 .fcard img { flex: 0 0 96px; width: 96px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border: 2px solid var(--card-frame); }
@@ -185,6 +185,9 @@ img { max-width: 100%; }
 .toc-group { font-size: 12px; width: 70px; flex: 0 0 70px; }
 .toc-id { flex: 1; font-weight: 600; }
 .toc-page { font-size: 12px; }
+
+/* What works but is still changing: beside a place's name in the booklet, or on its card */
+.exp { display: inline-block; padding: 0 5px; border: 1px solid currentColor; font-size: 10px; font-weight: 400; line-height: 1.5; vertical-align: middle; }
 .pages { flex: 3 1 560px; min-width: 0; display: flex; flex-direction: column; background: var(--paper); }
 .bpage { padding: 28px 32px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
 .bpage + .bpage { border-top: 2px dashed var(--text-secondary); }

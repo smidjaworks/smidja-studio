@@ -4,7 +4,7 @@ The sound place holds everything that is heard in your game, in two sides. **voi
 
 The voices and the sounds are made on your own computer by a second program, smidja-voice, which needs a graphics card. Set it up once in settings › **voice server** (see [Shell and settings](app-shell.md)). Nothing you write here leaves your computer.
 
-The place is experimental and off until you turn **sound** on in settings › **features**. The effects have a switch of their own under it, **sound effects**. With both on, **voices** and **effects** stand side by side at the top of the place, each with how much it holds. It stands on the [Catalog](app-catalog.md), where the characters are, so it goes when the catalog is turned off.
+Voices will be one of the main parts of the app. For now the place is experimental: it works, but expect it to change, and it is off until you turn **sound** on in settings › **features**. The effects have a switch of their own under it, **sound effects**. With both on, **voices** and **effects** stand side by side at the top of the place, each with how much it holds. It stands on the [Catalog](app-catalog.md), where the characters are, so it goes when the catalog is turned off.
 
 Two short videos in the guide show the whole way, and they have sound, so you hear what comes out: [Give her a voice](guide.md#give-her-a-voice) finds a voice for a character, and [Make her speak](guide.md#make-her-speak) writes and records three lines in it.
 

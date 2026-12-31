@@ -122,7 +122,7 @@ GROUPS = [
         [
             ("catalog", "Catalog", "what the game needs, and exporting it to the game"),
             ("story", "Story", "acts, quests and their steps, what each owes, and the map"),
-            ("sound", "Sound", "a voice for each character, their lines recorded and picked"),
+            ("sound", "Sound", "a voice for each character, their lines and sounds; experimental"),
             ("game", "Game", "a game's folder: pipelines, footage sources, tags, licences, Godot"),
             ("disk", "Disk", "what a game takes on disk, and what can be cleared and remade"),
             (
@@ -229,7 +229,7 @@ FIGURES = {
 # The map on the index: where a person starts (what they hold, the section it goes into) and
 # what comes out at the end.
 MAP_IN = [("a prompt", "prompts"), ("a picture", "board"), ("a video clip", "pick")]
-MAP_OUT = ["sprite sheets", "gifs", "Godot scenes"]
+MAP_OUT = ["sprite sheets", "gifs", "voice lines", "Godot scenes"]
 
 FONTS = (
     "https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen:wght@400;700"
@@ -1410,7 +1410,8 @@ def index_body(number: dict[str, int]) -> str:
     return f"""<h1 id="docs">Instruction booklet</h1>
 <p class="lede">Smidja Studio helps you make the art for a 2D game. You describe what you need,
 it renders pictures, clips and music, and you turn the ones you like into sprite sheets and
-animations your engine can load. It runs on your own computer in a window of its own,
+animations your engine can load. Your characters can <a href="app-sound.html">speak</a> too: that
+part is new and still experimental, and it will be one of the main ones. It runs on your own computer in a window of its own,
 and each game you work on is a folder on your disk.</p>
 <p>If you are new, start with the guide: it follows one character from a first idea to a
 finished sprite sheet. The other pages explain each part of the app on its own, for when you
