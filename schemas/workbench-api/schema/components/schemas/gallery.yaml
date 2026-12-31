@@ -381,7 +381,8 @@ SearchProblem:
   properties:
     code:
       type: string
-      enum: [search.unknown_key, search.unknown_key_near, search.bad_value, search.no_value]
+      enum: [search.unknown_key, search.unknown_key_near, search.bad_value, search.bad_value_near,
+        search.no_value]
     message:
       type: string
     params:
@@ -457,6 +458,9 @@ AssetCount:
     newest:
       type: [string, 'null']
       description: A run's; when its newest was made.
+    prompt:
+      type: string
+      description: A run's; how the prompt of its newest starts.
   required: [value, count]
 
 MarkedEntries:

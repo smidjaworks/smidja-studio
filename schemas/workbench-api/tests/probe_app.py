@@ -483,7 +483,7 @@ def probe_assets_search(s: Session) -> None:
     s.call("GET", "/assets.json")
     s.call("GET", "/assets.json", "/assets.json?q=state%3Areview%20seed%3A1..9&limit=5")
     s.call("GET", "/assets/facets")
-    s.call("GET", "/assets/facets", "/assets/facets?of=run&top=5&find=dec")
+    s.call("GET", "/assets/facets", "/assets/facets?of=runs&top=5&find=dec")
     s.call("GET", "/assets/facets", "/assets/facets?of=nope")  # 400: no such group
     s.call("GET", "/assets/search-keys")
     s.call("GET", "/assets.json", "/assets.json?q=tagg%3Afox&strict=true")  # 400: no such term

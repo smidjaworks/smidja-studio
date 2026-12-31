@@ -168,7 +168,7 @@ def test_the_persons_line_is_kept_before_the_model_answers(tmp_path):
 
 
 def test_a_turn_given_up_changes_the_live_board_no_more():
-    live = Live(None, None, "chat-1", board="1")  # pyright: ignore[reportArgumentType] -- never read
+    live = Live(None, None, None, "chat-1", board="1")  # pyright: ignore[reportArgumentType] -- never read
     live.left = True
     with pytest.raises(Conflict) as caught:
         live.change("1", [])

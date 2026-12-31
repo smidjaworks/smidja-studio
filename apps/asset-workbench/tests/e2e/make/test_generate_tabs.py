@@ -13,6 +13,7 @@ from playwright.sync_api import expect
 from e2e.conftest import (
     choose_pipeline,
     eventually,
+    filter_group,
     hold_comfy,
     open_assets,
     open_stage,
@@ -117,11 +118,8 @@ def test_the_assets_narrow_to_one_tabs_renders(workbench, page):
     # Two tabs but one pipeline: no tile is badged.
     expect(page.locator(".pipeline-badge")).to_have_count(0)
 
-    page.get_by_role("button", name=re.compile("^filters")).click()
-    panel = page.get_by_role("dialog", name="filters")
-    panel.locator(".assets-filter", has=page.locator(".cap", has_text="generate tab")).get_by_role(
-        "button", name=re.compile(r"2\s*1$")
-    ).click()
+    tabs = filter_group(page, "generate tab")
+    tabs.get_by_role("checkbox", name=re.compile(r"2\s*1$")).click()
 
     expect(tiles).to_have_count(1)
     expect(tiles.first).to_contain_text("seed")

@@ -3020,6 +3020,10 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 
 .empty-state { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 56px 24px; text-align: center;
   margin: 0 auto; max-width: 480px; }
+/* In the assets a message that stands for the whole list is in the middle of what is left under
+   the filters, not at its top. */
+.stage.assets > .stage-body:has(> .empty-state) { flex: 1; display: flex; flex-direction: column; }
+.stage.assets > .stage-body > .empty-state { flex: 1; justify-content: center; box-sizing: border-box; padding: 24px; }
 .empty-state h2 { font-size: 15px; margin: 0; }
 .empty-state p { margin: 0; }
 .empty-glyph { width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
@@ -3113,8 +3117,27 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .assets-search { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 260px; }
 .assets-search-box { flex: 1; min-width: 220px; }
 .assets-filters-btn { display: inline-flex; align-items: center; gap: 4px; }
-.assets-filter { margin-bottom: 14px; }
-.assets-filter .tag-row { margin-top: 6px; }
+/* The filters panel (shared/assets_filters.tsx): folded groups, the open one's find and how its
+   ticks count, then a row each: the name whole, the note cut, the count at the end. */
+.assets-filters .cat-drawer-body { gap: 0; padding: 4px 20px 20px 8px; }
+.assets-filters .fold { flex: none; }
+.assets-filters .fold-body { padding: 2px 0 12px 36px; }
+.filter-tools { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.filter-tools > .fbar-find { flex: 1; width: auto; min-width: 0; }
+.filter-tools > .fseg { flex: none; }
+.filter-rows { display: flex; flex-direction: column; }
+.filter-rows > .check-row { min-height: 30px; min-width: 0; font-size: 12.5px; }
+.filter-rows > .check-row > input { flex: none; }
+.filter-rows > .check-row > span { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+.filter-name { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-count { flex: none; margin-left: auto; }
+.filter-more { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+/* What of the search could not be read, a line each under the bar's row (shared/search_problems.tsx). */
+.query-problems { order: 1; flex-basis: 100%; display: flex; flex-direction: column; gap: 2px; }
+.query-problem { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; color: var(--text-secondary); }
+.query-problem > svg { flex: none; color: var(--accent-warn); }
+.query-problem b { color: var(--text-primary); font-weight: 600; }
 /* The place drop veil (ui/drop_veil.tsx): the place dimmed while files are dragged over it, the
    picker's drop box in the middle of what is in view. It stays at the top of what the place scrolls
    in and takes no room and no pointer. */
@@ -3139,6 +3162,9 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .query-chip-value { color: var(--text-primary); font-weight: 500; }
 .tag-chip.live.query-chip.minus { background: var(--accent-danger-bg); border-color: var(--accent-danger); }
 .tag-chip.live.query-chip.minus .query-chip-key { color: var(--accent-danger); }
+/* A term nobody could read: amber and dashed, a warning sign before it. */
+.tag-chip.live.query-chip.unread { background: var(--accent-warn-bg); border: 1px dashed var(--accent-warn); }
+.tag-chip.live.query-chip.unread > svg, .tag-chip.live.query-chip.unread .query-chip-key { color: var(--accent-warn); }
 /* The review stage (stages/assets_review.js, assets canvas U2): the picture, its details beside it,
    the queue as a strip at the foot. Kept cells are green, dropped ones dim, the one now ringed. */
 .dialog-scrim.review-scrim, .dialog-scrim.cmp-scrim { z-index: 30; padding: 24px; align-items: stretch; justify-content: stretch; }

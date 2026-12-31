@@ -607,6 +607,24 @@ def test_character_finds_a_characters_pictures(workbench):
 
     assert ids_of(assets(workbench, "character:mira")) == [a]
     assert assets(workbench, "character:nobody")["total"] == 0
+    assert counts(workbench, of="characters") == {"characters": {"Mira": 1}}
+    assert counts(workbench, "state:review", of="characters") == {"characters": {}}
+    assert counts(workbench, "character:nobody", of="characters") == {"characters": {"Mira": 1}}
+
+
+def test_a_run_says_its_prompt_and_is_found_by_it_and_by_its_day(workbench):
+    images = render(workbench, count=2)
+
+    def runs(find=""):
+        path = "/assets/facets?" + urllib.parse.urlencode({"of": "runs", "find": find})
+        return get_json(workbench.base, path)["groups"]["runs"]["items"]
+
+    (run,) = runs()
+    assert run["count"] == len(images) and run["prompt"]
+    today = date.today()
+    for find in (run["prompt"][:6], str(today), f"{today.day}. {today.month}.", f"{today:%b}"):
+        assert [r["value"] for r in runs(find.upper())] == [run["value"]], find
+    assert runs("no run says this") == []
 
 
 def test_the_search_is_the_librarys_too(workbench):
@@ -660,7 +678,7 @@ def test_a_search_not_read_whole_says_so_and_strict_refuses_it(workbench):
     said = assets(workbench, "state:keptt tagg:fox")
     status, refused = asked_for(workbench, "strict=yes&q=state%3Akeptt%20tagg%3Afox")
 
-    codes = ["search.bad_value", "search.unknown_key_near"]
+    codes = ["search.bad_value_near", "search.unknown_key_near"]
     assert said["total"] == 0 and [p["code"] for p in said["problems"]] == codes
     assert status == 400 and refused["code"] == codes[0]
     assert refused["params"]["value"] == "keptt"

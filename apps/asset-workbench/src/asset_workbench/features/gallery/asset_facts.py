@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import defaultdict
 from collections.abc import Collection
 from typing import Literal, TypeAlias
 
@@ -109,13 +110,17 @@ class AssetFacts:
     def kin(self, asset_ids: Collection[str], way: Way) -> set[str]:
         """The assets one step of the history away from any of ``asset_ids``: ``down`` what was
         made from them, ``up`` what they were made from."""
-        own = self._refs(asset_ids)
+        return self._assets_of({to for _, to in self._links(self._refs(asset_ids), way)})
+
+    def _links(self, own: Collection[Ref], way: Way) -> list[tuple[Ref, Ref]]:
+        """Each step of the history from one of ``own``, ``way``: where from, where to."""
         if not own:
-            return set()
+            return []
         here, there = ("parent_id", "child_id") if way == "down" else ("child_id", "parent_id")
         walked = self._repo.session.execute(
             text(
-                "SELECT DISTINCT o.kind, o.project, o.item_id FROM json_each(:own) r"
+                "SELECT DISTINCT i.kind, i.project, i.item_id, o.kind, o.project, o.item_id"
+                " FROM json_each(:own) r"
                 " JOIN lineage_items i ON i.kind = json_extract(r.value, '$[0]')"
                 " AND i.project = json_extract(r.value, '$[1]')"
                 " AND i.item_id = json_extract(r.value, '$[2]')"
@@ -124,34 +129,40 @@ class AssetFacts:
             ),
             {"own": json.dumps(sorted(own))},
         )
-        return self._assets_of({(kind, project or "", item) for kind, project, item in walked})
+        return [((k, p or "", i), (kind, game or "", item)) for k, p, i, kind, game, item in walked]
 
     def _refs(self, asset_ids: Collection[str]) -> set[Ref]:
         """What the history calls ``asset_ids``: each a library entry, and the render it is of."""
+        return {ref for refs in self._refs_by_asset(asset_ids).values() for ref in refs}
+
+    def _refs_by_asset(self, asset_ids: Collection[str]) -> dict[str, set[Ref]]:
         rows = self._repo.render_rows_among(list(asset_ids))
         wanted = set(asset_ids)
-        found: set[Ref] = set()
+        found: dict[str, set[Ref]] = defaultdict(set)
         for entry_id, render_id, folder, _state, _file in rows:
             if entry_id not in wanted:
                 continue
-            found.add(("library", "", entry_id))
+            found[entry_id].add(("library", "", entry_id))
             if render_id and folder:
-                found.add(("render", lineage.game_of(folder) or "", render_id))
+                found[entry_id].add(("render", lineage.game_of(folder) or "", render_id))
         return found
 
     def _assets_of(self, refs: Collection[Ref]) -> set[str]:
         """The assets the history's ``refs`` name."""
+        return {asset for assets in self._assets_by_ref(refs).values() for asset in assets}
+
+    def _assets_by_ref(self, refs: Collection[Ref]) -> dict[Ref, set[str]]:
         rows = self._repo.render_rows_among({item for _kind, _project, item in refs})
         games: dict[str, str] = {}
-        found: set[str] = set()
+        found: dict[Ref, set[str]] = defaultdict(set)
         for entry_id, render_id, folder, _state, _file in rows:
             if ("library", "", entry_id) in refs:
-                found.add(entry_id)
+                found["library", "", entry_id].add(entry_id)
             if render_id and folder:
                 if folder not in games:
                     games[folder] = lineage.game_of(folder) or ""
-                if ("render", games[folder], render_id) in refs:
-                    found.add(entry_id)
+                if (ref := ("render", games[folder], render_id)) in refs:
+                    found[ref].add(entry_id)
         return found
 
     def drawn_from(self, pictures: Collection[str]) -> set[str]:
@@ -164,6 +175,23 @@ class AssetFacts:
         characters, pictures = library_uses.character_pictures(self._repo.session)
         wanted = {c[0] for c in characters if name in (c[0].casefold(), c[1].casefold())}
         return self.drawn_from([ref for owner, ref in pictures if owner in wanted])
+
+    def characters(self) -> dict[str, set[str]]:
+        """What ``character:`` finds for each of the catalog's characters, by name: ``_of_character``
+        of them all, the history read once."""
+        characters, pictures = library_uses.character_pictures(self._repo.session)
+        names = {c[0]: c[1] for c in characters}
+        own = self._refs_by_asset({ref for _owner, ref in pictures})
+        links = self._links({ref for refs in own.values() for ref in refs}, "down")
+        made = self._assets_by_ref({to for _, to in links})
+        drawn: dict[Ref, set[str]] = defaultdict(set)
+        for start, to in links:
+            drawn[start] |= made.get(to, set())
+        found: dict[str, set[str]] = defaultdict(set)
+        for owner, picture in pictures:
+            found[names[owner]].add(picture)
+            found[names[owner]].update(*(drawn[ref] for ref in own.get(picture, ())))
+        return dict(found)
 
     # ---- this game's renders ---------------------------------------------------------------
 

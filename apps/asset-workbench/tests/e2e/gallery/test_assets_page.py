@@ -8,7 +8,7 @@ import re
 from conftest import get_json, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import open_assets, render_runs, rendered
+from e2e.conftest import filter_group, open_assets, render_runs, rendered
 from e2e.core.test_controls import SHOWN_AT_ITS_MIDDLE
 
 
@@ -133,14 +133,90 @@ def test_the_filters_panel_adds_terms_and_counts_them(workbench, page):
     ids = rendered(workbench)
     _marked(page, workbench, ids[:1], starred=True)
 
-    button = page.get_by_role("button", name=re.compile("^filters"))
-    button.click()
-    panel = page.get_by_role("dialog", name="filters")
-    panel.get_by_role("button", name=re.compile("^starred")).click()
+    marks = filter_group(page, "marks")
+    expect(marks.get_by_role("checkbox", name=re.compile("^starred"))).not_to_be_checked()
+    marks.get_by_role("checkbox", name=re.compile("^starred")).click()
 
     expect(page.locator(".gallery-tile")).to_have_count(1)
-    expect(button).to_contain_text("1")  # one term is a filter
+    expect(page.locator(".assets-filters-btn")).to_contain_text("1")  # one term is a filter
     expect(page.locator(".query-chip")).to_have_text("starred:yes")
+    expect(marks.locator(".fold-sum")).to_have_text("starred")
+
+
+def test_the_ticks_of_a_group_count_as_any_all_or_none(workbench, page):
+    ids = rendered(workbench)
+    _marked(page, workbench, ids[:3], add_tags=["fox"])
+    post_json(workbench.base, "/assets/mark", {"ids": ids[2:5], "add_tags": ["walk"]})
+    page.reload()
+    tiles = page.locator(".gallery-tile")
+    tags = filter_group(page, "tags")
+
+    tags.get_by_role("checkbox", name=re.compile("^fox")).click()
+    expect(tiles).to_have_count(3)
+    tags.get_by_role("checkbox", name=re.compile("^walk")).click()
+    expect(tiles).to_have_count(5)
+    expect(page.locator(".query-chip")).to_have_text("tag:fox,walk")
+    expect(tags.locator(".fold-sum")).to_have_text("fox or walk")
+
+    tags.get_by_role("button", name="all of").click()
+    expect(tiles).to_have_count(1)
+    tags.get_by_role("button", name="none of").click()
+    expect(tiles).to_have_count(3)
+    expect(tags.locator(".fold-sum")).to_have_text("not fox or walk")
+
+
+def test_a_run_is_found_in_the_filters_by_its_prompt(workbench, page):
+    render_runs(workbench, runs=2)
+    open_assets(page, workbench)
+    runs = filter_group(page, "run")
+    expect(runs.get_by_role("checkbox")).to_have_count(2)
+
+    runs.get_by_role("checkbox").first.click()
+    expect(page.locator(".gallery-tile")).to_have_count(8)
+    expect(page.locator(".query-chip")).to_have_count(1)
+
+
+def test_a_term_nobody_can_read_is_marked_and_put_right_in_a_click(workbench, page):
+    rendered(workbench)
+    open_assets(page, workbench)
+    tiles = page.locator(".gallery-tile")
+    search = page.get_by_role("combobox", name="search the assets")
+
+    search.fill("tagg:fox")
+    said = page.locator(".query-problems")
+    expect(tiles).to_have_count(0)
+    expect(said).to_have_count(0)  # still being typed
+    search.press("Space")
+    expect(page.locator(".query-chip.unread")).to_have_text("tagg:fox")
+    expect(said).to_contain_text("There is no term tagg")
+    said.get_by_role("button", name="use tag:fox").click()
+    expect(page.locator(".query-chip:not(.unread)")).to_have_text("tag:fox")
+    expect(said).to_have_count(0)
+
+    page.get_by_role("button", name="remove tag:fox").click()
+    search.fill("state:reviw ")
+    expect(said).to_contain_text("state cannot be “reviw”, so nothing is found")
+    said.get_by_role("button", name="use state:review").click()
+    expect(tiles).to_have_count(8)
+    expect(_segment(page, "to review")).to_have_attribute("aria-pressed", "true")
+
+    _segment(page, "all").click()  # the picker takes the place of the term
+    expect(page.locator(".query-chip")).to_have_count(0)
+
+
+def test_nothing_that_fits_is_said_in_the_middle_of_the_view(workbench, page):
+    rendered(workbench)
+    open_assets(page, workbench, "state=all&q=nothinglikethis")
+    said = page.locator(".no-match")
+    expect(said).to_be_visible()
+
+    off = said.evaluate("""(el) => {
+      const view = document.querySelector(".work-main").getBoundingClientRect();
+      const top = document.querySelector(".stage-body .fbar").getBoundingClientRect().bottom;
+      const first = el.firstElementChild.getBoundingClientRect(), last = el.lastElementChild.getBoundingClientRect();
+      return { x: (first.left + first.right - view.left - view.right) / 2, y: (first.top + last.bottom - top - view.bottom) / 2 };
+    }""")
+    assert abs(off["x"]) <= 8 and abs(off["y"]) <= 24, off
 
 
 def test_a_search_is_saved_and_picked_from_saved(workbench, page):

@@ -14,6 +14,7 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import re
 from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from datetime import UTC, date, datetime, time, timedelta
@@ -72,6 +73,9 @@ IMPORTED = func.coalesce(_at("$.imported"), 0) == 1
 CREATED = func.substr(func.coalesce(E.created, ""), 1, 19)
 # What a name, a tag and a prompt weigh when the best fit comes first.
 WEIGHTS = (8.0, 4.0, 1.0)
+# How much of a run's prompt its count says.
+PROMPT_SAID = 120
+_RUN_DAY = re.compile(r"^run-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})")
 # The kinds that are a video or a sound; any other is a picture.
 MEDIA_KINDS = {"video": ("clip",), "audio": ("track",)}
 
@@ -99,12 +103,14 @@ class Found(Page):
 
 
 class Counted(TypedDict):
-    """One value of a group and how many carry it; a run says its tab and its newest too."""
+    """One value of a group and how many carry it; a run says its tab, its newest and that one's
+    prompt (its start) too."""
 
     value: str
     count: int
     tab: NotRequired[str | None]
     newest: NotRequired[str | None]
+    prompt: NotRequired[str]
 
 
 class Group(TypedDict):
@@ -320,9 +326,24 @@ _COLUMNS: dict[str, tuple[str, ColumnElement[str]]] = {
     "pipelines": ("pipeline", WORKFLOW),
 }
 _MARKS: dict[str, Condition] = {"starred": col(E.starred).is_(True), "imported": IMPORTED}
-GROUPS = (*_COLUMNS, "tags", "marks")
+GROUPS = (*_COLUMNS, "characters", "tags", "marks")
 # The groups of a few known values, said in their own order and never cut.
 _KNOWN = {"states": library_query.STATES, "kinds": library_query.KINDS}
+
+
+def _day_said(run: str) -> str:
+    """The day and time a run's folder is named by, in the ways one may be typed."""
+    match = _RUN_DAY.match(run)
+    if match is None:
+        return ""
+    try:
+        at = datetime.strptime("".join(match.groups()), "%Y%m%d%H%M")
+    except ValueError:
+        return ""
+    return (
+        f" {at:%Y-%m-%d} {at:%b} {at.day}, {at:%I:%M %p}"
+        f" {at.day} {at:%b} {at.day}. {at.month}. {at:%H:%M}"
+    ).casefold()
 
 
 def _group(items: list[Counted], top: int, find: str) -> Group:
@@ -333,11 +354,18 @@ def _group(items: list[Counted], top: int, find: str) -> Group:
 
 class LibrarySearch:
     """The searches of one session's catalog. ``held`` answers the terms of ``OUTSIDE``; one it
-    does not answer finds nothing."""
+    does not answer finds nothing. ``characters`` answers their group."""
 
-    def __init__(self, repo: LibraryRepository, held: Held | None = None) -> None:
+    def __init__(
+        self,
+        repo: LibraryRepository,
+        held: Held | None = None,
+        characters: Mapping[str, Collection[str]] | None = None,
+    ) -> None:
         self._repo = repo
         self._held = held or {}
+        # Every character's assets by its name, for counting them.
+        self._characters = characters or {}
         # Every game's name there is, read once a search asks for a word.
         self._names: list[str] | None = None
 
@@ -476,17 +504,22 @@ class LibrarySearch:
         states: States = (KEPT,),
     ) -> Counts:
         """How many fit ``q``, and of each of ``groups`` how many carry each value: the ``top``
-        first, of those that hold ``find``. A group is counted with its own key's terms left out
-        of the search; tags and marks, which narrow further when another is chosen, within it."""
+        first, of those that hold ``find`` (a run by its day or a prompt too). A group is counted
+        with its own key's terms left out of the search; tags and marks, which narrow further when another is chosen, within it."""
         asked = list(dict.fromkeys(groups))
         find = " ".join(find.split()).casefold()
         out: dict[str, Group] = {}
         for search, names in self._shared(q, [g for g in asked if g in _COLUMNS]):
             tallied = self._tally(self.conditions(search, states), names)
             for name, items in tallied.items():
+                if name == "runs":
+                    out[name] = _group(self._runs_said(items, find), top, "")
+                    continue
                 limit = len(items) if name in _KNOWN else top
                 out[name] = _group(items, limit, "" if name in _KNOWN else find)
         fits = self.conditions(q, states)
+        if "characters" in asked:
+            out["characters"] = _group(self._drawn(q, states), top, find)
         if "tags" in asked:
             tags = TagRepository(self._session).tag_counts("library", fits, on=LibraryEntry)
             out["tags"] = _group([{"value": name, "count": n} for name, n in tags], top, find)
@@ -506,17 +539,41 @@ class LibrarySearch:
     def _tally(self, fits: list[Condition], groups: list[str]) -> dict[str, list[Counted]]:
         """Each group's values, counted in one reading of the rows."""
         columns = [_COLUMNS[name][1] for name in groups]
-        rows = self._session.execute(select(*columns, col(E.created), TAB).where(*fits)).all()  # pyright: ignore[reportCallIssue, reportArgumentType] -- select's overloads name each column apart
+        if "runs" in groups:
+            columns += [func.substr(E.prompt, 1, PROMPT_SAID), col(E.created), TAB]
+        rows = self._session.execute(select(*columns).where(*fits)).all()  # pyright: ignore[reportCallIssue, reportArgumentType] -- select's overloads name each column apart
         tallied: dict[str, list[Counted]] = {}
         for at, name in enumerate(groups):
             if name == "runs":
-                tallied[name] = _runs((row[at], row[-2], row[-1]) for row in rows)
+                tallied[name] = _runs((row[at], *row[-3:]) for row in rows)
                 continue
             counted = Counter(str(row[at]) for row in rows if row[at] not in (None, ""))
             known = _KNOWN.get(name)
             values = known or sorted(counted, key=lambda value: (-counted[value], value))
             tallied[name] = [{"value": value, "count": counted[value]} for value in values]
         return tallied
+
+    def _runs_said(self, runs: list[Counted], find: str) -> list[Counted]:
+        """``runs`` whose name, day or one of whose prompts holds ``find``."""
+        if not find:
+            return runs
+        holds = folded(E.prompt).contains(find, autoescape=True)
+        said = set(self._session.exec(select(RUN).where(holds).distinct()).all())
+        return [
+            run
+            for run in runs
+            if run["value"] in said or find in run["value"].casefold() + _day_said(run["value"])
+        ]
+
+    def _drawn(self, q: Query, states: States) -> list[Counted]:
+        """The characters, by how many of the assets are of them."""
+        if not self._characters:
+            return []
+        fits = self.conditions(q.without("character"), states)
+        ids = set(self._session.exec(select(E.id).where(*fits)).all())
+        counted = {name: len(ids.intersection(of)) for name, of in self._characters.items()}
+        order = sorted(counted, key=lambda name: (-counted[name], name))
+        return [{"value": name, "count": counted[name]} for name in order if counted[name]]
 
     def _marks(self, q: Query, states: States) -> list[Counted]:
         marks: dict[str, Condition] = {
@@ -555,14 +612,18 @@ class LibrarySearch:
         return [(entry_id, str(lyrics)) for entry_id, lyrics in found]
 
 
-def _runs(rows: Iterable[tuple[str | None, str | None, str | None]]) -> list[Counted]:
-    """The runs of ``(run, created, tab)`` rows, the newest first."""
+def _runs(rows: Iterable[tuple[str | None, ...]]) -> list[Counted]:
+    """The runs of ``(run, prompt, created, tab)`` rows, the newest first, each with the prompt
+    and the tab of its newest."""
     runs: dict[str, Counted] = {}
-    for run, created, tab in rows:
+    for run, prompt, created, tab in rows:
         if not run:
             continue
-        held = runs.setdefault(run, {"value": run, "count": 0, "tab": tab, "newest": created})
+        said: Counted = {"value": run, "count": 0, "tab": tab, "newest": created}
+        held = runs.setdefault(run, {**said, "prompt": prompt or ""})
         held["count"] += 1
         if (created or "") > (held.get("newest") or ""):
-            held.update({"newest": created, "tab": tab})
+            held.update({"newest": created, "tab": tab, "prompt": prompt or ""})
+    for held in runs.values():
+        held["prompt"] = " ".join(held.get("prompt", "").split())
     return sorted(runs.values(), key=lambda run: run.get("newest") or "", reverse=True)

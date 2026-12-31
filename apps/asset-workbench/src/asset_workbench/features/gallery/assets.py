@@ -23,12 +23,12 @@ deletes a render as removing it from generate does, and forgets a kept file as t
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 from typing import TypedDict
 
-from sprite_workbench.web.errors import Invalid, sub_error
+from sprite_workbench.web.errors import Invalid
 from workbench_events import Kept
 
 from ... import gallery, game_keys
@@ -47,6 +47,7 @@ from ...services import tag_service
 from ...services.gallery_service import GalleryService, no_entry, shown_elsewhere
 from ...services.saves import Report, SaveFlow
 from ...studio import Studio
+from ...web.errors import unreadable_search
 from ..make.backgrounds import BackgroundCheck
 from . import picture_page
 from .asset_facts import AssetFacts
@@ -83,11 +84,7 @@ def read(text: str, *, strict: bool = False) -> Query:
     the refusal's own and each beside it."""
     q = library_query.parse(text)
     if strict and q.problems:
-        first = q.problems[0]
-        errors = [sub_error(p["code"], p["message"], "q", p["params"]) for p in q.problems]
-        refusal = Invalid(first["code"], first["message"], errors=errors)
-        refusal.params = dict(first["params"])
-        raise refusal
+        raise unreadable_search(q.problems)
     return q
 
 
@@ -184,10 +181,10 @@ class AssetsService:
 
     @contextmanager
     def _searching(
-        self, studio: Studio | None, q: Query, *, counts_missing: bool = False
+        self, studio: Studio | None, q: Query, counting: Collection[str] = ()
     ) -> Iterator[LibrarySearch | None]:
         """A search of ``studio``'s game that can answer everything ``q`` asks; None while the
-        game has no catalog."""
+        game has no catalog. ``counting`` are the groups to be counted, for the facts they need."""
         self.sync(studio)
         if q.of("busy"):
             self._measure(studio, q)
@@ -197,7 +194,10 @@ class AssetsService:
                 return
             repo = LibraryRepository(session)
             facts = AssetFacts(repo, studio, self._missing)
-            yield LibrarySearch(repo, facts.held(q, counts_missing=counts_missing))
+            held = facts.held(q, counts_missing="marks" in counting)
+            yield LibrarySearch(
+                repo, held, facts.characters() if "characters" in counting else None
+            )
 
     def _measure(self, studio: Studio | None, q: Query) -> None:
         """Measure the background of the pictures ``q``'s other terms leave that never were, and
@@ -260,7 +260,7 @@ class AssetsService:
         (``LibrarySearch.counts``)."""
         q = library_query.parse(text)
         asked = list(groups)
-        with self._searching(studio, q, counts_missing="marks" in asked) as search:
+        with self._searching(studio, q, asked) as search:
             if search is None:
                 return {"count": 0, "groups": {name: {"items": [], "more": 0} for name in asked}}
             return search.counts(q, asked, top=top, find=find, states=states)

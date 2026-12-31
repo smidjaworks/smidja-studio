@@ -443,9 +443,10 @@ export const assets = {
     }
     return { ...page, entries };
   },
-  // How many fit `q`, and in each group of `of` how many carry each value, the `top` first.
-  facets: (q: string | null, { of, top }: { of: string[]; top?: number }): Promise<Answer<"assetsCounts">> =>
-    getJson(`/assets/facets${query({ q: q || null, of: of.join(","), top })}`),
+  // How many fit `q`, and in each group of `of` how many carry each value, the `top` first
+  // of those that hold `find`.
+  facets: (q: string | null, { of, top, find }: { of: string[]; top?: number; find?: string }): Promise<Answer<"assetsCounts">> =>
+    getJson(`/assets/facets${query({ q: q || null, of: of.join(","), top, find: find || null })}`),
   // Keep (saved to the library at once), drop, or send back to review.
   state: (ids: string[], state: BodyOf<"setAssetState">["state"], progressId?: ProgressId): Promise<Answer<"setAssetState">> => postJson("/assets/state", { ids, state }, watching(progressId)),
   mark: (ids: string[], change: Omit<BodyOf<"markAssets">, "ids">): Promise<Answer<"markAssets">> => postJson("/assets/mark", { ids, ...change }),

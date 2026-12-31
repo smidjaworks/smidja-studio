@@ -514,6 +514,7 @@ ErrorCode:
     - search.unknown_key
     - search.unknown_key_near
     - search.bad_value
+    - search.bad_value_near
     - search.no_value
     - search.bad_cursor
     - search.no_group

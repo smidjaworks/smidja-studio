@@ -8,7 +8,9 @@ import type { Entry } from "./assets_model.js";
 import { SEARCH_DELAY } from "../../lib/hooks.js";
 
 // `next` says where the following page starts; null: there is none.
-type Page = { key: string | null; entries: Entry[] | null; total: number; next: string | null; failed?: Error };
+type Page = { key: string | null; entries: Entry[] | null; total: number; next: string | null; failed?: Error; problems?: Problem[] };
+// What of a search could not be read, as the server says it.
+export type Problem = Answer<"listAssets">["problems"][number];
 type EntriesChange = Entry[] | null | ((now: Entry[]) => Entry[] | null);
 
 export type Pages = {
@@ -17,6 +19,8 @@ export type Pages = {
   hasMore: boolean;
   // Why the search shown could not be read, when nothing of it was.
   failed: Error | null;
+  // What of the search read last could not be read.
+  problems: Problem[];
   more: () => void;
   setEntries: (change: EntriesChange) => void;
   forget: (ids: Iterable<string>) => void;
@@ -40,13 +44,15 @@ function useFirstPage(q: string | null, sort: string, showBanner: Toaster, tick:
     };
     const run = () =>
       api.assets.read(q, { sort, many: isSame ? Math.max(PAGE, (page.entries || []).length) : PAGE })
-        .then((d) => isCurrent && setPage({ key, entries: d.entries, total: d.total, next: d.next }))
+        .then((d) => isCurrent && setPage({ key, entries: d.entries, total: d.total, next: d.next, problems: d.problems }))
         .catch(handleFailure);
     const timer = setTimeout(run, isSame || page.key === null ? 0 : SEARCH_DELAY);
     return () => { isCurrent = false; clearTimeout(timer); };
   }, [key, tick]);
   return { key, page, setPage };
 }
+
+const NO_PROBLEMS: Problem[] = [];
 
 export function usePages(q: string | null, sort: string, showBanner: Toaster): Pages {
   const [tick, setTick] = useState(0);
@@ -78,6 +84,7 @@ export function usePages(q: string | null, sort: string, showBanner: Toaster): P
     total: page.total,
     hasMore: !!page.next,
     failed: page.failed ?? null,
+    problems: page.problems ?? NO_PROBLEMS,
     more, setEntries, forget,
     reload: () => setTick((n) => n + 1),
   };

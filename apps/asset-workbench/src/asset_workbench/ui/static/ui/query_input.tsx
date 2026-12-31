@@ -7,59 +7,66 @@
 // as a count) offered under the box as the last word is typed; a `partial` one ("tag:") is a key
 // that goes into the box to be finished rather than a chip. A chip reads its key dim and its value
 // bright, and a minus term (`-tag:old`) is drawn as one that takes away. Tab takes the offer lit.
+// `unread` are the terms, as typed, that whoever searches could not read: once finished, each
+// stands as an amber chip with a warning sign, whatever its key. `onTyping` hears the word being
+// typed, which is not finished yet ("" once it is, or the box is left), so nothing is said of it.
+// `valueText(key, value)` answers what a chip shows for a value that is an id.
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { TagChip } from "./chip.js";
+import { IconWarn } from "./icons.js";
+import { termsOf } from "../lib/query_text.js";
 import { classes } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { hasLeft } from "../lib/pointer.js";
 import { Options, activeOption, nextId, normalize, steppedRow, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
 import type { OptionRow } from "./anchored_list.js";
 
-const QUERY_TERM = /(-?)(?:([A-Za-z]+):)?(?:"([^"]*)"|(\S+))/g;
 const SHOWN_MAX = 8;
 
-// The finished `key:value` terms of `text` (the chips) and the rest, as words.
-function splitQuery(text: unknown, keys: ReadonlyArray<string>): { chips: string[]; rest: string } {
-  const chips: string[] = [];
-  const rest: string[] = [];
-  for (const [raw, minus, key, quoted, bare] of String(text ?? "").matchAll(QUERY_TERM)) {
-    const name = (key || "").toLowerCase();
-    const value = (quoted ?? bare ?? "").trim();
-    (keys.includes(name) && value && (!minus || name !== "label") ? chips : rest).push(raw);
-  }
-  return { chips, rest: rest.join(" ") };
+type Known = { keys: ReadonlyArray<string>; unread: ReadonlyArray<string> };
+
+// The finished `key:value` terms of `text` (the chips), those that could not be read among them,
+// and the rest, as words.
+function splitQuery(text: string, { keys, unread }: Known): { chips: string[]; rest: string } {
+  const terms = termsOf(text);
+  const isChip = (one: (typeof terms)[number]) => (keys.includes(one.key) && one.value !== "") || unread.includes(one.raw);
+  return { chips: terms.filter(isChip).map((one) => one.raw), rest: terms.filter((one) => !isChip(one)).map((one) => one.raw).join(" ") };
 }
 
 const flatten = (text: unknown): string => String(text ?? "").trim().split(/\s+/).join(" ");
 const whole = (chips: string[], draft: string): string => flatten([...chips, draft].join(" "));
 
-type QueryChipProps = { chip: string; onRemove: () => void };
+type ValueText = (key: string, value: string) => string;
+type QueryChipProps = { chip: string; isUnread: boolean; valueText?: ValueText; onRemove: () => void };
 
-// A chip's words: its key dim, its value bright (quotes dropped), and its x.
-function QueryChip({ chip, onRemove }: QueryChipProps): JSX.Element {
-  const at = chip.indexOf(":");
-  const words = at < 0 ? chip : (
+// A chip's words: its key dim, its value bright (quotes dropped), and its x; a warning sign before
+// one that could not be read.
+function QueryChip({ chip, isUnread, valueText = (_key, value) => value, onRemove }: QueryChipProps): JSX.Element {
+  const [one] = termsOf(chip);
+  const shown = one.values.map((value) => valueText(one.key, value));
+  const words = (
     <>
-      <span class="query-chip-key">{chip.slice(0, at + 1)}</span>
-      <span class="query-chip-value">{chip.slice(at + 1).replace(/^"|"$/g, "")}</span>
+      {isUnread && <IconWarn size="sm" />}
+      <span class="query-chip-key">{(one.minus ? "-" : "") + one.key}:</span>
+      <span class="query-chip-value">{shown.join(shown.some((words) => words.includes(" ")) ? ", " : ",")}</span>
     </>
   );
   return (
-    <TagChip tag={words} className={classes("query-chip", chip.startsWith("-") && "minus")} removeLabel={t("remove {what}", { what: chip })}
+    <TagChip tag={words} className={classes("query-chip", one.minus && "minus", isUnread && "unread")} removeLabel={t("remove {what}", { what: chip })}
       onRemove={(event) => { event.stopPropagation(); onRemove(); }} />
   );
 }
 
 // The chips and the words being typed, kept in step with `value`: a search set from outside (a
 // saved one applied, the last one restored) replaces what is here.
-function useQueryText(value: string, keys: ReadonlyArray<string>, onChange: (value: string) => void) {
-  const [chips, setChips] = useState<string[]>(() => splitQuery(value, keys).chips);
-  const [draft, setDraft] = useState(() => splitQuery(value, keys).rest);
+function useQueryText(value: string, known: Known, onChange: (value: string) => void) {
+  const [chips, setChips] = useState<string[]>(() => splitQuery(value, known).chips);
+  const [draft, setDraft] = useState(() => splitQuery(value, known).rest);
   useEffect(() => {
     if (flatten(value) === whole(chips, draft)) return;
-    const next = splitQuery(value, keys);
+    const next = splitQuery(value, known);
     setChips(next.chips);
     setDraft(next.rest);
   }, [value]);
@@ -71,7 +78,7 @@ function useQueryText(value: string, keys: ReadonlyArray<string>, onChange: (val
   // Finished terms in `text` become chips; an open quote means the term is not finished.
   const settle = (text: string) => {
     if ((text.match(/"/g) || []).length % 2) return set(chips, text);
-    const made = splitQuery(text, keys);
+    const made = splitQuery(text, known);
     set([...chips, ...made.chips], made.rest ? made.rest + " " : "");
   };
   return { chips, draft, set, settle };
@@ -159,10 +166,16 @@ type QueryInputProps = {
   suggestions?: ReadonlyArray<Choice>;
   placeholder?: string;
   label?: string;
+  unread?: ReadonlyArray<string>;
+  onTyping?: (word: string) => void;
+  valueText?: ValueText;
 };
 
-export function QueryInput({ value, onChange, keys = [], suggestions, placeholder, label }: QueryInputProps): JSX.Element {
-  const text = useQueryText(value, keys, onChange);
+const NONE: ReadonlyArray<string> = [];
+
+export function QueryInput({ value, onChange, keys = NONE, suggestions, placeholder, label, unread = NONE, onTyping, valueText }: QueryInputProps): JSX.Element {
+  const text = useQueryText(value, { keys, unread }, onChange);
+  const [isFocused, setFocused] = useState(false);
   const [isOpen, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(-1);
   const [isAll, setAll] = useState(false);
@@ -173,6 +186,10 @@ export function QueryInput({ value, onChange, keys = [], suggestions, placeholde
   const inputRef = useRef<HTMLInputElement | null>(null);
   const fragment = /(\S*)$/.exec(text.draft)?.[1] ?? "";
   const needle = fragment.toLowerCase();
+  const typing = isFocused ? fragment : "";
+  useEffect(() => { if (onTyping) onTyping(typing); }, [typing]);
+  // Told of only after it was finished: the word becomes its chip now.
+  useEffect(() => { if (!typing && termsOf(text.draft).some((one) => unread.includes(one.raw))) text.settle(text.draft); }, [typing, unread.join(" ")]);
   const shown = suggestionsFor(suggestions, text.chips, needle, isAll);
   const isVisible = isOpen && shown.length > 0;
   useScrollToHighlight(listRef, isVisible, highlight);
@@ -185,9 +202,9 @@ export function QueryInput({ value, onChange, keys = [], suggestions, placeholde
   };
   return (
     <div class="dd query" ref={wrapRef}
-      onFocusOut={(event) => { if (hasLeft(event, wrapRef.current)) { setOpen(false); setAll(false); } }}>
+      onFocusOut={(event) => { if (hasLeft(event, wrapRef.current)) { setOpen(false); setAll(false); setFocused(false); } }} onFocusIn={() => setFocused(true)}>
       <div class={"dd-box combo query-box" + (isVisible ? " open" : "")} ref={boxRef} onClick={() => inputRef.current && inputRef.current.focus()}>
-        {text.chips.map((chip) => <QueryChip key={chip} chip={chip} onRemove={() => actions.drop(chip)} />)}
+        {text.chips.map((chip) => <QueryChip key={chip} chip={chip} isUnread={unread.includes(chip)} valueText={valueText} onRemove={() => actions.drop(chip)} />)}
         <input type="text" class="dd-input" ref={inputRef} value={text.draft}
           placeholder={text.chips.length ? "" : placeholder} role="combobox" aria-expanded={isVisible}
           aria-controls={id} aria-activedescendant={activeOption(id, isVisible, highlight, shown.length)} aria-label={label} autocomplete="off" spellcheck={false}

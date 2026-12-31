@@ -18,7 +18,7 @@ import { AssetsSearch, valuesOf, withValues } from "../../shared/assets_search.j
 import type { SavedSearch } from "../../shared/assets_search.js";
 import { hasSweeps } from "../gallery_sweeps.js";
 import { IconGrid, IconList } from "../../ui/icons.js";
-import { FRAME_SETS, KINDS, LAYOUTS, SORTS, STATES, asRenders } from "./assets_model.js";
+import { FRAME_SETS, KINDS, LAYOUTS, SORTS, STATES, asRenders, saysOwn, shownPick } from "./assets_model.js";
 import { useSetCount } from "./sets_in_assets.js";
 import { columnName } from "./assets_columns.js";
 import type { Layout, View } from "./assets_model.js";
@@ -75,14 +75,16 @@ function FacetsPicks({ list }: FacetsProps): JSX.Element {
   const { state, kind, query } = address;
   const totalAll = counts.states.to_review + counts.states.kept + counts.states.dropped;
   const setCount = useSetCount(list.revision);
+  // A pick takes the place of what the search itself said of it.
+  const unsaid = (key: "state" | "kind") => { if (saysOwn(query, key)) address.setQuery(withValues(query, key, [])); };
   const kindCount = (id: string) => (id === "all" ? Object.values(inCounts.kinds).reduce((a, b) => a + b, 0)
     : id === FRAME_SETS ? setCount : inCounts.kinds[id] || 0);
   return (
     <div class="fbar-row">
-      <Segmented label={t("review state")} value={state} onChange={(chosen) => { address.setState(chosen); marked.bulk.onClear(); }}
+      <Segmented label={t("review state")} value={state && shownPick(query, "state", state)} onChange={(chosen) => { unsaid("state"); address.setState(chosen); marked.bulk.onClear(); }}
         options={STATES.map(([id, label]) => ({ value: id, label: counted(tw(label), id === "all" ? totalAll : counts.states[id]) }))} />
       <span class="fbar-sep"></span>
-      <ChipGroup className="lib-kinds" label={t("kind")} value={kind} onChange={address.setKind}
+      <ChipGroup className="lib-kinds" label={t("kind")} value={shownPick(query, "kind", kind)} onChange={(chosen) => { unsaid("kind"); address.setKind(chosen); }}
         options={KINDS.filter((k) => !k.ifAny || kindCount(k.id) > 0 || kind === k.id)
           .map((k) => ({ value: k.id, label: tw(k.label), count: kindCount(k.id) }))} />
       <FromDisk list={list} />
@@ -119,7 +121,7 @@ function FacetsSearch({ list, tabNames }: FacetsProps): JSX.Element {
   return (
     <div class="fbar-row">
       <AssetsSearch value={query} onChange={address.setQuery} facets={inCounts} tabNames={tabNames}
-        collections={list.collections} onSave={saveCollection} onRemove={dropCollection} />
+        scope={list.scope} problems={list.pages.problems} collections={list.collections} onSave={saveCollection} onRemove={dropCollection} />
       <SortPick list={list} />
       <ShowMenu place="assets" />
       <TileSize value={list.tiles} onChange={list.setTiles} />

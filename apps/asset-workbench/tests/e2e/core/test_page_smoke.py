@@ -23,6 +23,7 @@ from e2e.conftest import (
     choose_pipeline,
     close_jobs,
     eventually,
+    filter_group,
     hold_comfy,
     hold_the_refine_render,
     open_activity,
@@ -1003,11 +1004,7 @@ def test_the_assets_narrow_by_pipeline_run_and_kept_and_copy_a_selection_to_a_fo
     expect(tiles).to_have_count(16)
 
     # A run is a term too, offered in the filters panel with its count.
-    page.get_by_role("button", name=re.compile("^filters")).click()
-    panel = page.get_by_role("dialog", name="filters")
-    runs = panel.locator(
-        ".assets-filter", has=page.locator(".cap", has_text=re.compile("^run$"))
-    ).get_by_role("button")
+    runs = filter_group(page, "run").get_by_role("checkbox")
     expect(runs).to_have_count(2)
     runs.nth(0).click()
     expect(tiles).to_have_count(8)

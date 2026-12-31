@@ -206,6 +206,18 @@ def open_assets(page, workbench, query: str = "state=all&sort=oldest") -> None:
     page.goto(f"{workbench.base}/#/assets" + (f"?{query}" if query else ""))
 
 
+def filter_group(page, name):
+    """One group of the assets' filters panel, open; the panel is opened first when it is not."""
+    panel = page.get_by_role("dialog", name="filters")
+    if panel.count() == 0:
+        page.get_by_role("button", name=re.compile("^filters")).click()
+    group = panel.get_by_role("region", name=name, exact=True)
+    head = group.locator(".fold-head")
+    if head.get_attribute("aria-expanded") == "false":
+        head.click()
+    return group
+
+
 # The build steps are places of their own (build places rethink canvas 2026-11-17): pick and edit
 # show on the rail's edit, the sheet on sheet, the scene on layers; each is "on" while shown.
 BUILD_PLACE = {"pick": "edit", "edit": "edit", "sheet": "sheet", "scene": "layers"}

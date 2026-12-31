@@ -44,10 +44,23 @@ step and the library place of before are this one place.
   everything here has (`project:` asks for it); a finished `key:value` term is a chip (key dim, value
   bright, ×; a minus term `-tag:old` drawn as one that takes away). As a word is typed the box
   offers the keys (`tag:`, `project:`, `pipeline:`, `tab:`, `run:`, `seed:`, `starred:`, `busy:`,
-  `missing:`, `date:`, `size:`, `w:`, `h:`, `bytes:`, `used:`, `character:`), then each key's values
-  with how many hold it (↑↓, Enter, Tab takes the lit one). *filters* (a count of the filter terms)
-  opens a `Drawer` of chip rows (project, generate tab, run, pipeline, tags, not tags, marks, date,
-  size, used) that add or take away terms; *saved ▾* lists the collections (a saved search with its
+  `missing:`, `date:`, `size:`, `w:`, `h:`, `bytes:`, `used:`, `character:`, `media:`, `set:`,
+  `sung:`), then each key's values with how many hold it (↑↓, Enter, Tab takes the lit one). A run or
+  a tab in a chip is said by its day or its name. `state:` and `kind:` typed here stand in the
+  pickers' stead, and picking one takes the term out.
+  A term the server could not read (`problems` in the answer) is an amber dashed chip with a warning
+  sign once it is finished, never while it is typed, and a line under the box says why and what it did
+  (an unknown key is searched as words, a value the key cannot take finds nothing), with *use …* when
+  something near it was likely meant, and *take it out* (`shared/search_problems.tsx`).
+- **Filters** (`shared/assets_filters.tsx`; *filters* wears a count of the filter terms) is a `Drawer`
+  of folded groups: character, run, tags, generate tab, pipeline, project, marks, date, size, used.
+  Folded, a group says what the search asks of it (*sora or fox*, *not old*, else *any*); one the
+  search asks of starts open. Open, it is a list to tick, each with how many the search would find with it, the first 12 with *n of m*
+  and *show more* under them, a find above 8 (a run by its day or its prompt too, asked of `/assets/facets?find=`), and
+  how the ticks count: *any of* (one term, commas between), *all of* (a term each; the tags and size,
+  which narrow further) or *none of* (one minus term); changing it moves the ticks. A mark is a
+  term of its own. What is ticked and not among the listed stands first.
+- **Saved**: *saved ▾* lists the collections (a saved search with its
   count), *save this search…* (a name already used takes the new search, and the toast says *replaced*) and
   *remove a saved search…*. Every control writes terms into the one
   text, so a saved search is what the box holds. The state, kind, search and sort are in the address
@@ -1165,7 +1178,7 @@ file shown in the file manager: the pane's *show in folder*). `features/make/rou
 
 ## Code map
 - `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `use_import.ts` (with `import_model.ts`, `import_ask.ts`, `import_parts.tsx`, `import_dialog.tsx`), `assets_facets.tsx`, `assets_groups.tsx`, `assets_table.tsx` and `assets_columns.tsx` (the details view), `assets_pane.tsx` (the details pane), `assets_dialogs.tsx`, `remove_assets.tsx`, `assets_viewer.tsx` with `picture_sides.tsx`, `picture_colours.tsx`, `picture_sides_model.ts` and `use_picture_page.ts` (an asset opened)), `static/stages/assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `static/stages/gallery_looks.tsx` (with `static/stages/gallery_look_tags.tsx`, a look's tags in its head), `static/stages/gallery_sweeps.tsx`
-- `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
+- `static/shared/`: `assets_search.tsx` (the search box, saved; its offers `assets_search_model.ts`), `assets_filters.tsx` (the filters panel; how a tick is written, `assets_filters_model.ts`), `search_problems.tsx`, `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
   `exportdialog.tsx`, `contact_sheet.tsx` (with `contact_figures.tsx`, `contact_model.ts`), `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx` (with `edit_tiles.tsx`, the result tiles, `pick_column.tsx`, a column of them to pick from, and `clip_hover.tsx`), `compare_view.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_picture.tsx`, `moves_canvas.ts`, `moves_canvas_view.tsx`, `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`, `moves_row.tsx`, `moves_shared.tsx`, `moves_said.ts`) and `moves_seam.ts` (make moves)
 - Match size: `static/shared/match_size.tsx` (the dialog, `useMatch`), `match_size_side.tsx` (the
   two panes), `match_size_parts.tsx` (`ReferenceStrip`, `MatchFigure`, `MatchTable`);

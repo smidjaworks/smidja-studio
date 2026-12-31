@@ -127,8 +127,19 @@ def test_every_term_follows_the_same_rules():
         ("zzz:old", "search.unknown_key", {"key": "zzz"}, 0),
         (
             "state:keptt",
+            "search.bad_value_near",
+            {
+                "key": "state",
+                "near": "kept",
+                "takes": "review, kept, dropped, all",
+                "value": "keptt",
+            },
+            0,
+        ),
+        (
+            "kind:zzz",
             "search.bad_value",
-            {"key": "state", "takes": "review, kept, dropped, all", "value": "keptt"},
+            {"key": "kind", "takes": ", ".join(library_query.KINDS), "value": "zzz"},
             0,
         ),
         ("seed:", "search.no_value", {"key": "seed", "takes": "42, 40..60"}, 0),

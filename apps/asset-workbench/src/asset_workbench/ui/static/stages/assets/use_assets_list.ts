@@ -18,7 +18,7 @@ import { toggled } from "../../lib/collections.js";
 import { sortedRows } from "../../lib/table_sort.js";
 import type { TableSort } from "../../lib/table_sort.js";
 import { useDetailsPane } from "../../ui/details_pane.js";
-import { STATE_TERM, OFFERED_GROUPS, columnValue, facetsOf, hereIn, isLayout, isView, laidOut } from "./assets_model.js";
+import { STATE_TERM, OFFERED_GROUPS, columnValue, facetsOf, hereIn, saysOwn, isLayout, isView, laidOut } from "./assets_model.js";
 import type { ColumnNames } from "./assets_model.js";
 import type { Entry, Layout, View } from "./assets_model.js";
 import { useAddress, useOpeningState } from "./use_address.js";
@@ -34,12 +34,12 @@ function useAssetsQuery(address: Address, revision: number, fail: (error: unknow
   const showBanner = useBanner();
   const { state, kind, query, sort } = address;
   // What every pick narrows by apart from the state (its counts are the segments'), then the state.
-  const narrowing = [query.trim(), kind !== "all" && `kind:${kind}`].filter(Boolean).join(" ");
+  const narrowing = [query.trim(), kind !== "all" && !saysOwn(query, "kind") && `kind:${kind}`].filter(Boolean).join(" ");
   // Before anything is shown a failure is the place's to say (assets.tsx); after, a toast.
   const asked = useAnswer(() => api.assets.facets(narrowing, { of: ["states"] }), [narrowing, revision], { delay: SEARCH_DELAY, onErrorShown: fail });
   const facets = asked.answer;
   useOpeningState(address, facets && facetsOf(facets));
-  const searched = state === null ? null : [narrowing, STATE_TERM[state]].filter(Boolean).join(" ");
+  const searched = state === null ? null : [narrowing, !saysOwn(query, "state") && STATE_TERM[state]].filter(Boolean).join(" ");
   const pages = usePages(searched, sort, showBanner);
   const [held] = useAnswer(() => api.library.collections(), [revision], { onError: fail });
   // The kinds, pipelines and the search's offers count within the state shown (the segments
@@ -49,7 +49,7 @@ function useAssetsQuery(address: Address, revision: number, fail: (error: unknow
     [inState, revision], { onError: fail });
   const [tagged] = useAnswer(() => api.assets.facets(null, { of: ["tags"], top: GROUP_MOST }), [revision], { onError: fail });
   return {
-    narrowing, facets, failed: facets === null ? asked.error : null, reread: asked.reload, counts: facetsOf(facets), inCounts: facetsOf(offered),
+    narrowing, scope: searched ?? "", facets, failed: facets === null ? asked.error : null, reread: asked.reload, counts: facetsOf(facets), inCounts: facetsOf(offered),
     knownTags: facetsOf(tagged).tags.map(([tag]) => tag),
     pages, collections: held ? held.collections : [],
   };

@@ -10,6 +10,7 @@ from playwright.sync_api import expect
 
 from asset_workbench.services.catalog_database import for_project
 from asset_workbench.services.gallery_service import GalleryService
+from e2e.conftest import filter_group
 
 COUNT = 130  # more than one page of 120
 
@@ -49,17 +50,17 @@ def test_the_kept_come_a_page_at_a_time_and_count_on_the_server(workbench, page,
     expect(tiles).to_have_count(COUNT)
     expect(page.locator(".lib-more")).to_have_count(0)
 
-    page.get_by_role("button", name=re.compile("^filters")).click()
-    panel = page.get_by_role("dialog", name="filters")
-    starred = panel.get_by_role("button", name=re.compile("^starred"))
-    expect(starred).to_contain_text(str(COUNT // 10))
-    starred.click()
+    marks = filter_group(page, "marks")
+    expect(marks.locator(".check-row", has_text="starred")).to_contain_text(str(COUNT // 10))
+    marks.get_by_role("checkbox", name=re.compile("^starred")).click()
     expect(tiles).to_have_count(COUNT // 10)
-    panel.get_by_role("button", name=re.compile("^odd")).first.click()  # starred ones are all even
+    box = page.get_by_role("combobox", name="search the assets")
+    box.press_sequentially("tag:odd ")  # starred ones are all even
     expect(tiles).to_have_count(0)
+    filter_group(page, "tags")  # what the search asks stays ticked, though none has it
+    expect(page.get_by_role("checkbox", name=re.compile("^odd"))).to_be_checked()
     page.keyboard.press("Escape")
 
-    box = page.get_by_role("combobox", name="search the assets")
     box.focus()
     for _ in range(2):
         box.press("Backspace")  # a chip back into text

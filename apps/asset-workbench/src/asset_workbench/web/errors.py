@@ -21,11 +21,12 @@ from fastapi.responses import JSONResponse, Response
 from comfy_batch.client import ComfyError
 from comfy_batch.client import Refused as ComfyRefused
 from sprite_workbench.web.errors import CODES as STAGE_CODES
-from sprite_workbench.web.errors import Refusal, answer
+from sprite_workbench.web.errors import Invalid, Refusal, answer, sub_error
 from sprite_workbench.web.errors import install_handlers as install_stage_handlers
 
 from ..busy import Busy
 from ..catalog.db import CatalogUnreadable
+from ..catalog.library_query import Problem
 from ..services.comfy_service import key_refusal
 from ..services.llm_service import LlmError
 from .leaving import LEFT_STATUS, Left
@@ -222,6 +223,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "search.unknown_key": ("key",),
     "search.unknown_key_near": ("key", "near"),
     "search.bad_value": ("key", "takes", "value"),
+    "search.bad_value_near": ("key", "near", "takes", "value"),
     "search.no_value": ("key", "takes"),
     "search.bad_cursor": (),
     "search.no_group": ("group", "groups"),
@@ -791,6 +793,16 @@ CODES: dict[str, tuple[str, ...]] = {
     "settings.keyring_remove": ("reason",),
     "update.checksum": ("name",),
 }
+
+
+def unreadable_search(problems: list[Problem]) -> Invalid:
+    """A search refused for its ``problems``: the first said as the refusal's own, and each beside
+    it."""
+    first = problems[0]
+    errors = [sub_error(p["code"], p["message"], "q", p["params"]) for p in problems]
+    refusal = Invalid(first["code"], first["message"], errors=errors)
+    refusal.params = dict(first["params"])
+    return refusal
 
 
 def _crashed(request: Request, exc: Exception) -> JSONResponse:

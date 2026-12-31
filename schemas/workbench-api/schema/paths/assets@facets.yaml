@@ -4,8 +4,8 @@ get:
   summary: How many assets there are of each kind
   description: >-
     How many fit `q`, and in each group how many carry each value: the review states, the kinds,
-    the projects, generate tabs, runs and pipelines they were made in, their tags, and the marks
-    (`starred`, `imported`, `missing`). A group is counted with its own term left out of `q`, so
+    the projects, generate tabs, runs and pipelines they were made in, the catalog's characters,
+    their tags, and the marks (`starred`, `imported`, `missing`). A group is counted with its own term left out of `q`, so
     `kind:clip` still says how many stills there are; the tags, which narrow further when another
     is added, are counted within the whole of it. The missing files are as they were last looked
     for, at most half a minute ago or a moment behind.
@@ -23,11 +23,11 @@ get:
     required: false
     description: >-
       The groups to count, with commas; every one when left out. `states`, `kinds`, `projects`,
-      `tabs`, `runs`, `pipelines`, `tags`, `marks`.
+      `tabs`, `runs`, `pipelines`, `characters`, `tags`, `marks`.
     schema:
       type: string
       maxLength: 200
-      default: states,kinds,projects,tabs,runs,pipelines,tags,marks
+      default: states,kinds,projects,tabs,runs,pipelines,characters,tags,marks
   - name: top
     in: query
     required: false
@@ -40,7 +40,9 @@ get:
   - name: find
     in: query
     required: false
-    description: Only the values that hold this (any case), to find one among many.
+    description: >-
+      Only the values that hold this (any case), to find one among many; a run by its day or a
+      prompt too.
     schema:
       type: string
       maxLength: 100

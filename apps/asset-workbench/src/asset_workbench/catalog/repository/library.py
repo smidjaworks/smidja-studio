@@ -261,9 +261,12 @@ class LibraryRepository:
             LibraryEntry.state,
             LibraryEntry.file,
         ).where(*conds)
+        rows = self.session.exec(stmt).all()
+        # The rows are of a few games, and a game's folder is read from the disk.
+        folders = {project: self._folder(project) for project in {row[2] for row in rows}}
         return [
-            (i, render, self._folder(project), state, _read(file, self.root))
-            for i, render, project, state, file in self.session.exec(stmt).all()
+            (i, render, folders[project], state, _read(file, self.root))
+            for i, render, project, state, file in rows
         ]
 
     def _folder(self, project: object) -> str | None:

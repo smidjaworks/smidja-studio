@@ -361,6 +361,10 @@ def _read_term(query: Query, token: _Token, key: Key, today: date) -> None:
             code = "search.bad_value" if one else "search.no_value"
             takes = ", ".join(key.takes)
             said = {"value": one} if one else {}
+            near = difflib.get_close_matches(_fold(one), key.takes, n=1) if key.is_fixed else []
+            if near:
+                message = "{key} does not take {value}; did you mean {near}? It takes {takes}"
+                code, said = "search.bad_value_near", {**said, "near": near[0]}
             query.problems.append(_problem(token, code, message, key=key.name, takes=takes, **said))
     if good:
         query.terms.append(Term(key.name, good, token.negated))

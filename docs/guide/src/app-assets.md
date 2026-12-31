@@ -104,7 +104,11 @@ There is one search box. Type a word to find it in prompts, tags and labels. Or 
 
 As you type, the box offers the keys, and then each key's values with how many assets hold each. Move with the arrows and take one with **Enter** or **Tab**.
 
-**filters** opens the same terms as rows of chips to click, for when you would rather not type. **saved** keeps a search under a name and brings it back later (saved under a name you already used, it replaces that search); **save this search…** and **remove a saved search…** are in its list.
+If you mistype a term, its chip turns amber and a line under the box tells you what went wrong. Usually one click puts it right: **use tag:fox**, say, or **take it out**.
+
+**filters** opens the same terms as lists to tick, for when you would rather not type: characters, runs, tags, pipelines and more. Each line tells you what it is set to; click it to open its list. Long lists have a box to find one in, and you can find a run by its day or by words from its prompt. Above the list, choose how your ticks count: **any of** them, **none of** them, and for tags also **all of** them.
+
+**saved** keeps a search under a name and brings it back later (saved under a name you already used, it replaces that search); **save this search…** and **remove a saved search…** are in its list.
 
 ## A picture up close
 

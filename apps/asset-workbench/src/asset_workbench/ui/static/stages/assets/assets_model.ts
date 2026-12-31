@@ -7,7 +7,7 @@ import { isChoiceOf } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { sameFolder } from "../../lib/system.js";
 import { assetWhat } from "../../shared/asset_tile.js";
-import { countIn, groupOf } from "../../shared/assets_search_model.js";
+import { countIn, groupOf, termsOf } from "../../shared/assets_search_model.js";
 import { groupByPrompt } from "../../shared/gallery_scope.js";
 import type { PromptGroup } from "../../shared/gallery_scope_model.js";
 import { hasSweeps, sweepGroups } from "../gallery_sweeps.js";
@@ -24,7 +24,7 @@ export type Entry = Schema<"LibraryEntry">;
 // What the place counts: each group's values with how many carry them.
 export type Facets = {
   kinds: Record<string, number>; states: Record<Exclude<StateId, "all">, number>;
-  projects: [string, number][]; tabs: [string, number][]; pipelines: [string, number][]; tags: [string, number][];
+  projects: [string, number][]; tabs: [string, number][]; pipelines: [string, number][]; tags: [string, number][]; characters: [string, number][];
   runs: [string, string | null, number, string | null][]; starred: number; imported: number; missing: number;
 };
 export type StateId = "to_review" | "kept" | "dropped" | "all";
@@ -69,7 +69,17 @@ export const isLayout = isChoiceOf(LAYOUTS);
 export const isView = (value: unknown): boolean => VIEWS.includes(value as View);
 
 // The groups the filters offer from; the states are counted apart, within every other filter.
-export const OFFERED_GROUPS = ["kinds", "projects", "tabs", "runs", "pipelines", "tags", "marks"];
+export const OFFERED_GROUPS = ["kinds", "projects", "tabs", "runs", "pipelines", "characters", "tags", "marks"];
+
+// What the search itself says of the state or the kind: a term of its own typed in the box stands
+// in the picker's stead. The one it names (a state by any of its words), null for several.
+const STATE_WORDS: Record<string, StateId> = { review: "to_review", to_review: "to_review", kept: "kept", dropped: "dropped", all: "all" };
+export const saysOwn = (query: string, key: "state" | "kind"): boolean => termsOf(query).some((one) => one.key === key);
+export function shownPick<T extends string>(query: string, key: "state" | "kind", picked: T): T | null {
+  if (!saysOwn(query, key)) return picked;
+  const asked = termsOf(query).filter((one) => one.key === key).flatMap((one) => (one.minus ? [] : one.values));
+  return asked.length === 1 ? (STATE_WORDS[asked[0]] ?? asked[0]) as T : null;
+}
 
 // The server's counts as the place reads them; a group not asked, or not answered yet, is empty.
 export function facetsOf(answer: Answer<"assetsCounts"> | null): Facets {
@@ -79,7 +89,7 @@ export function facetsOf(answer: Answer<"assetsCounts"> | null): Facets {
   return {
     kinds: Object.fromEntries(pairs("kinds")),
     states: { to_review: count("states", "to_review"), kept: count("states", "kept"), dropped: count("states", "dropped") },
-    projects: pairs("projects"), tabs: pairs("tabs"), pipelines: pairs("pipelines"), tags: pairs("tags"),
+    projects: pairs("projects"), tabs: pairs("tabs"), pipelines: pairs("pipelines"), tags: pairs("tags"), characters: pairs("characters"),
     runs: groupOf(counts, "runs").map((run) => [run.value, run.tab ?? null, run.count, run.newest ?? null]),
     starred: count("marks", "starred"), imported: count("marks", "imported"), missing: count("marks", "missing"),
   };

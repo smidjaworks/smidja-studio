@@ -830,6 +830,7 @@ export default {
   "prompts.nothing_to_save": "nejsou žádné prompty k uložení",
   "search.bad_cursor": "tahle stránka není z tohoto hledání; začni znovu",
   "search.bad_value": "{key} nebere {value}; bere {takes}",
+  "search.bad_value_near": "{key} nebere {value}; nemá to být {near}? Bere {takes}",
   "search.no_group": "skupina {group} není; jsou {groups}",
   "search.no_value": "{key} nic neříká; bere {takes}",
   "search.unknown_key": "výraz {key} není",
