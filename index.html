@@ -61,7 +61,7 @@
             <img src="assets/places/catalog.jpg" alt="the catalog" width="1440" height="860" loading="lazy">
           </div>
           <ul class="box-back-list">
-            <li><span>✦</span> six places, idea to clean frames</li><li><span>✦</span> frames cut out, sized, recoloured</li><li><span>✦</span> sixteen tools that run alone</li>
+            <li><span>✦</span> seven places, from idea to frames and voices</li><li><span>✦</span> frames cut out, sized, recoloured</li><li><span>✦</span> sixteen tools that run alone</li>
           </ul>
           <div class="box-requires"><b class="px">requires</b><br>ComfyUI · an LLM · Windows, or from source</div>
         </div>
@@ -133,6 +133,10 @@
           <img src="assets/cards/cast.jpg" alt="a character in the catalog" loading="lazy" width="800" height="450">
           <span class="fcard-text"><b class="jy" role="heading" aria-level="3">a cast and its gaps</b><span>Characters, their animations and directions; coverage shows what is still missing.</span><small class="px">catalog</small></span>
         </a>
+        <a class="fcard" href="docs/app-sound.html">
+          <img src="assets/cards/voices.jpg" alt="Sora's lines in the sound place, each with its take" loading="lazy" width="800" height="450">
+          <span class="fcard-text"><b class="jy" role="heading" aria-level="3">a voice for the cast</b><span>A voice from a description, then every line said the way you direct it.</span><small class="px">sound <span class="exp">experimental</span></small></span>
+        </a>
       </div>
       <div class="px also">
         <a href="docs/index.html">also: frame sets and versions · prompts library · log</a>
@@ -151,13 +155,14 @@
     <div class="booklet-book">
       <nav class="paper toc-list" aria-label="contents">
         <span class="px paper-small">contents</span>
-        <span class="jy toc-title">The six places</span>
+        <span class="jy toc-title">The seven places</span>
         <a class="toc" href="#page-board" aria-current="page"><span class="px toc-group">make</span><span class="toc-id">board</span><span class="mono toc-page">p.4</span></a>
         <a class="toc" href="#page-generate"><span class="px toc-group">make</span><span class="toc-id">generate</span><span class="mono toc-page">p.5</span></a>
         <a class="toc" href="#page-edit"><span class="px toc-group">make</span><span class="toc-id">edit</span><span class="mono toc-page">p.6</span></a>
         <a class="toc" href="#page-layers"><span class="px toc-group">make</span><span class="toc-id">layers</span><span class="mono toc-page">p.7</span></a>
         <a class="toc" href="#page-assets"><span class="px toc-group">kept</span><span class="toc-id">assets</span><span class="mono toc-page">p.8</span></a>
         <a class="toc" href="#page-catalog"><span class="px toc-group">plan</span><span class="toc-id">catalog</span><span class="mono toc-page">p.9</span></a>
+        <a class="toc" href="#page-sound"><span class="px toc-group">plan</span><span class="toc-id">sound <small class="px exp">experimental</small></span><span class="mono toc-page">p.10</span></a>
       </nav>
       <div class="pages">
         <article class="paper bpage" id="page-board" tabindex="-1">
@@ -173,7 +178,7 @@
               <li><a class="px" href="docs/app-board.html">board in the docs →</a></li>
             </ul>
           </div>
-          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-catalog" data-dir="prev">◀ catalog</a><span class="mono">1 / 6</span><a class="px btn-orange btn-sm" href="#page-generate" data-dir="next">generate ▶</a></div>
+          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-sound" data-dir="prev">◀ sound</a><span class="mono">1 / 7</span><a class="px btn-orange btn-sm" href="#page-generate" data-dir="next">generate ▶</a></div>
         </article>
         <article class="paper bpage" id="page-generate" tabindex="-1">
           <span class="px paper-small">page 5 · make</span>
@@ -188,7 +193,7 @@
               <li><a class="px" href="docs/app-generate.html">generate in the docs →</a></li>
             </ul>
           </div>
-          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-board" data-dir="prev">◀ board</a><span class="mono">2 / 6</span><a class="px btn-orange btn-sm" href="#page-edit" data-dir="next">edit ▶</a></div>
+          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-board" data-dir="prev">◀ board</a><span class="mono">2 / 7</span><a class="px btn-orange btn-sm" href="#page-edit" data-dir="next">edit ▶</a></div>
         </article>
         <article class="paper bpage" id="page-edit" tabindex="-1">
           <span class="px paper-small">page 6 · make</span>
@@ -205,7 +210,7 @@
               <li><a class="px" href="docs/app-pick.html">pick frames in the docs →</a></li>
             </ul>
           </div>
-          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-generate" data-dir="prev">◀ generate</a><span class="mono">3 / 6</span><a class="px btn-orange btn-sm" href="#page-layers" data-dir="next">layers ▶</a></div>
+          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-generate" data-dir="prev">◀ generate</a><span class="mono">3 / 7</span><a class="px btn-orange btn-sm" href="#page-layers" data-dir="next">layers ▶</a></div>
         </article>
         <article class="paper bpage" id="page-layers" tabindex="-1">
           <span class="px paper-small">page 7 · make</span>
@@ -220,7 +225,7 @@
               <li><a class="px" href="docs/app-compose.html">layers in the docs →</a></li>
             </ul>
           </div>
-          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-edit" data-dir="prev">◀ edit</a><span class="mono">4 / 6</span><a class="px btn-orange btn-sm" href="#page-assets" data-dir="next">assets ▶</a></div>
+          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-edit" data-dir="prev">◀ edit</a><span class="mono">4 / 7</span><a class="px btn-orange btn-sm" href="#page-assets" data-dir="next">assets ▶</a></div>
         </article>
         <article class="paper bpage" id="page-assets" tabindex="-1">
           <span class="px paper-small">page 8 · kept</span>
@@ -236,7 +241,7 @@
               <li><a class="px" href="docs/app-assets.html">assets in the docs →</a></li>
             </ul>
           </div>
-          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-layers" data-dir="prev">◀ layers</a><span class="mono">5 / 6</span><a class="px btn-orange btn-sm" href="#page-catalog" data-dir="next">catalog ▶</a></div>
+          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-layers" data-dir="prev">◀ layers</a><span class="mono">5 / 7</span><a class="px btn-orange btn-sm" href="#page-catalog" data-dir="next">catalog ▶</a></div>
         </article>
         <article class="paper bpage" id="page-catalog" tabindex="-1">
           <span class="px paper-small">page 9 · plan</span>
@@ -251,14 +256,31 @@
               <li><a class="px" href="docs/app-catalog.html">catalog in the docs →</a></li>
             </ul>
           </div>
-          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-assets" data-dir="prev">◀ assets</a><span class="mono">6 / 6</span><a class="px btn-orange btn-sm" href="#page-board" data-dir="next">board ▶</a></div>
+          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-assets" data-dir="prev">◀ assets</a><span class="mono">6 / 7</span><a class="px btn-orange btn-sm" href="#page-sound" data-dir="next">sound ▶</a></div>
+        </article>
+        <article class="paper bpage" id="page-sound" tabindex="-1">
+          <span class="px paper-small">page 10 · plan · <span class="exp">experimental</span></span>
+          <h3 class="jy">Voices and sound</h3>
+          <p class="bpage-line">Your characters speak: a voice for each, and every line recorded in it.</p>
+          <div class="bpage-body">
+            <img src="assets/places/sound.jpg" alt="the sound place: Sora's voice, her three lines and the takes of one" width="1440" height="860" loading="lazy">
+            <ul>
+              <li><span class="px">✦</span><span>Say in words how a character sounds, hear a few voices, pick one.</span></li>
+              <li><span class="px">✦</span><span>Write a line and how it is said; record a few takes and keep the best.</span></li>
+              <li><span class="px">✦</span><span>The sounds nobody says too: a step, a sword blow, rain.</span></li>
+              <li><span class="px">✦</span><span>Made on your own graphics card by a second program, smidja-voice. Still changing, so it is off until you turn it on; it will be a core part of the studio.</span></li>
+              <li><a class="px" href="docs/guide.html#make-her-speak">hear Sora speak, in the guide →</a></li>
+              <li><a class="px" href="docs/app-sound.html">sound in the docs →</a></li>
+            </ul>
+          </div>
+          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-catalog" data-dir="prev">◀ catalog</a><span class="mono">7 / 7</span><a class="px btn-orange btn-sm" href="#page-board" data-dir="next">board ▶</a></div>
         </article>
       </div>
     </div>
   </section>
 
   <section id="how" class="wrap how">
-    <span class="px kicker">booklet p.10 · a walkthrough</span>
+    <span class="px kicker">booklet p.11 · a walkthrough</span>
     <h2 class="jy">One clip, five stages</h2>
     <p>One frame of the idol's dance clip at every step, from the mp4 to the loop on the box. Each stage writes a folder the next one reads; most add a manifest of what they did.</p>
     <ol class="paper stages">
@@ -287,7 +309,7 @@
 
   <section class="wrap parts-row">
     <div id="parts" class="paper parts">
-      <span class="px paper-small">booklet p.12 · parts list</span>
+      <span class="px paper-small">booklet p.13 · parts list</span>
       <h2 class="jy">Sixteen tools in the box</h2>
       <p>Fourteen command-line tools, sixteen commands (sprite-packer also recolours, and writes tilesets for Tiled), each usable without the app, from a script or as a Python library. Every one has a README, tests and an examples folder you can run.</p>
       <div class="tool-list">
