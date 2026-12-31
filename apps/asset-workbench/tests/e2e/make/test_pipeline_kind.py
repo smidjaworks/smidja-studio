@@ -262,4 +262,4 @@ def test_the_filter_narrows_the_rows_by_name_model_or_kind(workbench, page, tmp_
     expect(rows).to_have_count(0)
     expect(dialog).to_contain_text("no pipeline matches the filter")
     find.fill("")
-    expect(rows).to_have_count(5)
+    expect(rows).to_have_count(7)
