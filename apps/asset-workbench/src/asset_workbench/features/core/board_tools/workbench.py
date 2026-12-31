@@ -21,6 +21,7 @@ from workbench_sync import Batch, Op, OpError, Shape, apply, validate
 from ....agent_tools import FILES, Caller
 from ....board import as_board, clean, sync_refusal, synced
 from ....board_shapes import BoardDoc, Source
+from ....services.asset_search import AssetSearch
 from ....services.catalog_database import for_project
 from ....services.gallery_service import GalleryService
 from ....services.registry import Registry
@@ -161,12 +162,14 @@ class Live:
         self,
         studio: Studio,
         gallery: GalleryService,
+        assets: AssetSearch,
         client: str,
         board: str | None = None,
         game: Game | None = None,
     ) -> None:
         self.studio = studio
         self.gallery = gallery
+        self.assets = assets
         self.client = client
         self.pinned = board
         # The game's id and name as the games list has them; its folder's name when not listed.
@@ -218,7 +221,7 @@ class Live:
         return board_pictures.library_file(self.gallery, library_id)
 
     def pictures(self, text: str = "") -> list[board_pictures.Listed]:
-        return board_pictures.listed(self.studio, self.gallery, text)
+        return board_pictures.listed(self.studio, self.gallery, self.assets, text)
 
     def game(self) -> Game:
         """The game the tools act on: its id and name."""

@@ -538,7 +538,7 @@ src/asset_workbench/catalog/
   models.py            the request bodies of the catalog routes (prompt_models.py: the prompt library's)
   repository/          CatalogRepository: reads, validated writes, dump and restore (library.py, lineage.py, ...)
   prompt_query.py      the prompt library's search string, parsed
-  library_query.py     the library's search, sort and counts, run in the database
+  library_query.py     the assets' search as typed, read into terms (repository/library_search.py runs it)
   tag_rules.py         auto-tag rules: which tags a new library entry gets
   migrations/          env.py, script.py.mako, versions/ (0001_schema.py the schema and the seeded lists, then 0002 on)
   alembic.ini          for `task workbench:revision` (autogenerate)
@@ -662,13 +662,54 @@ alone, so restoring a catalog never takes the images its links point at. `Galler
   rolled it back (`_kept_then_saved`).
 - `library.json` of earlier versions was imported once (ids, dates and order kept) and is no longer
   read.
-- Search is SQL: `catalog/library_query.py` reads the library's search text (the prompt library's
-  terms plus `kind:`, `starred:yes`, `imported:yes`, `missing:yes` and the assets terms below) and
-  `LibraryRepository._matches` turns it into conditions, as `PromptRepository._matches` does.
-  `search` sorts (kept, newest, oldest, starred) and pages; `facets` counts kinds, projects, tags,
-  generate tabs, runs, pipelines and the three states. `missing:yes`, `busy:yes`, `used:`, `from:`,
-  `like:` and `character:` are answered outside the one query (the disk, the background jobs, the
-  catalog's links, the lineage, the looks): the service narrows what the rest matched to ids.
+
+### The assets' search
+
+One search answers the assets place, the library, the pickers, the saved searches' counts, ctrl+K and
+the agents ([ADR 0017](../adr/0017-one-search-over-the-assets.md)): `AssetsService.search`, `count` and
+`counts` (`features/gallery/assets.py`), which the areas beside the gallery ask as
+`services/asset_search.py`'s `AssetSearch`.
+
+- **The language** is one table, `KEYS` in `catalog/library_query.py`: each term's name, what it takes,
+  how it is read, and what it asks said twice. `GET /assets/search-keys` answers it. A word must be in
+  the name, a tag, the prompt or the name of another game the entry came from. `-` in front means not,
+  of any term or word; a comma means any of; quotes keep a phrase together. A term said twice widens
+  (`kind:still kind:sheet`), but for `tag`, `label`, `size`, `w`, `h`, `bytes`, `from` and `like`, which
+  must all hold.
+
+  | terms                                                                            | what they ask                                               |
+  | -------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+  | `state:` (`review`, `kept`, `dropped`, `all`)                                    | the review state; every one when none is named              |
+  | `kind:`, `media:` (`image`, `video`, `audio`)                                    | what it is                                                  |
+  | `tag:`, `project:`, `label:`, `set:`, `id:`                                      | its own words (`set:` the frame set a sheet was made from)  |
+  | `starred:`, `imported:`, `missing:`, `busy:`, `sung:` (`yes`, `no`)              | its marks                                                   |
+  | `pipeline:`, `tab:`, `run:`, `job:`, `seed:42` or `40..60`                       | how it was made                                             |
+  | `date:` (`today`, `yesterday`, `week`, a day, `a..b`)                            | when                                                        |
+  | `size:` (`square`, `tall`, `wide`, `>=512`), `w:`, `h:`, `bytes:>2mb`            | how large                                                   |
+  | `used:` (`catalog`, `board`, `frameset`, `none`), `character:`, `from:`, `like:` | where it is used, whose it is, made from which, alike which |
+
+- **What cannot be read is said.** `Query.problems`, in every answer, has a code, a message, the term as
+  typed and where it stands. An unknown key (`tagg:fox`) is still a word to find, and the problem names
+  the nearest key; a value its key cannot take (`state:keptt`) finds nothing, never more than was
+  asked. `strict=yes` refuses either (400, each problem in `errors`).
+- **SQL** is `repository/library_search.py` (`LibrarySearch`). What only another table, file or the
+  disk can say (`OUTSIDE`: `missing`, `sung`, `used`, `job`, `from`, `like`, `character`) is asked first,
+  for the terms the search has, and handed in as ids (`features/gallery/asset_facts.py`).
+- **Words** go through `library_words`, an SQLite FTS5 index of the names, tags and prompts, split into
+  every three letters so `walk` is found in `walking`. Triggers keep it (`catalog/db/words.py`), so
+  every write is followed in its own transaction; dropping `library_entries`, `library_tags` or `tags`
+  drops their triggers, so a migration that rebuilds one runs `words.DROP` before and `words.CREATE`
+  after. A word under three letters, or with letters outside ASCII, is looked for row by row.
+- **`busy:`** is measured the first time a search asks it of a picture and kept in its column `busy`;
+  another file in its place is measured again.
+- **A page** is read from where the last one ended (`next`, sent back as `after`), so a render that
+  lands meanwhile neither repeats a row nor skips one. `best` puts a word in the name before one in a
+  tag before one in the prompt.
+- **`counts`** answers `{count, groups: {<group>: {items: [{value, count}], more}}}` for the groups asked
+  for. A group leaves its own term out of the search, so the count beside a choice is what choosing it
+  finds; tags and marks narrow, so tags are counted within it.
+- **Cards.** `/assets.json` answers a card per row (`asset_card.py`), a fifth of the whole one;
+  `rows=full` the whole.
 
 ### Review state
 
@@ -693,12 +734,6 @@ table it is kept in: `library_entries.state` (`VARCHAR(12)`, `kept` by default, 
   activity), and the row becomes its entry, keeping its id. Kept again it changes nothing; set
   back to `to_review` or `dropped` it only changes state (the file stays where it was kept).
   *Remove for good* deletes the row and, for a render, its file, as removing did.
-- Search terms: `state:` (`review`, `kept`, `dropped`, `all`), `pipeline:` (minus too), `tab:`,
-  `run:`, `seed:` (one or `a..b`), `busy:yes`, `imported:yes` (a file from the person's disk: the
-  entry's `imported` mark, counted in the facets as `imported`), `date:` (`today`, `yesterday`, `week`, a day,
-  `a..b`), `size:` (`square`, `tall`, `wide`, `>=N`), `w:` and `h:` (`>N`, `<N`, `N`),
-  `bytes:` (`>2mb`), `used:` (`catalog`, `board`, `frameset`, `none`), `from:<id>`,
-  `like:<id>`, `character:<name>`. A term that does not read stays a word.
 
 ### The game's tags
 

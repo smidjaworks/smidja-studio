@@ -117,6 +117,8 @@ BASE = [
     "server",
     "services/__init__",
     "services/about",
+    # The assets' search as the areas beside the gallery ask it.
+    "services/asset_search",
     # Files moved all or none: a game into a Godot project, a set's outputs to its new name.
     "services/carried",
     "services/catalog_database",

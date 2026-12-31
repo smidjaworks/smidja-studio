@@ -4,60 +4,78 @@ get:
   summary: The assets, searched
   description: >
     The open game's renders and kept files in one place, a page at a time, each told whether
-    its file is still on disk and its review `state`. `q` is the library's search
-    (`/library.json`) and more: `state:` to review (`review`), kept, dropped or all; `pipeline:`
-    (part of the pipeline's file name, `-pipeline:` leaves it out), `tab:` (a generate tab's id),
-    `run:` (a run's folder), `job:` (what a job of the render line made, by its id, several
-    with commas: a job's renders can sit in several run folders); `seed:42` or `seed:40..60`; `busy:yes` (a picture whose border is
-    not one flat colour); `date:` today, yesterday, week, `2026-10-30` or a range of days
-    `2026-10-01..2026-10-15`; `size:` square, tall, wide or `>=512` (the longer side), `w:` and
-    `h:` with `>=`, `<=`, `>`, `<` or `=`; `bytes:>2mb`; `used:` catalog, frameset,
-    board or none; `from:<id>` (made from that asset), `like:<id>` (in that asset's look group)
-    and `character:<name>` (a catalog character's pictures and what was made from them). A
-    term it cannot read is a word to find.
+    its file is still on disk and its review `state`. `q` is words, which must all be in the name,
+    a tag, the prompt or the name of another game it came from, and `key:value` terms: `state:`,
+    `kind:`, `tag:`, `seed:40..60`, `size:>=512`, `used:none`, `character:mira` and more
+    (`/assets/search-keys` lists them all with what each takes). A `-` in front means not, a comma
+    any of (`kind:still,sheet`), and double quotes keep a phrase together
+    (`project:"fox girl"`). Every state is searched unless `state:` names some.
+
+
+    What of `q` could not be read is in `problems`. A key there is none of is a word to find; a
+    value its key cannot take finds nothing. `strict` refuses such a search instead.
+
+
+    A page ends with `next`: sent back as `after`, with the same `q` and `sort`, it reads the
+    following one, and what came in meanwhile shifts nothing.
   operationId: listAssets
   parameters:
   - name: q
     in: query
     required: false
-    description: >-
-      The search (see `/assets.json`); every state unless it names some.
+    description: The search; every asset when left out.
     schema:
       type: string
-      maxLength: 500
+      maxLength: 2000
   - name: sort
     in: query
     required: false
     description: >-
       `newest` and `oldest` go by when it was made or kept; `kept` is the order kept in;
-      `starred` puts the starred ones first, then newest.
+      `starred` puts the starred ones first, then newest; `best` puts a word found in the name
+      before one in a tag, and that before the prompt (newest first when `q` has no words).
     schema:
-      type: string
-      enum: [kept, newest, oldest, starred]
-      default: newest
+      $ref: ../components/schemas/gallery.yaml#/AssetSort
   - name: limit
     in: query
     required: false
-    description: At most this many; all of them when left out.
+    description: At most this many.
     schema:
       type: integer
       minimum: 1
-      maximum: 1000
-  - name: offset
+      maximum: 500
+      default: 60
+  - name: after
     in: query
     required: false
-    description: Skip this many matches, for the next page.
+    description: Another page's `next`, to read from where it ended.
     schema:
-      type: integer
-      minimum: 0
-      default: 0
+      type: string
+      maxLength: 200
+  - name: rows
+    in: query
+    required: false
+    description: >-
+      `card` answers what a list draws of each; `full` the whole row, with the render's settings
+      and a sheet's frames, some five times as long.
+    schema:
+      type: string
+      enum: [card, full]
+      default: card
+  - name: strict
+    in: query
+    required: false
+    description: Refuse a search that cannot be read whole (400, each problem in `errors`).
+    schema:
+      type: boolean
+      default: false
   responses:
     '200':
       description: OK.
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/gallery.yaml#/LibraryEntries
+            $ref: ../components/schemas/gallery.yaml#/AssetsPage
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '409':

@@ -138,8 +138,8 @@ step and the library place of before are this one place.
   `k` keep, `d` drop (the grid's key: `x` selects there, so it is no key here), `s` star, → skip, ← back, Esc back to the assets. → and ← step one each way, so going back
   and on again returns where it was: skip marks only one with nothing said (a keep or a drop gone
   back to stays), while `k` and `d` go on to the next one not yet decided. *one / side by side*
-  (`review.mode`, remembered) shows the next one beside. The queue is read once as it opens (up
-  to 1000), so a decision never moves what is shown; deciding the last says *kept N · dropped N
+  (`review.mode`, remembered) shows the next one beside. The queue is read once as it opens (every
+  one that waits), so a decision never moves what is shown; deciding the last says *kept N · dropped N
   · skipped N*. It is in the address (`?review=1`); leaving waits for the decisions still on
   their way, then reads the assets again. A render that ends well says so in a toast (`app/review.ts`,
   key `review`) whose *review N →* opens the stage on that run.
@@ -1088,12 +1088,13 @@ on the disk (`shown_elsewhere`, for `assets/remove` and `generate/delete` alike)
 how many do. The other catalogs are only read, never made, upgraded or written; every file counts as
 listed when one cannot be read, and a game whose folder is not there is not asked.
 
-The server searches, sorts, pages and counts (`catalog/library_query.py`); the page parses nothing.
+The server searches, sorts, pages and counts (`catalog/library_query.py` reads the search,
+`repository/library_search.py` asks the database; [the search](../catalog.md#the-assets-search)).
 Every pick (kind, project, file missing, the star and tag filter) is a term added to the search text,
 so a collection is the same query the box holds. The list comes 120 at a time, the next page as the
 end is scrolled near, or when the viewer or a deep `item=` link goes past what is loaded. The counts
-(kinds, missing, suggestions; the star and tag filter's counts within the other picks) come
-from `GET /assets/facets`, each collection's from `/library-collections.json`. Selection and the
+come from `GET /assets/facets`: the states within every other pick, the rest (kinds, marks, the box's
+offers) within the state shown, and the tags a picture may be given over every state; each collection's from `/library-collections.json`. Selection and the
 bulk bar work on what is loaded.
 A tile is `AssetTile`; a kept item wears its kind top left when it is a sheet or an animation,
 a clip or a track the media badge, a busy background (*busy bg*) or another than was asked (*other bg*) its warning, and while more than one pipeline
@@ -1139,14 +1140,15 @@ picture dropped from disk links to nothing.
   `library_entries` and `library_tags` (`services/gallery_service.py` over
   `catalog/repository/library.py`; see [catalog](../catalog.md#library)). The gallery
   stays in its project's folder; the library is the game's, kept with its catalog.
-  Whether a file still exists is checked per read, never stored: on the page answered, and on every
-  entry for the missing count and `missing:yes`. The `library.json` of earlier versions is no longer
+  Whether a file still exists is never stored: it is read for each row answered. The missing count
+  is what was last found (`features/gallery/missing_files.py`): looked up again in the background once
+  half a minute old, and waited for by `missing:yes` itself. The `library.json` of earlier versions is no longer
   read.
 - Auto-tag rules (set up in the catalog) put tags on a render as it is kept; they only add.
 
 ## Routes
-`features/gallery/routes/`: `assets.py` (`assets.json?q=&sort=&limit=&offset=`,
-`assets/{facets,state,mark,remove}`, `assets/uses` (`{ids}` in, `{catalog, board,
+`features/gallery/routes/`: `assets.py` (`assets.json?q=&sort=&limit=&after=&rows=&strict=`,
+`assets/facets?q=&of=&top=&find=`, `assets/search-keys`, `assets/{state,mark,remove}`, `assets/uses` (`{ids}` in, `{catalog, board,
 frameset, other_games}` out: how many of them each still uses, what `used:` finds, and how many
 files another game lists; it changes nothing and is
 not in the audit trail), `assets/import` and `assets/import/check`: `{files: [{name,
@@ -1168,7 +1170,8 @@ file shown in the file manager: the pane's *show in folder*). `features/make/rou
 - Match size: `static/shared/match_size.tsx` (the dialog, `useMatch`), `match_size_side.tsx` (the
   two panes), `match_size_parts.tsx` (`ReferenceStrip`, `MatchFigure`, `MatchTable`);
   `features/gallery/picture_match.py`, `AssetsService.character_of`; `sprite_workbench.size.match_height`
-- `features/gallery/`: `picture_turn.py` (the quick turn's steps and keep; the replace is
+- `features/gallery/`: `asset_facts.py` (what a search asks that the rows do not say: uses,
+  lineage, looks, jobs), `missing_files.py`, `asset_card.py` (a row as a list draws it), `picture_turn.py` (the quick turn's steps and keep; the replace is
   `services/saves.py` `SaveFlow.replaced_picture`), `assets.py` (`AssetsService`), `importing.py` (`AssetsImport`: the kinds, the
   refusals, what each file became; the keeping is `services/saves.py` `SaveFlow.imported_files`), `looks.py`, `likeness_service.py`,
   `lineage_service.py`, `tag_suggest.py`, and the routes above under `routes/`; tags are
@@ -1176,10 +1179,11 @@ file shown in the file manager: the pane's *show in folder*). `features/make/rou
   likeness, looks and the tag suggestions ask the models is the model prompts
   `model_prompts/likeness/` and `model_prompts/tags/` (`docs/spec/model-prompts.md`)
 - `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
-  `catalog/repository/library.py`, `services/{gallery_service,file_facts}.py`, `features/make/backgrounds.py`,
+  `catalog/repository/{library,library_search}.py`, `catalog/db/words.py` (the word index),
+  `services/{gallery_service,asset_search,file_facts}.py`, `features/make/backgrounds.py`,
   `exports/bundle.py` (the zip, the folder copy
   and the contact sheet; packing is workbench-export's `bundle`)
-- Tests: `tests/gallery/` (`test_assets.py`, `test_contact_sheet.py`, `test_assets_import.py`, `test_tags.py`, `test_picture_turn.py`), `tests/e2e/gallery/` (`test_quick_turn.py`, `test_contact_sheet.py`, `test_make_from.py`, `test_tags_tab.py`, `test_assets_page.py`, `test_assets_import.py`, `test_assets_review.py`, `test_assets_show.py`, `test_assets_details.py`, `test_ask_bar.py`, `test_moves.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
+- Tests: `tests/gallery/` (`test_assets.py`, `test_library_search.py`, `test_contact_sheet.py`, `test_assets_import.py`, `test_tags.py`, `test_picture_turn.py`), `tests/e2e/gallery/` (`test_quick_turn.py`, `test_contact_sheet.py`, `test_make_from.py`, `test_tags_tab.py`, `test_assets_page.py`, `test_assets_import.py`, `test_assets_review.py`, `test_assets_show.py`, `test_assets_details.py`, `test_ask_bar.py`, `test_moves.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
 
 ## Decisions and open
 - 2026-11-15, [ADR 0002](../../adr/0002-uploads-checked-by-workbench-files.md): import's own

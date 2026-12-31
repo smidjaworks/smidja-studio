@@ -29,7 +29,6 @@ import { Loading, EmptyState } from "../ui/empty.js";
 import { IconCheck, IconGrid } from "../ui/icons.js";
 import { Media } from "../shared/media.js";
 import { Thumb } from "../shared/thumb.js";
-import { SEARCH_MOST } from "../shared/assets_search_model.js";
 import { runLabel } from "../shared/gallery_scope.js";
 import { StarButton } from "../shared/star_button.js";
 
@@ -80,7 +79,7 @@ function useQueue({ query, sort, onClose, onError }: ReviewStageProps) {
   // there is no queue, so nothing is decided on the one read before.
   const asked = useAnswer<Entry[]>(() => {
     setAt(0);
-    return api.assets.search(query, { sort, limit: SEARCH_MOST }).then((answer) => answer.entries);
+    return api.assets.read(query, { sort }).then((answer) => answer.entries);
   }, [query], { onError, empty: [] });
   const queue = asked.loading ? null : asked.answer;
   const setQueue = asked.setAnswer;

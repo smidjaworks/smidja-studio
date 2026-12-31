@@ -25,7 +25,7 @@ def _picked(page) -> list[str | None]:
 
 
 def _states(workbench) -> list[str]:
-    entries = get_json(workbench.base, "/assets.json?limit=100")["entries"]
+    entries = get_json(workbench.base, "/assets.json?rows=full&limit=100")["entries"]
     return [entry["state"] for entry in entries]
 
 

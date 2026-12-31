@@ -16,7 +16,7 @@ def older(workbench, monkeypatch):
     """Eight renders of a game whose images.json holds the newest three, oldest first."""
     monkeypatch.setattr("asset_workbench.features.make.generate_stage.MAX_IMAGES", HELD)
     render(workbench, count=8)
-    entries = get_json(workbench.base, "/assets.json?sort=oldest")["entries"]
+    entries = get_json(workbench.base, "/assets.json?rows=full&sort=oldest")["entries"]
     assert len(entries) == 8
     return sorted(entries, key=lambda entry: entry["prompt_index"])
 
@@ -89,7 +89,7 @@ def test_an_older_render_is_starred_and_tagged(workbench, older):
     assert status == 200, marked
     [image] = get_json(workbench.base, f"/generate/images.json?ids={old}")["images"]
     assert image["starred"] is True and image["tags"] == ["frost"]
-    [entry] = get_json(workbench.base, "/assets.json?q=tag:frost")["entries"]
+    [entry] = get_json(workbench.base, "/assets.json?rows=full&q=tag:frost")["entries"]
     assert entry["render_id"] == old and entry["starred"] is True
 
 
@@ -108,7 +108,7 @@ def test_an_older_render_is_deleted_with_its_file_and_its_row(workbench, older):
 def test_deleting_an_older_kept_render_leaves_the_librarys_file(workbench, older):
     row = older[0]
     post_json(workbench.base, "/assets/state", {"ids": [row["id"]], "state": "kept"})
-    [kept] = get_json(workbench.base, "/assets.json?q=state:kept")["entries"]
+    [kept] = get_json(workbench.base, "/assets.json?rows=full&q=state:kept")["entries"]
 
     status, _ = post_json(workbench.base, "/generate/delete", {"ids": [row["render_id"]]})
 
@@ -116,13 +116,13 @@ def test_deleting_an_older_kept_render_leaves_the_librarys_file(workbench, older
     images, _ = _pages(workbench.base, 5, total=7)
     assert row["render_id"] not in [image["id"] for image in images]
     assert get_bytes(workbench.base, f"/library/image/{kept['id']}")[0]
-    assert get_json(workbench.base, "/assets.json?q=state:kept")["total"] == 1
+    assert get_json(workbench.base, "/assets.json?rows=full&q=state:kept")["total"] == 1
 
 
 def test_removing_older_assets_deletes_a_renders_file_but_never_a_kept_one(workbench, older):
     waiting, kept = older[0], older[1]
     post_json(workbench.base, "/assets/state", {"ids": [kept["id"]], "state": "kept"})
-    [entry] = get_json(workbench.base, "/assets.json?q=state:kept")["entries"]
+    [entry] = get_json(workbench.base, "/assets.json?rows=full&q=state:kept")["entries"]
 
     status, answer = post_json(
         workbench.base, "/assets/remove", {"ids": [waiting["id"], kept["id"]]}
@@ -136,7 +136,7 @@ def test_removing_older_assets_deletes_a_renders_file_but_never_a_kept_one(workb
 def test_an_older_render_can_still_be_opened_from_the_history(workbench, older):
     row = older[0]
     post_json(workbench.base, "/assets/state", {"ids": [row["id"]], "state": "kept"})
-    [kept] = get_json(workbench.base, "/assets.json?q=state:kept")["entries"]
+    [kept] = get_json(workbench.base, "/assets.json?rows=full&q=state:kept")["entries"]
 
     item = get_json(workbench.base, f"/lineage.json?kind=library&id={kept['id']}")["item"]
 

@@ -17,11 +17,18 @@ export type SearchFacets = {
   runs?: Array<[string, string | null, number, string | null]>;
   missing?: number;
   imported?: number;
-  matched?: { starred: number } | null;
+  starred?: number;
 };
 
-// The most rows one search answers (the server's ceiling), for a list read whole.
-export const SEARCH_MOST = 1000;
+// The most values of one group the server counts at once.
+export const GROUP_MOST = 500;
+
+type Counts = Answer<"assetsCounts">;
+// The values of one of the counted groups, none for one not asked.
+export const groupOf = (counts: Counts, group: string): Counts["groups"][string]["items"] => counts.groups[group]?.items ?? [];
+// How many carry `value` in a group.
+export const countIn = (counts: Counts, group: string, value: string): number =>
+  groupOf(counts, group).find((one) => one.value === value)?.count ?? 0;
 
 // One term: `raw` as typed, minus for a "-" in front, the key (lower case, "" for a word) and the value.
 type Term = { raw: string; minus: boolean; key: string; value: string };

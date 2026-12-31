@@ -9,6 +9,7 @@ import * as api from "../../lib/api.js";
 import { usePref } from "../../lib/prefs.js";
 import { useShown } from "../../lib/show_parts.js";
 import { useTileSize } from "../../shared/tilesize.js";
+import { GROUP_MOST } from "../../shared/assets_search_model.js";
 import { NO_FILTER } from "../../shared/filter_bar.js";
 import { merged, useMarked } from "../../shared/marks.js";
 import type { MarkChange } from "../../shared/marks.js";
@@ -17,7 +18,7 @@ import { toggled } from "../../lib/collections.js";
 import { sortedRows } from "../../lib/table_sort.js";
 import type { TableSort } from "../../lib/table_sort.js";
 import { useDetailsPane } from "../../ui/details_pane.js";
-import { STATE_TERM, columnValue, fullFacets, hereIn, isLayout, isView, laidOut } from "./assets_model.js";
+import { STATE_TERM, OFFERED_GROUPS, columnValue, facetsOf, hereIn, isLayout, isView, laidOut } from "./assets_model.js";
 import type { ColumnNames } from "./assets_model.js";
 import type { Entry, Layout, View } from "./assets_model.js";
 import { useAddress, useOpeningState } from "./use_address.js";
@@ -35,19 +36,21 @@ function useAssetsQuery(address: Address, revision: number, fail: (error: unknow
   // What every pick narrows by apart from the state (its counts are the segments'), then the state.
   const narrowing = [query.trim(), kind !== "all" && `kind:${kind}`].filter(Boolean).join(" ");
   // Before anything is shown a failure is the place's to say (assets.tsx); after, a toast.
-  const asked = useAnswer(() => api.assets.facets(narrowing), [narrowing, revision], { delay: SEARCH_DELAY, onErrorShown: fail });
+  const asked = useAnswer(() => api.assets.facets(narrowing, { of: ["states"] }), [narrowing, revision], { delay: SEARCH_DELAY, onErrorShown: fail });
   const facets = asked.answer;
-  useOpeningState(address, facets && fullFacets(facets));
+  useOpeningState(address, facets && facetsOf(facets));
   const searched = state === null ? null : [narrowing, STATE_TERM[state]].filter(Boolean).join(" ");
   const pages = usePages(searched, sort, showBanner);
   const [held] = useAnswer(() => api.library.collections(), [revision], { onError: fail });
   // The kinds, pipelines and the search's offers count within the state shown (the segments
-  // count within everything else).
-  const inState = state === null ? null : [query.trim(), STATE_TERM[state]].filter(Boolean).join(" ");
-  const [stateFacets] = useAnswer(() => (inState === null ? Promise.resolve(null) : api.assets.facets(inState)),
-    [inState, revision], { delay: SEARCH_DELAY, onError: fail });
+  // count within everything else); the tags a picture may be given are every state's.
+  const inState = state === null ? null : STATE_TERM[state];
+  const [offered] = useAnswer(() => (inState === null ? Promise.resolve(null) : api.assets.facets(inState, { of: OFFERED_GROUPS, top: GROUP_MOST })),
+    [inState, revision], { onError: fail });
+  const [tagged] = useAnswer(() => api.assets.facets(null, { of: ["tags"], top: GROUP_MOST }), [revision], { onError: fail });
   return {
-    narrowing, facets, failed: facets === null ? asked.error : null, reread: asked.reload, counts: fullFacets(facets), inCounts: fullFacets(stateFacets || facets),
+    narrowing, facets, failed: facets === null ? asked.error : null, reread: asked.reload, counts: facetsOf(facets), inCounts: facetsOf(offered),
+    knownTags: facetsOf(tagged).tags.map(([tag]) => tag),
     pages, collections: held ? held.collections : [],
   };
 }

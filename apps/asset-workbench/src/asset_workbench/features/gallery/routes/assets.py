@@ -4,11 +4,16 @@ answer any row by its id."""
 
 from __future__ import annotations
 
-from typing import Literal
+from collections.abc import Sequence
+from typing import Literal, TypedDict
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
+from sprite_workbench.web.errors import Invalid
+
+from ....catalog.library_query import MAX_TEXT, KeySaid, Problem, described
+from ....catalog.repository.library_search import GROUPS, Counts, Sort
 from ....services import tag_service
 from ....services.progress import ProgressBoard
 from ....services.saves import SaveFlow
@@ -24,10 +29,14 @@ from ....web.deps import (
     request_studio,
 )
 from ....web.wire import IdsBody, MarkBody, Upload
+from ..asset_card import AssetCard, card_of
 from ..assets import AssetsService, Uses
 from ..importing import MAX_FILES, AssetsImport, ImportAnswer
 
 router = APIRouter()
+
+# The most rows one page answers, and the most values of one group.
+MAX_ROWS = 500
 
 
 class StateBody(BaseModel):
@@ -55,29 +64,62 @@ def _uploads(body: ImportCheckBody) -> list[tuple[str, str]]:
     return [(upload.name, upload.data) for upload in body.files]
 
 
-@router.get("/assets.json")
+class AssetsAnswer(TypedDict):
+    """A page of assets, as cards or as whole rows, and what of the search could not be read."""
+
+    entries: Sequence[AssetCard | dict[str, object]]
+    total: int
+    next: str | None
+    problems: list[Problem]
+
+
+@router.get("/assets.json", response_model=None)
 def assets(
-    q: str = Query("", max_length=500),
-    sort: Literal["kept", "newest", "oldest", "starred"] = "newest",
-    limit: int | None = Query(None, ge=1, le=1000),
-    offset: int = Query(0, ge=0),
+    q: str = Query("", max_length=MAX_TEXT),
+    sort: Sort = "newest",
+    limit: int = Query(60, ge=1, le=MAX_ROWS),
+    after: str | None = Query(None, max_length=200),
+    rows: Literal["card", "full"] = "card",
+    strict: bool = False,
     service: AssetsService = Depends(get_assets),
     studio: Studio | None = Depends(request_studio),
-) -> dict:
-    """The rows fitting ``q`` (``state:review kind:still pipeline:flux seed:40..60 walk``; every
-    state unless it names some), in ``sort`` order, ``limit`` at a time from ``offset``."""
-    return service.search(q, studio=studio, sort=sort, limit=limit, offset=offset)
+) -> AssetsAnswer:
+    """The one search over the assets (``catalog/library_query.py``: ``state:review
+    kind:still,sheet -tag:old walk``; every state unless it names some), ``limit`` at a time from
+    where another page's ``next`` says. ``strict`` refuses a search it cannot read whole."""
+    found = service.search(q, studio=studio, sort=sort, limit=limit, after=after, strict=strict)
+    if rows == "full":
+        return {**found, "entries": found["entries"]}
+    return {**found, "entries": [card_of(row) for row in found["entries"]]}
 
 
-@router.get("/assets/facets")
+@router.get("/assets/facets", response_model=None)
 def assets_facets(
-    q: str = Query("", max_length=500),
+    q: str = Query("", max_length=MAX_TEXT),
+    of: str = Query(",".join(GROUPS), max_length=200),
+    top: int = Query(50, ge=1, le=MAX_ROWS),
+    find: str = Query("", max_length=100),
     service: AssetsService = Depends(get_assets),
     studio: Studio | None = Depends(request_studio),
-) -> dict:
-    """How many there are in each state, kind, project, tab, run, pipeline and tag (the search's
-    suggestions), and how many of those fitting ``q`` are starred and carry each tag."""
-    return service.facets(q, studio=studio)
+) -> Counts:
+    """How many fit ``q``, and in each group ``of`` names how many carry each value: the ``top``
+    first of those that hold ``find``."""
+    groups = [name for name in of.split(",") if name]
+    unknown = [name for name in groups if name not in GROUPS]
+    if unknown:
+        raise Invalid(
+            "search.no_group",
+            "there is no group {group}; there are {groups}",
+            group=unknown[0],
+            groups=", ".join(GROUPS),
+        )
+    return service.counts(q, groups, studio=studio, top=top, find=find)
+
+
+@router.get("/assets/search-keys", response_model=None)
+def search_keys() -> dict[str, list[KeySaid]]:
+    """The terms a search is written in: what each asks, and what it takes."""
+    return {"keys": described()}
 
 
 @router.post("/assets/state")

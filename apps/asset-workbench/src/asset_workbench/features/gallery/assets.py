@@ -23,24 +23,34 @@ deletes a render as removing it from generate does, and forgets a kept file as t
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import TypedDict
 
-from sqlalchemy import text
-
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, sub_error
 from workbench_events import Kept
 
-from ... import gallery, game_keys, lineage
+from ... import gallery, game_keys
 from ...catalog import library_query
+from ...catalog.library_query import Query
 from ...catalog.repository import LibraryRepository, library_uses
+from ...catalog.repository.library_search import (
+    GROUPS,
+    Counts,
+    Found,
+    LibrarySearch,
+    Sort,
+    States,
+)
 from ...services import tag_service
 from ...services.gallery_service import GalleryService, no_entry, shown_elsewhere
 from ...services.saves import Report, SaveFlow
 from ...studio import Studio
 from ..make.backgrounds import BackgroundCheck
-from . import looks, picture_page
+from . import picture_page
+from .asset_facts import AssetFacts
+from .missing_files import MissingFiles
 
 STATES = library_query.STATES
 TO_REVIEW, KEPT, DROPPED = STATES
@@ -68,6 +78,19 @@ class Uses(TypedDict):
 _norm = gallery.norm_file
 
 
+def read(text: str, *, strict: bool = False) -> Query:
+    """The search ``text`` as read; ``strict`` refuses one with a problem in it, the first said as
+    the refusal's own and each beside it."""
+    q = library_query.parse(text)
+    if strict and q.problems:
+        first = q.problems[0]
+        errors = [sub_error(p["code"], p["message"], "q", p["params"]) for p in q.problems]
+        refusal = Invalid(first["code"], first["message"], errors=errors)
+        refusal.params = dict(first["params"])
+        raise refusal
+    return q
+
+
 class AssetsService:
     """The assets place's reads and writes, over the library's table."""
 
@@ -87,6 +110,7 @@ class AssetsService:
         self._lock = threading.Lock()
         # What sync last saw of each game's images.json: (its folder, mtime, size, renders held).
         self._seen: dict[str, tuple] = {}
+        self._missing = MissingFiles()
 
     def _db_of(self, studio: Studio | None):
         """The catalog file of ``studio``'s game (the home's for none): the game the request
@@ -158,207 +182,88 @@ class AssetsService:
 
     # ---- reading ---------------------------------------------------------------------------
 
+    @contextmanager
+    def _searching(
+        self, studio: Studio | None, q: Query, *, counts_missing: bool = False
+    ) -> Iterator[LibrarySearch | None]:
+        """A search of ``studio``'s game that can answer everything ``q`` asks; None while the
+        game has no catalog."""
+        self.sync(studio)
+        if q.of("busy"):
+            self._measure(studio, q)
+        with self._db_of(studio).reading() as session:
+            if session is None:
+                yield None
+                return
+            repo = LibraryRepository(session)
+            facts = AssetFacts(repo, studio, self._missing)
+            yield LibrarySearch(repo, facts.held(q, counts_missing=counts_missing))
+
+    def _measure(self, studio: Studio | None, q: Query) -> None:
+        """Measure the background of the pictures ``q``'s other terms leave that never were, and
+        keep it on their rows, so each is measured once."""
+        rest = q.without("busy")
+        db = self._db_of(studio)
+        with db.reading() as session:
+            if session is None:
+                return
+            repo = LibraryRepository(session)
+            facts = AssetFacts(repo, studio, self._missing)
+            files = LibrarySearch(repo, facts.held(rest)).unmeasured(rest)
+        pictures = [{"id": i, "file": file, "media": "image"} for i, file in files]
+        found = {i: bool(said["busy"]) for i, said in self._backgrounds.check(pictures).items()}
+        if found:
+            with db.writing() as session:
+                LibraryRepository(session).set_busy(found)
+
     def search(
         self,
         text: str = "",
         *,
         studio: Studio | None = None,
-        sort: str = "newest",
+        sort: Sort = "newest",
         limit: int | None = None,
-        offset: int = 0,
-    ) -> dict:
-        """The rows fitting ``text`` (``library_query``; every state unless it names some), a
-        page of them in ``sort`` order, and how many fit. Each says whether its file is there."""
-        self.sync(studio)
-        q = library_query.parse(text)
-        with self._db_of(studio).reading() as session:
-            if session is None:
-                return {"entries": [], "total": 0}
-            repo = LibraryRepository(session)
-            ids = self._narrow(repo, q, studio)
-            found = repo.search(q, sort=sort, limit=limit, offset=offset, ids=ids, states=None)
+        after: str | None = None,
+        states: States = None,
+        strict: bool = False,
+    ) -> Found:
+        """The rows fitting ``text`` (``library_query``) in ``sort`` order, ``limit`` of them from
+        where ``after`` says, how many fit, where the next page starts, and what of ``text`` could
+        not be read, which ``strict`` refuses. ``states`` are the review states kept when ``text``
+        names none (None: every one). Each row says whether its file is there."""
+        q = read(text, strict=strict)
+        with self._searching(studio, q) as search:
+            if search is None:
+                return {"entries": [], "total": 0, "next": None, "problems": q.problems}
+            found = search.page(q, sort=sort, limit=limit, after=after, states=states)
         for entry in found["entries"]:
             _shown(entry)
-        return found
+        return {**found, "problems": q.problems}
 
-    def facets(self, text: str = "", *, studio: Studio | None = None) -> dict:
-        """The counts the assets place shows (``LibraryRepository.facets`` over every state), and
-        how many of the rows in ``text``'s states have lost their file."""
-        self.sync(studio)
+    def count(self, text: str, *, studio: Studio | None = None, states: States = None) -> int:
+        """How many rows fit ``text``."""
         q = library_query.parse(text)
-        with self._db_of(studio).reading() as session:
-            if session is None:
-                return {
-                    "total": 0,
-                    "kinds": {},
-                    "imported": 0,
-                    "projects": [],
-                    "tabs": [],
-                    "runs": [],
-                    "pipelines": [],
-                    "tags": [],
-                    "states": dict.fromkeys(STATES, 0),
-                    "missing": 0,
-                    "matched": {"count": 0, "starred": 0, "tags": []},
-                }
-            repo = LibraryRepository(session)
-            ids = self._narrow(repo, q, studio)
-            found = repo.facets(q, ids, states=None)
-            scope = library_query.LibraryQuery(states=q.states, all_states=q.all_states)
-            gone = [i for i, f in repo.files_for(scope, None) if not Path(f).is_file()]
-        return {**found, "missing": len(gone)}
+        with self._searching(studio, q) as search:
+            return 0 if search is None else search.count(q, states)
 
-    def _narrow(self, repo: LibraryRepository, q, studio: Studio | None) -> list[str] | None:
-        """The ids the terms only the disk or another file can answer leave, or None when ``q``
-        has none of them."""
-        if not q.needs_disk():
-            return None
-        picked = repo.picked(q, None)
-        keep = {p["id"] for p in picked}
-        if q.missing:
-            keep &= {p["id"] for p in picked if not Path(p["file"]).is_file()}
-        if q.busy:
-            pictures = [
-                {"id": p["id"], "file": p["file"], "media": "image"}
-                for p in picked
-                if p["kind"] == "still" and p["id"] in keep
-            ]
-            keep &= {i for i, r in self._backgrounds.check(pictures).items() if r.get("busy")}
-        if q.used:
-            used = self._used(repo, picked, studio)
-            anything = set().union(*used.values())
-            wanted: set[str] = set()
-            for where in q.used:
-                wanted |= ({p["id"] for p in picked} - anything) if where == "none" else used[where]
-            keep &= wanted
-        for asset_id in q.made_from:
-            keep &= self._children(repo, asset_id)
-        for asset_id in q.like:
-            keep &= self._look_alikes(repo, asset_id, studio)
-        if q.characters:
-            keep &= self._of_characters(repo, q.characters)
-        if q.jobs:
-            keep &= self._of_jobs(picked, q.jobs, studio)
-        return list(keep)
-
-    # ---- what only another file says -------------------------------------------------------
-
-    @staticmethod
-    def _refs(picked: list[dict]) -> dict[tuple[str, str, str], str]:
-        """Each row's history refs (``(kind, project, id)``, as ``lineage_items`` keys them) to
-        its id: a library entry by its id, a render by its game's id and render id."""
-        refs = {}
-        games: dict[str, str] = {}
-        for p in picked:
-            refs[("library", "", p["id"])] = p["id"]
-            if p["render_id"] and p["project_path"]:
-                folder = p["project_path"]
-                if folder not in games:
-                    games[folder] = lineage.game_of(folder) or ""
-                refs[("render", games[folder], p["render_id"])] = p["id"]
-        return refs
-
-    def _used(self, repo: LibraryRepository, picked: list[dict], studio) -> dict[str, set[str]]:
-        ids = {p["id"] for p in picked}
-        session = repo.session
-        catalog = library_uses.catalog_links(session)
-        board = studio.boards.library_refs() if studio is not None else set()
-        refs = self._refs(picked)
-        frameset = {
-            refs[(kind, project or "", item_id)]
-            for kind, project, item_id in session.execute(
-                text(
-                    "SELECT p.kind, p.project, p.item_id FROM lineage_links l"
-                    " JOIN lineage_items p ON p.id = l.parent_id"
-                    " JOIN lineage_items c ON c.id = l.child_id WHERE c.kind = 'frameset'"
-                )
-            )
-            if (kind, project or "", item_id) in refs
-        }
-        return {
-            "catalog": catalog & ids,
-            "board": board & ids,
-            "frameset": frameset,
-        }
-
-    def _children(self, repo: LibraryRepository, asset_id: str) -> set[str]:
-        """The rows made from the asset ``asset_id`` (one step of its history down)."""
-        return self._kin(repo, asset_id, "down")
-
-    def _kin(self, repo: LibraryRepository, asset_id: str, way: Literal["up", "down"]) -> set[str]:
-        """The rows one step of the history away from ``asset_id``: ``down`` what was made from
-        it, ``up`` what it was made from."""
-        rows = repo.rows([asset_id])
-        if not rows:
-            return set()
-        row = rows[0]
-        own = [lineage.ref("library", None, row["id"])]
-        if row.get("render_id") and row.get("project_path"):
-            own.append(lineage.ref("render", row["project_path"], row["render_id"]))
-        here, there = ("parent_id", "child_id") if way == "down" else ("child_id", "parent_id")
-        found: set[tuple[str, str, str]] = set()
-        for item in own:
-            walked = repo.session.execute(
-                text(
-                    "SELECT o.kind, o.project, o.item_id FROM lineage_links l"
-                    f" JOIN lineage_items i ON i.id = l.{here}"
-                    f" JOIN lineage_items o ON o.id = l.{there}"
-                    " WHERE i.kind = :kind AND i.project = :project AND i.item_id = :item"
-                ),
-                {
-                    "kind": item["kind"],
-                    "project": item.get("project") or "",
-                    "item": str(item["id"]),
-                },
-            )
-            found |= {(k, p or "", i) for k, p, i in walked}
-        refs = self._refs(repo.picked(library_query.LibraryQuery(all_states=True), None))
-        return {refs[ref] for ref in found if ref in refs}
-
-    def _look_alikes(self, repo: LibraryRepository, asset_id: str, studio) -> set[str]:
-        """The rows in the same *by look* group as ``asset_id`` (``looks.py``), it among them."""
-        rows = repo.rows([asset_id])
-        if not rows or studio is None or not rows[0].get("render_id"):
-            return set()
-        held = studio.generate.held_ids()
-        render_id = rows[0]["render_id"]
-        group = next((ids for ids in looks.members(studio.folder, held) if render_id in ids), [])
-        here = str(studio.folder.resolve())
-        return {
-            p["id"]
-            for p in repo.picked(library_query.LibraryQuery(all_states=True), None)
-            if p["render_id"] in group and p["project_path"] in (here, None)
-        }
-
-    @staticmethod
-    def _of_jobs(picked: list[dict], jobs: list[str], studio: Studio | None) -> set[str]:
-        """The rows of the renders the render line's jobs ``jobs`` made in ``studio``'s game, as
-        the line's own file keeps them (so after a restart too): a job's renders can sit in
-        several run folders, so the job, not a folder, is the run."""
-        if studio is None:
-            return set()
-        made = studio.renders.images_of(jobs)
-        here = _norm(studio.folder)
-        return {
-            p["id"]
-            for p in picked
-            if p["render_id"] in made and p["project_path"] and _norm(p["project_path"]) == here
-        }
-
-    def _of_characters(self, repo: LibraryRepository, names: list[str]) -> set[str]:
-        """The library pictures a catalog character is drawn from (its portrait and references),
-        and what was made from them, for any of ``names`` (a name, any case, or an id)."""
-        characters, pictures = library_uses.character_pictures(repo.session)
-        wanted = {c[0] for c in characters if c[0] in names or c[1].casefold() in names}
-        return self._drawn_from(repo, [ref for cid, ref in pictures if cid in wanted])
-
-    def _drawn_from(self, repo: LibraryRepository, refs: list[str]) -> set[str]:
-        """The pictures ``refs`` and what was made from them."""
-        found: set[str] = set()
-        for ref in refs:
-            found.add(ref)
-            found |= self._children(repo, ref)
-        return found
+    def counts(
+        self,
+        text: str = "",
+        groups: Iterable[str] = GROUPS,
+        *,
+        studio: Studio | None = None,
+        top: int = 50,
+        find: str = "",
+        states: States = None,
+    ) -> Counts:
+        """How many rows fit ``text``, and of each of ``groups`` how many carry each of its values
+        (``LibrarySearch.counts``)."""
+        q = library_query.parse(text)
+        asked = list(groups)
+        with self._searching(studio, q, counts_missing="marks" in asked) as search:
+            if search is None:
+                return {"count": 0, "groups": {name: {"items": [], "more": 0} for name in asked}}
+            return search.counts(q, asked, top=top, find=find, states=states)
 
     def character_of(
         self, library_id: str, studio: Studio | None = None
@@ -372,9 +277,13 @@ class AssetsService:
             repo = LibraryRepository(session)
             characters, pictures = library_uses.character_pictures(session)
             own = {cid: height for cid, _name, height, _base in characters}
+            # The pictures it is one of, or was made from: a character drawn from any is it.
+            made_from = {
+                library_id,
+                *AssetFacts(repo, studio, self._missing).kin([library_id], "up"),
+            }
             for cid, name, height, base in characters:
-                refs = [ref for owner, ref in pictures if owner == cid]
-                if library_id in self._drawn_from(repo, refs):
+                if made_from & {ref for owner, ref in pictures if owner == cid}:
                     return {
                         "id": cid,
                         "name": name,
@@ -389,11 +298,12 @@ class AssetsService:
             if session is None:
                 raise no_entry(library_id)
             repo = LibraryRepository(session)
+            facts = AssetFacts(repo, studio, self._missing)
             page = picture_page.read(
                 repo,
                 library_id,
-                made=lambda asset_id: self._children(repo, asset_id),
-                from_=lambda asset_id: self._kin(repo, asset_id, "up"),
+                made=lambda asset_id: facts.kin([asset_id], "down"),
+                from_=lambda asset_id: facts.kin([asset_id], "up"),
             )
         for row in picture_page.rows_of(page):
             _shown(row)
@@ -503,24 +413,16 @@ class AssetsService:
         what a remove for good leaves without its picture, and how many another game lists,
         whose files it leaves be. An unknown id is refused."""
         rows = self._rows(studio, ids)
-        # A row leaves out what it has none of (a sheet is no render's); ``_used`` reads both.
-        picked = [
-            {
-                "id": row["id"],
-                "render_id": row.get("render_id"),
-                "project_path": row.get("project_path"),
-            }
-            for row in rows
-        ]
         elsewhere = shown_elsewhere(studio.folder, [row["file"] for row in rows]) if studio else ()
         with self._db_of(studio).reading() as session:
             if session is None:
                 return {"catalog": 0, "board": 0, "frameset": 0, "other_games": 0}
-            used = self._used(LibraryRepository(session), picked, studio)
+            facts = AssetFacts(LibraryRepository(session), studio, self._missing)
+            used, asked = facts.uses(), {row["id"] for row in rows}
         return {
-            "catalog": len(used["catalog"]),
-            "board": len(used["board"]),
-            "frameset": len(used["frameset"]),
+            "catalog": len(used["catalog"] & asked),
+            "board": len(used["board"] & asked),
+            "frameset": len(used["frameset"] & asked),
             "other_games": len(elsewhere),
         }
 
@@ -562,7 +464,7 @@ class AssetsService:
 
     def to_review(self, studio: Studio | None) -> int:
         """How many assets wait for review: the rail's badge."""
-        return self.facets("state:review", studio=studio)["states"][TO_REVIEW]
+        return self.count("state:review", studio=studio)
 
 
 # What a mirrored row takes from its render when either changed: its star, words, settings and

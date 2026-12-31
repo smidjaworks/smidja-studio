@@ -7,6 +7,7 @@ import { isChoiceOf } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { sameFolder } from "../../lib/system.js";
 import { assetWhat } from "../../shared/asset_tile.js";
+import { countIn, groupOf } from "../../shared/assets_search_model.js";
 import { groupByPrompt } from "../../shared/gallery_scope.js";
 import type { PromptGroup } from "../../shared/gallery_scope_model.js";
 import { hasSweeps, sweepGroups } from "../gallery_sweeps.js";
@@ -20,7 +21,12 @@ import type { SortValue } from "../../lib/table_sort.js";
 
 // An asset as the place lists it: a library row, a render's with its run, tab and state.
 export type Entry = Schema<"LibraryEntry">;
-export type Facets = Answer<"assetsCounts">;
+// What the place counts: each group's values with how many carry them.
+export type Facets = {
+  kinds: Record<string, number>; states: Record<Exclude<StateId, "all">, number>;
+  projects: [string, number][]; tabs: [string, number][]; pipelines: [string, number][]; tags: [string, number][];
+  runs: [string, string | null, number, string | null][]; starred: number; imported: number; missing: number;
+};
 export type StateId = "to_review" | "kept" | "dropped" | "all";
 export type NextState = BodyOf<"setAssetState">["state"];
 export type Layout = "grid" | "run" | "prompt" | "look" | "sweep";
@@ -62,12 +68,22 @@ export const isSort = (value: unknown): value is string => SORTS.some(([id]) => 
 export const isLayout = isChoiceOf(LAYOUTS);
 export const isView = (value: unknown): boolean => VIEWS.includes(value as View);
 
-// The counts while the server has not answered.
-const NO_FACETS: Facets = {
-  total: 0, kinds: {}, imported: 0, projects: [], tabs: [], runs: [], pipelines: [], tags: [], missing: 0,
-  states: { to_review: 0, kept: 0, dropped: 0 }, matched: { count: 0, starred: 0, tags: [] },
-};
-export const fullFacets = (facets: Facets | null): Facets => facets ?? NO_FACETS;
+// The groups the filters offer from; the states are counted apart, within every other filter.
+export const OFFERED_GROUPS = ["kinds", "projects", "tabs", "runs", "pipelines", "tags", "marks"];
+
+// The server's counts as the place reads them; a group not asked, or not answered yet, is empty.
+export function facetsOf(answer: Answer<"assetsCounts"> | null): Facets {
+  const counts = answer ?? { count: 0, groups: {} };
+  const pairs = (group: string) => groupOf(counts, group).map((one): [string, number] => [one.value, one.count]);
+  const count = (group: string, value: string) => countIn(counts, group, value);
+  return {
+    kinds: Object.fromEntries(pairs("kinds")),
+    states: { to_review: count("states", "to_review"), kept: count("states", "kept"), dropped: count("states", "dropped") },
+    projects: pairs("projects"), tabs: pairs("tabs"), pipelines: pairs("pipelines"), tags: pairs("tags"),
+    runs: groupOf(counts, "runs").map((run) => [run.value, run.tab ?? null, run.count, run.newest ?? null]),
+    starred: count("marks", "starred"), imported: count("marks", "imported"), missing: count("marks", "missing"),
+  };
+}
 
 // Whether a picture is a render of the open project's (`folder`): only those build, compare and
 // edit. An asset kept from a render deleted since is the library's file alone.

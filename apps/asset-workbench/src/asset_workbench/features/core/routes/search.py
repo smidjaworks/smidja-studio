@@ -19,7 +19,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Query, Request
 
 from ....catalog.repository import CatalogRepository, PromptRepository
-from ....services.gallery_service import GalleryService
+from ....catalog.repository.library import KEPT
+from ....services.asset_search import AssetSearch
 from ....services.prompt_library import PromptLibrary
 from ....services.registry import Registry
 from ....studio import Studio
@@ -141,14 +142,14 @@ def _framesets(registry: Registry, needle: str, limit: int) -> list[dict]:
     return _best(rows, limit)
 
 
-def _library(gallery: GalleryService, q: str, limit: int) -> list[dict]:
-    found = gallery.search(q, sort="newest", limit=limit)
+def _library(assets: AssetSearch, studio: Studio, q: str, limit: int) -> list[dict[str, object]]:
+    found = assets.search(q, studio=studio, sort="best", limit=limit, states=(KEPT,))
     return [
         {
             "kind": "library",
             "id": e["id"],
             "label": e.get("label") or e.get("prompt") or e["id"],
-            "detail": " · ".join(filter(None, [e.get("kind"), "assets"])),
+            "detail": f"{e.get('kind') or 'still'} · assets",
         }
         for e in found["entries"]
     ]
@@ -173,13 +174,12 @@ def _of_the_game(
 ) -> list[dict[str, object]]:
     """The hits the request's game keeps: its catalog, library and saved prompts."""
     state = request.app.state
-    gallery: GalleryService = state.gallery.pinned(studio.folder)
     with state.catalog_db.for_folder(studio.folder).reading() as session:
         catalog = CatalogService(None if session is None else CatalogRepository(session))
         library = PromptLibrary(None if session is None else PromptRepository(session), state.home)
         return [
             *_catalog(catalog, needle, limit),
-            *_library(gallery, needle, limit),
+            *_library(state.assets, studio, needle, limit),
             *_prompts(library, needle, limit),
         ]
 

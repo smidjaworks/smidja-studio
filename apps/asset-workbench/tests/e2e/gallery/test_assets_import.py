@@ -67,7 +67,7 @@ def _choose(page, paths):
 
 
 def _kept(workbench) -> list[dict]:
-    return get_json(workbench.base, "/assets.json?q=state%3Akept&sort=oldest")["entries"]
+    return get_json(workbench.base, "/assets.json?rows=full&q=state%3Akept&sort=oldest")["entries"]
 
 
 def test_chosen_files_are_kept_at_once_and_the_place_shows_them(workbench, page, tmp_path):

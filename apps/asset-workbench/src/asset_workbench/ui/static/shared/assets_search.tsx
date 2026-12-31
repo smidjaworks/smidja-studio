@@ -38,7 +38,7 @@ function FilterSection({ title, chips }: { title: string; chips: JSX.Element[] }
 function FixedSections({ chip, facets }: { chip: ChipMaker; facets: SearchFacets }): JSX.Element {
   return <>
     <FilterSection title={t("marks")} chips={[
-      chip("starred:yes", t("starred"), facets.matched ? facets.matched.starred : undefined),
+      chip("starred:yes", t("starred"), facets.starred || undefined),
       chip("busy:yes", t("busy background")),
       chip("imported:yes", t("from disk"), facets.imported || undefined),
       chip("missing:yes", t("file missing"), facets.missing || undefined),

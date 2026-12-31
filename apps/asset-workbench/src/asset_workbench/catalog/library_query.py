@@ -1,46 +1,45 @@
-"""The assets' search box: ``state:review tag:fox -tag:old pipeline:flux seed:40..60 walk``.
+"""The assets' search: ``state:review tag:fox -tag:old pipeline:flux seed:40..60 walk``.
 
-The same words-and-terms shape as the prompt library's (``prompt_query``), with the assets' own
-keys. A term the box does not know, ``http://x``, is an ordinary word, so a prompt with a colon
-in it can still be found; so is a known key with a value it cannot read (``seed:many``).
-Collections are such strings kept under a name. The keys, and what each keeps:
+A search is words and ``key:value`` terms, split on spaces. Every term follows the same rules:
 
-- ``tag:`` / ``-tag:`` all of these tags, none of those; ``project:`` / ``-project:`` made in
-  any of these projects (games) or none of those; ``label:`` in its name.
-- ``kind:`` still, clip, track, sheet, animation (any of them).
-- ``state:`` to review (``review``), kept, dropped (any of them); ``all`` is every state.
-- ``pipeline:`` / ``-pipeline:`` made by a pipeline whose file name holds this; ``tab:`` from
-  this generate tab (its id); ``run:`` from this run (its folder, ``run-20261031-080412``);
-  ``job:`` made by this job of the render line (its id, ``rq-1a2b3c``; several with commas), which
-  may span run folders (a retry makes a folder per image).
-- ``seed:`` 42, or a range ``40..60``.
-- ``starred:yes``, ``imported:yes`` (a file from the person's disk), ``missing:yes`` (its file is gone), ``busy:yes`` (its border is not one flat
-  colour; pictures only).
-- ``date:`` today, yesterday, week (the last seven days), 2026-10-30, or a range of days
-  ``2026-10-01..2026-10-15`` (``10-01..10-15`` is this year); a day is the local one.
-- ``size:`` square, tall, wide, or ``>=512`` (its longer side); ``w:`` and ``h:`` ``>=512``,
-  ``<300``, ``=64`` against the width and height in px.
-- ``bytes:`` ``>2mb``, ``<500kb``, ``>=1000`` against the file's size.
-- ``used:`` catalog, frameset, board, or none (used by none of them).
-- ``from:<id>`` made from that asset (its history); ``like:<id>`` in the same look group as that
-  asset (the gallery's *by look*); ``character:<name>`` a picture of that catalog character.
+- ``-`` in front means *not*, of a term or a word (``-tag:old``, ``-walk``);
+- a comma between values means *any of* (``kind:still,sheet``);
+- double quotes keep a value with spaces or commas together (``project:"fox girl"``), and ``\\"``
+  is a quote inside one; a quoted phrase alone is one word to find;
+- a term said twice must hold twice, or widens the first, as its key says (``Key.repeats``).
+
+``KEYS`` is the one list of the terms: what each is called, what it takes, how it is read. The
+reader, the SQL (``repository/library_search.py``) and what the API says of the language
+(``GET /assets/search-keys``) all go by it.
+
+Reading never raises. What cannot be read is said in ``Query.problems``, in the shape of an
+error's own problems (docs/spec/errors.md) with the ``term`` as typed and where it stands (``at``).
+A key there is none of (``tagg:fox``) is still a word to find, as ``12:30`` or ``area:`` is; a
+value its key cannot take (``state:keptt``) keeps nothing, so a search never finds more than was
+asked. A web address and quoted text are plain words and no problem.
+
+Collections are such strings kept under a name.
 """
 
 from __future__ import annotations
 
+import difflib
 import re
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from typing import Literal, NotRequired, TypeAlias, TypedDict
 
 from ..media import LIBRARY_KINDS
-from .prompt_query import TERM
 
 KINDS = LIBRARY_KINDS
 STATES = ("to_review", "kept", "dropped")
-YES = {"yes", "true", "1", "on"}
 USES = ("catalog", "frameset", "board", "none")
 SHAPES = ("square", "tall", "wide")
-# What ``state:`` reads, by what may be typed.
+MEDIA = ("image", "video", "audio")
+# The longest search read: some two hundred ids (``id:a1b2c3d4,...``).
+MAX_TEXT = 2000
+# What ``state:`` reads, by what may be typed. ``all`` is every state.
 STATE_WORDS = {
     "to_review": "to_review",
     "to-review": "to_review",
@@ -51,108 +50,117 @@ STATE_WORDS = {
     "keep": "kept",
     "dropped": "dropped",
     "drop": "dropped",
+    "all": "all",
+    "any": "all",
 }
-_COMPARE = re.compile(r"^(>=|<=|>|<|=)?\s*(\d+(?:\.\d+)?)\s*([kmg]?b?)?$")
+_YES_NO = {
+    **dict.fromkeys(("yes", "true", "1", "on"), True),
+    **dict.fromkeys(("no", "false", "0", "off"), False),
+}
+_COMPARE = re.compile(r"^(>=|<=|>|<|=)?(\d+(?:\.\d+)?)([kmg]?b?)?$")
 _UNITS = {"": 1, "b": 1, "k": 1024, "kb": 1024, "m": 1024**2, "mb": 1024**2, "g": 1024**3}
 _UNITS["gb"] = 1024**3
 _DAY = re.compile(r"^(?:(\d{4})-)?(\d{1,2})-(\d{1,2})$")
 
+# A value as read: a word or an id, yes or no, a range of seeds or days, a comparison.
+Value: TypeAlias = str | bool | tuple[int, int] | tuple[str, str] | tuple[str, float]
+Reader: TypeAlias = Callable[[str, date], Value | None]
+
+
+class Problem(TypedDict):
+    """One thing in a search that could not be read."""
+
+    code: str
+    message: str
+    params: dict[str, object]
+    term: str
+    at: int
+
+
+class KeySaid(TypedDict):
+    """A key as the API describes it: ``values`` when it takes one of a few, else ``examples``."""
+
+    key: str
+    about: str
+    repeats: Literal["any", "all"]
+    values: NotRequired[list[str]]
+    examples: NotRequired[list[str]]
+
+
+@dataclass(frozen=True)
+class Key:
+    """One term of the language. ``read`` answers what a value means, None when it means nothing
+    here. ``repeats`` is what the term said twice asks: ``any`` of them, or ``all``."""
+
+    name: str
+    about: str
+    read: Reader
+    takes: tuple[str, ...]
+    is_fixed: bool = False
+    repeats: Literal["any", "all"] = "any"
+
+    def said(self) -> KeySaid:
+        said: KeySaid = {"key": self.name, "about": self.about, "repeats": self.repeats}
+        if self.is_fixed:
+            return {**said, "values": list(self.takes)}
+        return {**said, "examples": list(self.takes)}
+
+
+@dataclass(frozen=True)
+class Term:
+    """``key`` (``""`` for a word to find) and its values, any of which will do; not, ``negated``."""
+
+    key: str
+    values: tuple[Value, ...]
+    negated: bool = False
+
 
 @dataclass
-class LibraryQuery:
-    # every one must appear in the prompt, label, a tag or the name of another game it came from
-    words: list[str] = field(default_factory=list)
-    tags: list[str] = field(default_factory=list)  # all of them
-    not_tags: list[str] = field(default_factory=list)
-    projects: list[str] = field(default_factory=list)  # any of them
-    not_projects: list[str] = field(default_factory=list)
-    labels: list[str] = field(default_factory=list)  # each must appear in the label
-    kinds: list[str] = field(default_factory=list)  # any of them
-    starred: bool = False
-    imported: bool = False  # brought in from the person's disk
-    missing: bool = False
-    # The review state: any of them; empty is "the caller's default" (``all_states`` says every).
-    states: list[str] = field(default_factory=list)
-    all_states: bool = False
-    pipelines: list[str] = field(default_factory=list)  # any of them, as part of the file name
-    not_pipelines: list[str] = field(default_factory=list)
-    tabs: list[str] = field(default_factory=list)  # any of them
-    runs: list[str] = field(default_factory=list)  # any of them
-    jobs: list[str] = field(default_factory=list)  # render line job ids; any of them
-    seed: tuple[int, int] | None = None  # from, to (both in)
-    busy: bool = False
-    days: tuple[str, str] | None = None  # the first and the last local day, YYYY-MM-DD
-    shapes: list[str] = field(default_factory=list)  # all of them (two can never both hold)
-    # (side, op, px): side is "long" (size:), "w" or "h".
-    sizes: list[tuple[str, str, float]] = field(default_factory=list)
-    bytes: list[tuple[str, float]] = field(default_factory=list)  # (op, bytes)
-    used: list[str] = field(default_factory=list)  # any of them
-    made_from: list[str] = field(default_factory=list)  # asset ids; each must hold
-    like: list[str] = field(default_factory=list)  # asset ids; each must hold
-    characters: list[str] = field(default_factory=list)  # names or ids; any of them
+class Query:
+    terms: list[Term] = field(default_factory=list)
+    problems: list[Problem] = field(default_factory=list)
+    # A term's value could not be read, so nothing fits.
+    is_unreadable: bool = False
+
+    def of(self, key: str) -> list[Term]:
+        return [term for term in self.terms if term.key == key]
+
+    def without(self, key: str) -> Query:
+        """The search less its terms of ``key``: what a count of that key's values is taken in."""
+        return Query([t for t in self.terms if t.key != key], self.problems, self.is_unreadable)
 
     def is_empty(self) -> bool:
-        return not any(
-            (
-                self.words,
-                self.tags,
-                self.not_tags,
-                self.projects,
-                self.not_projects,
-                self.labels,
-                self.kinds,
-                self.starred,
-                self.imported,
-                self.missing,
-                self.states,
-                self.all_states,
-                self.pipelines,
-                self.not_pipelines,
-                self.tabs,
-                self.runs,
-                self.jobs,
-                self.seed,
-                self.busy,
-                self.days,
-                self.shapes,
-                self.sizes,
-                self.bytes,
-                self.used,
-                self.made_from,
-                self.like,
-                self.characters,
-            )
-        )
-
-    def needs_disk(self) -> bool:
-        """Does a term ask what only the disk or another file can answer (see ``features/gallery/assets``)?"""
-        return bool(
-            self.missing
-            or self.busy
-            or self.used
-            or self.made_from
-            or self.like
-            or self.characters
-            or self.jobs
-        )
+        return not self.terms and not self.is_unreadable
 
 
-def _compare(text: str, *, units: bool = False) -> tuple[str, float] | None:
-    """``>=512`` as (">=", 512.0); ``>2mb`` as (">", 2097152.0) when ``units``; None when unread."""
-    match = _COMPARE.match(text.replace(" ", ""))
-    if match is None:
-        return None
-    op, number, unit = match.group(1) or "=", float(match.group(2)), (match.group(3) or "")
-    if unit and not units:
-        return None
-    if units:
-        if unit not in _UNITS:
-            return None
-        number *= _UNITS[unit]
-    return op, number
+# ---- reading a value -------------------------------------------------------------------------
 
 
-def _seed(text: str) -> tuple[int, int] | None:
+def _fold(text: str) -> str:
+    return " ".join(text.split()).casefold()
+
+
+def _word(text: str, _today: date) -> str | None:
+    return _fold(text) or None
+
+
+def _as_is(text: str, _today: date) -> str | None:
+    return text.strip() or None
+
+
+def _yes_no(text: str, _today: date) -> bool | None:
+    return _YES_NO.get(_fold(text))
+
+
+def _one_of(allowed: tuple[str, ...]) -> Reader:
+    return lambda text, _today: _fold(text) if _fold(text) in allowed else None
+
+
+def _state(text: str, _today: date) -> str | None:
+    return STATE_WORDS.get(_fold(text))
+
+
+def _seed(text: str, _today: date) -> tuple[int, int] | None:
     low, dots, high = text.partition("..")
     try:
         first = int(low)
@@ -174,119 +182,217 @@ def _day(text: str, today: date) -> date | None:
 
 def _days(text: str, today: date) -> tuple[str, str] | None:
     """The first and last local day ``date:`` names, or None when it names none."""
-    if text == "today":
-        first = last = today
-    elif text == "yesterday":
-        first = last = today - timedelta(days=1)
-    elif text in ("week", "this week"):
-        first, last = today - timedelta(days=6), today
-    elif ".." in text:
-        low, _, high = text.partition("..")
-        first, last = _day(low, today), _day(high, today)
-        if first is None or last is None:
-            return None
-    else:
-        first = last = _day(text, today)
-        if first is None:
-            return None
-    if last < first:
-        first, last = last, first
+    named = {
+        "today": (today, today),
+        "yesterday": (today - timedelta(days=1), today - timedelta(days=1)),
+        "week": (today - timedelta(days=6), today),
+        "this week": (today - timedelta(days=6), today),
+    }
+    word = _fold(text)
+    if word in named:
+        first, last = named[word]
+        return first.isoformat(), last.isoformat()
+    low, dots, high = word.partition("..")
+    start, end = _day(low, today), _day(high if dots else low, today)
+    if start is None or end is None:
+        return None
+    first, last = sorted((start, end))
     return first.isoformat(), last.isoformat()
 
 
-def parse(text: str, *, today: date | None = None) -> LibraryQuery:
-    """Read a search string; a malformed one still means something rather than raising."""
-    today = today or date.today()
-    query = LibraryQuery()
-    for match in TERM.finditer(text or ""):
-        minus, key, quoted, bare = match.groups()
-        value = (quoted if quoted is not None else bare or "").strip()
-        key = (key or "").lower()
-        word = value.casefold()
-        if _term(query, key, word, bool(minus), today):
-            continue
-        # not a term: the whole thing, key and dash included, is a word to find
-        plain = (
-            (quoted if quoted is not None and not key and not minus else match.group(0))
-            .strip('"')
-            .strip()
-        )
-        if plain:
-            query.words.append(" ".join(plain.split()).casefold())
+def _compare(text: str, *, units: bool = False) -> tuple[str, float] | None:
+    """``>=512`` as (">=", 512.0); ``>2mb`` as (">", 2097152.0) when ``units``; None when unread."""
+    match = _COMPARE.match(_fold(text).replace(" ", ""))
+    if match is None:
+        return None
+    op, number, unit = match.group(1) or "=", float(match.group(2)), (match.group(3) or "")
+    if not units:
+        return None if unit else (op, number)
+    return (op, number * _UNITS[unit]) if unit in _UNITS else None
+
+
+def _pixels(text: str, _today: date) -> tuple[str, float] | None:
+    return _compare(text)
+
+
+def _bytes(text: str, _today: date) -> tuple[str, float] | None:
+    return _compare(text, units=True)
+
+
+def _shape_or_pixels(text: str, _today: date) -> str | tuple[str, float] | None:
+    return _fold(text) if _fold(text) in SHAPES else _compare(text)
+
+
+_YES = ("yes", "no")
+_DAYS = ("today", "yesterday", "week", "2026-10-30", "2026-10-01..2026-10-15")
+KEYS: dict[str, Key] = {
+    key.name: key
+    for key in (
+        Key(
+            "state",
+            "waiting for review, kept, put aside, or every one",
+            _state,
+            ("review", "kept", "dropped", "all"),
+            is_fixed=True,
+        ),
+        Key("kind", "what it is", _one_of(KINDS), tuple(KINDS), is_fixed=True),
+        Key("media", "a picture, a video or a sound", _one_of(MEDIA), MEDIA, is_fixed=True),
+        Key("tag", "carries the tag", _word, ("fox", '"red fox"'), repeats="all"),
+        Key("project", "made in the project (game) of that name", _word, ('"fox girl"',)),
+        Key("label", "its name holds this", _word, ("walk",), repeats="all"),
+        Key("character", "a catalog character's picture, or made from one", _word, ("mira",)),
+        Key("set", "a sheet or animation made from the frame set", _word, ("walk",)),
+        Key("starred", "has a star", _yes_no, _YES, is_fixed=True),
+        Key("imported", "brought in from the disk", _yes_no, _YES, is_fixed=True),
+        Key("missing", "its file is gone", _yes_no, _YES, is_fixed=True),
+        Key("busy", "its background is not one flat colour", _yes_no, _YES, is_fixed=True),
+        Key("sung", "a track with words sung", _yes_no, _YES, is_fixed=True),
+        Key("used", "in use there, or nowhere", _one_of(USES), USES, is_fixed=True),
+        Key("pipeline", "made by a pipeline whose file name holds this", _word, ("flux",)),
+        Key("tab", "made in the generate tab with this id", _word, ("1",)),
+        Key("run", "made in the run of this folder", _word, ("run-20261031-080412",)),
+        Key("job", "made by the render line's job with this id", _word, ("rq-1a2b3c",)),
+        Key("seed", "made with the seed, or one in the range", _seed, ("42", "40..60")),
+        Key("date", "made or kept on the day, or in the days", _days, _DAYS),
+        Key(
+            "size",
+            "its shape, or its longer side in pixels",
+            _shape_or_pixels,
+            (*SHAPES, ">=512"),
+            repeats="all",
+        ),
+        Key("w", "its width in pixels", _pixels, (">=512", "64"), repeats="all"),
+        Key("h", "its height in pixels", _pixels, ("<300", "64"), repeats="all"),
+        Key("bytes", "its file's size", _bytes, (">2mb", "<500kb"), repeats="all"),
+        Key("from", "made from the asset with this id", _as_is, ("a1b2c3d4",), repeats="all"),
+        Key("like", "in the same look group as the asset", _as_is, ("a1b2c3d4",), repeats="all"),
+        Key("id", "the assets with these ids", _as_is, ("a1b2c3d4,e5f6a7b8",)),
+    )
+}
+
+
+def described() -> list[KeySaid]:
+    """Every key, for whoever writes a search without having read this file."""
+    return [key.said() for key in KEYS.values()]
+
+
+# ---- reading a search ------------------------------------------------------------------------
+
+_QUOTED = r'"(?:\\"|[^"])*(?:"|$)'
+_TOKEN = re.compile(rf'(-?)(?:([A-Za-z]+):)?((?:{_QUOTED}|[^\s"])*)')
+_PART = re.compile(rf'(?:{_QUOTED}|[^,"])+')
+
+
+@dataclass(frozen=True)
+class _Token:
+    """One piece of a search as typed (``raw``, at ``at``): its sign, key and what follows."""
+
+    raw: str
+    at: int
+    negated: bool
+    key: str
+    body: str
+
+    @property
+    def is_quoted(self) -> bool:
+        return not self.key and self.body.startswith('"')
+
+
+def _tokens(text: str) -> Iterator[_Token]:
+    for match in _TOKEN.finditer(text):
+        minus, key, body = match.groups()
+        if match.group(0):
+            yield _Token(match.group(0), match.start(), bool(minus), (key or "").lower(), body)
+
+
+def _unquoted(text: str) -> str:
+    """``text`` as it was meant: its quotes taken off, each ``\\"`` a quote."""
+    return re.sub(r'\\"|"', lambda found: '"' if found.group(0) == '\\"' else "", text)
+
+
+def _values(body: str) -> list[str]:
+    """What a term's comma keeps apart, a comma inside quotes left alone."""
+    return [one for part in _PART.findall(body) if (one := _unquoted(part).strip())]
+
+
+def _problem(token: _Token, code: str, message: str, **params: str) -> Problem:
+    return {
+        "code": code,
+        "message": message.format(**params),
+        "params": dict(params),
+        "term": token.raw,
+        "at": token.at,
+    }
+
+
+def _no_key(token: _Token) -> Problem | None:
+    """What is wrong with a key there is none of; nothing when it only looks like one (a web
+    address, a disk's letter, a word that ends in a colon)."""
+    if len(token.key) < 2 or not token.body or token.body.startswith("//"):
+        return None
+    near = difflib.get_close_matches(token.key, KEYS, n=1, cutoff=0.6)
+    if near:
+        message = "there is no term {key}; did you mean {near}?"
+        return _problem(token, "search.unknown_key_near", message, key=token.key, near=near[0])
+    return _problem(token, "search.unknown_key", "there is no term {key}", key=token.key)
+
+
+def _read_word(query: Query, token: _Token) -> None:
+    """A word to find: what no key claims, key and all."""
+    if token.key and (problem := _no_key(token)) is not None:
+        query.problems.append(problem)
+    said = token.raw[1:] if token.negated and len(token.raw) > 1 else token.raw
+    word = _fold(_unquoted(said))
+    if word:
+        query.terms.append(Term("", (word,), token.negated and len(token.raw) > 1))
+
+
+def _read_term(query: Query, token: _Token, key: Key, today: date) -> None:
+    """A term of ``key``: the values it can read, any of which will do; the others are problems,
+    and one with none left to go by keeps nothing."""
+    asked = _values(token.body)
+    read = [key.read(one, today) for one in asked]
+    good = tuple(dict.fromkeys(value for value in read if value is not None))
+    for one, value in zip(asked or [""], read or [None], strict=True):
+        if value is None:
+            message = "{key} does not take {value}; it takes {takes}"
+            if not one:
+                message = "{key} says nothing; it takes {takes}"
+            code = "search.bad_value" if one else "search.no_value"
+            takes = ", ".join(key.takes)
+            said = {"value": one} if one else {}
+            query.problems.append(_problem(token, code, message, key=key.name, takes=takes, **said))
+    if good:
+        query.terms.append(Term(key.name, good, token.negated))
+    else:
+        query.is_unreadable = True
+
+
+def _joined(terms: list[Term]) -> list[Term]:
+    """The terms, those of a key that widens when repeated made one."""
+    out: list[Term] = []
+    held: dict[str, int] = {}
+    for term in terms:
+        if term.negated or not term.key or KEYS[term.key].repeats == "all":
+            out.append(term)
+        elif term.key in held:
+            at = held[term.key]
+            values = tuple(dict.fromkeys((*out[at].values, *term.values)))
+            out[at] = Term(term.key, values)
+        else:
+            held[term.key] = len(out)
+            out.append(term)
+    return out
+
+
+def parse(text: str, *, today: date | None = None) -> Query:
+    """Read a search; whatever it says, it means something, and what it cannot is told."""
+    query = Query()
+    for token in _tokens(text or ""):
+        key = KEYS.get(token.key)
+        if key is None:
+            _read_word(query, token)
+        else:
+            _read_term(query, token, key, today or date.today())
+    query.terms = _joined(query.terms)
     return query
-
-
-_NEGATABLE = {
-    "tag": ("tags", "not_tags"),
-    "project": ("projects", "not_projects"),
-    "pipeline": ("pipelines", "not_pipelines"),
-}
-_APPENDED = {
-    "label": "labels",
-    "tab": "tabs",
-    "run": "runs",
-    "from": "made_from",
-    "like": "like",
-    "character": "characters",
-}
-_YES_FLAGS = ("starred", "imported", "missing", "busy")
-
-
-def _term(query: LibraryQuery, key: str, word: str, minus: bool, today: date) -> bool:
-    """Put one ``key:word`` term on ``query``; False when it is no term (so it is a word)."""
-    if not key or not word:
-        return False
-    if key in _NEGATABLE:
-        yes, no = _NEGATABLE[key]
-        getattr(query, no if minus else yes).append(word)
-        return True
-    if minus:
-        return False
-    if key in _APPENDED:
-        getattr(query, _APPENDED[key]).append(word)
-        return True
-    if key in _YES_FLAGS:
-        setattr(query, key, word in YES)
-        return True
-    return _valued_term(query, key, word, today)
-
-
-def _valued_term(query: LibraryQuery, key: str, word: str, today: date) -> bool:
-    """The terms whose word must be understood (a kind, a state, a number, a date)."""
-    if key == "kind" and word in KINDS:
-        query.kinds.append(word)
-    elif key == "state":
-        return _state_term(query, word)
-    elif key == "job":
-        query.jobs.extend(one for one in word.split(",") if one)
-    elif key == "seed" and (seed := _seed(word)) is not None:
-        query.seed = seed
-    elif key == "date" and (days := _days(word, today)) is not None:
-        query.days = days
-    elif key == "used" and word in USES:
-        query.used.append(word)
-    else:
-        return _size_term(query, key, word)
-    return True
-
-
-def _state_term(query: LibraryQuery, word: str) -> bool:
-    if word in ("all", "any"):
-        query.all_states = True
-    elif word in STATE_WORDS:
-        query.states.append(STATE_WORDS[word])
-    else:
-        return False
-    return True
-
-
-def _size_term(query: LibraryQuery, key: str, word: str) -> bool:
-    if key == "size" and word in SHAPES:
-        query.shapes.append(word)
-    elif key in ("size", "w", "h") and (found := _compare(word)) is not None:
-        query.sizes.append(("long" if key == "size" else key, *found))
-    elif key == "bytes" and (found := _compare(word, units=True)) is not None:
-        query.bytes.append(found)
-    else:
-        return False
-    return True

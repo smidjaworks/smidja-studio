@@ -182,7 +182,7 @@ def test_removing_an_asset_the_catalog_uses_says_so_first(workbench, page):
     expect(question.get_by_role("row", name="linked in the catalog 1")).to_be_visible()
     expect(question.get_by_role("button", name="remove for good")).to_be_enabled()
     page.keyboard.press("Escape")
-    kept = get_json(workbench.base, "/assets.json?q=state%3Akept")["entries"]
+    kept = get_json(workbench.base, "/assets.json?rows=full&q=state%3Akept")["entries"]
     assert first in [entry["id"] for entry in kept]
 
 

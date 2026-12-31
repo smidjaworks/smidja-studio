@@ -172,9 +172,13 @@ export function queryValues(values: Record<string, unknown> = {}): Record<string
 // ---- the routes ------------------------------------------------------------
 
 // A search's page: how it is sorted, and which slice of the matches comes back.
-type SearchPage = { sort?: string | null; limit?: number; offset?: number };
-const searchQuery = (q: string | null | undefined, { sort, limit, offset }: SearchPage): string =>
-  query({ q: q || null, sort: sort || null, limit, offset: offset || null });
+type SearchPage = { sort?: string | null; limit?: number; after?: string | null };
+const searchQuery = (q: string | null | undefined, { sort, limit, after }: SearchPage): string =>
+  query({ q: q || null, sort: sort || null, limit, after: after || null });
+// A page of whole rows, as the assets place draws them.
+export type AssetRows = Omit<Answer<"listAssets">, "entries"> & { entries: Schema<"LibraryEntry">[] };
+// The most rows one page of the assets answers (the server's ceiling).
+const ASSETS_MOST = 500;
 type PromptSearchPage = { limit?: number; offset?: number; parent?: string | null; roots?: boolean };
 
 export const state = (): Promise<Answer<"getProjectState">> => getJson("/state.json");
@@ -425,9 +429,23 @@ export const generate = {
 // The open game's renders and kept files in one place, by review state (to_review, kept, dropped).
 export const assets = {
   // `q` is the search text (state:review kind:still pipeline:flux seed:40..60 walk); every state
-  // unless it names some. `sort` newest, oldest, starred or kept; `limit` pages the answer.
-  search: (q?: string | null, page: SearchPage = {}): Promise<Answer<"listAssets">> => getJson("/assets.json" + searchQuery(q, page)),
-  facets: (q?: string | null): Promise<Answer<"assetsCounts">> => getJson(`/assets/facets${query({ q: q || null })}`),
+  // unless it names some. `sort` newest, oldest, starred, kept or best; `limit` pages the answer, from
+  // where another page's `next` (`after`) says.
+  search: (q?: string | null, page: SearchPage = {}): Promise<AssetRows> =>
+    getJson("/assets.json" + query({ q: q || null, sort: page.sort || null, limit: page.limit, after: page.after || null, rows: "full" })),
+  // The first `many` matches (every one when left out), read page after page.
+  read: async (q: string | null, { sort, many = Infinity }: { sort?: string; many?: number } = {}): Promise<AssetRows> => {
+    let page = await assets.search(q, { sort, limit: Math.min(many, ASSETS_MOST) });
+    const entries = [...page.entries];
+    while (page.next && entries.length < many) {
+      page = await assets.search(q, { sort, limit: Math.min(many - entries.length, ASSETS_MOST), after: page.next });
+      entries.push(...page.entries);
+    }
+    return { ...page, entries };
+  },
+  // How many fit `q`, and in each group of `of` how many carry each value, the `top` first.
+  facets: (q: string | null, { of, top }: { of: string[]; top?: number }): Promise<Answer<"assetsCounts">> =>
+    getJson(`/assets/facets${query({ q: q || null, of: of.join(","), top })}`),
   // Keep (saved to the library at once), drop, or send back to review.
   state: (ids: string[], state: BodyOf<"setAssetState">["state"], progressId?: ProgressId): Promise<Answer<"setAssetState">> => postJson("/assets/state", { ids, state }, watching(progressId)),
   mark: (ids: string[], change: Omit<BodyOf<"markAssets">, "ids">): Promise<Answer<"markAssets">> => postJson("/assets/mark", { ids, ...change }),

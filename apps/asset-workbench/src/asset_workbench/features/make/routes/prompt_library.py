@@ -16,13 +16,14 @@ from ....catalog.prompt_models import (
     StyleBody,
     TagBody,
 )
+from ....catalog.repository.library import KEPT
 from ....catalog.repository.prompt_outputs import Output, PromptBehind
-from ....services.gallery_service import GalleryService
+from ....services.asset_search import AssetSearch
 from ....services.prompt_library import PromptLibrary
 from ....services.registry import Registry
 from ....studio import Studio
 from ....web.deps import (
-    get_gallery,
+    get_assets,
     get_prompt_library,
     get_prompt_library_writer,
     get_registry,
@@ -182,11 +183,15 @@ def remove(body: IdBody, library: PromptLibrary = Depends(get_prompt_library_wri
 @router.get("/library-collections.json")
 def collections(
     library: PromptLibrary = Depends(get_prompt_library),
-    gallery: GalleryService = Depends(get_gallery),
+    assets: AssetSearch = Depends(get_assets),
+    studio: Studio = Depends(get_studio),
 ) -> dict:
-    """Each collection with how many library entries its query matches now."""
+    """Each collection with how many of the kept assets its query finds now."""
     return {
-        "collections": [{**c, "count": gallery.count(c["query"])} for c in library.collections()]
+        "collections": [
+            {**c, "count": assets.count(c["query"], studio=studio, states=(KEPT,))}
+            for c in library.collections()
+        ]
     }
 
 

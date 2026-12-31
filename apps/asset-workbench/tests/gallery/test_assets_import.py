@@ -62,9 +62,9 @@ def _import(wb, *files: tuple[str, bytes], path="/assets/import", **more):
 
 
 def _entries(wb, q="state:kept"):
-    return get_json(wb.base, f"/assets.json?q={q.replace(':', '%3A').replace(' ', '%20')}")[
-        "entries"
-    ]
+    return get_json(
+        wb.base, f"/assets.json?rows=full&q={q.replace(':', '%3A').replace(' ', '%20')}"
+    )["entries"]
 
 
 def test_the_settings_chips_are_the_kinds_import_knows():
@@ -257,6 +257,11 @@ def test_a_check_answers_the_same_and_keeps_nothing(workbench):
     assert [entry["action"] for entry in logged] == ["POST /assets/import"]
 
 
+def _counted(workbench, group, q=""):
+    answer = get_json(workbench.base, f"/assets/facets?of={group}&q={q}")
+    return {one["value"]: one["count"] for one in answer["groups"][group]["items"]}
+
+
 def test_imported_files_are_found_and_counted_as_from_disk(workbench):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
     post_json(workbench.base, "/prompts/save", {})
@@ -265,9 +270,9 @@ def test_imported_files_are_found_and_counted_as_from_disk(workbench):
 
     found = _entries(workbench, "imported:yes")
     assert sorted(entry["label"] for entry in found) == ["fox", "jump"]
-    facets = get_json(workbench.base, "/assets/facets")
-    assert facets["imported"] == 2 and facets["states"]["to_review"] == 8
-    assert get_json(workbench.base, "/assets/facets?q=state%3Areview")["imported"] == 0
+    assert _counted(workbench, "marks")["imported"] == 2
+    assert _counted(workbench, "states")["to_review"] == 8
+    assert _counted(workbench, "marks", "state%3Areview")["imported"] == 0
 
 
 def test_an_import_is_in_the_activity_once_with_its_counts(workbench):

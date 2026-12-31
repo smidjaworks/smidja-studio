@@ -15,12 +15,20 @@ from sqlalchemy import engine_from_config, pool
 from sqlmodel import SQLModel
 
 from asset_workbench.catalog import db  # noqa: F401  (registers every entity on the metadata)
+from asset_workbench.catalog.db import words
 
 config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 target_metadata = SQLModel.metadata
+
+
+def _described(
+    _object: object, name: str | None, type_: str, _reflected: bool, _compared: object
+) -> bool:
+    """Whether an entity describes it: the word index's tables are written by hand."""
+    return type_ != "table" or not words.is_index_table(name)
 
 
 def _url() -> str:
@@ -35,6 +43,7 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         render_as_batch=True,
+        include_object=_described,
     )
     with context.begin_transaction():
         context.run_migrations()
@@ -42,7 +51,11 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     # SQLite cannot ALTER most things, so every change is a batch (a table rebuild).
-    options = {"target_metadata": target_metadata, "render_as_batch": True}
+    options = {
+        "target_metadata": target_metadata,
+        "render_as_batch": True,
+        "include_object": _described,
+    }
     connection = config.attributes.get("connection")
     if connection is not None:
         context.configure(connection=connection, **options)

@@ -479,6 +479,17 @@ def probe_generate_and_renders(s: Session, ctx: Shared) -> None:
     vars(ctx).update(image_ref=image_ref, dot=dot)
 
 
+def probe_assets_search(s: Session) -> None:
+    s.call("GET", "/assets.json")
+    s.call("GET", "/assets.json", "/assets.json?q=state%3Areview%20seed%3A1..9&limit=5")
+    s.call("GET", "/assets/facets")
+    s.call("GET", "/assets/facets", "/assets/facets?of=run&top=5&find=dec")
+    s.call("GET", "/assets/facets", "/assets/facets?of=nope")  # 400: no such group
+    s.call("GET", "/assets/search-keys")
+    s.call("GET", "/assets.json", "/assets.json?q=tagg%3Afox&strict=true")  # 400: no such term
+    s.call("GET", "/assets.json", "/assets.json?rows=full&limit=1")
+
+
 def probe_renders_assets_and_library(s: Session, ctx: Shared) -> None:
     image_ref, dot = ctx.image_ref, ctx.dot
     s.call(
@@ -528,9 +539,7 @@ def probe_renders_assets_and_library(s: Session, ctx: Shared) -> None:
     s.call("POST", "/generate/sources/to-gallery", body={"id": "nope"})  # 400: not a ref:
     s.call("POST", "/generate/delete", body={"ids": [held["image"]["id"]]})
     s.call("POST", "/generate/delete", body={"ids": ["nope"]})  # 404
-    s.call("GET", "/assets.json")
-    s.call("GET", "/assets.json", "/assets.json?q=state%3Areview%20seed%3A1..9&limit=5")
-    s.call("GET", "/assets/facets")
+    probe_assets_search(s)
     s.call("POST", "/assets/state", body={"ids": ["nope"], "state": "kept"})  # 404
     s.call("POST", "/assets/state", body={"ids": [], "state": "kept"})  # 400
     s.call("POST", "/assets/mark", body={"ids": ["nope"], "starred": True})  # 404

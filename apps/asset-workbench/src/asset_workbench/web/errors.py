@@ -217,6 +217,14 @@ CODES: dict[str, tuple[str, ...]] = {
     "catalog.item_drawn_only": ("slot",),
     "catalog.variation_has_variations": ("name",),
     "library.not_sound": ("name", "allowed"),
+    # What a search of the assets could not read (catalog/library_query.py): said beside the
+    # answer, and refused when the search is asked to be strict.
+    "search.unknown_key": ("key",),
+    "search.unknown_key_near": ("key", "near"),
+    "search.bad_value": ("key", "takes", "value"),
+    "search.no_value": ("key", "takes"),
+    "search.bad_cursor": (),
+    "search.no_group": ("group", "groups"),
     "library.upload_unreadable": ("name",),
     "library.upload_too_large": ("name", "mb"),
     "catalog.background_owner": (),

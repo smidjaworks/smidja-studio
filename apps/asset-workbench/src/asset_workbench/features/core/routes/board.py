@@ -40,6 +40,7 @@ from ....exports.board import board_files, file_name, read_board_zip
 from ....feature_registry import RECIPES as RECIPES_FEATURE
 from ....feature_registry import WEB_SEARCH
 from ....services import search_check
+from ....services.asset_search import AssetSearch
 from ....services.feature_service import FeatureService
 from ....services.gallery_service import GalleryService
 from ....services.llm_models import AuditedModel
@@ -50,6 +51,7 @@ from ....services.registry import Registry
 from ....services.settings_service import SettingsService
 from ....studio import Studio
 from ....web.deps import (
+    get_assets,
     get_features,
     get_gallery,
     get_llm,
@@ -358,6 +360,7 @@ async def chat_turn(
     registry: Registry = Depends(get_registry),
     renders: RenderAsker = Depends(get_render_asks),
     sprites: SpriteMaker = Depends(get_sprite_asks),
+    assets: AssetSearch = Depends(get_assets),
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """One turn: the chat's model (or the settings') answers and calls tools until it is done.
@@ -373,7 +376,7 @@ async def chat_turn(
     talk.renders = renders
     talk.sprites = sprites
     game = await run_in_threadpool(game_of, registry, studio)  # reads the games list
-    live = Live(studio, gallery, f"chat-{board_id}", board=board_id, game=game)
+    live = Live(studio, gallery, assets, f"chat-{board_id}", board=board_id, game=game)
     with explaining(), board.job(watch, "talking to the board") as job:
         turn = chat.turn(
             model,
@@ -487,9 +490,10 @@ def chat_apply(
     body: ApplyBody,
     studio: Studio = Depends(get_studio),
     gallery: GalleryService = Depends(get_gallery),
+    assets: AssetSearch = Depends(get_assets),
 ) -> dict:
     """The waiting proposal's kept changes, each its own batch (its own undo), in order."""
-    live = Live(studio, gallery, f"chat-{board_id}", board=board_id)
+    live = Live(studio, gallery, assets, f"chat-{board_id}", board=board_id)
     return _chat(studio, board_id).apply(live, board_id, body.keep)
 
 

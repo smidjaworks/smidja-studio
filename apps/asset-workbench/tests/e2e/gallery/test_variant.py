@@ -177,7 +177,9 @@ def test_a_variant_opens_on_the_pictures_prompt_and_its_renders_are_followed(
     band.locator(".gallery-tile").first.get_by_role("button", name=re.compile("^keep")).click()
     band.get_by_role("button", name="drop the rest").click()
     expect(page.locator(".toast", has_text="dropped 1")).to_be_visible()
-    waiting = get_json(workbench.base, "/assets.json?q=state:review+tag:variant")["entries"]
+    waiting = get_json(workbench.base, "/assets.json?rows=full&q=state:review+tag:variant")[
+        "entries"
+    ]
     assert waiting == []
 
 

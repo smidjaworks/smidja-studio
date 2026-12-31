@@ -15,6 +15,7 @@ from ... import media as media_kinds
 from ...board_shapes import Source
 from ...gallery import manifest_of
 from ...services import picture_file
+from ...services.asset_search import AssetSearch
 from ...services.gallery_service import GalleryService, shown_name
 from ...studio import Studio
 
@@ -167,21 +168,23 @@ def _row(found: dict, kind: str, render_id: str | None, library_id: str | None) 
     return row
 
 
-def listed(studio: Studio, gallery: GalleryService, text: str = "") -> list[Listed]:
+def listed(
+    studio: Studio, gallery: GalleryService, assets: AssetSearch, text: str = ""
+) -> list[Listed]:
     """What the open game has to put on a board: its renders, the newest first, each with the
     library entry it was kept as, then the library's other kept entries, the newest first.
     ``text`` keeps those the assets' search box finds (:func:`fitting`)."""
     rows = _all_listed(studio, gallery)
-    return fitting(rows, studio, gallery, text) if text.strip() else rows
+    return fitting(rows, studio, assets, text) if text.strip() else rows
 
 
-def fitting(rows: list[Listed], studio: Studio, gallery: GalleryService, text: str) -> list[Listed]:
+def fitting(rows: list[Listed], studio: Studio, assets: AssetSearch, text: str) -> list[Listed]:
     """The rows the assets' search box finds for ``text`` (``library_query``: words in the
     name, prompt or tags, ``tag:``, ``kind:``, ``starred:yes`` ...), in every review state, so a
     render not kept is found as a kept one is. A render the assets have no row for yet is not
     found by any text."""
     here = str(Path(studio.folder).resolve())
-    found = gallery.search(text, states=None)["entries"]
+    found = assets.search(text, studio=studio)["entries"]
     library_ids = {entry["id"] for entry in found}
     render_ids = {
         entry["render_id"]

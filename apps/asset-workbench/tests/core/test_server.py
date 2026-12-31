@@ -214,7 +214,7 @@ def test_renders_kept_one_by_one_are_in_the_library_after_the_server_starts_agai
     try:
         listed = get_json(base, "/generate/images.json")
         assert set(listed["kept"]) == {ids[0], ids[2]}
-        kept = get_json(base, "/assets.json?q=state%3Akept")["entries"]
+        kept = get_json(base, "/assets.json?rows=full&q=state%3Akept")["entries"]
         assert {e["id"] for e in kept} == {ids[0], ids[2]}
     finally:
         again.request_stop()

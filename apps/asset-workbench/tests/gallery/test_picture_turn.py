@@ -43,7 +43,7 @@ def kept_picture(workbench) -> dict:
 
 def row_of(workbench, entry_id: str) -> dict:
     query = urllib.parse.urlencode({"q": "state:all"})
-    rows = get_json(workbench.base, f"/assets.json?{query}&limit=500")["entries"]
+    rows = get_json(workbench.base, f"/assets.json?{query}&rows=full&limit=500")["entries"]
     return next(e for e in rows if e["id"] == entry_id)
 
 

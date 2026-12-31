@@ -20,7 +20,7 @@ def older(workbench, monkeypatch):
     """Eight renders of a game whose images.json holds the newest three; the oldest is kept."""
     monkeypatch.setattr("asset_workbench.features.make.generate_stage.MAX_IMAGES", HELD)
     render(workbench, count=8)
-    entries = get_json(workbench.base, "/assets.json?sort=oldest")["entries"]
+    entries = get_json(workbench.base, "/assets.json?rows=full&sort=oldest")["entries"]
     kept = min(entries, key=lambda entry: entry["prompt_index"])
     status, _ = post_json(workbench.base, "/assets/state", {"ids": [kept["id"]], "state": "kept"})
     assert status == 200
@@ -45,7 +45,7 @@ def test_a_picker_offers_every_render_read_a_page_at_a_time(workbench, page, old
         route.continue_(url=url)
 
     page.route(re.compile(r"/generate/images\.json\?limit="), by_threes)
-    entry = get_json(workbench.base, "/assets.json?q=state:kept")["entries"][0]
+    entry = get_json(workbench.base, "/assets.json?rows=full&q=state:kept")["entries"][0]
     fox_girl(workbench, entry)
     open_characters(workbench, page)
     open_fold(page, "references")

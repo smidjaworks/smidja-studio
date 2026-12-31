@@ -27,6 +27,7 @@ from ....audit.sessions import KINDS
 from ....feature_registry import RECIPES as RECIPES_FEATURE
 from ....feature_registry import SOUND_EFFECTS
 from ....feature_registry import VOICES as VOICES_FEATURE
+from ....services.asset_search import AssetSearch
 from ....services.feature_service import FeatureService
 from ....services.gallery_service import GalleryService
 from ....services.registry import Registry
@@ -133,13 +134,14 @@ async def call_tool(
     renders: RenderAsker = Depends(get_render_asks),
     sprites: SpriteMaker = Depends(get_sprite_asks),
     keeps: Keeper = Depends(get_assets),
+    assets: AssetSearch = Depends(get_assets),
     routes: Inside = Depends(get_inside),
 ) -> JsonObject:
     """{result, text?, image?}: the tool's answer to ``args``, checked against its schema."""
 
     def run() -> JsonObject:
         client = client_of(request.headers.get("x-agent-client", ""))
-        live = Live(studio, gallery, client, game=game_of(registry, studio))
+        live = Live(studio, gallery, assets, client, game=game_of(registry, studio))
         # An agent on this computer may name a file on it; the routes answer loopback only.
         caller = caller_on(
             live,

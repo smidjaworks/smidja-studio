@@ -27,8 +27,10 @@ from asset_workbench.catalog.db import (
     LibraryEntry,
     open_engine,
     upgrade,
+    words,
 )
 from asset_workbench.catalog.repository import CatalogRepository, library
+from asset_workbench.catalog.repository.library_search import order_of
 from asset_workbench.exports import handoff
 from asset_workbench.features.catalog.catalog_service import CatalogService
 from asset_workbench.services.catalog_database import CatalogDatabase
@@ -118,8 +120,12 @@ def test_the_migrations_run_from_an_empty_file_and_a_second_run_changes_nothing(
     with engine.connect() as connection:
         assert connection.execute(text("select count(*) from anim_types")).scalar() == 7
         assert (
-            connection.execute(text("select version_num from alembic_version")).scalar() == "0008"
+            connection.execute(text("select version_num from alembic_version")).scalar() == "0009"
         )
+
+
+def _described(_object, name, kind, _reflected, _compared) -> bool:
+    return kind != "table" or not words.is_index_table(name)
 
 
 def test_the_models_and_the_migrations_describe_the_same_schema(tmp_path, engine):
@@ -127,7 +133,8 @@ def test_the_models_and_the_migrations_describe_the_same_schema(tmp_path, engine
     upgrade(engine, path)
 
     with engine.connect() as connection:
-        context = MigrationContext.configure(connection, opts={"compare_type": False})
+        described = {"compare_type": False, "include_object": _described}
+        context = MigrationContext.configure(connection, opts=described)
         assert compare_metadata(context, SQLModel.metadata) == []
 
 
@@ -145,12 +152,15 @@ def test_the_library_list_and_search_use_their_indexes(tmp_path, engine):
     entry = LibraryEntry
 
     with engine.connect() as connection:
-        listed = select(entry.id).where(entry.state == "kept").order_by(*library.SORTS["newest"])
+        listed = select(entry.id).where(entry.state == "kept").order_by(*order_of("newest"))
+        every = select(entry.id).order_by(*order_of("newest"))
         by_project = select(entry.id).where(library.PROJECT == "forest")
         by_prompt = select(entry.id).where(func.lower(entry.prompt).in_(["a fox", "a hare"]))
 
         assert "ix_library_entries_state_created" in _plan(connection, listed)
         assert "TEMP B-TREE" not in _plan(connection, listed)
+        assert "ix_library_entries_created" in _plan(connection, every)
+        assert "TEMP B-TREE" not in _plan(connection, every)
         assert "ix_library_entries_project_key" in _plan(connection, by_project)
         assert "ix_library_entries_prompt_key" in _plan(connection, by_prompt)
 
@@ -225,7 +235,7 @@ def test_an_upgrade_cut_off_leaves_the_file_as_it_was_and_the_next_open_finishes
     monkeypatch.setattr(sqlite_upgrade, "_upgrading", whole)
     upgrade(engine, path)
     engine.dispose()
-    assert _revision(path) == "0008"
+    assert _revision(path) == "0009"
 
 
 def test_an_older_file_is_copied_before_it_is_upgraded_and_a_current_one_is_not(tmp_path):
@@ -239,7 +249,7 @@ def test_an_older_file_is_copied_before_it_is_upgraded_and_a_current_one_is_not(
 
     copies = list((tmp_path / "backups").iterdir())
     assert [c.name for c in copies] == ["c-0004.sqlite3"]
-    assert (_revision(copies[0]), _revision(path)) == ("0004", "0008")
+    assert (_revision(copies[0]), _revision(path)) == ("0004", "0009")
 
 
 def test_a_comma_in_an_older_lines_expression_becomes_its_intent(tmp_path):

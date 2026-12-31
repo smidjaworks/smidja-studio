@@ -78,7 +78,7 @@ type OneProps = ColumnContext & { item: Entry; at: number; states: States; open:
 
 function OneAsset({ item, at, list, states, tabNames, workflows, open, onFold, onDetails, againOf }: OneProps): JSX.Element {
   const reveal = useReveal();
-  const known = [...new Set([...list.counts.tags.map(([tag]) => tag), ...list.all.flatMap(tagsOf)])];
+  const known = [...new Set([...list.knownTags, ...list.all.flatMap(tagsOf)])];
   const facts: Fact[] = factParts({ tabNames, workflows }).map(([term, said, mono]) => [term, said(item) || null, { mono }]);
   facts.push([t("file"), folderName(item.file), { mono: true, wide: true, title: item.file }]);
   const words = againWordsOf(item, workflows, againOf);

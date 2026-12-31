@@ -612,6 +612,8 @@ paths:
     $ref: ./paths/assets.json.yaml
   /assets/facets:
     $ref: ./paths/assets@facets.yaml
+  /assets/search-keys:
+    $ref: ./paths/assets@search-keys.yaml
   /assets/state:
     $ref: ./paths/assets@state.yaml
   /assets/mark:
@@ -642,8 +644,6 @@ paths:
     $ref: ./paths/assets@import@check.yaml
   /library.json:
     $ref: ./paths/library.json.yaml
-  /library/facets:
-    $ref: ./paths/library@facets.yaml
   /library/keep:
     $ref: ./paths/library@keep.yaml
   /library/sounds:

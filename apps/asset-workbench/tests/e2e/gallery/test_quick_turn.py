@@ -35,7 +35,7 @@ def _shown_size(viewer) -> list[int]:
 
 def _library(workbench) -> list[dict]:
     """Every asset, dropped ones too."""
-    return get_json(workbench.base, "/assets.json?q=state%3Aall&limit=500")["entries"]
+    return get_json(workbench.base, "/assets.json?rows=full&q=state%3Aall&limit=500")["entries"]
 
 
 def test_a_turn_shows_in_place_undo_takes_it_back_and_it_is_kept_as_a_new_asset(workbench, page):

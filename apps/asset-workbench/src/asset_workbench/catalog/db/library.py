@@ -15,6 +15,9 @@ class LibraryEntry(SQLModel, table=True):
     """One kept file, found by its absolute path; whether it is still there is read from the disk.
 
     A file is in the library once (``ux_library_entries_file``).
+
+    The words of its name, tags and prompt are also in ``library_words``, SQLite's own word index,
+    which triggers keep (``words.py``): a migration that rebuilds this table makes them again.
     """
 
     __tablename__ = "library_entries"
@@ -24,6 +27,8 @@ class LibraryEntry(SQLModel, table=True):
         Index("ux_library_entries_file", "file", unique=True),
         # The assets as they are listed: by state, newest first, a date tying on the order kept.
         Index("ix_library_entries_state_created", "state", "created", "position"),
+        # And over every state.
+        Index("ix_library_entries_created", "created", "position"),
         # What the search compares: the project's folder and the prompt, case aside.
         Index("ix_library_entries_project_key", func.lower(func.coalesce(text("project"), ""))),
         Index("ix_library_entries_prompt_key", func.lower(text("prompt"))),
@@ -49,6 +54,9 @@ class LibraryEntry(SQLModel, table=True):
         default="kept",
         sa_column=Column(VARCHAR(12), nullable=False, server_default="kept"),
     )
+    # Is the picture's background not one flat colour? Measured when a search first asks
+    # (``busy:``), None until then; a new file is measured again.
+    busy: bool | None = Field(default=None, sa_column=Column(Boolean, nullable=True))
     # The rest of the entry as it was recorded: seed, params, provenance, sizes, the game's id.
     extra: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
 

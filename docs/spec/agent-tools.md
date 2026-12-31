@@ -247,8 +247,8 @@ flowchart TB
   `clip`, `track`, `sheet`, `animation`), star, tags and the first 160 characters of its
   prompt; `kept` (`true` only what was kept, `false` only what was not) and `kind` narrow it,
   and so does `q` (2026-12-20), the assets place's search box (`board_pictures.fitting` over
-  `GalleryService.search` in every review state: words in the name, prompt or tags, and its
-  terms, `tag:fox`, `kind:`, `starred:yes`, `seed:`, `date:`; a render the assets have no row
+  the assets' one search ([catalog](catalog.md#the-assets-search)) in every review state: words in
+  the name, prompt or tags, and its terms, `tag:fox`, `kind:`, `starred:yes`, `seed:`, `date:`; a render the assets have no row
   for yet is found by no text). `limit` (40, at most 200) cuts it after `offset`, and the answer
   says `total` (how many in all), `offset` and `more` (whether more follow); its text ends with
   which of how many it lists and the `offset` that lists the next. These are the ids `add_picture`

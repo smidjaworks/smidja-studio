@@ -240,7 +240,7 @@ def test_removing_a_tag_takes_it_off_everything_and_its_rules_go(stocked):
 
     assert _row(answer, "pixel-art") is None and "pixelart" not in answer["aliases"]
     assert get_json(stocked.base, "/catalog.json")["tag_rules"] == []
-    assets = get_json(stocked.base, "/assets.json?q=state:all")["entries"]
+    assets = get_json(stocked.base, "/assets.json?rows=full&q=state:all")["entries"]
     assert all("pixel-art" not in e["tags"] for e in assets)
 
 
@@ -329,7 +329,7 @@ def test_a_kept_asset_s_tags_stay_when_it_goes_back_to_review(stocked):
     _post(stocked, "/assets/state", {"ids": [kept], "state": "to_review"})
     render(stocked, count=1)  # images.json changes, so the next read syncs the rows again
 
-    entries = get_json(stocked.base, "/assets.json?q=state:all")["entries"]
+    entries = get_json(stocked.base, "/assets.json?rows=full&q=state:all")["entries"]
     assert "castle" in next(e for e in entries if e["id"] == kept)["tags"]
     images = get_json(stocked.base, "/generate/images.json")["images"]
     assert "castle" in next(i for i in images if i["id"] == kept)["tags"]
@@ -340,7 +340,7 @@ def test_a_render_s_tags_are_its_asset_s(stocked):
 
     _post(stocked, "/generate/mark", {"ids": [render_id], "add_tags": ["Snow Fox"]})
 
-    entries = get_json(stocked.base, "/assets.json?q=state:all")["entries"]
+    entries = get_json(stocked.base, "/assets.json?rows=full&q=state:all")["entries"]
     assert next(e for e in entries if e["id"] == render_id)["tags"] == ["fox-girl", "snow fox"]
     _post(stocked, "/assets/mark", {"ids": [render_id], "remove_tags": ["fox-girl"]})
     images = get_json(stocked.base, "/generate/images.json")["images"]

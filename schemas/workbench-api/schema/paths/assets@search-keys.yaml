@@ -1,0 +1,21 @@
+get:
+  tags:
+  - Assets
+  summary: The terms a search is written in
+  description: >-
+    Every key `/assets.json` reads in `q`: what it asks, what it takes, and what it means said
+    twice.
+  operationId: assetsSearchKeys
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              keys:
+                type: array
+                items:
+                  $ref: ../components/schemas/gallery.yaml#/SearchKey
+            required: [keys]

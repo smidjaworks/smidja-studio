@@ -25,3 +25,4 @@ builds on the part that no longer holds.
 | [0014](0014-voices-from-smidja-voice.md)                 | Voices are made by `smidja-voice`, a repo of its own; the studio keeps a client held to its contract          | accepted, amended by 0015       |
 | [0015](0015-sound-effects-from-smidja-voice.md)          | Sound effects are made by `smidja-voice` too: takes until one is used, then a track and a character's sound   | accepted                        |
 | [0016](0016-levels-in-an-app-of-their-own.md)            | Levels are made in an app of their own, Smidja Level; the studio keeps areas, backgrounds, Tiled's tilesets   | accepted                        |
+| [0017](0017-one-search-over-the-assets.md)               | One search over the assets for the place, pickers, ctrl+K and agents; its words in an SQLite index            | accepted                        |

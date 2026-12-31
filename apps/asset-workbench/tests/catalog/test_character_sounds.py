@@ -135,10 +135,10 @@ def test_a_characters_sounds_go_with_it_and_count_as_a_catalog_use(workbench):
     _, kept = upload(workbench, "takeoff.wav")
     sound = {"anim_type_id": types["jump"], "track_ref": kept["ids"][0]}
     post_json(workbench.base, "/catalog/characters/save", {"id": character_id, "sounds": [sound]})
-    used = get_json(workbench.base, "/assets.json?q=used:catalog")["entries"]
+    used = get_json(workbench.base, "/assets.json?rows=full&q=used:catalog")["entries"]
     assert [e["id"] for e in used] == kept["ids"]
     post_json(workbench.base, "/catalog/characters/remove", {"id": character_id})
-    assert get_json(workbench.base, "/assets.json?q=used:catalog")["entries"] == []
+    assert get_json(workbench.base, "/assets.json?rows=full&q=used:catalog")["entries"] == []
 
 
 def test_generate_opens_a_tab_with_the_actions_sound_prompt(workbench):

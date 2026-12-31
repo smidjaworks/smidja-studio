@@ -3,14 +3,9 @@ get:
   - Library
   summary: The library, searched
   description: >
-    Everything kept or built, across every project, each told whether its file is still on
-    disk. `q` narrows them: words must all appear in the prompt, label, a tag or the name of
-    another game it came from (not this one's, which nearly everything here has);
-    `tag:`, `project:` and `label:` terms match those fields, a `-` in front of `tag:` or
-    `project:` leaves them out, `kind:` keeps any of the kinds named, `starred:yes` the
-    starred entries and `missing:yes` those whose file is gone; double quotes keep a phrase
-    together (`tag:fox kind:sheet project:"fox girl" walk`). With no `limit` every match is
-    returned; `total` is always how many matched in all.
+    The kept assets, whole and in the order kept, each told whether its file is still on disk:
+    `/assets.json` within `state:kept`, for who reads the library at once. `q` is its search, and
+    `problems` and `next` say the same.
   operationId: listLibrary
   parameters:
   - name: q
@@ -19,16 +14,16 @@ get:
     description: The search; every entry when left out.
     schema:
       type: string
-      maxLength: 500
+      maxLength: 2000
   - name: sort
     in: query
     required: false
     description: >-
       `kept` is the order they were kept in, oldest first; `newest` and `oldest` go by the
-      date saved; `starred` puts the starred ones first, then newest.
+      date saved; `starred` puts the starred ones first, then newest; `best` goes by how well the words fit.
     schema:
       type: string
-      enum: [kept, newest, oldest, starred]
+      enum: [kept, newest, oldest, starred, best]
       default: kept
   - name: limit
     in: query
@@ -38,14 +33,13 @@ get:
       type: integer
       minimum: 1
       maximum: 1000
-  - name: offset
+  - name: after
     in: query
     required: false
-    description: Skip this many matches, for the next page.
+    description: Another page's `next`, to read from where it ended.
     schema:
-      type: integer
-      minimum: 0
-      default: 0
+      type: string
+      maxLength: 200
   - name: kind
     in: query
     required: false

@@ -38,7 +38,7 @@ def test_an_import_saves_an_old_spelling_as_the_kept_tag(workbench):
         },
     )["files"]
 
-    entries = get_json(workbench.base, "/assets.json?q=state%3Akept")["entries"]
+    entries = get_json(workbench.base, "/assets.json?rows=full&q=state%3Akept")["entries"]
     assert next(e for e in entries if e["id"] == picture["id"])["tags"] == ["fox-girl"]
 
 

@@ -7,7 +7,8 @@ import { PAGE } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
 import { SEARCH_DELAY } from "../../lib/hooks.js";
 
-type Page = { key: string | null; entries: Entry[] | null; total: number; failed?: Error };
+// `next` says where the following page starts; null: there is none.
+type Page = { key: string | null; entries: Entry[] | null; total: number; next: string | null; failed?: Error };
 type EntriesChange = Entry[] | null | ((now: Entry[]) => Entry[] | null);
 
 export type Pages = {
@@ -27,7 +28,7 @@ export type Pages = {
 // when reading it again fails, and a toast says so.
 function useFirstPage(q: string | null, sort: string, showBanner: Toaster, tick: number) {
   const key = `${sort}\n${q}`;
-  const [page, setPage] = useState<Page>({ key: null, entries: null, total: 0 });
+  const [page, setPage] = useState<Page>({ key: null, entries: null, total: 0, next: null });
   useEffect(() => {
     if (q === null) return undefined;
     let isCurrent = true;
@@ -35,11 +36,11 @@ function useFirstPage(q: string | null, sort: string, showBanner: Toaster, tick:
     const handleFailure = (error: Error) => {
       if (!isCurrent) return;
       if (isSame && !page.failed) showBanner.error(error);
-      else setPage({ key, entries: [], total: 0, failed: error });
+      else setPage({ key, entries: [], total: 0, next: null, failed: error });
     };
     const run = () =>
-      api.assets.search(q, { sort, limit: isSame ? Math.max(PAGE, (page.entries || []).length) : PAGE })
-        .then((d) => isCurrent && setPage({ key, entries: d.entries, total: d.total }))
+      api.assets.read(q, { sort, many: isSame ? Math.max(PAGE, (page.entries || []).length) : PAGE })
+        .then((d) => isCurrent && setPage({ key, entries: d.entries, total: d.total, next: d.next }))
         .catch(handleFailure);
     const timer = setTimeout(run, isSame || page.key === null ? 0 : SEARCH_DELAY);
     return () => { isCurrent = false; clearTimeout(timer); };
@@ -52,13 +53,13 @@ export function usePages(q: string | null, sort: string, showBanner: Toaster): P
   const { key, page, setPage } = useFirstPage(q, sort, showBanner, tick);
   const isAsking = useRef(false);
   const more = () => {
-    if (isAsking.current || page.key !== key || !page.entries || page.entries.length >= page.total) return;
+    if (isAsking.current || page.key !== key || !page.next) return;
     isAsking.current = true;
-    api.assets.search(q, { sort, limit: PAGE, offset: page.entries.length })
+    api.assets.search(q, { sort, limit: PAGE, after: page.next })
       .then((d) => setPage((now) => {
         if (now.key !== key) return now;
         const held = new Set((now.entries || []).map((e) => e.id));
-        return { ...now, entries: [...(now.entries || []), ...d.entries.filter((e) => !held.has(e.id))], total: d.total };
+        return { ...now, entries: [...(now.entries || []), ...d.entries.filter((e) => !held.has(e.id))], total: d.total, next: d.next };
       }))
       .catch((e) => showBanner.error(e))
       .finally(() => { isAsking.current = false; });
@@ -66,7 +67,7 @@ export function usePages(q: string | null, sort: string, showBanner: Toaster): P
   const setEntries = (change: EntriesChange) =>
     setPage((now) => ({ ...now, entries: typeof change === "function" ? change(now.entries || []) : change }));
   // Rows that no longer fit the search (kept under to review, say) leave the loaded page, and the
-  // total with them, so the next page's offset still lines up with the server's.
+  // total with them; the next page still starts where this one ended.
   const forget = (ids: Iterable<string>) => setPage((now) => {
     const gone = new Set(ids);
     const entries = (now.entries || []).filter((e) => !gone.has(e.id));
@@ -75,7 +76,7 @@ export function usePages(q: string | null, sort: string, showBanner: Toaster): P
   return {
     entries: page.key === null || page.key !== key && page.entries === null ? null : page.entries,
     total: page.total,
-    hasMore: !!page.entries && page.entries.length < page.total,
+    hasMore: !!page.next,
     failed: page.failed ?? null,
     more, setEntries, forget,
     reload: () => setTick((n) => n + 1),

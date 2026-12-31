@@ -2,6 +2,8 @@
 
 import base64
 import io
+import json
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date
@@ -13,6 +15,8 @@ from PIL import Image
 
 from asset_workbench.catalog import library_query
 from asset_workbench.catalog.repository import LibraryRepository
+from asset_workbench.catalog.repository.library_search import LibrarySearch
+from asset_workbench.features.make.backgrounds import BackgroundCheck
 from asset_workbench.features.make.render_queue import RenderQueue
 from asset_workbench.projectdir import project_file
 from asset_workbench.services import saves
@@ -21,8 +25,18 @@ from asset_workbench.services.gallery_service import GalleryService
 
 
 def assets(workbench, q="", **page):
-    path = "/assets.json?" + urllib.parse.urlencode({"q": q, **page})
+    path = "/assets.json?" + urllib.parse.urlencode({"q": q, "rows": "full", **page})
     return get_json(workbench.base, path)
+
+
+def counts(workbench, q="", **asked):
+    """The counts as ``{group: {value: count}}``."""
+    path = "/assets/facets?" + urllib.parse.urlencode({"q": q, **asked})
+    answer = get_json(workbench.base, path)
+    return {
+        group: {one["value"]: one["count"] for one in said["items"]}
+        for group, said in answer["groups"].items()
+    }
 
 
 def ids_of(answer):
@@ -69,7 +83,7 @@ def test_a_library_entry_from_before_is_kept_and_its_render_is_not_to_review(wor
     status, kept = post_json(workbench.base, "/library/keep", {"render_ids": [images[0]["id"]]})
     assert status == 200
 
-    facets = get_json(workbench.base, "/assets/facets")
+    facets = counts(workbench, of="states")
 
     assert facets["states"] == {"to_review": len(images) - 1, "kept": 1, "dropped": 0}
     assert ids_of(assets(workbench, "state:kept")) == kept["ids"]
@@ -300,13 +314,15 @@ def test_the_facets_count_states_tabs_runs_and_pipelines(workbench):
     images = render(workbench, count=3)
     state(workbench, [images[0]["id"]], "dropped")
 
-    facets = get_json(workbench.base, "/assets/facets?q=" + urllib.parse.quote("state:review"))
+    answer = get_json(workbench.base, "/assets/facets?q=" + urllib.parse.quote("state:review"))
+    facets = counts(workbench, "state:review")
 
     n = len(images) - 1
     assert facets["states"] == {"to_review": n, "kept": 0, "dropped": 1}
-    assert facets["total"] == n and facets["tabs"] == [["1", n]]
-    assert facets["pipelines"] == [["flux.json", n]]
-    assert len(facets["runs"]) == 1 and facets["runs"][0][1:3] == ["1", n]
+    assert answer["count"] == n and facets["tabs"] == {"1": n}
+    assert facets["pipelines"] == {"flux.json": n}
+    (run,) = answer["groups"]["runs"]["items"]
+    assert (run["tab"], run["count"]) == ("1", n) and run["newest"]
 
 
 # ---- the search's terms ---------------------------------------------------------------------
@@ -383,7 +399,7 @@ TODAY = date(2026, 10, 31)
         ("run:run-20261030-080000", ["sq"]),
         ("seed:42", ["sq"]),
         ("seed:40..60", ["sq", "tall"]),
-        ("seed:many", []),  # not a seed: a word nothing holds
+        ("seed:many", []),  # not a seed: nothing fits
         ("date:2026-10-30", ["sq"]),
         ("date:2026-10-01..2026-10-30", ["sq", "wide"]),
         ("date:10-31", ["tall"]),
@@ -400,24 +416,34 @@ TODAY = date(2026, 10, 31)
 def test_each_term_keeps_what_fits(rows, text, expected):
     q = library_query.parse(text, today=TODAY)
     with rows.reading() as session:
-        found = LibraryRepository(session).search(q, states=None)
+        found = LibrarySearch(LibraryRepository(session)).page(q, sort="kept", states=None)
     assert [e["id"] for e in found["entries"]] == expected
 
 
-def test_the_terms_parse_and_a_term_it_cannot_read_is_a_word():
+def test_the_terms_parse_into_what_they_ask():
     q = library_query.parse(
         "state:review -pipeline:flux seed:1..3 busy:yes date:week size:wide w:>=64 bytes:>1mb "
-        "used:none from:ab12 like:cd34 character:mira tab:2 run:run-1 seed:x used:nowhere "
-        "job:rq-a,rq-b job:rq-c",
+        "used:none from:Ab12 like:cd34 character:mira tab:2 run:run-1 job:rq-a,rq-b job:rq-c",
         today=TODAY,
     )
-    assert q.states == ["to_review"] and q.not_pipelines == ["flux"] and q.seed == (1, 3)
-    assert q.busy and q.days == ("2026-10-25", "2026-10-31") and q.shapes == ["wide"]
-    assert q.sizes == [("w", ">=", 64.0)] and q.bytes == [(">", 1024.0**2)]
-    assert (q.used, q.made_from, q.like, q.characters) == (["none"], ["ab12"], ["cd34"], ["mira"])
-    assert (q.tabs, q.runs, q.jobs) == (["2"], ["run-1"], ["rq-a", "rq-b", "rq-c"])
-    assert q.words == ["seed:x", "used:nowhere"]
-    assert q.needs_disk()
+    assert [(t.key, t.values) for t in q.terms] == [
+        ("state", ("to_review",)),
+        ("pipeline", ("flux",)),
+        ("seed", ((1, 3),)),
+        ("busy", (True,)),
+        ("date", (("2026-10-25", "2026-10-31"),)),
+        ("size", ("wide",)),
+        ("w", ((">=", 64.0),)),
+        ("bytes", ((">", 1024.0**2),)),
+        ("used", ("none",)),
+        ("from", ("Ab12",)),
+        ("like", ("cd34",)),
+        ("character", ("mira",)),
+        ("tab", ("2",)),
+        ("run", ("run-1",)),
+        ("job", ("rq-a", "rq-b", "rq-c")),
+    ]
+    assert [t.key for t in q.terms if t.negated] == ["pipeline"] and q.problems == []
 
 
 def test_missing_and_busy_are_read_from_the_disk(workbench):
@@ -425,8 +451,25 @@ def test_missing_and_busy_are_read_from_the_disk(workbench):
     Path(images[0]["file"]).unlink()
 
     assert ids_of(assets(workbench, "missing:yes")) == [images[0]["id"]]
-    # The fake renders are one flat colour: none is busy.
+    # The fake renders are one flat colour: none is busy. One whose file is gone is neither.
     assert assets(workbench, "busy:yes")["total"] == 0
+    assert sorted(ids_of(assets(workbench, "busy:no"))) == sorted(i["id"] for i in images[1:])
+
+
+def test_a_pictures_background_is_measured_once(workbench, monkeypatch):
+    images = render(workbench, count=2)
+    measured = []
+    check = BackgroundCheck.check
+
+    def counted(self, pictures):
+        measured.extend(picture["id"] for picture in pictures)
+        return check(self, pictures)
+
+    monkeypatch.setattr(BackgroundCheck, "check", counted)
+    assert assets(workbench, "busy:no")["total"] == len(images)
+    assert assets(workbench, "busy:no")["total"] == len(images)
+
+    assert sorted(measured) == sorted(i["id"] for i in images)
 
 
 def test_used_reads_the_catalog_the_board_and_the_frame_sets(workbench):
@@ -512,8 +555,7 @@ def test_job_finds_what_one_render_job_made_and_its_retries_join_the_run(workben
     both = set(ids_of(assets(workbench, "job:" + ",".join(jobs))))
     assert both == set(more["last_run"]["image_ids"]) and both > made
     assert assets(workbench, "job:rq-nothing")["total"] == 0
-    counts = get_json(workbench.base, "/assets/facets?q=" + urllib.parse.quote(f"job:{job}"))
-    assert counts["states"]["to_review"] == len(made)
+    assert counts(workbench, f"job:{job}")["states"]["to_review"] == len(made)
 
 
 def test_a_jobs_renders_are_read_back_from_the_line_after_a_restart(workbench):
@@ -574,3 +616,69 @@ def test_the_search_is_the_librarys_too(workbench):
     found = get_json(workbench.base, "/library.json?q=" + urllib.parse.quote("seed:0..99999999"))
 
     assert [e["id"] for e in found["entries"]] == [images[0]["id"]]
+
+
+# ---- the answer -----------------------------------------------------------------------------
+
+
+def test_a_page_ends_with_where_the_next_starts(workbench):
+    images = render(workbench, count=3)
+
+    first = assets(workbench, limit=len(images) - 1)
+    rest = assets(workbench, limit=5, after=first["next"])
+
+    assert first["total"] == rest["total"] == len(images) and rest["next"] is None
+    assert sorted(ids_of(first) + ids_of(rest)) == sorted(i["id"] for i in images)
+    status, refused = asked_for(workbench, "after=nonsense")
+    assert status == 400 and refused["code"] == "search.bad_cursor"
+
+
+def asked_for(workbench, asked):
+    """The status and the answer of a search that may be refused."""
+    try:
+        with urllib.request.urlopen(f"{workbench.base}/assets.json?{asked}") as got:
+            return got.status, json.load(got)
+    except urllib.error.HTTPError as refused:
+        return refused.code, json.load(refused)
+
+
+def test_a_card_is_what_a_list_draws_and_a_full_row_the_rest(workbench):
+    (image, *_) = render(workbench, count=1)
+
+    (card,) = assets(workbench, f"id:{image['id']}", rows="card")["entries"]
+    (row,) = assets(workbench, f"id:{image['id']}")["entries"]
+
+    assert card["id"] == image["id"] and card["media"] == "image" and card["exists"] is True
+    assert card["state"] == "to_review" and card["seed"] == row["seed"]
+    assert "params" not in card and row["params"]
+    assert row["prompt"].startswith(card["prompt"].rstrip("…"))
+
+
+def test_a_search_not_read_whole_says_so_and_strict_refuses_it(workbench):
+    render(workbench, count=1)
+
+    said = assets(workbench, "state:keptt tagg:fox")
+    status, refused = asked_for(workbench, "strict=yes&q=state%3Akeptt%20tagg%3Afox")
+
+    codes = ["search.bad_value", "search.unknown_key_near"]
+    assert said["total"] == 0 and [p["code"] for p in said["problems"]] == codes
+    assert status == 400 and refused["code"] == codes[0]
+    assert refused["params"]["value"] == "keptt"
+    assert [e["code"] for e in refused["errors"]] == codes
+
+
+def test_the_search_describes_its_own_terms(workbench):
+    keys = {k["key"]: k for k in get_json(workbench.base, "/assets/search-keys")["keys"]}
+
+    assert keys["state"]["values"] == ["review", "kept", "dropped", "all"]
+    assert keys["seed"]["examples"] == ["42", "40..60"] and "values" not in keys["seed"]
+    assert keys["tag"]["repeats"] == "all" and keys["kind"]["repeats"] == "any"
+
+
+def test_only_the_groups_asked_for_are_counted_and_an_unknown_one_is_refused(workbench):
+    render(workbench, count=1)
+
+    assert list(counts(workbench, of="tabs,states")) == ["tabs", "states"]
+    with pytest.raises(urllib.error.HTTPError) as refused:
+        counts(workbench, of="colours")
+    assert json.load(refused.value)["code"] == "search.no_group"

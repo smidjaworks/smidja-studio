@@ -34,7 +34,7 @@ def _open(page, workbench):
 
 
 def _rows(workbench) -> list[dict]:
-    return get_json(workbench.base, "/assets.json?limit=100")["entries"]
+    return get_json(workbench.base, "/assets.json?rows=full&limit=100")["entries"]
 
 
 def _states(workbench) -> dict[str, str]:

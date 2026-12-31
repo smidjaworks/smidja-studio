@@ -124,9 +124,9 @@ export function AssetsViewer(props: AssetsViewerProps): JSX.Element {
 const editPage = (item: Entry) => { setHashParams({ edit: item.id }, { push: true }); };
 
 function PictureStage({ list, viewer, states, handoffs, parts }: Omit<AssetsViewerProps, "onCatalog"> & { parts: LightboxPage }): JSX.Element {
-  const { showBanner, isHere, marked, counts, all, refresh } = list;
+  const { showBanner, isHere, marked, all, refresh } = list;
   const { items, at } = viewer;
-  const knownTags = [...new Set([...counts.tags.map(([tag]) => tag), ...all.flatMap(tagsOf)])];
+  const knownTags = [...new Set([...list.knownTags, ...all.flatMap(tagsOf)])];
   // A clip's frames decoded (decode frames…, TODO canvas 2026-12-19, item 5): the viewer closes
   // and the dialog opens on the clip and the range its player handed over.
   const decodeClip = (item: ViewerItem, range: ClipBuildRange) => {

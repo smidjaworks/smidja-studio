@@ -1,30 +1,56 @@
 get:
   tags:
   - Assets
-  summary: What the assets place counts
+  summary: How many assets there are of each kind
   description: >-
-    Within the states `q` names (every state when it names none): how many assets, of each
-    kind, from each project, generate tab, run and pipeline and with each tag (the search's
-    suggestions). Over what `q` matches: how many, how many are starred and how many carry each
-    tag. And how many of what its other terms match are in each review state (the state switch;
-    `states.to_review` is the rail's badge).
+    How many fit `q`, and in each group how many carry each value: the review states, the kinds,
+    the projects, generate tabs, runs and pipelines they were made in, their tags, and the marks
+    (`starred`, `imported`, `missing`). A group is counted with its own term left out of `q`, so
+    `kind:clip` still says how many stills there are; the tags, which narrow further when another
+    is added, are counted within the whole of it. The missing files are as they were last looked
+    for, at most half a minute ago or a moment behind.
   operationId: assetsCounts
   parameters:
   - name: q
     in: query
     required: false
-    description: >-
-      The search (see `/assets.json`); every state unless it names some.
+    description: The search (see `/assets.json`); every state unless it names some.
     schema:
       type: string
-      maxLength: 500
+      maxLength: 2000
+  - name: of
+    in: query
+    required: false
+    description: >-
+      The groups to count, with commas; every one when left out. `states`, `kinds`, `projects`,
+      `tabs`, `runs`, `pipelines`, `tags`, `marks`.
+    schema:
+      type: string
+      maxLength: 200
+      default: states,kinds,projects,tabs,runs,pipelines,tags,marks
+  - name: top
+    in: query
+    required: false
+    description: At most this many values of a group; `more` says how many it left out.
+    schema:
+      type: integer
+      minimum: 1
+      maximum: 500
+      default: 50
+  - name: find
+    in: query
+    required: false
+    description: Only the values that hold this (any case), to find one among many.
+    schema:
+      type: string
+      maxLength: 100
   responses:
     '200':
       description: OK.
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/gallery.yaml#/LibraryCounts
+            $ref: ../components/schemas/gallery.yaml#/AssetCounts
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '409':

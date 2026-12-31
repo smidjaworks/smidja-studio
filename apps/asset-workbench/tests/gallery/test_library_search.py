@@ -5,11 +5,19 @@ from pathlib import Path
 
 import pytest
 from conftest import get_json, post_json, render
+from sqlalchemy import text
 
 from asset_workbench.catalog import library_query
+from asset_workbench.catalog.library_query import Term
 from asset_workbench.catalog.repository import LibraryRepository
+from asset_workbench.catalog.repository.library_search import LibrarySearch
+from asset_workbench.features.gallery.asset_facts import AssetFacts
+from asset_workbench.features.gallery.assets import AssetsService
+from asset_workbench.features.gallery.missing_files import MissingFiles
+from asset_workbench.features.make.backgrounds import BackgroundCheck
 from asset_workbench.services.catalog_database import CatalogDatabase, for_project
 from asset_workbench.services.gallery_service import GalleryService
+from sprite_workbench.web.errors import Invalid
 
 
 @pytest.fixture
@@ -73,26 +81,73 @@ def library(tmp_path, db):
     return service
 
 
+def asked(service, text, ask, **kw):
+    """What ``ask`` (a method of ``LibrarySearch``) says of ``text``, the kept ones alone unless
+    ``states`` says otherwise."""
+    q = library_query.parse(text)
+    with service._db.reading() as session:
+        repo = LibraryRepository(session)
+        held = AssetFacts(repo, None, MissingFiles()).held(q, counts_missing=True)
+        return getattr(LibrarySearch(repo, held), ask)(q, **kw)
+
+
+def search(service, text="", **kw):
+    return asked(service, text, "page", **{"sort": "kept", **kw})
+
+
 def ids(service, text="", **kw):
-    return [e["id"] for e in service.search(text, **kw)["entries"]]
+    return [e["id"] for e in search(service, text, **kw)["entries"]]
 
 
-def test_parsing_reads_the_terms_and_leaves_unknown_ones_as_words():
+def test_every_term_follows_the_same_rules():
     q = library_query.parse(
-        'tag:Fox -tag:old project:"fox girl" -project:x label:mira kind:sheet kind:bogus '
-        'starred:yes missing:no http://x "red fox"'
+        'tag:Fox -tag:old,worn project:"fox girl",Den label:mira kind:sheet,clip starred:no '
+        '-walk "red fox" http://x'
     )
 
-    assert (q.tags, q.not_tags, q.projects, q.not_projects, q.labels) == (
-        ["fox"],
-        ["old"],
-        ["fox girl"],
-        ["x"],
-        ["mira"],
-    )
-    assert q.kinds == ["sheet"] and q.starred is True and q.missing is False
-    assert q.words == ["kind:bogus", "http://x", "red fox"]
+    assert q.terms == [
+        Term("tag", ("fox",)),
+        Term("tag", ("old", "worn"), negated=True),
+        Term("project", ("fox girl", "den")),
+        Term("label", ("mira",)),
+        Term("kind", ("sheet", "clip")),
+        Term("starred", (False,)),
+        Term("", ("walk",), negated=True),
+        Term("", ("red fox",)),
+        Term("", ("http://x",)),
+    ]
+    assert q.problems == [] and not q.is_unreadable
     assert library_query.parse("").is_empty() and not q.is_empty()
+
+
+@pytest.mark.parametrize(
+    "text, code, params, at",
+    [
+        ("fox tagg:old", "search.unknown_key_near", {"key": "tagg", "near": "tag"}, 4),
+        ("zzz:old", "search.unknown_key", {"key": "zzz"}, 0),
+        (
+            "state:keptt",
+            "search.bad_value",
+            {"key": "state", "takes": "review, kept, dropped, all", "value": "keptt"},
+            0,
+        ),
+        ("seed:", "search.no_value", {"key": "seed", "takes": "42, 40..60"}, 0),
+    ],
+)
+def test_what_cannot_be_read_is_said_with_where_it_stands(text, code, params, at):
+    (problem,) = library_query.parse(text).problems
+
+    assert (problem["code"], problem["params"], problem["at"]) == (code, params, at)
+    assert problem["term"] == text.split()[-1]
+
+
+def test_a_value_a_key_cannot_take_finds_nothing_and_an_unknown_key_is_a_word():
+    assert library_query.parse("state:keptt").is_unreadable
+    # One value of several that reads is searched; the other is said.
+    some = library_query.parse("kind:sheet,sheep")
+    assert some.terms == [Term("kind", ("sheet",))] and len(some.problems) == 1
+    assert not some.is_unreadable
+    assert library_query.parse("tagg:fox").terms == [Term("", ("tagg:fox",))]
 
 
 @pytest.mark.parametrize(
@@ -111,9 +166,21 @@ def test_parsing_reads_the_terms_and_leaves_unknown_ones_as_words():
         ("label:walk", ["sheet"]),
         ("kind:still", ["old", "fox1", "fox2"]),  # no kind reads as a still
         ("kind:sheet kind:clip", ["sheet", "gone"]),
+        ("kind:sheet,clip", ["sheet", "gone"]),
+        ("kind:sheet kind:bogus", []),  # never more than was asked
+        ("tag:run,walk", ["fox2", "sheet"]),
+        ("-tag:run,walk", ["old", "fox1", "gone"]),
+        ("fox -running", ["fox1", "sheet"]),
+        ("-fox", ["old", "gone"]),
+        ("media:video", ["gone"]),
+        ("media:image -kind:sheet", ["old", "fox1", "fox2"]),
+        ("id:fox1,gone,nope", ["fox1", "gone"]),
+        ("ow", ["old", "gone"]),  # too short for the word index: owl, howls
+        ("red fox, http", ["fox1"]),
         ("starred:yes", ["fox1", "gone"]),
-        ("starred:no", ["old", "fox1", "fox2", "sheet", "gone"]),
+        ("starred:no", ["old", "fox2", "sheet"]),
         ("missing:yes", ["gone"]),
+        ("missing:no", ["old", "fox1", "fox2", "sheet"]),
         ("missing:yes kind:still", []),
         ("nothing-like-this", []),
     ],
@@ -189,60 +256,127 @@ def test_the_sorts(library):
     assert ids(library, sort="starred") == ["gone", "fox1", "fox2", "sheet", "old"]
 
 
-def test_pages_and_the_total(library):
-    first = library.search("", sort="newest", limit=2)
-    rest = library.search("", sort="newest", limit=2, offset=2)
-    missing = library.search("missing:yes", limit=1, offset=1)
+@pytest.mark.parametrize("sort", ["newest", "oldest", "starred", "kept", "best"])
+def test_the_pages_put_together_are_the_whole_list(library, sort):
+    whole = ids(library, "", sort=sort)
+    met, after = [], None
+    for _ in range(9):
+        page = search(library, sort=sort, limit=2, after=after)
+        met += [e["id"] for e in page["entries"]]
+        after = page["next"]
+        assert page["total"] == 5
+        if after is None:
+            break
 
-    assert [e["id"] for e in first["entries"]] == ["gone", "fox2"] and first["total"] == 5
-    assert [e["id"] for e in rest["entries"]] == ["sheet", "fox1"] and rest["total"] == 5
-    assert missing == {"entries": [], "total": 1}
+    assert met == whole and len(whole) == 5
+
+
+def test_what_lands_between_two_pages_shifts_nothing(library, tmp_path):
+    first = search(library, sort="newest", limit=2)
+    new = {"id": "new", "file": str(tmp_path / "n.png"), "created": "2026-10-09T00:00:00"}
+    library.append([new])
+    library.remove("gone")
+
+    rest = search(library, sort="newest", limit=2, after=first["next"])
+
+    assert [e["id"] for e in rest["entries"]] == ["sheet", "fox1"]
+
+
+@pytest.mark.parametrize("cursor", ["nonsense", "WzFd", "bnVsbA", "W10"])
+def test_a_cursor_not_of_this_search_is_refused(library, cursor):
+    with pytest.raises(Invalid) as refused:
+        search(library, sort="newest", after=cursor)
+    assert refused.value.code == "search.bad_cursor"
+
+    other = search(library, sort="oldest", limit=1)["next"]
+    with pytest.raises(Invalid):
+        search(library, sort="newest", after=other)
+
+
+def test_best_puts_a_name_before_a_tag_and_a_tag_before_the_prompt(library, tmp_path):
+    def entry(name, **said):
+        return {"id": name, "file": str(tmp_path / f"{name}.png"), **said}
+
+    library.append(
+        [
+            entry("told", prompt="a lantern stands on the long stone wall by the sea at night"),
+            entry("tagged", prompt="a stone wall", tags=["lantern"]),
+            entry("named", prompt="a stone wall", label="lantern"),
+        ]
+    )
+
+    assert ids(library, "lantern", sort="best") == ["named", "tagged", "told"]
+    assert ids(library, "tag:fox", sort="best") == ["fox2", "fox1"]  # no words: newest first
 
 
 def test_an_answer_carries_its_marks_kind_and_whether_the_file_is_there(library):
-    by_id = {e["id"]: e for e in library.search("")["entries"]}
+    service = AssetsService(library, library._db, None, BackgroundCheck(), Path)  # pyright: ignore[reportArgumentType] -- nothing is saved here
+    by_id = {e["id"]: e for e in service.search("state:kept")["entries"]}
 
     assert by_id["fox1"]["tags"] == ["fox", "idle"] and by_id["fox1"]["starred"] is True
     assert by_id["old"]["kind"] == "still" and by_id["old"]["exists"] is True
     assert by_id["gone"]["exists"] is False
 
 
-def test_facets_count_the_library_and_what_the_search_leaves(library):
-    whole = library.facets("")
-    foxes = library.facets('project:"fox girl"')
+def counted(service, text="", groups=("kinds", "projects", "tags", "marks"), **kw):
+    """The counts as ``{group: {value: count}}``, those of none left out."""
+    counts = asked(service, text, "counts", groups=groups, **kw)
+    found = {
+        name: {one["value"]: one["count"] for one in group["items"] if one["count"]}
+        for name, group in counts["groups"].items()
+    }
+    return {"count": counts["count"], **found}
 
-    assert whole["total"] == 5 and whole["missing"] == 1
-    assert whole["kinds"] == {"still": 3, "sheet": 1, "clip": 1}
-    assert whole["projects"] == [["Birds", 1], ["Fox Girl", 3]]
-    assert whole["tags"] == [["fox", 2], ["idle", 1], ["run", 1], ["walk", 1]]
-    assert whole["matched"] == {"count": 5, "starred": 2, "tags": whole["tags"]}
-    assert foxes["total"] == 5 and foxes["kinds"] == whole["kinds"]  # the whole library's stay
-    assert foxes["matched"] == {
-        "count": 3,
-        "starred": 1,
-        "tags": [["fox", 2], ["idle", 1], ["run", 1], ["walk", 1]],
+
+def test_the_counts_say_what_another_choice_would_find(library):
+    assert counted(library) == {
+        "count": 5,
+        "kinds": {"still": 3, "clip": 1, "sheet": 1},
+        "projects": {"Fox Girl": 3, "Birds": 1},
+        "tags": {"fox": 2, "idle": 1, "run": 1, "walk": 1},
+        "marks": {"starred": 2, "missing": 1},
     }
-    assert library.facets("missing:yes")["matched"] == {"count": 1, "starred": 1, "tags": []}
-    assert library.facets("tag:fox fox")["matched"] == {
-        "count": 2,
-        "starred": 1,
-        "tags": [["fox", 2], ["idle", 1], ["run", 1]],
-    }
+    # A group leaves its own term out; the others are counted within it.
+    sheets = counted(library, "kind:sheet")
+    assert sheets["count"] == 1 and sheets["kinds"] == {"still": 3, "clip": 1, "sheet": 1}
+    assert sheets["projects"] == {"Fox Girl": 1} and sheets["tags"] == {"walk": 1}
+    # Another tag narrows, so the tags are counted within the tag chosen.
+    assert counted(library, "tag:fox")["tags"] == {"fox": 2, "idle": 1, "run": 1}
+
+
+def test_the_counts_are_the_first_few_and_found_by_what_they_hold(library):
+    top = asked(library, "", "counts", groups=["tags"], top=1)["groups"]["tags"]
+    found = asked(library, "", "counts", groups=["tags"], find="AL")["groups"]["tags"]
+
+    assert top == {"items": [{"value": "fox", "count": 2}], "more": 3}
+    assert found == {"items": [{"value": "walk", "count": 1}], "more": 0}
 
 
 def test_count_follows_marks(library):
-    assert library.count("tag:fox") == 2
+    assert asked(library, "tag:fox", "count") == 2
     library.mark(["sheet"], add_tags=["fox"])
-    assert library.count("tag:fox") == 3
-    assert library.count("missing:yes starred:yes") == 1
+    assert asked(library, "tag:fox", "count") == 3
+    assert asked(library, "missing:yes starred:yes", "count") == 1
 
 
-def test_an_empty_library_answers_without_making_a_file(db):
-    service = GalleryService(db)
+def test_the_word_index_follows_every_write(library, tmp_path):
+    file = tmp_path / "fox1.png"
+    library.mark(["fox1"], add_tags=["amber glow"])
+    assert ids(library, "amber") == ["fox1"]
+    library.mark(["fox1"], remove_tags=["amber glow"])
+    assert ids(library, "amber") == []
 
-    assert service.search("fox", limit=5) == {"entries": [], "total": 0}
-    assert service.facets("tag:x")["total"] == 0 and service.count("x") == 0
-    assert not db.exists()
+    with library._db.writing() as session:
+        session.execute(text("UPDATE tags SET name = 'vixen' WHERE name = 'fox'"))
+    assert ids(library, "vixen") == ["fox1", "fox2"]
+
+    with library._db.writing() as session:
+        session.execute(text("UPDATE library_entries SET label = 'Ember' WHERE id = 'fox1'"))
+    assert ids(library, "ember") == ["fox1"] and ids(library, "mira") == []
+    library.remove("fox1")
+    assert ids(library, "ember") == []
+    library.append([{"id": "back", "file": str(file), "label": "Ember again"}])
+    assert ids(library, "ember") == ["back"]
 
 
 def test_the_routes_page_count_and_count_collections(workbench):
@@ -255,17 +389,21 @@ def test_the_routes_page_count_and_count_collections(workbench):
 
     page = get_json(
         workbench.base,
-        "/library.json?" + urllib.parse.urlencode({"sort": "oldest", "limit": 1, "offset": 1}),
+        "/library.json?" + urllib.parse.urlencode({"sort": "oldest", "limit": 1}),
+    )
+    following = get_json(
+        workbench.base,
+        "/library.json?"
+        + urllib.parse.urlencode({"sort": "oldest", "limit": 1, "after": page["next"]}),
     )
     found = get_json(workbench.base, "/library.json?q=tag%3Afrost")
-    facets = get_json(workbench.base, "/library/facets?q=tag%3Afrost")
     collections = get_json(workbench.base, "/library-collections.json")["collections"]
 
-    assert page["total"] == len(entries) and [e["id"] for e in page["entries"]] == [
-        entries[1]["id"]
+    assert page["total"] == len(entries)
+    assert [e["id"] for e in page["entries"] + following["entries"]] == [
+        e["id"] for e in entries[:2]
     ]
     assert [e["id"] for e in found["entries"]] == [first] and found["total"] == 1
-    assert facets["total"] == len(entries) and facets["matched"]["count"] == 1
     assert [(c["name"], c["count"]) for c in collections] == [("Frost", 1)]
 
 

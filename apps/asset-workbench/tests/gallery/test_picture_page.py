@@ -84,14 +84,14 @@ def test_edits_stand_apart_from_sides_and_lead_back_to_what_they_are_of(workbenc
             workbench, workflow=ref, images=[first["id"]], instruction=instruction, tags=tags
         )
         render_id = done["result"]["run_image_ids"][0]
-        rows = get_json(workbench.base, "/assets.json")["entries"]
+        rows = get_json(workbench.base, "/assets.json?rows=full&limit=500")["entries"]
         return next(row["id"] for row in rows if row["render_id"] == render_id)
 
     red = made("in red", ["edit"])
     blue = made("in blue", ["edit"])
     back = made("seen from behind", ["rotate", "back"])
     above = made("seen from above", ["rotate", "other"])
-    rows = get_json(workbench.base, "/assets.json")["entries"]
+    rows = get_json(workbench.base, "/assets.json?rows=full&limit=500")["entries"]
     source = next(row["id"] for row in rows if row["render_id"] == first["id"])
 
     page = page_of(workbench, source)
@@ -139,7 +139,7 @@ def test_the_clips_of_its_moves_stand_by_move_and_not_among_its_edits(workbench,
     walks = [clip(["moves", "walk"]), clip(["moves", "walk"])]
     clip(["moves", "not a move of the game"])
     clip(["walk"])
-    rows = get_json(workbench.base, "/assets.json")["entries"]
+    rows = get_json(workbench.base, "/assets.json?rows=full&limit=500")["entries"]
     source = next(row["id"] for row in rows if row["render_id"] == first["id"])
 
     page = page_of(workbench, source)

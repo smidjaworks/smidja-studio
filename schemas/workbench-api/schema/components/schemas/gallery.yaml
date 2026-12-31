@@ -267,99 +267,197 @@ LibraryEntries:
     total:
       type: integer
       description: How many entries the search matched in all, whatever `limit` kept.
+    next:
+      type: [string, 'null']
+      description: Where the following page starts, for `after`; null on the last.
+    problems:
+      type: array
+      description: What of the search could not be read.
+      items:
+        $ref: '#/SearchProblem'
   required:
     - entries
     - total
+    - next
+    - problems
 
-LibraryCounts:
+AssetSort:
+  type: string
+  enum: [newest, oldest, starred, kept, best]
+  default: newest
+
+AssetCard:
   type: object
+  description: >-
+    An asset as a list shows it; a field it has nothing for is left out, but for those always
+    there.
   properties:
-    total:
-      type: integer
-      description: Every entry in the library.
-    kinds:
-      type: object
-      description: How many entries of each kind; a kind with none is left out.
-      additionalProperties:
-        type: integer
-    projects:
-      type: array
-      description: "`[project label, count]` pairs, by name."
-      items:
-        $ref: common.yaml#/NameCount
+    id:
+      type: string
+    kind:
+      $ref: '#/LibraryKind'
+    media:
+      type: string
+      enum: [image, video, audio]
+    state:
+      type: string
+      enum: [to_review, kept, dropped]
+    label:
+      type: [string, 'null']
+    prompt:
+      type: string
+      description: Its start, up to 160 characters on one line; `rows=full` has the whole.
+    file:
+      type: string
+    exists:
+      type: boolean
+      description: Whether the file is still on disk.
+    starred:
+      type: boolean
     tags:
       type: array
-      description: "`[tag, count]` pairs over the whole library, most used first; what the search box suggests."
       items:
-        $ref: common.yaml#/NameCount
-    tabs:
-      type: array
-      description: "`[tab id, count]` pairs: the generate tabs renders were made in."
-      items:
-        $ref: common.yaml#/NameCount
-    pipelines:
-      type: array
-      description: "`[pipeline, count]` pairs, most used first."
-      items:
-        $ref: common.yaml#/NameCount
-    runs:
-      type: array
-      description: "`[run, tab id, count, newest]` each, newest first: the runs renders were made in."
-      items:
-        type: array
-        prefixItems:
-          - type: string
-          - type: [string, 'null']
-          - type: integer
-          - type: [string, 'null']
-        minItems: 4
-        maxItems: 4
-    states:
-      type: object
-      description: How many of what fits the search's other terms are in each review state.
-      properties:
-        to_review:
-          type: integer
-        kept:
-          type: integer
-        dropped:
-          type: integer
-      required: [to_review, kept, dropped]
+        type: string
+    width:
+      type: [integer, 'null']
+      description: As measured on the file, else as the render was asked for.
+    height:
+      type: [integer, 'null']
+    sung:
+      type: boolean
+      description: A track's; whether any words are sung.
+    project:
+      type: string
+      description: The name of the game it was made in.
+    tab:
+      type: string
+      description: The generate tab's id.
+    run:
+      type: string
+    seed:
+      type: integer
+    render_id:
+      type: string
+    created:
+      type: string
+      format: date-time
+    count:
+      type: integer
+      description: A sheet's or animation's frames.
+    file_size:
+      type: integer
+      description: In bytes.
     imported:
+      type: boolean
+      description: Brought in from the person's disk.
+  required: [id, kind, media, state, label, prompt, file, exists, starred, tags, width, height]
+
+AssetsPage:
+  type: object
+  properties:
+    entries:
+      type: array
+      items:
+        anyOf:
+          - $ref: '#/AssetCard'
+          - $ref: '#/LibraryEntry'
+      description: "Cards (`rows=card`), or whole rows (`rows=full`)."
+    total:
       type: integer
-      description: How many came from the person's disk (`imported:yes`), within the same states.
-    missing:
-      type: integer
-      description: How many entries' files are no longer on disk.
-    matched:
+      description: How many the search matched in all.
+    next:
+      type: [string, 'null']
+      description: Where the following page starts, for `after`; null on the last.
+    problems:
+      type: array
+      description: What of the search could not be read.
+      items:
+        $ref: '#/SearchProblem'
+  required: [entries, total, next, problems]
+
+SearchProblem:
+  type: object
+  description: One thing in a search that could not be read, in the shape of an error's own problems.
+  properties:
+    code:
+      type: string
+      enum: [search.unknown_key, search.unknown_key_near, search.bad_value, search.no_value]
+    message:
+      type: string
+    params:
       type: object
-      description: The counts within what `q` matches.
-      properties:
-        count:
-          type: integer
-        starred:
-          type: integer
-        tags:
-          type: array
-          description: "`[tag, count]` pairs, most used first."
+      additionalProperties: true
+    term:
+      type: string
+      description: The term as typed.
+    at:
+      type: integer
+      minimum: 0
+      description: Where in the search it starts, in characters.
+  required: [code, message, params, term, at]
+
+SearchKey:
+  type: object
+  description: One key of the search, with `values` when it takes one of a few, else `examples`.
+  properties:
+    key:
+      type: string
+    about:
+      type: string
+    repeats:
+      type: string
+      enum: [any, all]
+      description: "Said twice, whether either will do or both must hold."
+    values:
+      type: array
+      items:
+        type: string
+    examples:
+      type: array
+      items:
+        type: string
+  required: [key, about, repeats]
+
+AssetCounts:
+  type: object
+  properties:
+    count:
+      type: integer
+      description: How many the search matched in all.
+    groups:
+      type: object
+      description: Each group asked for, by name.
+      additionalProperties:
+        type: object
+        properties:
           items:
-            $ref: common.yaml#/NameCount
-      required:
-        - count
-        - starred
-        - tags
-  required:
-    - total
-    - kinds
-    - imported
-    - projects
-    - tags
-    - tabs
-    - runs
-    - pipelines
-    - states
-    - missing
-    - matched
+            type: array
+            description: >-
+              The states and kinds in their own order, each of them; the runs newest first; the
+              rest the most used first.
+            items:
+              $ref: '#/AssetCount'
+          more:
+            type: integer
+            description: How many more values there are than were asked for.
+        required: [items, more]
+  required: [count, groups]
+
+AssetCount:
+  type: object
+  properties:
+    value:
+      type: string
+      description: As its term takes it.
+    count:
+      type: integer
+    tab:
+      type: [string, 'null']
+      description: A run's; the generate tab it was made in.
+    newest:
+      type: [string, 'null']
+      description: A run's; when its newest was made.
+  required: [value, count]
 
 MarkedEntries:
   type: object

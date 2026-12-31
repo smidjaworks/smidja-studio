@@ -42,7 +42,7 @@ def test_a_jobs_review_holds_only_its_renders_and_the_chip_shows_everything_wait
     assert status == 200, second
     (job,) = second["last_run"]["jobs"]
     mine = len(second["last_run"]["image_ids"])
-    waiting = get_json(workbench.base, "/assets.json?q=state:review")["total"]
+    waiting = get_json(workbench.base, "/assets.json?rows=full&q=state:review")["total"]
     assert 0 < mine < waiting
 
     page.goto(f"{workbench.base}/#/assets?review=1&job={job}")
@@ -56,8 +56,10 @@ def test_a_jobs_review_holds_only_its_renders_and_the_chip_shows_everything_wait
     # The run is its own: deciding goes through only its renders.
     page.keyboard.press("k")
     expect(_head(page)).to_contain_text(f"2 of {mine} · this run")
-    eventually(lambda: get_json(workbench.base, "/assets.json?q=state:kept")["total"] == 1)
-    (kept,) = get_json(workbench.base, "/assets.json?q=state:kept")["entries"]
+    eventually(
+        lambda: get_json(workbench.base, "/assets.json?rows=full&q=state:kept")["total"] == 1
+    )
+    (kept,) = get_json(workbench.base, "/assets.json?rows=full&q=state:kept")["entries"]
     assert kept["render_id"] in second["last_run"]["image_ids"]
 
     # The chip's clear drops the job: everything that waits, the other run's too.
@@ -139,7 +141,7 @@ def test_generates_this_run_opens_the_review_of_its_own_job(workbench, page):
     review = head.get_by_role("button", name=re.compile(r"^review \d+ →$"))
     expect(review).to_be_visible(timeout=20000)
     mine = int(re.search(r"\d+", review.inner_text()).group(0))
-    assert 0 < mine < get_json(workbench.base, "/assets.json?q=state:review")["total"]
+    assert 0 < mine < get_json(workbench.base, "/assets.json?rows=full&q=state:review")["total"]
     review.click()
 
     expect(_review(page).locator(".review-cell")).to_have_count(mine)

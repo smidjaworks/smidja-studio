@@ -100,7 +100,7 @@ Press **i** to fold the pane away for more room, and **i** again to bring it bac
 
 ## Search
 
-There is one search box. Type a word to find it in prompts, tags and labels. Or type a term, a key and a value with a colon between: `tag:idle`, `project:fox`, `pipeline:flux`, `seed:40..60`, `date:week`, `busy:yes`. A finished term becomes a chip, and a minus in front takes away: `-tag:old` hides everything tagged *old*.
+There is one search box. Type a word to find it in prompts, tags and labels. Or type a term, a key and a value with a colon between: `tag:idle`, `project:fox`, `pipeline:flux`, `seed:40..60`, `date:week`, `busy:yes`. A finished term becomes a chip, and a minus in front takes away: `-tag:old` hides everything tagged *old*, and `-walk` everything with that word. Put a comma between values to find any of them: `kind:clip,track`. A value with a space goes in quotes: `project:"fox girl"`.
 
 As you type, the box offers the keys, and then each key's values with how many assets hold each. Move with the arrows and take one with **Enter** or **Tab**.
 

@@ -41,7 +41,7 @@ def test_a_variant_is_named_and_keeps_its_whole_prompt(workbench, tmp_path):
     # Its row in assets says so too, and the run it came in: the assets group it under its picture.
     row = next(
         entry
-        for entry in get_json(workbench.base, "/assets.json?q=state:review")["entries"]
+        for entry in get_json(workbench.base, "/assets.json?rows=full&q=state:review")["entries"]
         if entry.get("render_id") == made["id"]
     )
     assert row["edit"] == made["edit"] and row["run"].startswith("run-")

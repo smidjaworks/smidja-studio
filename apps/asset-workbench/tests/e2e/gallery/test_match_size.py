@@ -178,7 +178,7 @@ def test_the_selection_matches_several_pictures_to_one_reference(workbench, page
     expect(page.get_by_text("matched 2 pictures")).to_be_visible()
     assert height_of(edited(workbench, "near · edited")) == (40, 90, 96)
     assert height_of(edited(workbench, "nearer · edited")) == (40, 90, 96)
-    assert len(get_json(workbench.base, "/assets.json?q=state%3Aall")["entries"]) == 5
+    assert len(get_json(workbench.base, "/assets.json?rows=full&q=state%3Aall")["entries"]) == 5
 
 
 def test_two_pictures_are_matched_in_the_bar_to_the_first_one_picked(workbench, page):

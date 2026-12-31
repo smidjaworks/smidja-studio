@@ -14,6 +14,9 @@ from sprite_workbench.web.errors import Invalid, Refusal
 from workbench_files import Refused
 
 from .... import uploads
+from ....catalog.library_query import MAX_TEXT
+from ....catalog.repository.library import KEPT
+from ....catalog.repository.library_search import Found, Sort
 from ....exports.bundle import (
     FigureTold,
     contact_sheet,
@@ -26,7 +29,7 @@ from ....services.gallery_service import GalleryService
 from ....services.saves import Pick, SaveFlow
 from ....services.thumbs_cache import ThumbCache
 from ....studio import Studio
-from ....web.deps import get_gallery, get_save_flow, get_studio, get_thumb_cache
+from ....web.deps import get_assets, get_gallery, get_save_flow, get_studio, get_thumb_cache
 from ....web.imaging import library_response, peaks_response, thumb_response
 from ....web.wire import (
     FolderExportBody,
@@ -37,6 +40,7 @@ from ....web.wire import (
     attachment,
     zip_response,
 )
+from ..assets import AssetsService
 from ..importing import library_refusal
 
 router = APIRouter()
@@ -136,29 +140,21 @@ def _sounds(files: list[Upload]) -> list[tuple[str, bytes]]:
     return [(sound.filename, sound.data) for sound in read]
 
 
-@router.get("/library.json")
+@router.get("/library.json", response_model=None)
 def library(
-    q: str = Query("", max_length=500),
-    sort: Literal["kept", "newest", "oldest", "starred"] = "kept",
+    q: str = Query("", max_length=MAX_TEXT),
+    sort: Sort = "kept",
     limit: int | None = Query(None, ge=1, le=1000),
-    offset: int = Query(0, ge=0),
+    after: str | None = Query(None, max_length=200),
     kind: str | None = Query(default=None, max_length=20),
-    gallery: GalleryService = Depends(get_gallery),
-) -> dict:
-    """The entries in the order kept; ``q`` narrows them (``tag:fox kind:sheet missing:yes walk``),
-    ``sort`` orders them and ``limit`` pages them. ``kind`` is ``kind:`` said apart."""
+    assets: AssetsService = Depends(get_assets),
+    studio: Studio = Depends(get_studio),
+) -> Found:
+    """The kept assets, whole and in the order kept: the assets' search (``/assets.json``) for
+    who reads the library at once. ``kind`` is ``kind:`` said apart."""
     if kind is not None:
         q = f"{q} kind:{kind}"
-    return gallery.search(q, sort=sort, limit=limit, offset=offset)
-
-
-@router.get("/library/facets")
-def library_facets(
-    q: str = Query("", max_length=500), gallery: GalleryService = Depends(get_gallery)
-) -> dict:
-    """How many entries, kinds, projects, tags and missing files the library holds, and how many
-    of the entries fitting ``q`` are starred and carry each tag."""
-    return gallery.facets(q)
+    return assets.search(q, studio=studio, sort=sort, limit=limit, after=after, states=(KEPT,))
 
 
 @router.post("/library/mark")
