@@ -1500,6 +1500,11 @@ for each theme. Its colours are the mark's, so no theme changes them. Inline, in
 button the ring stays: under 24px a hammer is a smudge. Reduced motion shows the logo, still. Not
 picked: 1B, a sword forged in three blows, since a start is often over before the sword.
 
+Since 2026-12-31 hammer, gem and anvil stand on one line, the middle of the frame. The hammer used to
+turn about the hand that held it, so for most of each second it hung right of the gem, and the anvil's
+horn made its top half a pixel longer on the left. Now it goes straight up and down and only tilts,
+and the anvil's top is as long on both sides. The logo keeps its horn: alone, nothing falls on it.
+
 ## A sheet card fits its character to the picture (2026-12-22)
 
 A slot's picture on a sheet card was 72px with the whole frame, or the whole sheet, shrunk into it:

@@ -3,8 +3,13 @@
     uv run python branding/smidja-studio/anvil_sheet.py     (from apps/asset-workbench)
 
 Writes `ui/static/anvil.png` and the copy inside the desktop window's `splash.html`, which shows
-before any server can serve a picture. Nine frames of a blow, then the logo as it is, which is what
+before any server can serve a picture. Nine frames of a blow, then the anvil at rest, which is what
 reduced motion shows. `style.css`'s `anvil-strike` says how long each frame holds.
+
+Hammer, gem and anvil stand on one line, `MIDDLE`, the middle of the frame: the hammer goes straight
+up and down over the gem and only tilts. The logo's anvil has its horn one pixel longer on the left;
+here its top is as long on both sides and its sparks as far out, or the whole would sit left of
+what falls on it.
 """
 
 from __future__ import annotations
@@ -25,6 +30,7 @@ DATA_URI = re.compile(r"data:image/png;base64,[A-Za-z0-9+/=]+")
 
 SIZE = 24  # a frame's side, in the logo's pixels
 LEFT, TOP = 4, 10  # where the logo's 16 x 16 grid sits in a frame
+MIDDLE = SIZE / 2 - LEFT  # the line all of it stands on, on the logo's grid
 
 COLOURS = {
     "edge": "#f2a06b",
@@ -43,7 +49,7 @@ COLOURS = {
 }
 # The anvil's rows, on the logo's grid: row, first and last column, colour.
 ANVIL = [
-    (6, 1, 13, "edge"),
+    (6, 1, 14, "edge"),
     (7, 2, 13, "body"),
     (8, 4, 11, "body"),
     (9, 5, 10, "body"),
@@ -59,28 +65,26 @@ Points = list[tuple[int, int]]
 Pixels = dict[tuple[int, int], str]
 Gem = tuple[int, int, list[str]]
 
-HEAD_X, HEAD_WIDTH, HEAD_HEIGHT = 5.5, 4, 5  # the hammer's head as it strikes
-HANDLE = 8.5  # from the head's middle to the hand it turns about
+HEAD_WIDTH, HEAD_HEIGHT = 4, 5  # the hammer's head as it strikes
+HANDLE = 8.5  # from the head's middle to the handle's end
 HANDLE_HALF = 0.72
 SAMPLES = 8  # a turned pixel is what most of its 8 x 8 samples say
 
 
-def hammer_colour(x: float, y: float, face: int) -> str | None:
-    """What the hammer is at a point as it strikes, its face on row `face`."""
-    middle = face - HEAD_HEIGHT / 2
-    if HEAD_X <= x < HEAD_X + HEAD_WIDTH and face - HEAD_HEIGHT <= y < face:
-        if x < HEAD_X + 1:
+def hammer_colour(x: float, y: float) -> str | None:
+    """What the hammer is at a point, measured from the middle of its head as it strikes."""
+    if abs(x) < HEAD_WIDTH / 2 and abs(y) < HEAD_HEIGHT / 2:
+        if x < 1 - HEAD_WIDTH / 2:
             return "steel-light"
-        return "steel-dark" if y >= face - 1 or x >= HEAD_X + HEAD_WIDTH - 1 else "steel"
-    hand = HEAD_X + HEAD_WIDTH / 2 + HANDLE
-    if HEAD_X + HEAD_WIDTH <= x < hand and abs(y - middle) < HANDLE_HALF:
-        return "wood" if y < middle + 0.1 else "wood-dark"
+        return "steel-dark" if max(x - HEAD_WIDTH / 2, y - HEAD_HEIGHT / 2) >= -1 else "steel"
+    if HEAD_WIDTH / 2 <= x < HANDLE and abs(y) < HANDLE_HALF:
+        return "wood" if y < 0.1 else "wood-dark"
     return None
 
 
-def hammer(degrees: float, face: int) -> Pixels:
-    """The hammer lifted by `degrees` about the hand that holds it."""
-    hand_x, hand_y = HEAD_X + HEAD_WIDTH / 2 + HANDLE, face - HEAD_HEIGHT / 2
+def hammer(degrees: float, face: float) -> Pixels:
+    """The hammer with its face on row `face`, tilted by `degrees` about the middle of its head."""
+    middle = face - HEAD_HEIGHT / 2
     cos, sin = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
     offsets = [(i + 0.5) / SAMPLES for i in range(SAMPLES)]
     pixels: Pixels = {}
@@ -89,10 +93,8 @@ def hammer(degrees: float, face: int) -> Pixels:
             seen: Counter[str] = Counter()
             for down in offsets:
                 for across in offsets:
-                    dx, dy = x + across - hand_x, y + down - hand_y
-                    colour = hammer_colour(
-                        dx * cos + dy * sin + hand_x, dy * cos - dx * sin + hand_y, face
-                    )
+                    dx, dy = x + across - MIDDLE, y + down - middle
+                    colour = hammer_colour(dx * cos + dy * sin, dy * cos - dx * sin)
                     if colour:
                         seen[colour] += 1
             if seen.total() > SAMPLES * SAMPLES / 2:
@@ -115,24 +117,24 @@ def scene(gem: Gem, sparks: dict[str, Points]) -> Pixels:
 
 
 def frames() -> list[Pixels]:
-    """The blow, and last the logo itself."""
+    """The blow, and last the anvil at rest, as the logo has it."""
     hot = {"spark-hot": [(4, 4), (11, 4)], "spark-white": [(5, 3), (10, 3)]}
     flying: list[Points] = [
         [(3, 3), (12, 3), (2, 5), (13, 5)],
-        [(2, 2), (12, 2), (13, 4), (1, 4)],
-        [(1, 3), (13, 2)],
+        [(2, 2), (13, 2), (14, 4), (1, 4)],
+        [(1, 3), (14, 3)],
     ]
     return [
-        scene(GEM, {}) | hammer(50, 3),
-        scene(GEM, {}) | hammer(56, 3),
-        scene(GEM, {}) | hammer(32, 3),
-        scene(GEM, {}) | hammer(14, 3),
+        scene(GEM, {}) | hammer(40, -3.5),
+        scene(GEM, {}) | hammer(45, -4),
+        scene(GEM, {}) | hammer(28, -2),
+        scene(GEM, {}) | hammer(14, 1),
         scene(GEM_STRUCK, hot) | hammer(0, 4),
         scene(GEM_STRUCK, {"spark": flying[0]}) | hammer(0, 4),
-        scene(GEM, {"spark": flying[1]}) | hammer(18, 3),
-        scene(GEM, {"spark": flying[2]}) | hammer(38, 3),
-        scene(GEM, {}) | hammer(48, 3),
-        scene(GEM, {"spark": [(3, 2), (11, 2), (12, 3), (2, 4)]}),
+        scene(GEM, {"spark": flying[1]}) | hammer(14, 0),
+        scene(GEM, {"spark": flying[2]}) | hammer(30, -2),
+        scene(GEM, {}) | hammer(38, -3),
+        scene(GEM, {"spark": [(3, 2), (12, 2), (13, 3), (2, 4)]}),
     ]
 
 

@@ -170,7 +170,7 @@ a { color: var(--accent-info); }
 .hint.warn { color: var(--accent-warn); }
 
 /* The anvil struck once a second (canvas *Anvil loading animation*, 1A): anvil.png's nine frames, then
-   the logo as it is, which reduced motion shows. Drawn by branding/smidja-studio/anvil_sheet.py; the
+   the anvil at rest, which reduced motion shows. Drawn by branding/smidja-studio/anvil_sheet.py; the
    desktop window's splash.html has these rules and the sheet of its own. A frame is 24 pixels square,
    so its size is a multiple of 24. */
 .anvil { flex: none; display: block; width: 96px; height: 96px; background: url("/anvil.png") 0 0 / 1000% 100% no-repeat;
