@@ -1,0 +1,109 @@
+title: "Smidja Studio guide: make her dance"
+covers: the guide, run 4 (docs/guide/src/guide.md)
+viewport: {width: 1440, height: 860}
+theme: dusk
+needs_comfy: true
+# Carries on in the game the runs before it made (opened in place, so back it up before a take).
+# Each caption scene is one step on the guide page; a click that leaves the page opens the next scene.
+# The clip renders on Comfy Cloud, the second ComfyUI saved in the settings: a take is a paid
+# render of a minute or two. The prompt is typed in full, not written by the LLM, so with the
+# seed fixed another take gives the same clip again.
+# The clip's frames go into a frame set (decode frames…), which opens on pick. "loops" finds one
+# round of the dance by itself, and every frame of it is kept, since a dance at 24 frames a second
+# plays all of them; look at the seam after a take. The saved picks are the set's version 2, and
+# edit opens on them.
+project: "J:/smidja-demo/sora-guide"
+start: "/?stage=generate"
+scenes:
+  - caption: "A new tab with the picture-to-video pipeline"
+    actions:
+      - wait_for: {role: button, name: "new tab", timeout: 60}
+      - pause: 1.5
+      - click: {role: button, name: "new tab"}
+      - pause: 0.8
+      - click: {role: menuitem, name_re: "minimax"}
+      - wait_for: {role: region, name: "source pictures", timeout: 60}
+      - pause: 1
+    hold: 2.5
+
+  - caption: "Write the dance as your own prompt: the moves, the beat, the green behind her"
+    speed: 4
+    actions:
+      - click: {role: button, name: "write my own"}
+      - wait_for: {role: dialog, name: "add your own prompts"}
+      - pause: 0.6
+      - type: {role: textbox, name: "your prompt", text: "integrated_multimodal_description: [Shot 1] Chibi anime-style game sprite artwork: a full-body cheerful chibi fox girl idol with long red hair, white fox ears and a large fluffy white tail, wearing a cream cropped jacket with orange sequin fringe, an orange sequin top, plum shorts with a copper chain belt and cream platform boots with orange soles, rendered in crisp clean pixel art with dark outlines, facing the viewer, centered against one flat, solid, even green background that fills the whole picture from edge to edge, also under her boots, with even flat lighting. The camera holds a static shot for the entire clip. She quickly lifts a small dark handheld microphone with an orange handle to her mouth with one hand and keeps it there until the end. Then she sings and dances a lively K-pop choreography on the spot, one eight-count phrase repeated again and again at the same steady beat: two hip sways left and right with bouncing knees, her free arm sweeping out to the side in a smooth arc, then up high above her head with spread fingers, then back down to her hip, and the phrase starts again exactly the same way. Every move flows smoothly into the next at one even speed without a pause. Her long red hair and the orange fringe follow each sway, and her white tail swings evenly from side to side behind her. Her mouth opens and closes as she sings with a bright smile. Her boots stay on the same spot, and her whole body with ears, raised hand and tail stays fully inside the frame, always the same size. The green background stays flat, clean and empty the whole time. overall_soundscape: Her clear, bright, high singing voice on a short 'oh-oh-oh' hook, soft taps of platform boot soles on each beat, the light rustle of sequins and jacket fabric, a quiet even room tone. non_diegetic_music: An upbeat electropop track at 120 beats per minute with a punchy kick, claps on every second beat, a round synth bass and a short bright synth hook repeated evenly without change.", delay: 4}
+      - pause: 0.6
+      - type: {role: textbox, name: "label (optional)", text: "Sora dances", delay: 60}
+      - pause: 0.6
+      - click: {role: button, name_re: "^add 1 prompt"}
+      - wait_for: {css: ".prow", has_text: "Sora dances", timeout: 30}
+      - pause: 1
+    hold: 8
+
+  - caption: "Her picture is the first frame; five seconds, on Comfy Cloud"
+    speed: 2
+    actions:
+      - click: {css: ".step", has_text: "render"}
+      - pause: 0.8
+      - click: {role: button, name: "choose from assets"}
+      - pause: 1
+      - click: {css: ".ptile-pick", nth: 0}
+      - pause: 1
+      - fill: {label: "duration", text: "5"}
+      - pause: 0.8
+      - fill: {label: "seed", exact: true, text: "558754875"}
+      - pause: 0.4
+      - click: {role: combobox, name: "seed strategy"}
+      - click: {role: option, name_re: "^fixed"}
+      - pause: 0.8
+      - click: {role: combobox, name: "the ComfyUI it renders on"}
+      - pause: 1
+      - click: {role: option, name_re: "^cloud"}
+      - pause: 1.5
+    hold: 3
+
+  - caption: "One clip renders through MiniMax H3"
+    speed: 12
+    actions:
+      - click: {role: button, name_re: "^render \\d+ clips?$", within: {role: main}}
+      - wait_for: {css: ".job-title", has_text: "Rendered", timeout: 2400}
+    hold: 36
+
+  - caption: "Open the clip in assets and decode its frames into a frame set"
+    speed: 3
+    actions:
+      - click: {css: ".step-handoff"}
+      - wait_for: {css: ".gallery-tile:has(.media-badge.k-video)", timeout: 60}
+      - pause: 0.8
+      - click: {role: button, name: "enlarge and show details", within: {css: ".gallery-tile:has(.media-badge.k-video)"}}
+      - wait_for: {role: region, name: "clip player", timeout: 30}
+      - pause: 4
+      - click: {role: button, name: "decode frames…"}
+      - wait_for: {role: dialog, name: "decode frames"}
+      - pause: 1.5
+      - fill: {label: "frame set name", text: "sora-dance", within: {role: dialog, name: "decode frames"}}
+      - pause: 1.5
+      - click: {role: button, name: "decode · go on to pick →", within: {role: dialog, name: "decode frames"}}
+      - wait_for: {role: dialog, name: "decode frames", state: hidden, timeout: 600}
+      # The new set opens on pick, under edit, with the frames pick suggests.
+      - wait_for: {css: ".film-band", timeout: 120}
+      - pause: 1.5
+    hold: 6
+
+  # "loops" is on from the start: pick has already found one round of the dance and shows only it.
+  - caption: "Pick finds one round of the dance that loops; keep every frame of it"
+    actions:
+      - wait_for: {css: ".pick-stretch", has_text: "one round", timeout: 60}
+      - pause: 1.5
+      - pause: 1.5
+      - click: {role: button, name: "select all"}
+      - pause: 2.5
+    hold: 3
+
+  - caption: "Save the picks; they are the set's next version"
+    actions:
+      - click: {role: button, name_re: '^save \d+ picks'}
+      - wait_for: {css: "canvas.pixels", timeout: 120}
+      - pause: 2.5
+    hold: 4

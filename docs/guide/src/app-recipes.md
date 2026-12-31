@@ -25,7 +25,7 @@ The start page asks **what should the board become?** Say it in the planner's bo
 
 If you would sooner start from a recipe, the list under **or open a recipe** has a row for each one, saying its steps, what it runs on and how often it has run. A click opens it. Only a recipe that runs on a board can be started from its page here; one that runs on a clip or on a prompt opens to be read. A clip recipe is started with **then…** after a run that made a clip, and the refine loop from a prompt on generate's prompts step.
 
-![the recipes start page: the question what should the board become, the planner's box with the whole board chosen and plan it, three example lines, and under them the four built-in recipes, each with its steps and what it runs on](../figures/place-recipes.png)
+![the recipes start page: the question what should the board become, the planner's box with the whole board chosen and plan it, three example lines, and under them the six built-in recipes, each with its steps and what it runs on](../figures/place-recipes.png)
 
 To come back to the start page later, choose **+ new run › plan it from a line…**, or **start over** at the top of the recipe list in the head.
 

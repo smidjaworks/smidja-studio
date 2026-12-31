@@ -4,12 +4,15 @@ viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: false
 # Carries on in the game the runs before it made (opened in place, so back it up before a take):
-# "make her walk" saved its picks as version 2 of sora-walk, and edit opens on them.
+# "make her dance" saved its picks as version 2 of sora-dance, and edit opens on them. Version 3 is
+# the cut (tolerance 96 clears the gaps between her strands of hair; much more bites into the
+# microphone), version 4 without the strays, version 5 at the art's own size with the green tint of
+# her outline turned grey: the sheet is packed of it.
 # Each caption scene is one step on the guide page.
 project: "J:/smidja-demo/sora-guide"
 start: "/?stage=edit"
 scenes:
-  - caption: "On edit, halo on the pixel grid cuts every frame out, as the set's next version"
+  - caption: "On edit, halo cuts the green away from every frame, as the set's next version"
     speed: 2
     actions:
       - wait_for: {css: "canvas.pixels", timeout: 60}
@@ -19,14 +22,62 @@ scenes:
       - pause: 1
       - click: {role: button, name: halo, exact: true, within: {role: group, name: method}}
       - pause: 1
-      - click: {css: ".bg-tab .fold-more"}
-      - pause: 0.8
-      - click: {role: button, name: auto, exact: true, within: {role: group, name: "pixel grid"}}
-      - pause: 1.2
+      - click: {role: button, name: "use settings for this background"}
+      - pause: 1
+      - fill: {role: slider, name: "tolerance", exact: true, text: "96"}
+      - pause: 1.5
       - click: {role: button, name_re: "^remove background", within: {css: ".bg-tab"}}
       - wait_for: {role: combobox, name: "version", has_text: "nobg", timeout: 600}
       - pause: 2
     hold: 6
+
+  - caption: "Strays finds what the cut left behind, and takes it out of all of them"
+    speed: 2
+    actions:
+      - click: {role: tab, name: strays}
+      - wait_for: {role: button, name_re: "^take out \\d+ stray", timeout: 120}
+      - pause: 3
+      - click: {role: button, name_re: "^take out \\d+ stray"}
+      - wait_for: {role: combobox, name: "version", has_text: "v4", timeout: 300}
+      - pause: 2
+    hold: 5
+
+  # The green ground shone onto her dark outline: "colours" finds it as a group of its own.
+  - caption: "Colours finds the green tint on her outline: turned grey in every frame at once"
+    speed: 2
+    actions:
+      - click: {role: tab, name: colours}
+      - pause: 1.5
+      - click: {role: button, name_re: "^find the colours"}
+      - wait_for: {role: list, name: "colour groups", timeout: 120}
+      - pause: 2
+      - hover: {role: button, name: "change green"}
+      - pause: 4
+      - click: {role: button, name: "change green"}
+      - pause: 1.5
+      - fill: {role: slider, name: saturation, text: "0"}
+      - pause: 3
+      - click: {role: button, name: "on this set"}
+      - pause: 5
+    hold: 5
+
+  - caption: "Size to the art: every painted block becomes one pixel"
+    speed: 2
+    actions:
+      - click: {role: button, name: "back to two docks"}
+      - pause: 1
+      - click: {role: tab, name: size}
+      - pause: 1
+      - click: {role: button, name: art, exact: true, within: {role: group, name: preset}}
+      - wait_for: {css: ".ba", timeout: 120}
+      - pause: 3
+      - click: {role: button, name_re: "^resize · "}
+      - wait_for: {role: combobox, name: "version", has_text: "v5", timeout: 300}
+      - pause: 1.5
+      # The tab offers the next resize at once: put away, so the still shows the frames as saved.
+      - click: {role: button, name: source, exact: true, within: {role: group, name: preset}}
+      - pause: 1.5
+    hold: 5
 
   - caption: "Pack them into a sprite sheet and save it"
     actions:
@@ -38,17 +89,17 @@ scenes:
       - pause: 1
     hold: 3
 
-  - caption: "Name the walk, slow it to 8 fps and save it to the sheet"
+  - caption: "Name the dance, play it at 24 fps and save it to the sheet"
     actions:
       - click: {css: ".anim-line .btn"}
       - wait_for: {label: name, exact: true, timeout: 30}
       - pause: 0.8
-      - type: {label: name, exact: true, text: "walk", delay: 80}
+      - type: {label: name, exact: true, text: "dance", delay: 80}
       - pause: 0.6
-      - fill: {label: fps, exact: true, text: "8"}
+      - fill: {label: fps, exact: true, text: "24"}
       - pause: 0.6
       - click: {role: button, name: "save to sheet"}
-      - wait_for: {role: option, name_re: "^walk"}
+      - wait_for: {role: option, name_re: "^dance"}
       - pause: 2
     hold: 3
 

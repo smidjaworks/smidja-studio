@@ -91,7 +91,7 @@ keeps `app-framesets.md`. `lib/nav.json`'s `guide.page`, `app/steps.ts` and ever
 them so; renaming one means renaming it in all of those and in `GROUPS`, with nothing to redirect
 an old link.
 
-A link names another page's source (`app-pick.md`, `guide.md#make-her-walk`, and `index.md` for
+A link names another page's source (`app-pick.md`, `guide.md#make-her-dance`, and `index.md` for
 the overview, which has no source of its own). The tools' examples, which the examples page is
 built from, may link into the repository: such a link goes to GitHub, `blob/main` for a file and
 `tree/main` for a folder, and must name something git holds (the build stops otherwise, as it does on a link to a page or a
@@ -191,19 +191,22 @@ Smidja Studio window (`--window`: `apps/desktop-shell/Smidja Studio.exe`, built 
 guide describes. The window must not be running already, the screen must stay unlocked and
 nothing may cover the window while it films: ffmpeg films that part of the screen.
 
-*Make the character* makes Sora as she was made: her picture in a white and silver outfit (an
-earlier render of her) recoloured on qwen image 2.1 with her prompt and seed. The picture comes in
-through **from disk…**, which opens the system's file window; a take answers it with the file
-`DEMO_PICK` names (the window run never shows the file window).
+*Make the character* starts from a picture that exists already: Sora in a white and silver outfit
+(an earlier render of her), imported into the assets and recoloured there with the bar's **edit**
+on qwen image 2.1. **import…** opens the system's file window; a take answers it with the file
+`DEMO_PICK` names (the window run never shows the file window). The edit is asked for on green, since
+the dance is cut out of it later, and it skips the pipeline's prompt enhancer, as the bar does unless
+told otherwise: with it the same edit took most of an hour here and came back in other colours. Its
+seed is new each time, so look at her before you go on.
 
-The takes of 2026-12-20 (runs 0-8 but the window run, and the clips) and of 2026-12-21
-(*more of the board*, the edit run and the clips again) were filmed headless, not in
-the window, since nothing may open a window on the desktop and Windows Sandbox reaches neither
-ComfyUI nor the LLM's key. A small wrapper outside the repository ran `record_demo.py` with the
-page told it stands in the window (a stand-in `chrome.webview` that answers nothing, so the page
+The takes of 2026-12-20 (runs 0-8 but the window run, and the clips), of 2026-12-21
+(the edit run and the clips again) and of 2026-12-31 were filmed headless,
+not in the window, since nothing may open a window on the desktop and Windows Sandbox reaches
+neither ComfyUI nor the LLM's key. A small wrapper outside the repository ran `record_demo.py` with
+the page told it stands in the window (a stand-in `chrome.webview` that answers nothing, so the page
 draws the window's title bar and buttons as the frameless window does), the copied home's web
-search feature off and its update check never (neither answered, and the status bar would have
-said *1 more needs a look*), and `DEMO_PICK` answering the page's file chooser.
+search and sound features off and its update check never (none of them answered, and the status bar
+would have said *1 more needs a look*), and `DEMO_PICK` answering the page's file chooser.
 
 ```powershell
 $rec = "uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py"
@@ -213,7 +216,7 @@ iex "$rec -o J:/smidja-demo/board docs/guide/runs/start-on-the-board/scenario.ya
 cp -r J:/smidja-demo/board/run/project J:/smidja-demo/sora-guide
 iex "$rec -o J:/smidja-demo/character docs/guide/runs/make-the-character/scenario.yaml --window"
 iex "$rec -o J:/smidja-demo/board2 docs/guide/runs/more-of-the-board/scenario.yaml --window"
-iex "$rec -o J:/smidja-demo/walk docs/guide/runs/make-her-walk/scenario.yaml --window"
+iex "$rec -o J:/smidja-demo/dance docs/guide/runs/make-her-dance/scenario.yaml --window"   # a paid render
 iex "$rec -o J:/smidja-demo/sheet docs/guide/runs/sheet-and-animation/scenario.yaml --window"
 iex "$rec -o J:/smidja-demo/catalog docs/guide/runs/into-the-catalog/scenario.yaml --window"
 iex "$rec -o J:/smidja-demo/cast docs/guide/runs/a-board-for-a-cast/scenario.yaml --window"
@@ -225,7 +228,7 @@ python docs/guide/media.py J:/smidja-demo/window the-window
 python docs/guide/media.py J:/smidja-demo/board start-on-the-board
 python docs/guide/media.py J:/smidja-demo/character make-the-character
 python docs/guide/media.py J:/smidja-demo/board2 more-of-the-board
-python docs/guide/media.py J:/smidja-demo/walk make-her-walk
+python docs/guide/media.py J:/smidja-demo/dance make-her-dance
 python docs/guide/media.py J:/smidja-demo/sheet sheet-and-animation
 python docs/guide/media.py J:/smidja-demo/catalog into-the-catalog
 python docs/guide/media.py J:/smidja-demo/cast a-board-for-a-cast
@@ -233,21 +236,30 @@ python docs/guide/media.py J:/smidja-demo/on-the-edit-page on-the-edit-page
 python docs/guide/build.py
 ```
 
-The walk run names frames by number (the front pose it drops, `frame_000` of the picks at
-t 7 now) and saves the picks itself, as the set's second
-version; the sheet run starts from them on edit. The numbers follow the clip the walk run
-renders, and its prompt is written by the LLM anew each take, so the same seed does not give
-the same clip: look at the picks again after a new take. The walk on the page is joined from
-two recordings for that reason, the clip of one take (steps 1-3) and the pick steps (4-6)
-recorded again on a copy of its game without the set (`runs/make-her-walk/pick-steps.yaml`:
-the set's folders and its catalog row taken out, so its name is free); `media.py` reads the joined
-video's `manifest.json` like any other.
+*Make her dance* renders its clip on Comfy Cloud, a paid render of about a minute, so probe its
+steps on a copy of the game first. The prompt is typed in full and the seed is fixed; the clip still
+follows her picture, which is new with each take of the run before. Pick finds the round by itself:
+measure it before you keep the take (the frame after the round should differ from its first by less
+than two neighbours do; here 7 against 31). The clip and its raw frames stay out of the repository;
+the screen recording and the cut sprites are what may go in.
+
+*Sheet and animation* cuts at tolerance 96, which suits this clip's green (`#1cb706`): lower leaves
+green between her strands of hair, 112 takes pieces out of the microphone. The pinholes 96 makes
+there are filled by the strays step. The colours step needs a group called *green*; when another
+clip gives none, leave the step out.
+
+The takes of 2026-12-31 worked on copies outside `J:/smidja-demo`, one copy of the game kept after
+each run, so any run can be taken again from the game the one before it left.
 
 The edit run and the edit clips (`edit-background`, `edit-select`, `edit-anchors`) click points
 on the canvas, measured at the scenario's viewport: measure them again from a screenshot when
 the editor's layout moves, or the clip and with it her pose. Each takes a fresh copy of the game
-after the sheet run (`sora-guide-edit-src`), whose sora-walk is at v3: the cut from the sheet run.
-The edit run and `edit-background` go back to v2, the picks, and cut them again as v4.
+after the sheet run (`sora-guide-edit-src`), whose sora-dance is at v5: v2 is the
+24 picks on green, v3 their cut, v4 the strays taken out, v5 the art size. The edit run and
+`edit-background` go back to v2 and cut again, as v6; `edit-select` works on v3, where slips of the
+green are left, and `edit-anchors` on v4. The slips are small, so the wand's scenes zoom in: `hover`
+moves only the drawn cursor, so a click on the picture comes before the `scroll`, and from there on
+a point is the frame's pixel times the zoom (400% after five steps).
 
 Run 0 shows settings' **workflow folder**, a path with the user's name in it, and the window
 run's **about the app** shows the checkout it was filmed from (its version and Python lines),
@@ -256,7 +268,7 @@ for the frames that show them (measure them again after a new take; a box under 
 takes a blur radius under 8):
 
 ```powershell
-ffmpeg -i before-you-start.unblurred.mp4 -filter_complex "[0:v]crop=770:30:334:385,boxblur=7:3[b];[0:v][b]overlay=334:385:enable='between(t,8.45,13.95)'" -c:v libx264 -crf 16 -an before-you-start.mp4
+ffmpeg -i before-you-start.unblurred.mp4 -filter_complex "[0:v]crop=770:30:334:583,boxblur=7:3[b];[0:v][b]overlay=334:583:enable='between(t,6.84,12.05)'" -c:v libx264 -crf 16 -an before-you-start.mp4
 ffmpeg -i the-window.unblurred.mp4 -filter_complex "[0:v]crop=320:24:326:272,boxblur=5:3[a];[0:v]crop=420:24:326:337,boxblur=5:3[b];[0:v][a]overlay=326:272:enable='gte(t,17.1)'[v1];[v1][b]overlay=326:337:enable='gte(t,17.1)'" -c:v libx264 -crf 18 -an the-window.mp4
 ```
 

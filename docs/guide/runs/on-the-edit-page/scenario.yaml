@@ -4,12 +4,12 @@ viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: true
 # A copy of Sora's game as the runs before the cast left it (copy J:/smidja-demo/sora-guide-edit-src
-# to sora-guide-edit, as docs/guide/README.md says): sora-walk, whose v2 is the walk's 15 picks and
-# v3 their cut from "sheet and animation", so the cut made here is v4. Opened in place, so copy
-# it afresh before each take. Points on the picture are pixels from the top-left of the edit
-# canvas at fit (527x527 at 1440x860), on frame 5, whose walk kicks up dust: the puff behind her
-# at (36, 413), the smaller one under it at (50, 449), a loose speck by her heel at (212, 453),
-# her hand on the microphone at (345, 271).
+# to sora-guide-edit, as docs/guide/README.md says): sora-dance, whose v2 is the dance's 24 picks
+# and v3 to v5 what "sheet and animation" made of them (cut, cleaned, art size), so the cut made
+# here is v6. Opened in place, so copy it afresh before each take. Points on the picture are pixels
+# from the top-left of the edit canvas, on frame 7. At fit (483x483 at 1440x860, 66%): a slip of
+# green between her hair and her tail at (323, 203), her hand on the microphone at (259, 210).
+# At 400%: the slip under it at (1964, 1308), the loose specks above it from (1896, 1084).
 project: "J:/smidja-demo/sora-guide-edit"
 start: "/?stage=edit"
 scenes:
@@ -17,7 +17,7 @@ scenes:
   # seconds): media.py cuts from the first caption scene on.
   - card: "On the edit page"
     actions:
-      - wait_for: {role: combobox, name: "version", has_text: "nobg", timeout: 90}
+      - wait_for: {role: combobox, name: "version", has_text: "v5", timeout: 90}
       - wait_for: {css: "canvas.pixels", timeout: 60}
       - wait_for: {css: ".film-tile", nth: 5, timeout: 60}
       - click: {role: combobox, name: "version"}
@@ -47,31 +47,42 @@ scenes:
 
   # A step's still is taken a second before its scene ends, so what a scene opened (compare, the
   # size, the normalise dialog) is put away at the start of the next one.
-  - caption: "Remove the background from all 15: the cut frames are the set's next version"
+  - caption: "Remove the background from all 24: the cut frames are the set's next version"
     speed: 2
     actions:
       - click: {role: button, name: "close compare"}
       - pause: 1.5
-      - click: {role: button, name: "all 15", within: {role: group, name: "work on"}}
+      - click: {role: button, name: "all 24", within: {role: group, name: "work on"}}
       - pause: 0.8
       - click: {role: button, name_re: "^remove background"}
-      - wait_for: {role: combobox, name: "version", has_text: "v4", timeout: 300}
+      - wait_for: {role: combobox, name: "version", has_text: "v6", timeout: 300}
       - pause: 1.5
     hold: 3
 
-  - caption: "The wand (W) picks the dust puffs; Del erases them"
+  - caption: "The wand (W) picks the green left by her hair; Del erases it"
     actions:
-      # The hand work is this frame's only: with all 15 still chosen the flip would turn them all,
+      # The hand work is this frame's only: with all 24 still chosen the flip would turn them all,
       # and a step back in history undoes it on the open frame alone.
       - click: {role: button, name: "this frame", within: {role: group, name: "work on"}}
       - pause: 0.6
-      - click: {css: ".film-tile", nth: 4}
+      - click: {css: ".film-tile", nth: 6}
       - pause: 1.2
       - press: {key: w}
       - pause: 0.6
-      - click: {css: "canvas.pixels", at: {x: 36, y: 413}}
+      - click: {css: "canvas.pixels", at: {x: 323, y: 203}}
+      - pause: 0.8
+      # The mouse is on the picture since the click, so the wheel zooms in there: 66% to 400%.
+      - scroll: {y: -100}
+      - pause: 0.3
+      - scroll: {y: -100}
+      - pause: 0.3
+      - scroll: {y: -100}
+      - pause: 0.3
+      - scroll: {y: -100}
+      - pause: 0.3
+      - scroll: {y: -100}
       - pause: 1.2
-      - click: {css: "canvas.pixels", at: {x: 50, y: 449}, modifiers: [Shift]}
+      - click: {css: "canvas.pixels", at: {x: 1964, y: 1308}, modifiers: [Shift]}
       - pause: 1.5
       - press: {key: Delete}
       - pause: 1
@@ -83,14 +94,18 @@ scenes:
     actions:
       - press: {key: e}
       - pause: 0.6
-      - drag: {css: "canvas.pixels", at: {x: 202, y: 448}, dx: 14, dy: 10}
+      - fill: {role: slider, name: "size", within: {css: ".edit-options"}, text: "10"}
+      - pause: 0.6
+      - drag: {css: "canvas.pixels", at: {x: 1896, y: 1084}, dx: 60, dy: 116}
       - pause: 0.5
-      - drag: {css: "canvas.pixels", at: {x: 218, y: 459}, dx: -10, dy: -8}
+      - drag: {css: "canvas.pixels", at: {x: 1956, y: 1200}, dx: 26, dy: 70}
       - pause: 1.2
     hold: 2
 
   - caption: "Transform: Shift+H flips her across; history steps back"
     actions:
+      - click: {role: button, name: "fit", exact: true}
+      - pause: 0.6
       - press: {key: Shift+H}
       - pause: 1.5
       - click: {role: tab, name: history}
@@ -99,11 +114,11 @@ scenes:
       - pause: 1.5
     hold: 2
 
-  - caption: "Anchors on all 15: a pivot on the feet, a hurtbox, a named hand"
+  - caption: "Anchors on all 24: a pivot on the feet, a hurtbox, a named hand"
     actions:
       - click: {role: tab, name: anchors}
       - pause: 0.8
-      - click: {role: button, name: "all 15", within: {role: group, name: "work on"}}
+      - click: {role: button, name: "all 24", within: {role: group, name: "work on"}}
       - click: {role: button, name: "+ add"}
       - click: {role: menuitem, name: "pivot on the feet"}
       - pause: 1
@@ -116,7 +131,7 @@ scenes:
       - click: {role: button, name: "+ point"}
       - press: {key: a}
       - pause: 0.5
-      - click: {css: "canvas.pixels", at: {x: 345, y: 271}}
+      - click: {css: "canvas.pixels", at: {x: 259, y: 210}}
       - pause: 1.5
     hold: 2
 
@@ -129,7 +144,7 @@ scenes:
       - click: {role: button, name: side, exact: true, within: {role: group, name: preset}}
       - wait_for: {css: ".ba", timeout: 120}
       - pause: 1
-      - scroll: {css: ".ba"}
+      - scroll: {css: ".ba > :last-child"}
       - pause: 4
     hold: 4
 
@@ -146,15 +161,12 @@ scenes:
       - pause: 2
     hold: 2
 
-  - caption: "Save writes the cutouts, over an earlier save if you say so; press again for the sheet"
+  - caption: "Save makes it the next version; press again for the sheet"
     actions:
       - click: {role: button, name: cancel, within: {role: dialog}}
       - pause: 0.8
       - click: {role: button, name_re: "^save v"}
-      # The sheet run saved these cutouts once already: the bar asks before it writes over them.
-      - wait_for: {role: button, name: replace, exact: true, timeout: 30}
-      - pause: 1.5
-      - click: {role: button, name: replace, exact: true}
+      - wait_for: {role: combobox, name: "version", has_text: "v7", timeout: 60}
       - pause: 2
       - click: {role: button, name_re: "^open the sheet"}
       - wait_for: {css: ".place-sheet.on", timeout: 60}

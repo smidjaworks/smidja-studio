@@ -4,37 +4,55 @@ viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: true
 # A clip, not a run: one task, one caption scene (docs/guide/README.md, Clips). On a fresh copy
-# of J:/smidja-demo/sora-guide-edit-src at sora-guide-edit, opened in place: it opens on the cut
-# walk (sora-walk's v3, nobg); its frame 5 kicks up dust. Points are pixels from the top-left of
-# the edit canvas at fit (527x527 at 1440x860): the puff behind her at (36, 413), the smaller one
-# under it at (50, 449). The lasso is left out: a drag here is one straight line.
+# of J:/smidja-demo/sora-guide-edit-src at sora-guide-edit, opened in place: it opens on
+# sora-dance's v5, so the card goes to v3, the cut before its strays were taken out; on its frame 7
+# two slips of the green show between her hair and her tail. Points are pixels from the top-left of
+# the edit canvas: the upper slip at (323, 203) at fit (483x483 at 1440x860, 66%), the one under it
+# at (1964, 1308) at 400%. The lasso is left out: a drag here is one straight line.
 # The card scene only hides the page while it loads: media.py cuts from the caption scene on.
 project: "J:/smidja-demo/sora-guide-edit"
 start: "/?stage=edit"
 scenes:
   - card: "Edit\nselect with the wand and erase"
     actions:
-      - wait_for: {role: combobox, name: "version", has_text: "nobg", timeout: 90}
+      - wait_for: {role: combobox, name: "version", has_text: "v5", timeout: 90}
       - wait_for: {css: "canvas.pixels", timeout: 60}
+      - wait_for: {css: ".film-tile", nth: 5, timeout: 60}
+      - click: {role: combobox, name: "version"}
+      - click: {role: option, name_re: "^v3"}
+      - wait_for: {role: combobox, name: "version", has_text: "nobg", timeout: 60}
       - wait_for: {css: ".film-tile", nth: 5, timeout: 60}
       # Every cell drawn and the heights measured, so nothing still fills in on camera.
       - wait_for: {css: ".film-head", has_text: "even", timeout: 60}
       - pause: 1
     hold: 1
 
-  - caption: "The wand picks a dust puff, shift adds the next one, Del erases both"
+  - caption: "The wand picks a slip of green, shift adds the next, Del erases both"
     actions:
-      - click: {css: ".film-tile", nth: 4}
+      - click: {css: ".film-tile", nth: 6}
       - pause: 2
       - click: {css: ".tool-rail .tool", nth: 4}
       - pause: 2
-      - click: {css: "canvas.pixels", at: {x: 36, y: 413}}
-      - pause: 3
-      - click: {css: "canvas.pixels", at: {x: 50, y: 449}, modifiers: [Shift]}
+      - click: {css: "canvas.pixels", at: {x: 323, y: 203}}
+      - pause: 2
+      # The mouse is on the picture since the click, so the wheel zooms in there: 66% to 400%.
+      - scroll: {y: -100}
+      - pause: 0.3
+      - scroll: {y: -100}
+      - pause: 0.3
+      - scroll: {y: -100}
+      - pause: 0.3
+      - scroll: {y: -100}
+      - pause: 0.3
+      - scroll: {y: -100}
+      - pause: 2.5
+      - click: {css: "canvas.pixels", at: {x: 1964, y: 1308}, modifiers: [Shift]}
       - pause: 3
       - press: {key: Delete}
-      - hover: {css: "canvas.pixels", at: {x: 450, y: 30}}
+      - hover: {css: "canvas.pixels", at: {x: 2200, y: 1060}}
       - pause: 3
       - press: {key: Escape}
+      - pause: 1.5
+      - click: {role: button, name: "fit", exact: true}
       - pause: 1.5
     hold: 3

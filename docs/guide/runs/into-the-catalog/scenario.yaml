@@ -4,7 +4,7 @@ viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: false
 # Carries on in the game the runs before it made (opened in place, so back it up before a take).
-# The catalog lives in the home, which every recording starts afresh, so the whole of it is made
+# The catalog is the game's own and nothing before this run fills it, so the whole of it is made
 # here. Each caption scene is one step on the guide page.
 project: "J:/smidja-demo/sora-guide"
 start: "/#/assets"
@@ -14,9 +14,9 @@ scenes:
       - wait_for: {css: ".gallery-tile", timeout: 60}
       - pause: 1.5
       - click: {role: button, name_re: "^kept [0-9]"}
-      - wait_for: {css: ".gallery-tile", has_text: "seed 1286604431", timeout: 30}
+      - wait_for: {css: ".gallery-tile", has_text: "edited", timeout: 30}
       - pause: 1
-      - click: {css: ".thumb img", within: {css: ".gallery-tile", has_text: "seed 1286604431"}}
+      - click: {css: ".thumb img", within: {css: ".gallery-tile", has_text: "edited"}}
       - pause: 0.8
       - click: {role: button, name: more, exact: true, within: {role: group, name: "selected images"}}
       - pause: 0.5
@@ -32,7 +32,25 @@ scenes:
       - pause: 2
     hold: 3
 
-  - caption: "Give her the walk from the sheet"
+  # The catalog starts with seven moves (idle, walk, run...): a dance is not one of them.
+  - caption: "A dance is a move of its own: add it to the animation types"
+    actions:
+      - click: {role: tab, name_re: "^setup"}
+      - pause: 1
+      - click: {role: button, name_re: "animation type$"}
+      - pause: 0.8
+      - type: {label: name, exact: true, text: "dance", delay: 90, within: {css: ".dt-row.editing"}}
+      - pause: 0.4
+      - fill: {label: frames, exact: true, text: "24", within: {css: ".dt-row.editing"}}
+      - pause: 0.4
+      - fill: {label: fps, exact: true, text: "24", within: {css: ".dt-row.editing"}}
+      - pause: 0.8
+      - click: {role: button, name: add, exact: true}
+      - wait_for: {css: ".dt-row.editing", state: hidden, timeout: 30}
+      - pause: 1.5
+    hold: 2.5
+
+  - caption: "Give her the dance from the sheet"
     actions:
       - click: {css: ".place-sheet"}
       - wait_for: {role: button, name: "save sheet", timeout: 60}
@@ -46,16 +64,18 @@ scenes:
       - pause: 0.4
       - click: {role: option, name_re: "^Sora"}
       - pause: 0.8
-      - click: {role: radio, name_re: "^walk", within: {role: radiogroup, name: "anim type"}}
+      - click: {role: radio, name_re: "^dance", within: {role: radiogroup, name: "anim type"}}
       - pause: 1
       - click: {role: button, name_re: "^(assign|replace and assign)", within: {role: dialog, name: "assign to the catalog"}}
       - wait_for: {role: dialog, name: "assign to the catalog", state: hidden, timeout: 30}
       - pause: 1
     hold: 2.5
 
-  - caption: "Sora in the catalog, walking"
+  - caption: "Sora in the catalog, dancing"
     actions:
       - click: {css: ".place-catalog"}
+      # It opens where it was left, on setup.
+      - click: {role: tab, name_re: "^characters"}
       - wait_for: {css: ".cat-item", has_text: "Sora", timeout: 30}
       - pause: 0.8
       - click: {css: ".cat-item", has_text: "Sora"}

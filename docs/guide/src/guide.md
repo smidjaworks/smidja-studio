@@ -8,13 +8,13 @@ A game is a folder: open one from the games page, or from the menu under the gam
 
 ### Before you start
 
-![Run 0, 52 seconds: settings for ComfyUI and the LLM, and the pipelines generate finds](../media/before-you-start.mp4)
+![Run 0, 46 seconds: settings for ComfyUI and the LLM, and the pipelines generate finds](../media/before-you-start.mp4)
 
 1. `0:00` `→ settings` **Settings and ComfyUI.** Click the gear in the title bar to open settings. It is a dialog over the place you were in, with its sections in a list on the left. The first time, it opens on **connections**, which lists ComfyUI and the LLM (and the web search, while it is on under **features**) and says whether each one answers. Press **test all** to ask them all at once. Then open **ComfyUI**: your first host, *this PC*, is already there at `http://127.0.0.1:8188`, and says *connected* while ComfyUI answers. If ComfyUI runs elsewhere, use its **⋯ › edit…** to change the address, or **add a host…** to keep both, then **⋯ › test**. The **workflow folder** below it holds the pipelines you import for every game. See [Shell](app-shell.md).
-2. `0:13` `→ settings` **The LLM.** Open **LLM** and press **add a connection…**, then pick a provider from the **provider** list. Its **base URL** and a **model** fill in. A local server needs no key. For a cloud provider, paste the key: when you add the connection it goes to the keyring of your system, one key per provider, and never into the settings file. Press **add the connection**, then **use this** on the new connection's row to write prompts with it. **Custom** takes any address that speaks the OpenAI API.
-3. `0:29` `→ settings` **Test it, then close.** Press **test** beside the connection in use to send its model one short request. The mark beside it says how long the answer took, or why it failed. Each change is kept as you make it, so there is nothing to save. Press **close** or Escape to leave settings.
-4. `0:35` **Is ComfyUI there?** **ComfyUI** in the status bar at the bottom has a green dot while ComfyUI answers and turns red, *not answering*, while it does not. Click it: the status panel's **ComfyUI** line says where it runs and how fast it answered, with **check again** and **change host…**.
-5. `0:41` `→ generate` **Pipelines.** A pipeline is a workflow saved from ComfyUI. Generate lists the ones it found: the game's own, those in the workflow folder (marked **everywhere**) and the bundled ones (marked **starter**). A pipeline that needs a model or a node your ComfyUI does not have says what is missing. Import your own under **manage pipelines…**, into this game or everywhere. See [Generate](app-generate.md).
+2. `0:11` `→ settings` **The LLM.** Open **LLM** and press **add a connection…**, then pick a provider from the **provider** list. Its **base URL** and a **model** fill in. A local server needs no key. For a cloud provider, paste the key: when you add the connection it goes to the keyring of your system, one key per provider, and never into the settings file. Press **add the connection**, then **use this** on the new connection's row to write prompts with it. **Custom** takes any address that speaks the OpenAI API.
+3. `0:27` `→ settings` **Test it, then close.** Press **test** beside the connection in use to send its model one short request. The mark beside it says how long the answer took, or why it failed. Each change is kept as you make it, so there is nothing to save. Press **close** or Escape to leave settings.
+4. `0:32` **Is ComfyUI there?** **ComfyUI** in the status bar at the bottom has a green dot while ComfyUI answers and turns red, *not answering*, while it does not. Click it: the status panel's **ComfyUI** line says where it runs and how fast it answered, with **check again** and **change host…**.
+5. `0:38` `→ generate` **Pipelines.** A pipeline is a workflow saved from ComfyUI. Generate lists the ones it found: the game's own, those in the workflow folder (marked **everywhere**) and the bundled ones (marked **starter**). A pipeline that needs a model or a node your ComfyUI does not have says what is missing. Import your own under **manage pipelines…**, into this game or everywhere. See [Generate](app-generate.md).
 
 ### The window
 
@@ -37,78 +37,83 @@ A game is a folder: open one from the games page, or from the menu under the gam
 
 ### Make the character
 
-![Run 2, 36 seconds; the render is sped up](../media/make-the-character.mp4)
+![Run 2, 46 seconds; the render is sped up](../media/make-the-character.mp4)
 
-1. `0:00` `→ generate` **A tab that edits a picture.** The board's prompts wait in a tab of generate. They are a start, but a character you mean to keep is best made once and exactly. Here she exists already, in a white and silver stage outfit, so click **new tab** and choose the image-to-image pipeline: it changes a picture you give it. See [Generate](app-generate.md).
-2. `0:08` `→ generate` **Say the change.** Click **write my own** and write the edit as the prompt: here, recolour her outfit to cream, tangerine and plum and keep everything else. Give it a label, her name, and click **add 1 prompt**. No model is needed for a prompt of your own. See [Prompts](app-prompts.md).
-3. `0:12` `→ generate` **The picture, the size and the seed.** On **render**, click **choose from assets** under **picture to edit**, then **from disk…**, and choose her picture. Set the size, type a seed and set **seed strategy** to **fixed**: the same picture, prompt and seed give the same result again.
-4. `0:19` `→ generate` **Render.** Click **render 1 image**. The edit renders through ComfyUI and shows up under **this run** when it finishes.
-5. `0:22` `→ assets` **Keep her.** Click **review 1 in assets →**. The picture waits for review there, with the seed that made it. Select it and press **K** to keep it; **kept** then shows her. See [Assets](app-assets.md).
+1. `0:00` `→ assets` **Bring in a picture you have.** The board's prompts wait in a tab of generate, and rendering them is one way to meet a character. Here she exists already, in a white and silver stage outfit. Open the assets, click **import…** and choose her picture. It is kept at once, since you chose it yourself. See [Assets](app-assets.md).
+2. `0:08` `→ assets` **Say the change.** Select the picture and press **edit** in the bar at the foot. Write what should change and what should stay: here, her outfit becomes cream, tangerine and plum, the shadow on the floor goes, and her face, hair, tail and pose stay as they are.
+3. `0:14` `→ assets` **Choose how it renders.** The button beside **render** says which pipeline makes the edit and how many pictures of it. Click it, choose **1** under **pictures** and set **background** to **green**. She wears no green, so she will be easy to cut out later.
+4. `0:24` `→ assets` **Render, then review.** Click **render 1**. The edit renders through ComfyUI in a tile beside the picture it came from. When it is done, click **review 1 →** to see it large.
+5. `0:31` `→ assets` **Keep her.** Click **keep**, then **back to the assets**, and **kept** shows both pictures. Open the new one and press **C**: before and after lie over each other, with a line you can drag. The picture you started from is never changed.
 
 ### More of the board
 
 ![Run 3, 52 seconds; the model's answers are sped up](../media/more-of-the-board.mp4)
 
-1. `0:00` `→ board` **Put her on the board.** Click **add…** in the dock. A shelf opens beside the board with what you kept and, under it, the game's renders. Click her picture and it lands in free space, or drag it straight to where it belongs.
-2. `0:14` `→ board` **Ask about what is selected.** Select the picture and open the chat. The model reads what is selected as "this": here it reads the picture's colours and adds them as a swatch beside it.
-3. `0:24` `→ board` **Ask first.** Turn **ask first** on and the model only proposes: here a page, a note and what relates them, each with a tick. Nothing changes until you click **apply**, which counts them (here **apply 7 changes**), and only what you left ticked lands.
-4. `0:37` `→ board` **Find things.** Everything on the board is in the list beside it, and **find on the board** narrows the list as you type. A click on a row selects the thing and brings it into view when it is off screen. A double-click fills the view with it, or renames it when it is a picture or a group.
+1. `0:00` `→ board` **Put her on the board.** Click **add…** in the dock. A shelf opens beside the board with what you kept and, under it, the game's renders. Click her recoloured picture, the one on green, and it lands in free space, or drag it straight to where it belongs.
+2. `0:14` `→ board` **Ask about what is selected.** Select the picture and open the chat. The model reads what is selected as "this": here it reads the picture's colours and adds six of them as a swatch beside it, leaving out the green behind her.
+3. `0:25` `→ board` **Ask first.** Turn **ask first** on and the model only proposes: here a page, a note and the relation between her and her rival, each with a tick. Nothing changes until you click **apply**, which counts them (here **apply 3 changes**), and only what you left ticked lands.
+4. `0:36` `→ board` **Find things.** Everything on the board is in the list beside it, and **find on the board** narrows the list as you type. A click on a row selects the thing and brings it into view when it is off screen. A double-click fills the view with it, or renames it when it is a picture or a group.
 
-### Make her walk
+### Make her dance
 
-![Run 4, 75 seconds; the clip render is sped up](../media/make-her-walk.mp4)
+![Run 4, 60 seconds; the clip render is sped up](../media/make-her-dance.mp4)
 
-1. `0:00` `→ generate` **A tab for the clip.** Click **new tab** and choose the picture-to-video pipeline. It opens beside the other tabs, in the same game.
-2. `0:08` `→ generate` **Start from a render.** Click **choose pictures…** and choose her picture as the clip's first frame. Under **what moves**, say what happens: here, a side-on walk as in a platformer. The LLM writes the clip prompt from the prompt that made the picture.
-3. `0:16` `→ generate` **Render the clip.** On **render**, type a seed and click **render 1 clip**. It is one clip, a few seconds long, and it takes a few minutes.
-4. `0:39` `→ assets` **Take its frames.** Open the clip in the assets and click **decode frames…**. Name the frame set and click **decode · go on to pick →**: the clip's frames go into it, and it opens for picking.
-5. `0:51` `→ edit` **Let pick choose.** Pick opens on a set number of frames. Choose **what differs** over the grid instead, and it groups the frames into runs and keeps one frame of each. A smooth clip makes long runs, so click the line that starts with **runs**, set **compare** to **first** and set **t**, here 7: runs measured against their first frame keep a frame every few steps of the walk. See [Pick](app-pick.md).
-6. `1:01` `→ edit` **Drop what is not the walk.** Click a picked frame to unpick it: here her front pose, before she turns. The tray plays the picks as a loop. Click **save 15 picks →**: the picks become the set's next version, and edit opens on them.
+1. `0:00` `→ generate` **A tab for the clip.** Click **new tab** and choose the picture-to-video pipeline. It opens beside the tab with the board's prompts, in the same game. See [Generate](app-generate.md).
+2. `0:07` `→ generate` **Say the dance.** Click **write my own** and write the clip's prompt: what she looks like, one short phrase of moves that repeats on a steady beat, boots that stay on the spot, and a flat green background all the way through. A movement that repeats evenly is one you can loop later. If you would rather not write it yourself, click **choose pictures…**, say in a few words **what moves**, and the LLM writes the prompt. See [Prompts](app-prompts.md).
+3. `0:14` `→ generate` **Her picture, the length and where it renders.** On **render**, click **choose from assets** and choose her picture: it becomes the clip's first frame. Set **duration** to 5 seconds, type a seed and set **seed strategy** to **fixed**. If you have saved a second ComfyUI, **runs on** beside the render button says which one makes the clip, here Comfy Cloud.
+4. `0:22` `→ generate` **Render the clip.** Click **render 1 clip**. It takes a minute or two in the cloud, and longer on your own computer.
+5. `0:32` `→ assets` **Take its frames.** Click **review 1 in assets →**, open the clip and click **decode frames…**. Name the frame set and click **decode · go on to pick →**: the clip's 124 frames go into it, and it opens for picking.
+6. `0:43` `→ edit` **Keep one round.** Pick has already found one round of the dance, 24 frames that end where they began, and suggests a few of them. This dance should stay smooth, so click **select all** to keep every frame of the round. The tray plays your picks as a loop. See [Pick](app-pick.md).
+7. `0:52` `→ edit` **Save the picks.** Click **save 24 picks →**. They become the set's next version, and edit opens on them.
 
 ### Sheet and animation
 
-![Run 5, 44 seconds; the background removal is sped up](../media/sheet-and-animation.mp4)
+![Run 5, 86 seconds; the work on the frames is sped up](../media/sheet-and-animation.mp4)
 
-1. `0:00` `→ edit` **Cut them out.** On edit, the **background** tab removes the background. Choose **all 15** to work on every frame. For pixel art, choose **halo** and, under **more**, set **pixel grid** to **auto**: it keys hard on the art's own grid and leaves no pale rim. Click **remove background**. The cut frames are the set's next version, and the version before stays as it was. See [Edit](app-edit.md).
-2. `0:17` `→ sheet` **Save the sheet.** Open **sheet**: the frames are packed into a sprite sheet. Click **save sheet** to write the picture and its atlas. See [Sheet](app-pack.md).
-3. `0:25` `→ sheet` **Name the animation.** Click **make one →**, call the animation walk, set **fps** to 8 and click **save to sheet**. See [Animate](app-animate.md).
-4. `0:35` `→ sheet` **Write a gif.** Open **preview file** and click **write gif file**. It writes a preview of the animation into the game's folder.
+1. `0:00` `→ edit` **Cut them out.** On edit, the **background** tab removes the background. Choose **all 24** to work on every frame, and **halo** as the method: it keys hard, as pixel art wants, and leaves no pale rim. Click **use settings for this background**, which clears the gaps between her arm and her hair as well, and raise **tolerance** to 96 for the thin gaps between the strands. Click **remove background**. The cut frames are the set's next version, and the version before stays as it was. See [Edit](app-edit.md).
+2. `0:26` `→ edit` **Take out the strays.** The **strays** tab marks what a cut leaves behind: loose specks, bits of background on the edge, and tiny holes, which it fills. Look over the marks, then click **take out**.
+3. `0:37` `→ edit` **Lose the green tint.** Green light from the background still colours her dark outline. On the **colours** tab, click **find the colours**, choose the group called **green**, turn its **saturation** down to 0 and click **on this set**. The outline turns a neutral dark grey in all 24 frames, and the other colours stay as they are.
+4. `0:50` `→ edit` **Make it the art's size.** Click **back to two docks**, open the **size** tab and choose **art**: each painted block becomes one pixel, so the frames get smaller and lose nothing. Click **resize · save**.
+5. `1:01` `→ sheet` **Save the sheet.** Open **sheet**: the frames are packed into a sprite sheet. Click **save sheet** to write the picture and its atlas. See [Sheet](app-pack.md).
+6. `1:09` `→ sheet` **Name the animation.** Click **make one →**, call the animation dance, set **fps** to 24 and click **save to sheet**. See [Animate](app-animate.md).
+7. `1:19` `→ sheet` **Write a gif.** Open **preview file** and click **write gif file**. It writes a preview of the animation into the game's folder.
 
 ### Into the catalog
 
-![Run 6, 46 seconds](../media/into-the-catalog.mp4)
+![Run 6, 58 seconds](../media/into-the-catalog.mp4)
 
 1. `0:00` `→ assets` **Make her a character.** In the assets, show what you **kept**, select her picture and choose **more**, then **add to the catalog…**. Type her name, choose the role **player** and click **make character**. The picture becomes her portrait. See [Catalog](app-catalog.md).
-2. `0:17` `→ sheet` **Give her the walk.** On the sheet, open **this set** and choose **assign to catalog…**. Choose Sora, choose **walk** under **anim type** and click **assign walk**.
-3. `0:31` `→ catalog` **See her walk.** Open her in the catalog and choose **reel**. It plays every animation she has.
+2. `0:18` `→ catalog` **Add the dance to the list.** The catalog starts with seven animation types, from idle to death, and a dance is not one of them. Open **setup**, click **+ animation type**, name it dance, say 24 frames at 24 fps and click **add**.
+3. `0:30` `→ sheet` **Give her the dance.** On the sheet, open **this set** and choose **assign to catalog…**. Choose Sora, choose **dance** under **anim type** and click **assign to 1 slot**.
+4. `0:43` `→ catalog` **See her dance.** Open her in the catalog and choose **reel**. It plays every animation she has.
 
 ## A closer look
 
 ### A board for a cast
 
-![Run 7, 79 seconds; the model's answers are sped up](../media/a-board-for-a-cast.mp4)
+![Run 7, 83 seconds; the model's answers are sped up](../media/a-board-for-a-cast.mp4)
 
 1. `0:00` `→ board` **One character first.** In a new game, press **talk to the board…** and ask for one character: a note on who they are, a note on what they wear, a palette of their colours, and a group named after them. See [Board](app-board.md).
-2. `0:06` `→ board` **Then the next, one message each.** Send one message for each character, so that each one's things stay in their own group. Say where the new things go, near the group before, and the cast reads as a row.
-3. `0:17` `→ board` **How they stand to each other.** Ask for the ties between the groups. Each one becomes an arrow with its name on it, here *mentor* and *rival*.
+2. `0:07` `→ board` **Then the next, one message each.** Send one message for each character, so that each one's things stay in their own group. Say where the new things go, near the group before, and the cast reads as a row.
+3. `0:17` `→ board` **How they stand to each other.** Ask for the ties between the groups. Each one becomes an arrow with its name on it, here *mentor of* and *rival of*.
 4. `0:20` `→ board` **Look at what landed.** Close the chat and click **fit the board**, or press **F**. You see three groups, a palette in each, and the arrows between them.
 5. `0:28` `→ board` **Say why.** Click an arrow's name to select the relation, then press **note** in the bar above the board and write why the two are tied. The note shows while the relation is selected.
-6. `0:37` `→ board` **Places by hand.** Press **N** to add a note in free space, and write it. Click one note, shift-click the other, and press **Ctrl+G** to group them. Then type the group's name.
-7. `0:53` `→ board` **Relate by key.** Select a character, shift-click a place and press **L**. Type what the first is to the second, here *lives in* and *works at*, and press Enter.
-8. `1:04` `→ board` **The list reads the board.** Everything on the board is in the list beside it. Click the mark in front of a group's row to fold it. Type in **find on the board** to keep only what matches, with its group.
-9. `1:12` `→ board` **A character's ties.** Select a group. The foot of the list shows its relations in both directions, and a click on a row there selects that relation.
+6. `0:38` `→ board` **Places by hand.** Press **N** to add a note in free space, and write it. Click one note, shift-click the other, and press **Ctrl+G** to group them. Then type the group's name.
+7. `0:56` `→ board` **Relate by key.** Select a character, shift-click a place and press **L**. Type what the first is to the second, here *lives in* and *works at*, and press Enter.
+8. `1:07` `→ board` **The list reads the board.** Everything on the board is in the list beside it. Click the mark in front of a group's row to fold it. Type in **find on the board** to keep only what matches, with its group.
+9. `1:16` `→ board` **A character's ties.** Select a group. The foot of the list shows its relations in both directions, and a click on a row there selects that relation.
 
 ### On the edit page
 
-![Run 8, 97 seconds; the background removal and the size preview are sped up](../media/on-the-edit-page.mp4)
+![Run 8, 107 seconds; the background removal and the size preview are sped up](../media/on-the-edit-page.mp4)
 
-1. `0:00` `→ edit` **Open edit on a set.** On edit, choose the frame set in the bar above the picture, and beside it the version: each step you save is the set's next version, and the versions before it stay. Here it goes back to v2, her picks before the sheet run cut them out. You see the frames one at a time, with the tools on the left, the layers beside them and the tabs on the right. See [Edit](app-edit.md).
+1. `0:00` `→ edit` **Open edit on a set.** On edit, choose the frame set in the bar above the picture, and beside it the version: each step you save is the set's next version, and the versions before it stay. Here it goes back to v2, the 24 frames of her dance as they were picked, still on their green background. You see the frames one at a time, with the tools on the left, the layers beside them and the tabs on the right. See [Edit](app-edit.md).
 2. `0:08` `→ edit` **Compare methods.** On the **background** tab, click **compare methods…** to see the frame with every method applied, side by side. **use this** takes the one you like. A method that cannot work on the frame says why. Here that is checker, because the frames were never on a checkerboard.
-3. `0:13` `→ edit` **Remove the background from all of them.** Choose **all 15** under **work on** at the top of the panel, then click **remove background · save v4**. The cut frames are the set's next version, and the version before stays as it was.
-4. `0:22` `→ edit` **Select and erase.** Choose **this frame** again, so what you do by hand stays on the frame you see. Press **W** for the magic wand and click an area of one colour, here a puff of dust behind her, and shift-click to add another. **Del** erases what is selected and **Esc** clears the selection.
-5. `0:35` `→ edit` **Paint by hand.** Press **E** for the eraser and paint over stray pixels to remove them. Hold **alt** to paint them back, and press **[** or **]** to change the brush size.
-6. `0:42` `→ edit` **Flip, then step back.** **Shift+H** flips the frame across, whatever tool you hold. The **history** tab lists the steps you took on the frame. Click one to go back to it.
-7. `0:50` `→ edit` **Anchors.** Open the **anchors** tab and choose **all 15** under **work on** again. Then **+ add** places a pivot on the feet and a hurtbox around her on every frame. For a named point, choose **point…** under **+ add**, type its name (*hand*), click **+ point**, and click the frame with the anchors tool (**A**).
-8. `1:05` `→ edit` **Size.** On the **size** tab, choose a preset, here **side** at 64 pixels. After a moment the tab shows the frame before and after. **resize · save** saves the frames at that size as the set's next version.
-9. `1:13` `→ edit` **Even out her height.** Click **normalise…** at the right end of the filmstrip's head. The dialog measures her in every frame against the set's median, and frames close to the median keep their pixels. Lower **flag past** to catch smaller differences, and choose **onion skin** to see before and after laid over each other. The evened frames are saved as the set's next version.
-10. `1:24` `→ edit` **Save.** Click **save** at the foot of the panel. The cutouts are saved as the set's next version, and the ones from earlier saves stay as theirs. The button then reads **open the sheet →**, and a second click takes you to the sheet. See [Sheet](app-pack.md).
+3. `0:13` `→ edit` **Remove the background from all of them.** Choose **all 24** under **work on** at the top of the panel, then click **remove background · save v6**. The cut frames are the set's next version, and the version before stays as it was.
+4. `0:31` `→ edit` **Select and erase.** Choose **this frame** again, so what you do by hand stays on the frame you see. Press **W** for the magic wand and click an area of one colour, here a slip of green the cut left between her hair and her tail. Scroll over the picture to zoom in, and shift-click to add another area. **Del** erases what is selected and **Esc** clears the selection.
+5. `0:46` `→ edit` **Paint by hand.** Press **E** for the eraser and paint over stray pixels to remove them. Hold **alt** to paint them back, and press **[** or **]** to change the brush size.
+6. `0:53` `→ edit` **Flip, then step back.** **Shift+H** flips the frame across, whatever tool you hold. The **history** tab lists the steps you took on the frame. Click one to go back to it.
+7. `1:02` `→ edit` **Anchors.** Open the **anchors** tab and choose **all 24** under **work on** again. Then **+ add** places a pivot on the feet and a hurtbox around her on every frame. For a named point, choose **point…** under **+ add**, type its name (*hand*), click **+ point**, and click the frame with the anchors tool (**A**).
+8. `1:16` `→ edit` **Size.** On the **size** tab, choose a preset, here **side** at 64 pixels. After a moment the tab shows the frame before and after. **resize · save** saves the frames at that size as the set's next version.
+9. `1:24` `→ edit` **Even out her height.** Click **normalise…** at the right end of the filmstrip's head. The dialog measures her in every frame against the set's median, and frames close to the median keep their pixels. Lower **flag past** to catch smaller differences, and choose **onion skin** to see before and after laid over each other. The evened frames are saved as the set's next version.
+10. `1:35` `→ edit` **Save.** Click **save** at the foot of the panel. The cutouts are saved as the set's next version, and the ones from earlier saves stay as theirs. The button then reads **open the sheet →**, and a second click takes you to the sheet. See [Sheet](app-pack.md).

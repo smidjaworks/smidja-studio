@@ -3,84 +3,70 @@ covers: the guide, run 2 (docs/guide/src/guide.md)
 viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: true
-# Carries on in the game the board run made (opened in place, so back it up before a take): its
-# second generate tab holds the two prompts written from the board. Sora is made as she was made:
-# her picture in a white and silver stage outfit (an earlier render of her, crown taken off) is
-# edited by qwen image 2.1 with her recolour prompt and her seed, which gives her cream, tangerine
-# and plum outfit. The picture comes in through "from disk…": the recorder answers the page's
-# file chooser with the file DEMO_PICK names (the system's file window is not filmed). The
-# pipeline's prompt writer runs first, so the render takes minutes (seconds when ComfyUI still holds
-# the same edit from an earlier take: it answers from its cache). Each caption scene is one step
-# on the guide page; a click that leaves the page opens the next scene, since a step's still is
-# taken from the end of it.
+# Carries on in the game the board run made (opened in place, so back it up before a take). Sora is
+# made from a picture that exists already: her in a white and silver stage outfit (an earlier render
+# of her, crown taken off), imported into the assets and recoloured there with the bar's edit, on the
+# bundled qwen image 2.1 edit. The recorder answers the page's file chooser with the file DEMO_PICK
+# names (the system's file window is not filmed). The ground is asked for in green, since the dance
+# is cut out of it later. The edit skips the pipeline's prompt enhancer, as the bar does unless told
+# otherwise, so it takes under a minute; the seed is new each time, so look at her after a take.
+# Each caption scene is one step on the guide page.
 project: "J:/smidja-demo/sora-guide"
-start: "/?stage=generate"
+start: "/#/assets"
 scenes:
-  - caption: "The board's prompts are a sketch; a new tab edits a picture instead"
+  - caption: "A picture you already have comes in through import, and is kept"
     actions:
-      - wait_for: {role: button, name: "new tab", timeout: 60}
+      - wait_for: {role: button, name: "import…", timeout: 60}
       - pause: 2
-      - click: {role: button, name: "new tab"}
-      - pause: 0.8
-      - click: {role: menuitem, name_re: "image to image"}
-      - wait_for: {role: button, name: "write my own", timeout: 60}
-      - pause: 1.5
-    hold: 2
+      - click: {role: button, name: "import…"}
+      - wait_for: {css: ".gallery-tile", timeout: 60}
+      - pause: 2
+    hold: 2.5
 
-  - caption: "Write the edit as your own prompt: recolour her outfit, keep the rest"
+  - caption: "Edit, in the bar: say what should change and what stays"
     speed: 4
     actions:
-      - click: {role: button, name: "write my own"}
-      - wait_for: {role: dialog, name: "add your own prompts"}
-      - pause: 0.6
-      - type: {role: textbox, name: "your prompt", text: "recolour her outfit only, keeping every piece and its shape the same: the cropped jacket becomes warm cream with tangerine orange sequin fringe on the shoulders, the crop top becomes sparkly tangerine orange, the high-waisted shorts become deep plum purple with a copper chain belt, and the knee-high platform boots become warm cream with tangerine orange soles and laces; nothing on her head; keep her face, long red hair, white fox ears, fluffy white tail, pose, chibi proportions, crisp pixel-art style and the plain white background exactly the same", delay: 12}
-      - pause: 0.6
-      - type: {role: textbox, name: "label (optional)", text: "Sora", delay: 60}
-      - pause: 0.6
-      - click: {role: button, name_re: "^add 1 prompt"}
-      - wait_for: {css: ".prow", has_text: "Sora", timeout: 30}
+      - click: {css: ".gallery-tile .thumb img", nth: 0}
+      - pause: 3
+      - click: {role: button, name: edit, exact: true, within: {role: group, name: "selected images"}}
+      - pause: 1.5
+      - type: {role: textbox, name: "what should change?", text: "recolour her outfit only, keeping every piece and its shape the same: the cropped jacket becomes warm cream with tangerine orange sequin fringe on the shoulders, the crop top becomes sparkly tangerine orange, the high-waisted shorts become deep plum purple with a copper chain belt, and the knee-high platform boots become warm cream with tangerine orange soles and laces; nothing on her head; keep her face, long red hair, white fox ears, fluffy white tail, pose, chibi proportions and crisp pixel-art style exactly the same; take the shadow on the floor away", delay: 12}
       - pause: 1
-    hold: 3
+    hold: 8
 
-  - caption: "The picture to edit, her size and her seed"
-    speed: 2
+  - caption: "How it renders: one picture, on green, to cut her out later"
     actions:
-      - click: {css: ".step", has_text: "render"}
+      - click: {css: "button:has(.ask-sum)"}
+      - pause: 1.5
+      - click: {role: button, name: "1", exact: true, within: {role: group, name: "pictures"}}
+      - pause: 1
+      - click: {role: combobox, name: "background", exact: true}
       - pause: 0.8
-      - click: {role: button, name: "choose from assets"}
-      - pause: 1
-      - click: {role: button, name: "from disk…"}
-      - wait_for: {role: button, name: "add to assets", timeout: 30}
+      - click: {role: option, name_re: "^green"}
       - pause: 1.5
-      - fill: {role: combobox, name: "size (optional, W×H)", text: "768x768"}
-      - pause: 0.4
-      - fill: {label: "seed", exact: true, text: "1286604431"}
-      - pause: 0.6
-      - click: {role: combobox, name: "seed strategy"}
-      - click: {role: option, name_re: "^fixed"}
-      - pause: 1.5
-    hold: 3
+    hold: 2.5
 
-  - caption: "It renders through ComfyUI: the same picture, dressed again"
-    speed: 8
+  - caption: "It renders beside its source, then waits for your review"
+    speed: 6
     actions:
-      - click: {role: button, name_re: "^render 1 image$", within: {role: main}}
-      - wait_for: {css: ".rbox img", nth: 0, timeout: 1800}
-      - wait_for: {css: ".job-title", has_text: "Rendered", timeout: 1800}
-      - scroll: {css: ".rbox img", nth: 0}
+      - click: {role: button, name: "render 1"}
+      - wait_for: {css: ".gallery-tile", has_text: "rendering", timeout: 60}
+      - wait_for: {role: button, name_re: "^review 1", within: {role: main}, timeout: 1800}
+      - pause: 6
+      - click: {role: button, name_re: "^review 1", within: {role: main}}
+      - wait_for: {role: dialog, name: review, timeout: 30}
     hold: 24
 
-  - caption: "Review her in assets and keep her"
+  - caption: "Keep her; any time later, lay before and after over each other"
     actions:
-      - click: {css: ".step-handoff"}
-      - wait_for: {css: ".gallery-tile", nth: 0, timeout: 60}
-      - pause: 2
-      - click: {css: ".gallery-tile .thumb img", nth: 0}
-      - pause: 1
-      - press: {key: "k"}
+      - click: {role: button, name: keep, exact: true, within: {role: dialog, name: review}}
       - pause: 1.5
-      # With one picture the review list is empty once she is kept: show what is kept.
-      - click: {css: "button", has_text: "kept"}
-      - wait_for: {css: ".gallery-tile", nth: 0, timeout: 30}
+      - click: {role: button, name: "back to the assets"}
+      - pause: 1
+      - click: {role: button, name_re: "^kept [0-9]"}
+      - pause: 2
+      - click: {role: button, name: "enlarge and show details", within: {css: ".gallery-tile", has_text: "edited"}}
+      - pause: 1.5
+      - press: {key: c}
       - pause: 2
     hold: 4

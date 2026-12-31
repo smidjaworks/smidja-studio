@@ -5,7 +5,7 @@ Prefer a role and name over a CSS class, and take both from something that runs:
 
 1. **A guide run that films the same place.** `docs/guide/runs/*/scenario.yaml` are in this
    skill's own format and were filmed on the app: `before-you-start` (settings, the pipeline
-   chooser), `start-on-the-board`, `make-the-character` and `make-her-walk` (generate, assets,
+   chooser), `start-on-the-board`, `make-the-character` and `make-her-dance` (generate, assets,
    pick), `sheet-and-animation`, `into-the-catalog`, `on-the-edit-page`.
 2. **The browser test of the feature.** A selector a test relies on is one that works:
 

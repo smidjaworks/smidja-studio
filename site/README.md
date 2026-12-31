@@ -52,7 +52,8 @@ guide's sheet, animation and layers pictures (`docs/guide/figures/place-*.png`) 
 
 `assets/places/<place>.jpg` are the pages of the instruction booklet, one for each of six
 places of the app's rail (board, generate, edit, layers, assets, catalog): the running app in plum
-dusk at 1440x860, on the isolated demo game "Sora" (`J:\smidja-demo\sora-game`), saved as JPEG
+dusk at 1440x860, on the isolated demo game "Sora" (`J:\smidja-demo\sora-game`; edit on the game
+the guide's runs made, her dance at v4, and layers and assets with the dance above in it), saved as JPEG
 (`ffmpeg -i shot.png -q:v 3 <place>.jpg`). Take them again when a place's look changes. A place
 added there needs its line in the booklet's contents and its page in `index.html`; without the
 page's script the pages stand one under the other and the contents are links down to them.

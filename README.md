@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/sheet.png" alt="The sheet step: twenty frames of a walk, cut out and packed into a sprite sheet" width="900">
+  <img src="docs/images/sheet.png" alt="The sheet place: 24 frames of a dance, cut out and packed into a sprite sheet" width="900">
 </p>
 
 ## What it does

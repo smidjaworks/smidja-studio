@@ -1,6 +1,6 @@
 # Build
 
-Build is the name for the part of the app where pictures become sprites. It is three places on the rail, **edit**, **sheet** and **layers**, and you usually go through them in that order: clean the frames up in edit, pack them into a sprite sheet and make its animations on the sheet, and, if you want, attach other sprites in layers. This page explains what the three places share: the frame sets they have open as tabs, a set's versions, and the bar above them. Each place has a page of its own: [Edit](app-edit.md), [Sheet](app-pack.md) with [Animate](app-animate.md), and [Layers](app-compose.md). To see a clip become a frame set and then a sheet, watch [Make her walk](guide.md#make-her-walk) and [Sheet and animation](guide.md#sheet-and-animation) in the guide.
+Build is the name for the part of the app where pictures become sprites. It is three places on the rail, **edit**, **sheet** and **layers**, and you usually go through them in that order: clean the frames up in edit, pack them into a sprite sheet and make its animations on the sheet, and, if you want, attach other sprites in layers. This page explains what the three places share: the frame sets they have open as tabs, a set's versions, and the bar above them. Each place has a page of its own: [Edit](app-edit.md), [Sheet](app-pack.md) with [Animate](app-animate.md), and [Layers](app-compose.md). To see a clip become a frame set and then a sheet, watch [Make her dance](guide.md#make-her-dance) and [Sheet and animation](guide.md#sheet-and-animation) in the guide.
 
 ## Frame sets
 
