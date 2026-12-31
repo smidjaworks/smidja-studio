@@ -1,0 +1,89 @@
+title: "Smidja Studio guide: make her speak"
+covers: the guide, the second run of Sora gets a voice (docs/guide/src/guide.md)
+viewport: {width: 1440, height: 860}
+theme: dusk
+needs_comfy: false
+# Carries on in the game the run before it made, with the sound feature on in the copied home and
+# smidja-voice answering at its usual address (docs/guide/README.md). The takes are new every time and
+# the scenario says which is used: listen to all six, and film again until they are the better ones.
+# What is heard is noted by the recorder, so listening is in scenes without a speed.
+project: "J:/smidja-demo/sora-guide-voice"
+start: "/#/sound"
+scenes:
+  - caption: "Write what she says: a name, how she says it, then the words"
+    actions:
+      - wait_for: {css: ".cast-head", has_text: "Sora", timeout: 60}
+      - pause: 1
+      - click: {role: button, name: "line", exact: true, within: {css: ".cast-head"}}
+      - pause: 0.5
+      - type: {label: "a new line", text: "hello (playful, wants you to stay): Hey, you came! Front row, where I can see you.", delay: 24}
+      - pause: 0.3
+      - press: {key: Enter}
+      - wait_for: {css: ".line-table .dt-row", has_text: "Front row"}
+      - pause: 0.4
+      - type: {label: "a new line", text: "cheer (thrilled and loud, wants the whole crowd to join in): That's it! One more time, and louder!", delay: 24}
+      - pause: 0.3
+      - press: {key: Enter}
+      - wait_for: {css: ".line-table .dt-row", has_text: "louder"}
+      - pause: 0.4
+      - type: {label: "a new line", text: "alone (sad and quiet, hides that it hurts): Everyone's gone home. I'll sing this one softly.", delay: 24}
+      - pause: 0.3
+      - press: {key: Enter}
+      - wait_for: {css: ".line-table .dt-row", has_text: "softly"}
+      - pause: 0.4
+      - press: {key: Escape}
+    hold: 1
+
+  - caption: "Record them all, two takes of each (sped up)"
+    speed: 12
+    actions:
+      - click: {role: button, name: "record 3 lines"}
+      - wait_for: {css: ".sound-job", timeout: 60}
+      - wait_for: {css: ".sound-job", state: hidden, timeout: 900}
+    hold: 12
+
+  - caption: "“Hey, you came! Front row, where I can see you.”"
+    actions:
+      - click: {css: ".line-table .dt-row", has_text: "Front row"}
+      - wait_for: {css: ".line-pane .take-row", nth: 1}
+      - pause: 0.4
+      - click: {role: button, name: "play this take", nth: 0, within: {css: ".line-pane"}}
+      - pause: 4
+      - click: {role: button, name: "play this take", nth: 1, within: {css: ".line-pane"}}
+      - pause: 4
+      - click: {role: button, name: "use this", nth: 1, within: {css: ".line-pane"}}
+      - pause: 0.6
+    hold: 0.4
+
+  - caption: "“That's it! One more time, and louder!”"
+    actions:
+      - click: {css: ".line-table .dt-row", has_text: "louder"}
+      - pause: 0.6
+      - click: {role: button, name: "play this take", nth: 0, within: {css: ".line-pane"}}
+      - pause: 4
+      - click: {role: button, name: "play this take", nth: 1, within: {css: ".line-pane"}}
+      - pause: 4
+      - click: {role: button, name: "use this", nth: 1, within: {css: ".line-pane"}}
+      - pause: 0.6
+    hold: 0.4
+
+  - caption: "“Everyone's gone home. I'll sing this one softly.”"
+    actions:
+      - click: {css: ".line-table .dt-row", has_text: "softly"}
+      - pause: 0.6
+      - click: {role: button, name: "play this take", nth: 0, within: {css: ".line-pane"}}
+      - pause: 4.5
+      - click: {role: button, name: "play this take", nth: 1, within: {css: ".line-pane"}}
+      - pause: 4.5
+      - click: {role: button, name: "use this", nth: 1, within: {css: ".line-pane"}}
+      - pause: 0.6
+    hold: 0.4
+
+  - caption: "By dialog, play says them one after another"
+    actions:
+      - click: {role: button, name: "by dialog"}
+      - pause: 0.8
+      - click: {role: button, name: "play", exact: true, within: {css: ".line-table"}}
+      - wait_for: {role: group, name: "listening"}
+      - wait_for: {role: group, name: "listening", state: hidden, timeout: 60}
+    hold: 1

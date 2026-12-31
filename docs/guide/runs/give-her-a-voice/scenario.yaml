@@ -1,0 +1,73 @@
+title: "Smidja Studio guide: give her a voice"
+covers: the guide, the first run of Sora gets a voice (docs/guide/src/guide.md)
+viewport: {width: 1440, height: 860}
+theme: dusk
+needs_comfy: false
+# On a copy of the game the catalog run left, with the sound feature off in the copied home and
+# smidja-voice answering at its usual address (docs/guide/README.md). The voices are new in every
+# take and the scenario picks the second: listen to all three, and film again until it is the best.
+# What is heard is noted by the recorder, so listening is in scenes without a speed.
+project: "J:/smidja-demo/sora-guide-voice"
+start: "/#/catalog/characters"
+scenes:
+  - caption: "Sound is experimental: turn it on in settings, under features"
+    actions:
+      - wait_for: {css: ".cat-item", has_text: "Sora", timeout: 60}
+      - pause: 1
+      - click: {role: button, name: "settings"}
+      - pause: 0.6
+      - click: {role: tab, name: "features"}
+      - pause: 0.8
+      - scroll: {css: "label:has(input[aria-label='sound'])"}
+      - pause: 0.8
+      - click: {css: "label:has(input[aria-label='sound'])"}
+      - pause: 1
+      - wait_for: {role: tab, name: "voice server", timeout: 30}
+      - pause: 1
+      - click: {role: button, name: "close", exact: true, within: {css: ".dialog-footer"}}
+      - wait_for: {css: ".place-sound", timeout: 30}
+    hold: 1
+
+  - caption: "Cast Sora: say how she sounds, and what you want to hear her say"
+    actions:
+      - click: {css: ".place-sound"}
+      - wait_for: {role: button, name: "cast a character", timeout: 30}
+      - pause: 0.8
+      - click: {role: button, name: "cast a character"}
+      - pause: 0.4
+      - click: {role: menuitem, name: "Sora"}
+      - wait_for: {role: dialog, name: "a voice for Sora"}
+      - pause: 0.8
+      - type: {label: "what the voice is like", text: "Female, in her early twenties, bright and clear, fairly high, quick and lively, a cheeky smile in every word. A pop singer.", delay: 28}
+      - pause: 0.4
+      - type: {label: "what it says", text: "Hi, I'm Sora! Don't blink now, or you'll miss the best part of the show.", delay: 28}
+    hold: 1.2
+
+  - caption: "Make 3 voices: each comes out as somebody else (sped up)"
+    speed: 12
+    actions:
+      - click: {role: button, name: "make 3 voices"}
+      - wait_for: {role: button, name: "pick voice 3", timeout: 600}
+      - wait_for: {text: "being made", state: hidden, timeout: 300}
+    hold: 12
+
+  - caption: "“Hi, I'm Sora! Don't blink now, or you'll miss the best part of the show.”"
+    actions:
+      - click: {role: button, name: "play voice 1"}
+      - pause: 5.5
+      - click: {role: button, name: "play voice 2"}
+      - pause: 5.5
+      - click: {role: button, name: "play voice 3"}
+      - pause: 5.5
+    hold: 0.3
+
+  - caption: "The second one is her: pick it, and use it"
+    actions:
+      - click: {role: button, name: "pick voice 2"}
+      - pause: 1.2
+      - click: {role: button, name: "use voice 2"}
+      - wait_for: {css: ".cast-head", has_text: "Female, in her early twenties", timeout: 30}
+      - pause: 1.5
+      - click: {css: ".cast-head .track-line button"}
+      - pause: 5
+    hold: 1

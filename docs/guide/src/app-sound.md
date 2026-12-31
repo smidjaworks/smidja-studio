@@ -6,6 +6,8 @@ The voices and the sounds are made on your own computer by a second program, smi
 
 The place is experimental and off until you turn **sound** on in settings › **features**. The effects have a switch of their own under it, **sound effects**. With both on, **voices** and **effects** stand side by side at the top of the place, each with how much it holds. It stands on the [Catalog](app-catalog.md), where the characters are, so it goes when the catalog is turned off.
 
+Two short videos in the guide show the whole way, and they have sound, so you hear what comes out: [Give her a voice](guide.md#give-her-a-voice) finds a voice for a character, and [Make her speak](guide.md#make-her-speak) writes and records three lines in it.
+
 ## The words
 
 - A **voice** is how one character sounds. Every line of theirs is spoken in it.
@@ -18,7 +20,7 @@ The place is experimental and off until you turn **sound** on in settings › **
 
 ## Giving a character a voice
 
-Press **cast…** on a character. For one that has a voice already, open its **⋯** and choose **change the voice…**.
+Press **cast…** on a character. While nobody in the game speaks yet, press **cast a character** in the middle of the place and choose who. For one that has a voice already, open its **⋯** and choose **change the voice…**.
 
 **describe it** makes a voice from your words. Write what matters when you listen: age, pitch, texture, pace and accent, in English. *Male, around 60, deep and gravelly, slow and weary* works better than *a wise old smith*. Under **what it says** you can give a sentence of their own to be heard in; left empty, they say one made for the purpose. Press **make 3 voices** and wait for them to come in. Play each and press **pick this** on the one you like. If they take too long, **stop** keeps those already made. If none is right, change the words and make more. Those you have stay on the list.
 
@@ -68,7 +70,7 @@ Open a line, play its takes and press **use this** on the best one. It becomes a
 
 The app listens to each take as well. **checked** means the words are the ones you wrote. If it heard something else, it says what, and a take that no longer resembles the character's voice is marked **sounds like somebody else**. This is a hint of where to listen first, and the choice is yours.
 
-To hear a scene as it will play, choose **by dialog** in the head and press **play** on the dialog. Its lines play in order, and the bar at the foot steps through them. A line with no take in use is passed over.
+To hear a scene as it will play, choose **by dialog** in the head and press **play** on the dialog. Named lines stand together under **outside a dialog**, with a **play** of their own. The lines play in order, and the bar at the foot steps through them. A line with no take in use is passed over.
 
 ## Other languages
 
