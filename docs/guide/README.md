@@ -109,7 +109,8 @@ seconds, on a line of its own under the paragraph that tells of the task:
 
 The words before the length are the caption; the length is shown beside it. The clip and its
 poster (`<clip>-1.jpg`) come from `media.py` like a run's and must be in git; the build stops on
-one that is missing or says no length. Keep a clip to one task: when its flow changes, that one
+one that is missing or says no length. A clip that is heard says so in the same line
+([Sound](#sound)). Keep a clip to one task: when its flow changes, that one
 clip is recorded again, not a run (*The runs' media* below; a clip's scenario lives in
 `runs/<clip>/` too, with one caption scene).
 
@@ -171,6 +172,29 @@ The page has no docs side list: the runs stand listed by chapter beside the run 
 intro under them. Without its script every run stands one under the other with each step's
 still; with it one run shows, the one the address names, and a step plays the video from its
 time. A line out of that shape stops the generator.
+
+### Sound
+
+Most runs are silent and their players start muted. A run that is worth hearing says *with sound*
+in its video's words:
+
+```markdown
+![Make her speak, 62 seconds, with sound: three lines written, recorded and picked](../media/make-her-speak.mp4)
+```
+
+Its player is not muted and a line under the video tells the reader it is heard. Nothing plays by
+itself: a video starts when its play button or a step's time is pressed, sound or not. The words and
+the file have to agree, so the build stops when a line says *with sound* over a silent mp4, or an mp4
+has a sound track its line does not name. What is said stands in the captions too: a guide is often
+read with the sound off.
+
+The sound comes from the app's own files, since a headless browser's cannot be recorded. While it
+films, `record_demo.py` notes each audio and video element that is heard, when it starts and when it
+stops, and saves the file it plays in `sounds/` beside the video; the manifest's `sounds` say where
+in the finished video each belongs. `media.py` lays them in there, evens the whole out to -16 LUFS
+with one gain, so a whisper stays quieter than a cheer, and writes AAC at 128 kbit/s. A recording
+that played nothing makes a silent mp4, as before. A sound that starts in a scene with a `speed` is
+left out, with a note: let the page play only in scenes at their own speed.
 
 ## The runs' media
 

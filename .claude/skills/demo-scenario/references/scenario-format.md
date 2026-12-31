@@ -71,6 +71,10 @@ the viewer reads what is about to happen while it happens. A viewer reads about 
 second, so a scene should last at least `words / 3` seconds of real time **after** dividing
 by `speed`. Raise `hold` if it doesn't.
 
+What the page plays is kept beside the silent video (demo-record's *Sound*), so whoever cuts it can
+lay it in. Only at speed 1: press play in a scene without a `speed`, and let its actions or `hold`
+last until the sound is over.
+
 ## Actions
 
 Each action is a one-key mapping.

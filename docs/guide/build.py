@@ -434,15 +434,51 @@ def clip(alt: str, src: str, ctx: Ctx) -> str:
     if not length:
         raise SystemExit(f"{ctx.src}: a clip says its length in its alt, 'N seconds': {alt!r}")
     path = ctx.site.media(repo_path(src, ctx), ctx.src)
+    muted = "" if has_sound(alt, path, ctx.src) else " muted"
     poster = ctx.site.media(path.removesuffix(".mp4") + "-1.jpg", ctx.src)
     words = alt[: length.start()].rstrip(" ,;:")
     return (
-        '<figure class="clip"><video controls muted playsinline preload="metadata" '
+        f'<figure class="clip"><video controls{muted} playsinline preload="metadata" '
         f'poster="{ctx.site.asset(poster)}" src="{ctx.site.asset(path)}" '
         f'aria-label="{esc(alt, True)}"></video>'
         f'<figcaption>{esc(words)}<span class="len">{clock(int(length[1]))}</span></figcaption>'
         "</figure>"
     )
+
+
+WITH_SOUND = re.compile(r"\bwith sound\b", re.I)
+
+
+def sound_track(mp4: bytes) -> bool:
+    """Whether an mp4 has a sound track: a "soun" handler in its moov box.
+
+    >>> sound_track(b"\\0\\0\\0\\x0cftypsoun" + b"\\0\\0\\0\\x0cmoovvide")
+    False
+    >>> sound_track(b"\\0\\0\\0\\x0cftypisom" + b"\\0\\0\\0\\x10moovvidesoun")
+    True
+    """
+    at = 0
+    while at + 8 <= len(mp4):
+        size = int.from_bytes(mp4[at : at + 4], "big")
+        if size < 8:  # to the end of the file, or a 64-bit length: not what media.py writes
+            return False
+        if mp4[at + 4 : at + 8] == b"moov":
+            return b"soun" in mp4[at : at + size]
+        at += size
+    return False
+
+
+def has_sound(alt: str, path: str, src: str) -> bool:
+    """Whether a video is heard: its alt line says "with sound". Only such a player is not muted,
+    so the words and the file must agree, or the build stops."""
+    said = bool(WITH_SOUND.search(alt))
+    if said != sound_track((REPO / path).read_bytes()):
+        raise SystemExit(
+            f"{src}: {path} has no sound, but its alt says 'with sound'"
+            if said
+            else f"{src}: {path} has sound: say 'with sound' in its alt"
+        )
+    return said
 
 
 def run_of(lines: list[str], i: int, belongs: Callable[[str], bool]) -> tuple[list[str], int]:
@@ -795,6 +831,8 @@ class Run(TypedDict):
     seconds: int
     alt: str
     video: str
+    # Whether it is heard: the page says so, and its player is not muted.
+    sound: bool
     poster: str
     steps: list[str]
 
@@ -996,8 +1034,8 @@ class Site:
         After the intro, `## chapter` opens a chapter and `### title` a run in it: a line
         `![what it shows, N seconds](<video>.mp4)` and steps written ``1. `m:ss` text``, the
         time the step starts in the video, or ``1. `m:ss` `→ place` text`` when the step happens
-        in a place of the app. Step n shows `<video>-<n>.jpg`. Anything else stops
-        the build, so a slip shows."""
+        in a place of the app. Step n shows `<video>-<n>.jpg`. A video that has sound says "with
+        sound" in its alt. Anything else stops the build, so a slip shows."""
         src = "docs/guide/src/guide.md"
         ctx = Ctx(src, self)
         lines = self.read(src).splitlines()
@@ -1098,6 +1136,7 @@ class Site:
                     "seconds": int(length[1]),
                     "alt": video[1],
                     "video": self.asset(path),
+                    "sound": has_sound(video[1], path, src),
                     "poster": self.asset(stem + "-1.jpg"),
                     "steps": steps,
                 }
@@ -1120,11 +1159,16 @@ class Site:
             side.append(
                 f'<a class="btn small primary" href="#{runs[i + 1]["id"]}">{runs[i + 1]["title"]} →</a>'
             )
+        # It plays only when the reader asks it to (the player, or a step's time), so one with
+        # sound may be heard at once.
         video = (
-            '<div class="flow-video"><video controls muted playsinline preload="metadata" '
+            f'<div class="flow-video"><video controls{"" if run["sound"] else " muted"} '
+            'playsinline preload="metadata" '
             f'poster="{run["poster"]}" src="{run["video"]}" '
             f'aria-label="{esc(run["alt"], True)}"></video></div>'
         )
+        if run["sound"]:
+            video += "\n" + SOUND_NOTE
         return "\n".join(
             [
                 '<section class="flow">',
@@ -1199,6 +1243,11 @@ def noted(body: str, note: str) -> str:
     return body.replace("</h1>", f'</h1>\n<p class="note">{note}</p>', 1)
 
 
+# Under the video of a run that has sound.
+SOUND_NOTE = (
+    '<p class="flow-sound"><b>With sound.</b> Play this video and you hear it. What is said is '
+    "in its captions too.</p>"
+)
 PLACE_BUTTON = re.compile(r' <button type="button" class="step-place".*?</button>')
 
 

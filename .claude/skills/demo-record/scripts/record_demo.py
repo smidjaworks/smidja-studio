@@ -4,7 +4,8 @@ Starts the app against the real ComfyUI and LLM in an isolated home (the user's
 settings copied in, the library pointed into the output folder), drives the
 machine's Chrome or Edge through the scenario with Playwright, and writes
 <slug>.mp4 with the captions burned in, plus <slug>.vtt, <slug>.srt and a
-manifest.json beside it.
+manifest.json beside it. The video is silent; what the page played meanwhile is in
+sounds/, and the manifest says when (page_sounds.py).
 
 Run it with asset-workbench's environment, which has Playwright:
 
@@ -29,6 +30,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import NamedTuple
+
+from page_sounds import PageSounds
 
 REPO = Path(__file__).resolve().parents[4]
 
@@ -149,8 +152,10 @@ what it talks to
 
 what it writes
   <slug>.mp4 with the captions burned in, <slug>.vtt and <slug>.srt
-  beside it, and manifest.json with one entry per scene. The working
-  state (home, project, library, the raw webm) is under run/.
+  beside it, and manifest.json with one entry per scene. The video is
+  silent: a sound the page played is saved in sounds/, and the manifest's
+  "sounds" say when. The working state (home, project, library, the raw
+  webm) is under run/.
 
 examples
   record_demo.py docs/demos/godot-import/scenario.yaml
@@ -579,17 +584,30 @@ def duration(path: Path) -> float | None:
 # ---- main -------------------------------------------------------------------
 
 
+class Filmed(NamedTuple):
+    """A recording: the raw film, each scene's times in seconds from `t0`, what the page reported,
+    why it broke off (None: it did not), and what the page played."""
+
+    film: Path
+    timings: list[dict]
+    problems: list[str]
+    failure: str | None
+    sounds: PageSounds
+    # The time of day the scenes' times count from.
+    t0: float
+
+
 def record(
     scenario: dict, base: str, browser_exe: str, run: Path, headed: bool, context_vars: dict
-):
-    """Drive the page through every scene; returns (webm, timings, problems, failure)."""
+) -> Filmed:
+    """Drive the page through every scene in a browser, filmed by Playwright."""
     from playwright.sync_api import sync_playwright
 
     viewport = scenario.get("viewport") or {"width": 1440, "height": 860}
     theme = scenario.get("theme", "dark")
     timings: list[dict] = []
     problems: list[str] = []
-    failure = None
+    sounds = PageSounds(run.parent)
 
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=browser_exe, headless=not headed)
@@ -601,15 +619,17 @@ def record(
         )
         context.add_init_script(f'localStorage.setItem("asset-workbench:theme", "{theme}")')
         context.add_init_script(OVERLAY_JS)
+        sounds.watch(context)
         page = context.new_page()
         watch(page, problems)
-        t0 = time.monotonic()
+        t0, t0_of_day = time.monotonic(), time.time()
+        sounds.mark(page)
         failure = drive(page, scenario, base, run, context_vars, timings, t0)
         video = page.video
         context.close()
         browser.close()
         webm = Path(video.path())
-    return webm, timings, problems, failure
+    return Filmed(webm, timings, problems, failure, sounds, t0_of_day)
 
 
 def watch(page, problems: list[str]) -> None:
@@ -660,7 +680,7 @@ def drive(page, scenario: dict, base: str, run: Path, context_vars: dict, timing
 
 def record_window(
     scenario: dict, base: str, window_exe: str, setup_run: Path, home: Path, context_vars: dict
-):
+) -> Filmed:
     """As record, in the desktop window filmed by ffmpeg (window_film.py)."""
     import window_film
     from playwright.sync_api import sync_playwright
@@ -669,6 +689,7 @@ def record_window(
     theme = scenario.get("theme", "dark")
     timings: list[dict] = []
     problems: list[str] = []
+    sounds = PageSounds(setup_run.parent)
     exe = window_film.find_exe(window_exe or None)
     # The window is frameless (its caption is the page's title bar, as in a browser's take): the
     # size asked is the whole window.
@@ -682,19 +703,21 @@ def record_window(
             context, page = window_film.server_page(browser, base)
             context.add_init_script(f'localStorage.setItem("asset-workbench:theme", "{theme}")')
             context.add_init_script(OVERLAY_JS)
+            sounds.watch(context)
             watch(page, problems)
             # The init scripts run from the next load: the page is already loaded in the window.
             page.reload(wait_until="load")
             page.wait_for_function("() => !!window.__demo", timeout=15000)
             page.bring_to_front()
             t0 = film.start()
+            t0_of_day = time.time() - (time.monotonic() - t0)
             failure = drive(page, scenario, base, setup_run, context_vars, timings, t0)
             film.stop()
             browser.close()
     finally:
         film.stop()
         window.kill()
-    return film.path, timings, problems, failure
+    return Filmed(film.path, timings, problems, failure, sounds, t0_of_day)
 
 
 class Setup(NamedTuple):
@@ -763,7 +786,9 @@ def timeline(timings: list[dict]) -> tuple[list[tuple[float, float, float]], lis
     return segments, scenes, clock
 
 
-def manifest_of(setup: Setup, scenes: list[dict], problems: list, failure, length) -> dict:
+def manifest_of(
+    setup: Setup, scenes: list[dict], sounds: list, problems: list, failure, length
+) -> dict:
     mp4 = setup.mp4
     vtt, srt = mp4.with_suffix(".vtt"), mp4.with_suffix(".srt")
     return {
@@ -782,6 +807,7 @@ def manifest_of(setup: Setup, scenes: list[dict], problems: list, failure, lengt
         "duration": length,
         "complete": failure is None,
         "scenes": scenes,
+        "sounds": sounds,
         "problems": problems,
     }
 
@@ -796,12 +822,14 @@ def report(setup: Setup, scenes: list[dict], manifest: dict, problems: list) -> 
     print(
         f"recorded {len(scenes)} of {len(setup.scenario['scenes'])} scenes, {manifest['duration']:.1f}s"
     )
+    for sound in manifest["sounds"]:
+        print(f"sound {stamp(sound['at'], '.')[3:]}  {sound['seconds']:.1f}s  {sound['file']}")
     for problem in problems:
         print(f"note: the page reported {problem}")
     print(f"written to {setup.mp4}")
 
 
-def film(setup: Setup, args) -> tuple:
+def film(setup: Setup, args) -> Filmed:
     """Start the app, drive the browser through the scenes, stop the app."""
     process, base = start_app(setup.project, setup.home, setup.run, setup.scenario.get("stage"))
     context_vars = {"project": setup.project, "repo": REPO, "base": base}
@@ -832,7 +860,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     try:
         setup = prepare(args)
-        webm, timings, problems, failure = film(setup, args)
+        webm, timings, problems, failure, heard, t0 = film(setup, args)
     except UsageError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
@@ -854,9 +882,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.keep_webm:
         shutil.copy2(webm, setup.out / f"{setup.slug}.webm")
 
+    sounds = heard.place(webm, segments, t0)
+    problems += heard.problems
     real = duration(mp4)
     manifest = manifest_of(
-        setup, scenes, problems, failure, real if real is not None else round(clock, 3)
+        setup, scenes, sounds, problems, failure, real if real is not None else round(clock, 3)
     )
     (setup.out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     report(setup, scenes, manifest, problems)

@@ -20,7 +20,7 @@ Paths are relative to the repository root. The scenario format is
 
 - Print the command exactly as run, then the scene table and the `written to` line it printed.
 - Then list the four files: `<slug>.mp4`, `<slug>.vtt`, `<slug>.srt` and `manifest.json`,
-  all in `docs/demos/<slug>/out/`.
+  all in `docs/demos/<slug>/out/`, and `sounds/` when the page played any.
 - Then one line per `note:` the page reported, if there were any.
 - If you edited the scenario to get a run through, give one line per edit saying what failed
   and what you changed.
@@ -62,6 +62,17 @@ window opens with a page of the scenario's viewport in CSS pixels; the mp4 is sc
 
 A run that renders through real ComfyUI can take many minutes. Start it with
 `run_in_background` and wait for the notification instead of polling it.
+
+**Sound.** The video is silent. What the page plays meanwhile (an audio or video element with its
+sound on) is noted: the file is saved in `out/sounds/` and the manifest's `sounds` say when it is
+heard, `at` seconds into the finished video, from `offset` seconds into the file, for `seconds`:
+
+```json
+{"file": "sounds/03.wav", "address": "/games/cli/voices/takes/5f2c1a.wav", "at": 21.4, "offset": 0.0, "seconds": 3.12}
+```
+
+The guide's `media.py` lays them into its mp4 ([Sound](../../../docs/guide/README.md#sound)). A sound
+that starts in a scene with a `speed` is left out with a `note:`; give listening a scene of its own.
 
 What it does: it copies the user's settings into `out/run/home` and points the library at
 `out/run/library`, so the user's own projects and library are never touched. API keys still
